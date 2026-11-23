@@ -4,6 +4,7 @@ const lobby=document.getElementById('lobby');
 if(!lobby||lobby.dataset.catalogReady)return;
 const games=[
  ['cristais-mundo','A Aventura dos Cristais · O Mundo','#playCristais','Aventura','Dê a volta ao mundo com Lumi e festeje em Parintins. Encontre os três fragmentos de cada cidade e complete seu passaporte.'],
+ ['damas-duelo','Damas 3D · Duelo das Rainhas','#playDamas','Desafios','Jogue contra o computador ou em dupla no mesmo aparelho. Capture na diagonal e transforme suas peças em rainhas.'],
  ['xadrez','Xadrez · Reinos em Duelo','#playXadrez','Desafios','Xadrez 3D com peças cartoon e seis duelos animados. Jogue contra o computador ou com outra pessoa no mesmo aparelho.'],
  ['engole-engole','Engole Engole','#playEngole','Ação','Engula objetos da cidade, cresça e dispute partidas solo ou salas para até 8 pessoas.'],
  ['dino-expedicao','Dino Expedição','#playDino','Corrida','Dinossauro de pixel: pule obstáculos em seis fases, recolha âmbares e dispute o ranking geral.'],
