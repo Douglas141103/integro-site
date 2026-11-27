@@ -22,6 +22,7 @@ function lock(){
  window.BoxCristais?.stop();
  window.BoxXadrez?.stop();
  window.BoxDamas?.stop();
+ window.BoxTurbo?.stop();
  window.BoxDescubra?.stop();
  window.BoxBounce?.stop();
  window.BoxInterDance?.stop();
@@ -75,8 +76,9 @@ try {
   if(!unloaded)await script('./xadrez-loader.js?v=20261115-chess-theme1');
   if(!unloaded)await script('./cristais/loader.js?v=20261121-cristais-coleta1');
   if(!unloaded)await script('./damas/v1/loader.js');
+  if(!unloaded)await script('./turbo/v1/loader.js');
   phase('Organizando seu catálogo…');
-  if(!unloaded)await script('./catalog.js?v=20261123-damas1');
+  if(!unloaded)await script('./catalog.js?v=20261127-turbo1');
   if(!unloaded){gate.setAttribute('aria-busy','false');document.body.classList.remove('box-locked');gate.hidden=true;const {startIntGem}=await import('./intgem.js?v=20261118-ovo-loja-artes1');await startIntGem({user});void window.BoxMultiplayer?.resumeDeparture();}
   document.getElementById('boxLogout').onclick=async()=>{await window.BoxEggCloud?.flush();await window.BoxUsage?.stop();
  window.BoxMultiplayer?.disconnect();await supabase.auth.signOut();lock();};
