@@ -10,8 +10,8 @@ const photo=(id,cls='')=>'<img class="'+cls+'" src="./arte/'+encodeURIComponent(
 const foams={none:'Sem espuma',lime:'Espuma de limão',ginger:'Espuma de gengibre'};
 const cocktail=id=>['gin','mule','fusion'].includes(id);
 const stages=['Recebido','Em preparo','Pronto para retirar','Entregue'];
-let session, data, guest='',tab='Pedidos',filter=-1,modal=null,busy=false,reading=false,generation=0,stamp='',connected=false;
-let device=store.get('device'), pending=store.get('pending'), receipt=store.get('receipt');
+let session, data, guest='',tab='Pedidos',modal=null,busy=false,reading=false,generation=0,stamp='',connected=false;
+let device=store.get('device'), pending=store.get('pending');
 function note(msg){$('service').textContent=msg;$('service').hidden=!msg}
 const screen=$('screen'),dialog=$('dialog'),confirm=$('confirm');
 function rand(n){return Array.from(crypto.getRandomValues(new Uint8Array(n)),b=>b.toString(16).padStart(2,'0')).join('')}
@@ -43,18 +43,66 @@ dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault()});
 $('dialog-form').onsubmit=async e=>{e.preventDefault();if(!modal||busy)return;busy=true;confirm.disabled=true;generation++;
  try{await modal();dialog.close();await refresh(true)}catch(err){dialog.querySelector('.feedback').textContent=err.message;render()}finally{busy=false;confirm.disabled=false}};
 function people(pick){return '<div class="grid">'+data.guests.map(g=>'<button class="person '+(pick&&guest===g.id?'selected':'')+'" '+(pick?'data-person="'+g.id+'" aria-pressed="'+(guest===g.id)+'"':'data-showguest="'+g.id+'"')+'><span class="seal">'+esc(g.name.slice(0,1))+'</span>'+esc(g.name)+'</button>').join('')+'</div>'}
+const clock=new Intl.DateTimeFormat('pt-BR',{hour:'2-digit',minute:'2-digit',hour12:false});
+let audio=null;
+const heard=new Set(store.get('ready-alerts')||[]);
+function readyAlert(){
+ if(data?.kind!=='guest'||document.hidden||audio?.state!=='running')return;
+ const ready=data.orders.filter(o=>o.stage===2&&!heard.has(o.num));
+ if(!ready.length)return;
+ const now=audio.currentTime;
+ [660,880,1046].forEach((hz,i)=>{
+   const osc=audio.createOscillator(),gain=audio.createGain(),start=now+i*.2;
+   osc.frequency.value=hz;
+   gain.gain.setValueAtTime(.001,start);gain.gain.exponentialRampToValueAtTime(.24,start+.018);
+   gain.gain.exponentialRampToValueAtTime(.001,start+.32);
+   osc.connect(gain);gain.connect(audio.destination);
+   osc.onended=()=>{osc.disconnect();gain.disconnect()};
+   osc.start(start);osc.stop(start+.34);
+ });
+ ready.forEach(o=>heard.add(o.num));store.set('ready-alerts',[...heard]);
+}
+function showSoundControl(){
+ const button=document.querySelector('[data-sound]');
+ if(button)button.hidden=audio?.state==='running';
+}
+function unlockSound(){
+ if(data?.kind!=='guest'||audio?.state==='running')return;
+ const Context=window.AudioContext||window.webkitAudioContext;
+ if(!Context)return;
+ try{
+   if(!audio){audio=new Context();audio.onstatechange=()=>{showSoundControl();readyAlert()};}
+   audio.resume().then(()=>{showSoundControl();readyAlert()}).catch(()=>{});
+ }catch{}
+}
+document.addEventListener('click',unlockSound,true);
+function orderBoard(bar){
+ const orders=data.orders;
+ const title=bar?'Pedidos em aberto':'Pedidos deste tablet';
+ const header='<div class="title board-title"><h2>'+title+' <span class="count">'+orders.length+'</span></h2>'+
+   (bar?'':'<button data-sound '+(audio?.state==='running'?'hidden':'')+'>Ativar aviso sonoro</button>')+'</div>';
+ if(!orders.length)return header+'<p class="empty">Nenhum pedido aguardando entrega.</p>';
+ return header+'<div class="tickets order-board">'+orders.map(o=>{
+   const ready=o.stage===2;
+   return '<article class="ticket order-ticket'+(ready?' ready':'')+'"><div class="ticket-heading"><strong class="stage">'+stages[o.stage]+'</strong><small>#'+o.num+' · Pedido às <time datetime="'+esc(o.created)+'">'+clock.format(new Date(o.created))+'</time></small></div>'+
+     '<div class="order-main">'+photo(o.art,'bar-img')+'<div><h3>'+esc(o.guest)+'</h3><b>'+esc(o.qty+' × '+o.drink)+'</b></div></div>'+
+     (cocktail(o.art)?'<p class="foam">'+esc(foams[o.foam]||foams.none)+'</p>':'')+
+     (bar?'<p class="soft">'+esc(o.recipe)+'</p><button class="primary" data-advance="'+o.num+'" data-stage="'+o.stage+'">'+['Começar preparo','Marcar pronto','Entregue'][o.stage]+'</button>':'')+'</article>';
+ }).join('')+'</div>';
+}
 function guestScreen(){
- const r=data.receipt;
- const ticket=r?'<div class="panel status receipt"><div><small>Pedido #'+r.num+' · '+esc(r.guest)+'</small><b>'+esc(r.qty+' × '+r.drink+(r.foam&&r.foam!=='none'?' · '+foams[r.foam]:''))+'</b></div><b>'+stages[r.stage]+'</b></div>':'';
  const retry=pending?'<div class="panel status">Há um pedido aguardando confirmação. <button data-retry>Tentar confirmar</button></div>':'';
- return ticket+retry+'<div class="title"><h1>Quem vai pedir?</h1></div>'+people(true)+'<div class="title"><h2>Cardápio</h2></div><div class="drinks">'+data.drinks.map(d=>'<button class="drink'+(d.enabled?'':' sold-out')+'" data-drink="'+d.id+'" '+(d.enabled?'':'disabled')+'>'+photo(d.art)+'<span class="details"><b>'+esc(d.name)+'</b>'+(d.enabled?'':'<strong class="sold-label">Esgotada</strong>')+'<small>'+esc(d.recipe)+'</small></span></button>').join('')+'</div>';
+ const person=data.guests.find(g=>g.id===guest);
+ const pick=person?
+   '<div class="title"><div><small>Pedido de '+esc(person.name)+'</small><h1>Escolha a bebida</h1></div><button data-change>Trocar convidado</button></div><div class="drinks">'+
+   data.drinks.map(d=>'<button class="drink'+(d.enabled?'':' sold-out')+'" data-drink="'+d.id+'" '+(d.enabled?'':'disabled')+'>'+photo(d.art)+'<span class="details"><b>'+esc(d.name)+'</b>'+(d.enabled?'':'<strong class="sold-label">Esgotada</strong>')+'<small>'+esc(d.recipe)+'</small></span></button>').join('')+'</div>':
+   '<div class="title"><h1>Quem vai pedir?</h1></div>'+people(true);
+ return retry+pick+orderBoard(false);
 }
 function barScreen(){
  let body='';
  if(tab==='Pedidos'){
-  body='<div class="row">'+['Todos','Recebidos','Em preparo','Prontos'].map((s,i)=>'<button data-filter="'+(i-1)+'" aria-pressed="'+(filter===i-1)+'">'+s+' · '+data.orders.filter(o=>i===0||o.stage===i-1).length+'</button>').join('')+'</div>';
-  const orders=data.orders.filter(o=>filter<0||o.stage===filter);
-  body+=orders.length?'<div class="tickets section">'+orders.map(o=>'<article class="ticket"><div class="row">'+photo(o.art,'bar-img')+'<div><span class="num">#'+o.num+' · '+stages[o.stage]+'</span><br><small>'+new Date(o.created).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+'</small></div></div><h3>'+esc(o.guest)+'</h3><b>'+esc(o.qty+' × '+o.drink)+'</b>'+(cocktail(o.art)?'<p class="foam">'+foams[o.foam]+'</p>':'')+'<p class="soft">'+esc(o.recipe)+'</p><button class="primary" data-advance="'+o.num+'" data-stage="'+o.stage+'">'+['Começar preparo','Marcar pronto','Entregar'][o.stage]+'</button></article>').join('')+'</div>':'<p class="empty">Nenhum pedido nesta etapa.</p>';
+  body=orderBoard(true);
  }else if(tab==='Cardápio'){
   body='<div class="title"><h2>Disponibilidade das bebidas</h2><button class="primary" data-beer>Cadastrar cerveja</button></div><div class="catalog-manage">'+data.drinks.map(d=>'<button class="avail'+(d.enabled?'':' sold-out')+'" data-stock="'+d.id+'">'+photo(d.art)+'<span>'+esc(d.name)+'<br><small>'+ (d.enabled?'Disponível':'Esgotada')+'</small></span></button>').join('')+'</div>';
  }else if(tab==='Convidados'){
@@ -67,8 +115,9 @@ function barScreen(){
 function render(){if(!data)return;$('mode').textContent=data.manager?'Gestão da festa':data.kind==='guest'?'Tablet dos convidados':'Tablet do bar';screen.innerHTML=data.kind==='guest'?guestScreen():barScreen()}
 async function refresh(force=false){
  if(!manage&&!device)return;if(!force&&(busy||reading))return;const seq=++generation;reading=true;
- try{const state=await api('state',{receipt:receipt||'',show_sold_out:true});if(seq!==generation)return;connected=true;
+ try{const state=await api('state',{show_sold_out:true});if(seq!==generation)return;connected=true;
  const key=JSON.stringify(state);data=state;if(key!==stamp||force){stamp=key;render()}
+ readyAlert();
  const activeDrink=dialog.open && dialog.dataset.drink;
  if(activeDrink && !busy && !pending && !state.drinks.some(d=>d.id===activeDrink && d.enabled)){
    dialog.close();openModal('Bebida esgotada','<p>O bar marcou esta bebida como esgotada. Escolha outra no cardápio.</p>',null,null);
@@ -81,7 +130,7 @@ async function refresh(force=false){
 async function sendOrder(order){
  pending=order;store.set('pending',order);
  try{await api('order',order)}catch(e){if(e.definite){pending=null;store.drop('pending')}throw e}
- receipt=order.request;store.set('receipt',receipt);pending=null;store.drop('pending');guest='';
+ pending=null;store.drop('pending');guest='';
 }
 function chooseDrink(id){
  if(pending){openModal('Confirmar pedido pendente','<p>Reenvie a confirmação para consultar o mesmo pedido.</p>','Tentar confirmar',()=>sendOrder(pending));return}
@@ -97,7 +146,7 @@ screen.onclick=async e=>{
  const b=e.target.closest('button');if(!b)return;const k=b.dataset;
  if('refresh'in k)return refresh(true);
  if('reset'in k){store.drop('device');device=null;note('');pairing();return}
- if('tab'in k){tab=k.tab;return render()}if('filter'in k){filter=Number(k.filter);return render()}
+ if('tab'in k){tab=k.tab;return render()}if('change'in k){guest='';return render()}
  if('person'in k){guest=k.person;return render()}
  if(busy && ('issue'in k||'advance'in k))return;
  if('drink'in k)return chooseDrink(k.drink);
