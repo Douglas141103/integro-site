@@ -8,7 +8,7 @@ const store={
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const photo=(id,cls='')=>'<img class="'+cls+'" src="./arte/'+encodeURIComponent(id)+'.webp" alt="">';
 const foams={none:'Sem espuma',lime:'Espuma de limão',ginger:'Espuma de gengibre'};
-const cocktail=id=>['gin','mule','fusion'].includes(id);
+const cocktail=id=>['gin','mule','fusion','redmix'].includes(id);
 const stages=['Recebido','Em preparo','Pronto para retirar','Entregue'];
 let session, data, guest='',tab='Pedidos',modal=null,busy=false,reading=false,generation=0,stamp='',connected=false;
 let device=store.get('device'), pending=store.get('pending');
