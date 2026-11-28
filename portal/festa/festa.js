@@ -51,8 +51,12 @@ function readyAlert(){
  const ready=data.orders.filter(o=>o.stage===2&&!heard.has(o.num));
  if(!ready.length)return;
  const now=audio.currentTime;
+ for(let repeat=0;repeat<3;repeat++)playReadyChime(now+repeat*1.4);
+ ready.forEach(o=>heard.add(o.num));store.set('ready-alerts',[...heard]);
+}
+function playReadyChime(at){
  [660,880,1046].forEach((hz,i)=>{
-   const osc=audio.createOscillator(),gain=audio.createGain(),start=now+i*.2;
+   const osc=audio.createOscillator(),gain=audio.createGain(),start=at+i*.2;
    osc.frequency.value=hz;
    gain.gain.setValueAtTime(.001,start);gain.gain.exponentialRampToValueAtTime(.24,start+.018);
    gain.gain.exponentialRampToValueAtTime(.001,start+.32);
@@ -60,7 +64,6 @@ function readyAlert(){
    osc.onended=()=>{osc.disconnect();gain.disconnect()};
    osc.start(start);osc.stop(start+.34);
  });
- ready.forEach(o=>heard.add(o.num));store.set('ready-alerts',[...heard]);
 }
 function showSoundControl(){
  const button=document.querySelector('[data-sound]');
