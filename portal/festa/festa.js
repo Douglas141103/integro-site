@@ -35,7 +35,7 @@ function pairing(){
  }catch(e){note(e.message)}finally{btn.disabled=false;busy=false}};
 }
 function openModal(title,body,label,fn){
- modal=fn;$('dialog-body').innerHTML='<h2>'+esc(title)+'</h2>'+body;
+ delete dialog.dataset.drink;modal=fn;$('dialog-body').innerHTML='<h2>'+esc(title)+'</h2>'+body;
  dialog.querySelector('.feedback').textContent='';confirm.disabled=busy;confirm.hidden=!fn;confirm.textContent=label||'Confirmar';dialog.showModal();
 }
 dialog.querySelector('[data-close]').onclick=()=>{if(!busy)dialog.close()};
@@ -47,7 +47,7 @@ function guestScreen(){
  const r=data.receipt;
  const ticket=r?'<div class="panel status receipt"><div><small>Pedido #'+r.num+' · '+esc(r.guest)+'</small><b>'+esc(r.qty+' × '+r.drink+(r.foam&&r.foam!=='none'?' · '+foams[r.foam]:''))+'</b></div><b>'+stages[r.stage]+'</b></div>':'';
  const retry=pending?'<div class="panel status">Há um pedido aguardando confirmação. <button data-retry>Tentar confirmar</button></div>':'';
- return ticket+retry+'<div class="title"><h1>Quem vai pedir?</h1></div>'+people(true)+'<div class="title"><h2>Cardápio</h2></div><div class="drinks">'+data.drinks.map(d=>'<button class="drink" data-drink="'+d.id+'">'+photo(d.art)+'<span class="details"><b>'+esc(d.name)+'</b><small>'+esc(d.recipe)+'</small></span></button>').join('')+'</div>';
+ return ticket+retry+'<div class="title"><h1>Quem vai pedir?</h1></div>'+people(true)+'<div class="title"><h2>Cardápio</h2></div><div class="drinks">'+data.drinks.map(d=>'<button class="drink'+(d.enabled?'':' sold-out')+'" data-drink="'+d.id+'" '+(d.enabled?'':'disabled')+'>'+photo(d.art)+'<span class="details"><b>'+esc(d.name)+'</b>'+(d.enabled?'':'<strong class="sold-label">Esgotada</strong>')+'<small>'+esc(d.recipe)+'</small></span></button>').join('')+'</div>';
 }
 function barScreen(){
  let body='';
@@ -56,7 +56,7 @@ function barScreen(){
   const orders=data.orders.filter(o=>filter<0||o.stage===filter);
   body+=orders.length?'<div class="tickets section">'+orders.map(o=>'<article class="ticket"><div class="row">'+photo(o.art,'bar-img')+'<div><span class="num">#'+o.num+' · '+stages[o.stage]+'</span><br><small>'+new Date(o.created).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+'</small></div></div><h3>'+esc(o.guest)+'</h3><b>'+esc(o.qty+' × '+o.drink)+'</b>'+(cocktail(o.art)?'<p class="foam">'+foams[o.foam]+'</p>':'')+'<p class="soft">'+esc(o.recipe)+'</p><button class="primary" data-advance="'+o.num+'" data-stage="'+o.stage+'">'+['Começar preparo','Marcar pronto','Entregar'][o.stage]+'</button></article>').join('')+'</div>':'<p class="empty">Nenhum pedido nesta etapa.</p>';
  }else if(tab==='Cardápio'){
-  body='<div class="title"><h2>Bebidas disponíveis</h2><button class="primary" data-beer>Cadastrar cerveja</button></div><div class="catalog-manage">'+data.drinks.map(d=>'<button class="avail" data-stock="'+d.id+'">'+photo(d.art)+'<span>'+esc(d.name)+'<br><small>'+ (d.enabled?'Disponível':'Indisponível')+'</small></span></button>').join('')+'</div>';
+  body='<div class="title"><h2>Disponibilidade das bebidas</h2><button class="primary" data-beer>Cadastrar cerveja</button></div><div class="catalog-manage">'+data.drinks.map(d=>'<button class="avail'+(d.enabled?'':' sold-out')+'" data-stock="'+d.id+'">'+photo(d.art)+'<span>'+esc(d.name)+'<br><small>'+ (d.enabled?'Disponível':'Esgotada')+'</small></span></button>').join('')+'</div>';
  }else if(tab==='Convidados'){
   body='<div class="title"><h2>Convidados</h2><button class="primary" data-add>Cadastrar convidado</button></div>'+people(false);
  }else{
@@ -67,8 +67,13 @@ function barScreen(){
 function render(){if(!data)return;$('mode').textContent=data.manager?'Gestão da festa':data.kind==='guest'?'Tablet dos convidados':'Tablet do bar';screen.innerHTML=data.kind==='guest'?guestScreen():barScreen()}
 async function refresh(force=false){
  if(!manage&&!device)return;if(!force&&(busy||reading))return;const seq=++generation;reading=true;
- try{const state=await api('state',{receipt:receipt||''});if(seq!==generation)return;connected=true;
- const key=JSON.stringify(state);data=state;if(key!==stamp||force){stamp=key;render()}note('');
+ try{const state=await api('state',{receipt:receipt||'',show_sold_out:true});if(seq!==generation)return;connected=true;
+ const key=JSON.stringify(state);data=state;if(key!==stamp||force){stamp=key;render()}
+ const activeDrink=dialog.open && dialog.dataset.drink;
+ if(activeDrink && !busy && !pending && !state.drinks.some(d=>d.id===activeDrink && d.enabled)){
+   dialog.close();openModal('Bebida esgotada','<p>O bar marcou esta bebida como esgotada. Escolha outra no cardápio.</p>',null,null);
+ }
+ note('');
  }catch(e){if(seq!==generation)return;connected=false;note(e.message);if(!data){
  screen.innerHTML='<div class="panel"><button data-refresh>Tentar novamente</button> '+(manage?'<a href="../index.html" class="link">Entrar no Portal</a>':'<button data-reset>Usar outro código</button>')+'</div>'}}
  finally{reading=false}
@@ -84,6 +89,7 @@ function chooseDrink(id){
  const d=data.drinks.find(d=>d.id===id),g=data.guests.find(g=>g.id===guest);let qty=1,foam='none';
  const options=cocktail(d.art)?'<fieldset><legend>Espuma</legend><div class="row">'+Object.entries(foams).map(([key,label])=>'<button type="button" data-foam="'+key+'" aria-pressed="'+(key===foam)+'">'+label+'</button>').join('')+'</div></fieldset>':'';
  openModal('Confirmar pedido','<div class="confirmdrink">'+photo(d.art)+'<div><b>'+esc(d.name)+'</b><p>'+esc(d.recipe)+'</p></div></div><p>Para <b>'+esc(g.name)+'</b></p>'+options+'<label>Quantidade</label><div class="quantity"><button type="button" data-delta="-1" aria-label="Diminuir">−</button><output id="qty">1</output><button type="button" data-delta="1" aria-label="Aumentar">+</button></div>','Enviar ao bar',()=>sendOrder(pending||{request:uuid(),guest:g.id,drink:d.id,qty,foam}));
+ dialog.dataset.drink=d.id;
  dialog.querySelectorAll('[data-foam]').forEach(btn=>btn.onclick=()=>{foam=btn.dataset.foam;dialog.querySelectorAll('[data-foam]').forEach(opt=>opt.setAttribute('aria-pressed',String(opt===btn)))});
  dialog.querySelectorAll('[data-delta]').forEach(b=>b.onclick=()=>{$('qty').value=qty=Math.max(1,Math.min(8,qty+Number(b.dataset.delta)))});
 }
@@ -103,7 +109,7 @@ screen.onclick=async e=>{
  openModal('Cadastrar cerveja','<label for="brand-name">Marca da cerveja</label><input id="brand-name" required maxlength="60"><label>Imagem no cardápio</label><div class="photos">'+data.art.map(a=>'<button type="button" data-art="'+a.id+'" aria-pressed="'+(a.id===art)+'">'+photo(a.id)+esc(a.label)+'</button>').join('')+'</div>','Disponibilizar',()=>api('beer',{name:$('brand-name').value.trim(),art}));
  dialog.querySelectorAll('[data-art]').forEach(btn=>btn.onclick=()=>{art=btn.dataset.art;dialog.querySelectorAll('[data-art]').forEach(v=>v.setAttribute('aria-pressed',String(v===btn)))});return;
  }
- if('stock'in k){const d=data.drinks.find(d=>d.id===k.stock);return openModal(d.name,'<p>'+ (d.enabled?'Ocultar esta bebida do tablet dos convidados?':'Mostrar esta bebida no tablet dos convidados?')+'</p>',d.enabled?'Deixar indisponível':'Disponibilizar',()=>api('availability',{id:d.id,enabled:!d.enabled}))}
+ if('stock'in k){const d=data.drinks.find(d=>d.id===k.stock);return openModal(d.name,'<p>'+ (d.enabled?'Marcar como esgotada? Ela ficará em preto e branco no cardápio e os convidados não poderão pedi-la.':'Houve reposição? A bebida voltará a aparecer em cores e poderá ser pedida.')+'</p>',d.enabled?'Marcar como esgotada':'Marcar como disponível',()=>api('availability',{id:d.id,enabled:!d.enabled}))}
  if('advance'in k||'issue'in k){
  busy=true;b.disabled=true;generation++;
  try{if('advance'in k)await api('advance',{num:Number(k.advance),stage:Number(k.stage)});
