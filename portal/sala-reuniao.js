@@ -275,6 +275,9 @@
     const {user}=check(await db.auth.getUser());
     profile=check(await db.from('profiles').select('id,full_name,active,school_id,role').eq('id',user.id).single());
     if(!profile.active || !['integro_admin','diretor','coordenacao'].includes(profile.role) || profile.school_id !== institutoId)throw new Error('Esta sala é exclusiva da gestão do Instituto Integro.');
+    void db.functions.invoke('gestao-sala-agente',{body:{acao:'situacao'}}).then(({data,error})=>{
+      if (!error && data?.mensagem) $('credit-state').textContent=data.mensagem;
+    }).catch(()=>{});
     await loadRooms(); $('workspace').hidden=false; $('coordinators').hidden=false; $('new').disabled=false; notify();
     if(rooms.length)await openRoom(rooms[0].id);
     setInterval(async()=>{if(!document.hidden&&!busy&&selected){try{await refreshItems();}catch(e){noticeFailure(e);}}},30000);
