@@ -8,7 +8,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./config.js"></script>
-  <script defer src="./gestao-escolar.js?v=20261112-reserva1"></script>
+  <script defer src="./gestao-escolar.js?v=20261130-reuniao"></script>
   <script type="module" src="./family-access.mjs?v=20261019-1"></script>
   <script type="module" src="./family-password.mjs?v=20261020-1"></script>
   <script defer src="./gestao-empresa.js?v=20260505"></script>
@@ -42,6 +42,8 @@
       color: var(--text);
       background: linear-gradient(180deg, #f8fcfa 0%, var(--bg) 100%);
     }
+
+    #meetingRoomLink[hidden] { display: none; }
 
     .topbar {
       display: flex;
@@ -687,6 +689,12 @@
           <strong>Dados da empresa</strong>
           <small>CNPJ/CPF, endereço e dados para documentos.</small>
         </button>
+
+        <a class="gestao-nav-button gestao-nav-link" id="meetingRoomLink" hidden href="./sala-reuniao.html">
+          <span class="gestao-nav-icon" aria-hidden="true">✦</span>
+          <strong>Sala de reunião</strong>
+          <small>Pautas, decisões e tarefas das coordenações de Finanças e Tecnologia.</small>
+        </a>
 
         <a class="gestao-nav-button gestao-nav-link" href="./documentos-memorandos.html">
           <span class="gestao-nav-icon">8</span>

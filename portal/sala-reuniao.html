@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#103f33">
+  <title>Sala de reunião | Gestão INTEGRO</title>
+  <link rel="stylesheet" href="./sala-reuniao.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script defer src="./config.js"></script>
+  <script defer src="./sala-reuniao.js"></script>
+</head>
+<body>
+<header class="mast"><div class="shell bar">
+  <a class="brand" href="./dashboard.html"><img src="../logo-whatsapp.png" alt=""><span>INSTITUTO <b>INTEGRO</b></span></a>
+  <a class="back" href="./gestao-escolar.html">Voltar à Gestão</a>
+</div></header>
+<main class="shell">
+  <header class="heading"><div><div class="crumb">Gestão <span>/</span> Coordenações</div><h1>Sala de reunião</h1></div><button id="new" type="button" disabled>Nova reunião</button></header>
+  <p id="notice" role="status" aria-live="polite">Verificando acesso à sala…</p>
+  <section id="coordinators" aria-label="Coordenadores da sala" hidden>
+    <article class="coord"><span class="coord-mark" aria-hidden="true">F</span><div><h2>Finanças e Investimentos</h2><p>Analisa o caixa, o orçamento e os investimentos.</p><small>Ciências Contábeis · Controladoria</small></div></article>
+    <article class="coord"><span class="coord-mark tech" aria-hidden="true">T</span><div><h2>Tecnologia e Desenvolvimento</h2><p>Avalia sistemas e orienta melhorias no portal.</p><small>Engenharia de Software · Arquitetura de Software</small></div></article>
+  </section>
+  <div id="workspace" class="workspace" hidden>
+    <aside class="rail"><h2>Reuniões</h2><nav id="history" aria-label="Histórico de reuniões"></nav></aside>
+    <section class="desk" aria-label="Reunião selecionada">
+      <div class="empty-room" id="welcome"><span class="seal" aria-hidden="true">II</span><h2>Abra a primeira reunião</h2><p>Defina a pauta e traga os coordenadores de Finanças e Tecnologia para a conversa.</p><button id="first" type="button">Criar reunião</button></div>
+      <div id="room" hidden>
+        <header class="meeting"><div class="meeting-top"><span id="meeting-state"></span><time id="meeting-date"></time></div><h2 id="meeting-title"></h2><p id="president"></p><div class="meeting-actions"><button type="button" class="ghost" id="minutes">Imprimir ata</button><button type="button" class="ghost" id="end">Encerrar reunião</button></div></header>
+        <div class="credit"><strong>Créditos da OpenAI</strong><p id="credit-state">O processamento automático depende da cota vinculada ao Instituto. Você também pode copiar uma tarefa pendente e pedir atendimento pelo ChatGPT.</p></div>
+        <div class="tabs" role="tablist" aria-label="Seções da reunião">
+          <button role="tab" aria-selected="true" aria-controls="discussion" id="tab-discussion">Conversa</button>
+          <button role="tab" aria-selected="false" aria-controls="agenda" id="tab-agenda">Pauta</button>
+          <button role="tab" aria-selected="false" aria-controls="decisions" id="tab-decisions">Decisões</button>
+          <button role="tab" aria-selected="false" aria-controls="tasks" id="tab-tasks">Tarefas</button>
+        </div>
+        <section class="panel" id="discussion" role="tabpanel" aria-labelledby="tab-discussion">
+          <h3>Conversa da reunião</h3><div id="messages" class="conversation"></div>
+          <form id="message-form" class="composer">
+            <label for="message">Sua mensagem</label><textarea id="message" maxlength="4000" rows="3" required placeholder="Escreva uma pergunta, proposta ou orientação…"></textarea>
+            <div class="form-foot"><label class="select-label">Destinatário<select id="recipient"><option value="record">Registrar na ata</option><option value="finance">Finanças e Investimentos</option><option value="tech">Tecnologia e Desenvolvimento</option><option value="both">Os dois coordenadores</option></select></label><button type="submit">Enviar</button></div>
+          </form>
+        </section>
+        <section class="panel" id="agenda" role="tabpanel" aria-labelledby="tab-agenda" hidden><h3>Pauta</h3><div id="agenda-list"></div><form id="agenda-form" class="entry"><label for="agenda-text">Assunto da pauta</label><textarea id="agenda-text" rows="2" maxlength="2000" required></textarea><button>Adicionar à pauta</button></form></section>
+        <section class="panel" id="decisions" role="tabpanel" aria-labelledby="tab-decisions" hidden><h3>Decisões da direção</h3><div id="decision-list"></div><form id="decision-form" class="entry"><label for="decision-text">Decisão tomada</label><textarea id="decision-text" rows="2" maxlength="2000" required></textarea><button>Registrar decisão</button></form></section>
+        <section class="panel" id="tasks" role="tabpanel" aria-labelledby="tab-tasks" hidden><h3>Tarefas e encaminhamentos</h3><div id="task-list"></div><form id="task-form" class="entry"><label for="task-text">Nova tarefa</label><textarea id="task-text" rows="2" maxlength="2000" required></textarea><div class="columns"><label>Responsável<select id="owner"><option value="finance">Finanças e Investimentos</option><option value="tech">Tecnologia e Desenvolvimento</option><option value="direction">Direção</option></select></label><label>Prazo<input type="date" id="due"></label></div><button>Criar tarefa</button></form></section>
+      </div>
+    </section>
+  </div>
+</main>
+<dialog id="create-dialog"><form id="create-form"><h2>Nova reunião</h2><label for="title">Título da reunião</label><input id="title" required maxlength="120" autocomplete="off" placeholder="Ex.: Planejamento financeiro de dezembro"><label for="initial-agenda">Pauta inicial</label><textarea id="initial-agenda" rows="3" maxlength="2000" placeholder="Quais assuntos serão discutidos?"></textarea><p class="dialog-error" role="alert"></p><div class="dialog-actions"><button type="button" class="plain" data-close>Cancelar</button><button>Criar reunião</button></div></form></dialog>
+<dialog id="close-dialog"><form id="close-form"><h2>Encerrar reunião?</h2><p>A conversa, a pauta e as decisões serão preservadas na ata. Os encaminhamentos poderão ser acompanhados na aba Tarefas.</p><p class="dialog-error" role="alert"></p><div class="dialog-actions"><button type="button" class="plain" data-close>Cancelar</button><button>Encerrar reunião</button></div></form></dialog>
+<article id="print" aria-hidden="true"></article>
+</body>
+</html>

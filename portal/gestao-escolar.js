@@ -170,7 +170,7 @@
 
     const { data, error } = await client
       .from('profiles')
-      .select('id, full_name, role, school_id')
+      .select('id, full_name, role, school_id, active')
       .eq('id', user.id)
       .limit(1);
 
@@ -190,6 +190,9 @@
       window.location.href = './dashboard.html';
       return false;
     }
+
+    const meetingLink = document.getElementById('meetingRoomLink');
+    if (meetingLink) meetingLink.hidden = !(profile.active && profile.school_id === 'da5d33a5-616a-4abc-8f88-78f5ecb85cd4');
 
     return true;
   }

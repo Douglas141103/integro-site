@@ -28,7 +28,7 @@
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    [data-etelvina-survey][hidden], #panelRetry[hidden], #boxManagementCard[hidden] { display: none !important; }
+    [data-etelvina-survey][hidden], #panelRetry[hidden], #boxManagementCard[hidden], #meetingRoomCard[hidden] { display: none !important; }
     #panelStatus:not(:empty) { margin: 12px 0; }
 
     body {
@@ -314,6 +314,21 @@
       </div>
 
       <div class="grid">
+        <article class="module-card" id="meetingRoomCard" hidden>
+          <div class="module-top">
+            <div class="icon" aria-hidden="true">
+              <svg viewBox="0 0 100 100" fill="none">
+                <rect x="7" y="7" width="86" height="86" rx="21" fill="#105c46"/>
+                <path d="M23 27h42a5 5 0 015 5v17a5 5 0 01-5 5H45L31 65V54h-8a5 5 0 01-5-5V32a5 5 0 015-5Z" fill="#e6f3ec"/>
+                <path d="M74 41h5a4 4 0 014 4v19a4 4 0 01-4 4h-5v10L60 68H45" stroke="#e9c46e" stroke-width="4" stroke-linejoin="round"/>
+                <path d="M30 36h26m-26 9h18" stroke="#18694e" stroke-width="3" stroke-linecap="round"/>
+              </svg>
+            </div>
+            <h3>Sala de reunião</h3>
+          </div>
+          <p>Reúna as coordenações de Finanças e Tecnologia, registre decisões e acompanhe as tarefas.</p>
+          <div class="module-actions"><a class="btn btn-primary" href="./sala-reuniao.html">Entrar na sala</a></div>
+        </article>
         <article class="module-card" id="boxManagementCard" hidden><div class="module-top"><div class="icon" aria-hidden="true">↗</div><span>INTEGRO BOX</span></div><h3>Gestão dos jogos</h3><p>Acessos, tempo de uso, jogos e salas multiplayer por perfil.</p><a class="btn" href="./integro-box.html">Abrir gestão do Integro Box</a></article>
         <article class="module-card">
           <div class="module-top">
@@ -647,6 +662,7 @@
       loading = true;
       retryBtn.hidden = true;
       managementCard.hidden = true;
+      document.getElementById('meetingRoomCard').hidden = true;
       setEtelvinaSurveyVisibility(false);
       userNameEl.textContent = 'Carregando perfil…';
       userRoleEl.textContent = schoolNameEl.textContent = 'Aguardando perfil…';
@@ -659,7 +675,7 @@
           return;
         }
         const profile = await readPanel(signal => supabaseClient.from('profiles')
-          .select('id, full_name, role, school_id').eq('id', session.user.id)
+          .select('id, full_name, role, school_id, active').eq('id', session.user.id)
           .limit(1).abortSignal(signal).maybeSingle());
         if (!profile) {
           userNameEl.textContent = 'Perfil não encontrado';
@@ -675,6 +691,7 @@
         }
 
         profileReady = true;
+        document.getElementById('meetingRoomCard').hidden = !(profile.active && profile.school_id === 'da5d33a5-616a-4abc-8f88-78f5ecb85cd4');
         userNameEl.textContent = profile.full_name || session.user.email || 'Usuário';
         userRoleEl.textContent = roleLabel(profile.role);
         managementCard.hidden = !['integro_admin', 'diretor'].includes(profile.role);
