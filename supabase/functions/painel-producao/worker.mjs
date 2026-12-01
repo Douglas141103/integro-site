@@ -1,3 +1,4 @@
+import {trabalhoDocumento,prepararParte,concluirParte,reduzirParte} from './secoes.mjs';
 import {responderComentario} from './comentarios.mjs';
 import {documento} from './pdf.mjs';
 import {perfis,temaPublico,regrasInstitucionais} from '../gestao-sala-agente/perfis.mjs';
@@ -66,6 +67,7 @@ export function worker(env,send=fetch){
   let job,custo=null,erro=null,texto='',fontes=[],pdf=null,duvida=null,resultado=null,destino=null;
   try{job=await rpc(tramite?'painel_tramite_assumir':'painel_assumir',{p_id:id,p_ticket:ticket});}catch{return fail(503);}
   if(!job)return fail(403);if(job.pausa)return fail(204);
+  let tarefaDocumento=null, partesSalvas=null, chamadaEmCurso=false, limiteSaida=false;
   const consulta=tramite&&job.modo==='responder_duvida';
   try{
    const key=env('SALA_OPENAI_PROJECT_KEY')||env('OPENAI_API_KEY');if(!key){custo=0;throw Error('A chave do projeto está indisponível.');}
@@ -76,9 +78,15 @@ export function worker(env,send=fetch){
    }
    if(!tramite&&job.area==='secretaria_geral'&&job.fase!=='pesquisar')job.pauta=await rpc('painel_pauta_secretaria',{});
    const atendimento=consulta?prepararConsulta(job,job.contexto):null;
-   const payload=consulta?atendimento.payload:tramite?prepararTramite(job,job.contexto):preparar(job);
+   let payload=consulta?atendimento.payload:tramite?prepararTramite(job,job.contexto):preparar(job);
+   if(!tramite && ['redigir','revisar'].includes(job.fase)){
+    const registro=job.documento ?? {};
+    tarefaDocumento=trabalhoDocumento(job,registro);
+    payload=prepararParte(payload,tarefaDocumento);
+   }
    if(!tramite&&new TextEncoder().encode(JSON.stringify(payload)).length>(job.fase==='pesquisar'?6000:125000))throw Error('O material excede o orçamento da etapa. Reduza ou desmembre os documentos antes de retomar.');
    custo=null;
+   chamadaEmCurso=true;
    const r=await send('https://api.openai.com/v1/responses',{method:'POST',headers:{authorization:'Bearer '+key,'OpenAI-Organization':job.org,'OpenAI-Project':job.projeto,'content-type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(115000)});
    if(!r.ok){if([400,401,403,404,429].includes(r.status))custo=0;throw Error('A API não concluiu esta etapa (HTTP '+r.status+').');}
    const data=await r.json(),calls=(data.output||[]).filter(o=>o.type==='web_search_call'),u=data.usage;
@@ -86,6 +94,8 @@ export function worker(env,send=fetch){
      const cached=Math.min(u.input_tokens,Math.max(0,u.input_tokens_details?.cached_tokens||0));
      custo=((u.input_tokens-cached)*2+cached*.1+u.output_tokens*10)/1e6+calls.length*.01;
    }
+   chamadaEmCurso=false;
+   limiteSaida=data.status==='incomplete' && data.incomplete_details?.reason==='max_output_tokens';
    if(data.status!=='completed')throw Error('A resposta da etapa ficou incompleta. O material das etapas anteriores foi preservado.');
    const partes=(data.output||[]).flatMap(o=>o.content||[]).filter(c=>c.type==='output_text');
    const pergunta=(data.output||[]).find(o=>o.type==='function_call'&&o.name===perguntar.name);
@@ -100,11 +110,21 @@ export function worker(env,send=fetch){
    else if(job.fase==='pesquisar'){({texto,fontes}=lerPesquisa(data,partes));if(!calls.length||!fontes.length)throw Error('A pesquisa terminou sem fontes verificáveis.');}
    else texto=partes.map(p=>p.text).join('\n');
    if(!duvida&&!texto.trim())throw Error('A etapa terminou sem conteúdo.');
-   if(!tramite&&!duvida&&job.fase==='revisar')pdf=documento(job,texto);
-  }catch(e){erro=e.name==='TimeoutError'?'A API excedeu o tempo da etapa. Retome pelo protocolo.':String(e.message).slice(0,240);}
+   if(tarefaDocumento && tarefaDocumento.modo!=='inteiro' && !duvida){
+    partesSalvas=concluirParte(tarefaDocumento,texto);
+    if(job.fase==='revisar' && partesSalvas.every(p=>p.texto))pdf=documento(job,partesSalvas.map(p=>p.texto).join('\n\n'));
+   }else if(!tramite&&!duvida&&job.fase==='revisar')pdf=documento(job,texto);
+  }catch(e){
+   partesSalvas=null;
+   if(tarefaDocumento && ((chamadaEmCurso && e.name==='TimeoutError') || limiteSaida))partesSalvas=reduzirParte(tarefaDocumento,job);
+   erro=e.name==='TimeoutError'?'A API excedeu o tempo da etapa. Retome pelo protocolo.':String(e.message).slice(0,240);}
   try{
    let saved;
-   if(consulta)saved=await rpc('painel_tramite_esclarecer',{p_id:id,p_token:job.token,p_resultado:resultado,p_texto:texto,p_custo:custo,p_erro:erro});
+   if(partesSalvas){
+    const feitas=partesSalvas.filter(p=>p.texto).length;
+    const detalhe=(erro?'Etapa interrompida. Escopo reduzido para a próxima tentativa. ':'')+feitas+' de '+partesSalvas.length+' seções concluídas na etapa '+job.fase+'.';
+    saved=await rpc('painel_salvar_partes',{p_id:id,p_token:job.token,p_partes:partesSalvas,p_custo:custo,p_pdf:pdf,p_detalhe:detalhe});
+   }else if(consulta)saved=await rpc('painel_tramite_esclarecer',{p_id:id,p_token:job.token,p_resultado:resultado,p_texto:texto,p_custo:custo,p_erro:erro});
    else if(tramite)saved=await rpc('painel_tramite_concluir_roteado',{p_id:id,p_token:job.token,p_resultado:resultado,p_parecer:texto,p_custo:custo,p_erro:erro,p_destino:destino});
    else if(duvida&&!erro)saved=await rpc('painel_perguntar',{p_id:id,p_token:job.token,p_pergunta:duvida,p_custo:custo});
    else saved=await rpc('painel_finalizar',{p_id:id,p_token:job.token,p_texto:texto,p_fontes:fontes,p_pdf:pdf,p_custo:custo,p_erro:erro});
