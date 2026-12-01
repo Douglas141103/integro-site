@@ -12,7 +12,11 @@ function literal(value) {
 }
 const palettes={
  financas:{nome:'Finanças e Investimentos',cover:'0.071 0.243 0.204',accent:'0.031 0.408 0.400',tint:'0.925 0.957 0.941'},
- tecnologia:{nome:'Tecnologia e Desenvolvimento',cover:'0.443 0.094 0.165',accent:'0.635 0.118 0.204',tint:'0.987 0.953 0.957'}
+ tecnologia:{nome:'Tecnologia e Desenvolvimento',cover:'0.443 0.094 0.165',accent:'0.635 0.118 0.204',tint:'0.987 0.953 0.957'},
+ juridico:{nome:'Apoio Jurídico e Governança',cover:'0.13 0.18 0.32',accent:'0.20 0.29 0.49',tint:'0.92 0.94 0.97'},
+ qualidade:{nome:'Qualidade e Melhoria Contínua',cover:'0.10 0.27 0.23',accent:'0.17 0.38 0.31',tint:'0.92 0.95 0.93'},
+ pedagogico:{nome:'Pedagógico',setor:'Coordenação Pedagógica',cover:'0.27 0.18 0.30',accent:'0.40 0.29 0.43',tint:'0.96 0.93 0.96'},
+ secretaria_geral:{nome:'Secretaria-Geral',setor:'Secretaria-Geral',cover:'0.18 0.22 0.25',accent:'0.24 0.31 0.36',tint:'0.93 0.95 0.96'}
 };
 const ink='0.12 0.16 0.17',gray='0.31 0.35 0.36',white='1 1 1';
 const fonts=['Helvetica','Helvetica-Bold','Helvetica-Oblique','Helvetica-BoldOblique'];
@@ -63,7 +67,7 @@ export function documento(job,answer){
  }
  const space=h=>{if(y-h<59)page();};
  page(true);rect(0,0,595,600,p.cover);ops.push('q 218 0 0 89.59 46 691.41 cm /Marca Do Q');
- draw((palettes[job.area]?'COORDENAÇÃO DE ':'')+p.nome.toLocaleUpperCase('pt-BR'),46,651,9.2,1,p.accent);
+ draw((p.setor||((palettes[job.area]?'Coordenação de ':'')+p.nome)).toLocaleUpperCase('pt-BR'),46,651,9.2,1,p.accent);
  rect(46,545,52,5,'0.70 0.76 0.22');
  const title=String(job.titulo||p.nome).toLocaleUpperCase('pt-BR');
  let size=35,lines=wrap(title,500,size,1);while(lines.length>5&&size>20)lines=wrap(title,500,--size,1);

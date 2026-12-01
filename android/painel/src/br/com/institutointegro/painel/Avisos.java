@@ -93,7 +93,7 @@ final class Avisos {
     private static String titulo(String tipo){
         switch(tipo){
             case "aberto":return "Novo protocolo";
-            case "entregue":return "Proposta disponível para análise";
+            case "entregue":return "Nova versão do documento";
             case "resposta_comentario":return "A coordenação respondeu";
             case "aceito":return "Proposta aceita";
             case "recusado":return "Proposta recusada";
@@ -101,14 +101,31 @@ final class Avisos {
             case "em_aplicacao":return "Trabalho em aplicação";
             case "finalizado":return "Release de execução disponível";
             case "revisao":return "Revisão solicitada";
-            default:return "Nova resposta na reunião";
+            case "resposta_reuniao":return "Nova resposta na reunião";
+            case "duvida":
+            case "tramite_duvida":return "Esclarecimento solicitado";
+            case "tramite_ajuste":return "Ajuste solicitado no documento";
+            case "pronto_direcao":return "Documento pronto para a Direção";
+            case "esclarecimento":return "Dúvida respondida";
+            default:return "Atualização no protocolo";
+        }
+    }
+    private static String nomeDaArea(String area){
+        switch(area){
+            case "financas":return "Finanças e Investimentos";
+            case "tecnologia":return "Tecnologia e Desenvolvimento";
+            case "qualidade":return "Qualidade e Melhoria Contínua";
+            case "juridico":return "Apoio Jurídico e Governança";
+            case "secretaria_geral":return "Secretaria-Geral";
+            case "pedagogico":return "Pedagógico";
+            default:return "Painel Integro";
         }
     }
     private static void publicar(Context c,JSONObject e) throws JSONException{
         String tipo=e.getString("tipo"),eid=Long.toString(e.getLong("id"));
         boolean sala=tipo.equals("resposta_reuniao");
         String id=e.getString(sala?"reuniao":"protocolo");
-        String area=e.getString("area").equals("financas")?"Finanças e Investimentos":"Tecnologia e Desenvolvimento";
+        String area=nomeDaArea(e.getString("area"));
         String texto=sala?area:area+" · Protocolo nº "+e.getLong("numero");
         Intent abrir=new Intent(c,Painel.class).setAction("abrir").setData(Uri.parse("integropainel://aviso/"+eid)).putExtra("destino",sala?"reuniao":"protocolo").putExtra("registro",id);
         PendingIntent toque=PendingIntent.getActivity(c,0,abrir,PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);

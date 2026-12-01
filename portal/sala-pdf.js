@@ -2,11 +2,10 @@
   'use strict';
   const readerBase='https://cdn.jsdelivr.net/npm/pdfjs-dist@5.6.205/build/';
   async function formatado(meta,texto){
-    const {documento}=await import('./relatorio-institucional.mjs?v=despachos1');
+    const {documento}=await import('./relatorio-institucional.mjs?v=tramitacao1');
     return new Blob([Uint8Array.from(atob(documento(meta,texto)),c=>c.charCodeAt(0))],{type:'application/pdf'});
   }
-  async function exportReply(author,meeting,date,value) {
-    const area=author==='Tecnologia e Desenvolvimento'?'tecnologia':author==='Finanças e Investimentos'?'financas':'gestao';
+  async function exportReply(author,meeting,date,value,area='gestao') {
     const blob=await formatado({area,titulo:meeting,data:date},value);
     download(blob,author.replace(/[^\p{L}\d -]/gu,'')+' - '+meeting.replace(/[^\p{L}\d -]/gu,'').slice(0,60)+'.pdf');
   }

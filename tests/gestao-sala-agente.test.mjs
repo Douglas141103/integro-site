@@ -5,7 +5,7 @@ import {makeHandler} from '../supabase/functions/gestao-sala-agente/handler.mjs'
 const taskId='104635ef-52b4-4339-b018-ebd926abbda4';
 const roomId='f5e6ad48-e1c3-46dc-b889-b1cc246884fe';
 const request=()=>new Request('https://example.test',{method:'POST',headers:{Authorization:'Bearer staff-test'},body:JSON.stringify({tarefa_id:taskId})});
-function fixture({credit=true,reserved=true,status=200,claimed=true,anexo=false,historico=[],output,estado='completed',gravar=true}={}) {
+function fixture({area='financas',memory={memoria:[],esclarecimentos:[]},credit=true,reserved=true,status=200,claimed=true,anexo=false,historico=[],output,estado='completed',gravar=true}={}) {
   const writes=[], upstream=[];
   const ok=(data,code=200)=>new Response(JSON.stringify(data),{status:code});
   const http=async (url,opts)=>{
@@ -22,7 +22,15 @@ function fixture({credit=true,reserved=true,status=200,claimed=true,anexo=false,
       return ok([{nome:'Caixa.pdf',trecho:'Pág. 1 — Caixa de teste'}]);
     }
     if (p.endsWith('/gestao_reunioes')) return ok([{titulo:'Conselho',pauta:'Dezembro'}]);
-    if (p.endsWith('/gestao_reuniao_itens')) return ok(url.includes('id=eq.'+taskId)?[{id:taskId,reuniao_id:roomId,responsavel:'financas',status:'pendente',texto:'Produza um parecer.',anexo_id:anexo?roomId:null}]:historico);
+    if (p.endsWith('/gestao_reuniao_itens')) return ok(url.includes('id=eq.'+taskId)?[{id:taskId,reuniao_id:roomId,responsavel:area,status:'pendente',texto:'Produza um parecer.',anexo_id:anexo?roomId:null}]:historico);
+    if (p.endsWith('/painel_pauta_secretaria')) {
+      assert.equal(area,'secretaria_geral');
+      return ok([{numero:44,pendencia:'Aguardando decisão da Direção'}]);
+    }
+    if (p.endsWith('/painel_contexto_agente')) {
+      assert.equal(JSON.parse(opts.body).p_area,area);
+      return ok(memory);
+    }
     if (p.endsWith('/painel_protocolos_na_reuniao')) {
       assert.equal(opts.headers.authorization,'Bearer staff-test'); return ok([]);
     }
@@ -93,5 +101,18 @@ test('falha de gravação ou resposta incompleta mantém a tarefa pendente',asyn
     assert.equal((await f.run()).estado,'pendente');
     assert.equal(f.writes.at(-1)[1].p_resultado,null);
     if(options.estado)assert.ok(!f.writes.some(([n])=>n==='painel_numerar_sala'));
+  }
+});
+
+
+test('novas áreas recebem sua tarefa e a correção de referência na conversa',async()=>{
+  for(const area of ['juridico','qualidade','secretaria_geral','pedagogico']){
+    const memory={memoria:[{numero:19,versao:2,correcao:'Usar a tabela retificada de fevereiro'}],esclarecimentos:[]};
+    const f=fixture({area,memory});
+    assert.equal((await f.run()).estado,'concluida',area);
+    assert.equal(f.upstream.length,1);
+    const contexto=JSON.parse(f.upstream[0].body).input;
+    assert.match(contexto,/tabela retificada de fevereiro/);
+    assert.equal(contexto.includes('Aguardando decisão da Direção'),area==='secretaria_geral');
   }
 });

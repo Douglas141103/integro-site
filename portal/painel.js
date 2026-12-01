@@ -1,17 +1,55 @@
 (() => {
  'use strict';
  const $=id=>document.getElementById(id);
- const nomes={financas:'Finanças e Investimentos',tecnologia:'Tecnologia e Desenvolvimento'};
- const escopos={financas:'Caixa, orçamento, risco, liquidez e alternativas de investimento.',tecnologia:'Sistemas e produtos digitais, desenvolvimento, operação e testes.'};
+ const nomes={
+   financas:'Finanças e Investimentos',tecnologia:'Tecnologia e Desenvolvimento',
+   juridico:'Apoio Jurídico e Governança',qualidade:'Qualidade e Melhoria Contínua',
+   pedagogico:'Coordenação Pedagógica',secretaria_geral:'Secretaria-Geral'
+ };
+ const escopos={
+   financas:'Caixa, orçamento, risco, liquidez e alternativas de investimento.',
+   tecnologia:'Sistemas e produtos digitais, desenvolvimento, operação e testes.',
+   juridico:'Contratos, documentação e governança. Prepara subsídios para a análise jurídica profissional.',
+   qualidade:'Verifica entregas e evidências, registra falhas e acompanha as correções.',
+   pedagogico:'Aprendizagem, acompanhamento dos alunos e práticas de ensino. Vinculada diretamente à Direção.',
+   secretaria_geral:'Acompanha prazos, dependências entre as áreas e documentos que seguem para decisão da Direção.'
+ };
+ const setores={...nomes,direcao:'Direção'};
+ const revisores={pendente:'Na fila',analisando:'Em análise',duvida:'Aguardando esclarecimento',pausado:'Revisão pausada',sem_cota:'Aguardando crédito',conforme:'Conferido',ajuste:'Devolvido para ajuste'};
+ function caminho(a){
+   if(a==='pedagogico'||a==='secretaria_geral')return ['direcao'];
+   if(a==='qualidade')return ['secretaria_geral','direcao'];
+   if(a==='juridico')return ['qualidade','secretaria_geral','direcao'];
+   return ['qualidade','juridico','secretaria_geral','direcao'];
+ }
+ function pronto(p){return ['entregue','conselho'].includes(p.estado)&&p.tramite?.pode_decidir===true;}
+ function emRevisao(p){return p.tramite?.etapa==='revisao';}
+ function duvida(p){return p.estado==='aguardando_esclarecimento'||p.tramite?.estado==='duvida';}
+ function situacao(p){
+   if(emRevisao(p))return (revisores[p.tramite.estado]||'Em revisão')+' · '+setores[p.tramite.responsavel];
+   if(p.executando)return fases[p.fase]||'Em execução';
+   return estados[p.estado]||p.estado;
+ }
+ function corresponde(p,s){
+   if(!s)return true;
+   if(s==='entregue')return p.estado==='entregue'&&pronto(p);
+   if(s==='duvida')return duvida(p);
+   if(s==='revisao_interna')return emRevisao(p);
+   if(s==='interrompido')return ['pausado','aguardando_cota'].includes(p.estado)||['sem_cota','pausado'].includes(p.tramite?.estado);
+   return p.estado===s;
+ }
  const fases={planejar:'Pensando no pedido',pesquisar:'Pesquisando na internet',redigir:'Escrevendo',revisar:'Revisando a proposta',finalizado:'Finalizado'};
- const estados={producao:'Em produção',entregue:'Aguardando decisão',conselho:'Em análise do conselho',aceito:'Aceito',em_aplicacao:'Em aplicação',finalizado:'Finalizado',recusado:'Recusado',pausado:'Pausado',aguardando_cota:'Aguardando crédito'};
+ const estados={aguardando_esclarecimento:'Aguardando esclarecimento',producao:'Em produção',entregue:'Aguardando decisão',conselho:'Em análise do conselho',aceito:'Aceito',em_aplicacao:'Em aplicação',finalizado:'Finalizado',recusado:'Recusado',pausado:'Pausado',aguardando_cota:'Aguardando crédito'};
  const eventos={aberto:'Demanda registrada',planejar:'Planejamento concluído',pesquisar:'Pesquisa concluída',redigir:'Rascunho concluído',entregue:'PDF revisado entregue',comentario:'Comentário',revisao:'Revisão solicitada',retomar:'Trabalho retomado',...estados,};
+ Object.assign(eventos,{duvida:'Dúvida da área responsável',esclarecimento:'Resposta da Direção',
+   tramite_duvida:'Dúvida na revisão',tramite_resposta:'Esclarecimento da Direção',tramite_ajuste:'Documento devolvido para ajuste',
+   tramite_conforme:'Parecer registrado',pronto_direcao:'Documento encaminhado à Direção',vinculo:'Protocolo vinculado'});
  eventos.entregue='PDF revisado entregue';eventos.revisao_coordenacao='Coordenação abriu uma nova versão';
  eventos.resposta_comentario='Coordenação respondeu ao comentário';
  const atendimento={recebido:'Recebido · aguardando leitura',lido:'Lido pela coordenação',analisando:'Analisando o comentário',escrevendo:'Escrevendo a resposta',respondido:'Respondido',pausado:'Atendimento pausado',sem_cota:'Aguardando crédito'};
  const hour=v=>new Intl.DateTimeFormat('pt-BR',{hour:'2-digit',minute:'2-digit',second:'2-digit',timeZone:'America/Manaus'}).format(new Date(v));
- function chave(p){return JSON.stringify([p.estado,p.fase,p.versao,p.atualizado,p.executando,p.comentarios_chave]);}
- const cores=['#327458','#ac803c','#66859a'],categorias=['Respostas','Propostas','Revisões'];
+ function chave(p){return JSON.stringify([p.estado,p.fase,p.versao,p.atualizado,p.executando,p.comentarios_chave,p.tramite]);}
+ const cores=['#327458','#ac803c','#66859a','#756183'],categorias=['Respostas','Propostas','Revisões','Pareceres'];
  const dt=v=>new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeStyle:'short',timeZone:'America/Manaus'}).format(new Date(v));
  const usd=v=>'US$ '+Number(v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:4});
  const el=(tag,txt,cls)=>{const n=document.createElement(tag);if(txt!=null)n.textContent=txt;if(cls)n.className=cls;return n;};
@@ -26,14 +64,20 @@
    document.querySelectorAll('[data-view]').forEach(b=>{if(b.dataset.view===view)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
    if(write) history.replaceState(null,'','#'+view+(view==='salas'?'-'+area:''));
    if(model)render();
+   if(view==='salas'&&$('work-memory').open)void carregarMemoria();
  }
- function choose(a){area=a;route('salas');}
+ function choose(a){if(area!==a){$('work-memory').open=false;$('work-lessons').replaceChildren();}area=a;route('salas');}
  function stateFor(a){
    const chat=model.sala.filter(s=>s.area===a), all=model.protocolos.filter(p=>p.area===a), run=all.find(p=>p.executando);
    const comments=(model.comentarios||[]).filter(c=>c.area===a);
    const working=comments.filter(c=>['lido','analisando','escrevendo'].includes(c.estado)).map(c=>atendimento[c.estado]+' · protocolo nº '+c.numero);
-   const now=[...working,...(run?[fases[run.fase]+' · '+run.titulo]:[]),...chat.map(c=>(c.fase==='redigir'?'Escrevendo na reunião':'Pensando na reunião')+' · '+c.titulo)];
+   const revisoes=model.protocolos.filter(p=>emRevisao(p)&&p.tramite.responsavel===a);
+   const analises=revisoes.filter(p=>p.tramite.estado==='analisando').map(p=>'Revisando o protocolo nº '+p.numero);
+   const now=[...analises,...working,...(run?[fases[run.fase]+' · '+run.titulo]:[]),...chat.map(c=>(c.fase==='redigir'?'Escrevendo na reunião':'Pensando na reunião')+' · '+c.titulo)];
    if(now.length)return {text:now.join(' / '),active:true};
+   const espera=[...revisoes,...all].find(duvida);
+   if(espera)return {text:'Aguardando esclarecimento · protocolo nº '+espera.numero,active:false};
+   if(revisoes.length)return {text:situacao(revisoes[0])+' · protocolo nº '+revisoes[0].numero,active:false};
    if(comments.length)return {text:atendimento[comments[0].estado]+' · protocolo nº '+comments[0].numero,active:false};
    const queue=all.filter(p=>p.estado==='producao').length;
    if(queue)return {text:queue+' '+(queue===1?'trabalho na fila':'trabalhos na fila'),active:false};
@@ -52,7 +96,7 @@
    grid.append(arc,dl);box.append(grid,el('p','Estimativa do Painel e das reuniões · ciclo até '+dt(c.vence)+'.','metric-foot'));
  }
  function producao(){
-   const box=$('production');box.replaceChildren();let max=1;const series=model.producao.map(r=>{const counts=[r.respostas,r.propostas,r.revisoes].map(Number);max=Math.max(max,counts.reduce((a,b)=>a+b,0));return {r,counts};});
+   const box=$('production');box.replaceChildren();let max=1;const series=model.producao.map(r=>{const counts=[r.respostas,r.propostas,r.revisoes,r.pareceres||0].map(Number);max=Math.max(max,counts.reduce((a,b)=>a+b,0));return {r,counts};});
    for(const {r,counts} of series){const total=counts.reduce((a,b)=>a+b,0),label=el('div',null,'prod-label'),bar=el('div',null,'bar-track');label.append(el('strong',nomes[r.area]),el('span',String(total)));bar.setAttribute('role','img');bar.setAttribute('aria-label',counts.map((n,i)=>n+' '+categorias[i]).join(', '));
     counts.forEach((n,i)=>{const part=el('i');part.style.width=(100*n/max)+'%';part.style.background=cores[i];bar.append(part);});
     box.append(label,bar,el('p',counts.map((n,i)=>n+' '+categorias[i].toLowerCase()).join(' · '),'metric-foot'));}
@@ -66,13 +110,13 @@
     left.append(el('small','#'+String(p.numero).padStart(4,'0')+' · '+nomes[p.area]+' · v'+p.versao),el('strong',p.titulo));
     const c=(model.comentarios||[]).find(c=>c.id===p.id);
     if(c)left.append(el('small',atendimento[c.estado]));
-    b.append(left,el('span',p.executando?fases[p.fase]:estados[p.estado],'pill '+p.estado));box.append(b);
+    b.append(left,el('span',situacao(p),'pill '+(emRevisao(p)?'revisao_interna':p.estado)));box.append(b);
    }
  }
  function render(){
    const rows=model.protocolos;
    if(view==='inicio'){
-    const n=rows.filter(p=>p.estado==='entregue').length;
+    const n=rows.filter(p=>p.estado==='entregue'&&pronto(p)).length;
     $('decision-count').textContent=n===0?'Nenhuma proposta aguarda decisão':n===1?'1 proposta aguarda sua decisão':n+' propostas aguardam sua decisão';
     meter();producao();$('room-cards').replaceChildren();
     const activity=$('panel-activity');activity.replaceChildren();
@@ -85,8 +129,11 @@
     $('work-name').textContent=nomes[area];$('work-scope').textContent=escopos[area];
     const s=stateFor(area);$('work-status').textContent=s.text;$('work-status').className='state'+(s.active?' active':'');
     list('work-list',rows.filter(p=>p.area===area));
+    const revisoes=rows.filter(p=>emRevisao(p)&&p.tramite.responsavel===area);
+    $('review-inbox').hidden=!revisoes.length;
+    if(revisoes.length)list('review-list',revisoes);
    }
-   if(view==='protocolos'){const a=$('protocol-area').value,s=$('protocol-status').value;list('protocol-list',rows.filter(p=>(!a||p.area===a)&&(!s||p.estado===s||s==='interrompido'&&['pausado','aguardando_cota'].includes(p.estado))));}
+   if(view==='protocolos'){const a=$('protocol-area').value,s=$('protocol-status').value;list('protocol-list',rows.filter(p=>(!a||p.area===a)&&corresponde(p,s)));}
    const active=model.sala.map(s=>nomes[s.area]+' · '+(s.fase==='redigir'?'Escrevendo':'Pensando'));
    const live=$('meeting-live');if(live){live.hidden=!active.length;live.textContent=active.join(' / ');}
  }
@@ -147,7 +194,7 @@
    }));
  }
  const etapasExecucao=['em_aplicacao','finalizado'];
- const setoresDespacho={...nomes,direcao:'Direção'};
+ const setoresDespacho=setores;
  function identificacao(doc){
    return [setoresDespacho[doc.setor],doc.responsavel,'Assinatura institucional '+doc.assinatura,'Registro '+doc.codigo.toUpperCase(),'Movimentação em '+dt(doc.ocorrido)+' · Emitido em '+dt(doc.emitido)+' (Manaus)'].filter(Boolean).join('\n');
  }
@@ -172,6 +219,102 @@
    }
    return panel;
  }
+
+ function mostrarCaminho(){
+   $('demand-route').textContent='Após a entrega, o documento segue para '+caminho(form.elements.area.value).map(k=>setores[k]).join(' › ')+'.';
+ }
+ let memoriaSeq=0;
+ async function carregarMemoria(){
+   const seq=++memoriaSeq,aberta=area,box=$('work-lessons');
+   box.replaceChildren(el('p','Consultando correções…','quiet'));
+   try{
+     const rows=await rpc('painel_memoria_area',{p_area:aberta});
+     if(seq!==memoriaSeq||aberta!==area)return;
+     box.replaceChildren();
+     if(!rows.length){box.append(el('p','Esta área ainda não tem correções registradas.','quiet'));return;}
+     for(const row of rows){
+       const item=el('article',null,'dispatch');
+       item.append(el('small','Protocolo nº '+row.numero+' · v'+row.versao+' · '+dt(row.criado)),article(row.correcao),btn('Ver protocolo',()=>openDetail(row.protocolo)));
+       box.append(item);
+     }
+   }catch(e){if(seq===memoriaSeq&&aberta===area)box.textContent=e.message;}
+ }
+ function renderTramite(d,p){
+   const panel=$('pd-route'),t=d.tramite||p.tramite;
+   panel.replaceChildren();
+   panel.append(el('h3','Tramitação do documento'));
+   if(t){
+     const texto=t.etapa==='encerrado'?'Tramitação concluída':t.etapa==='direcao'?'Na Direção':t.etapa==='revisao'?'Em revisão por '+setores[t.responsavel]:'Em preparação por '+setores[t.responsavel];
+     panel.append(el('strong',texto,'route-current'));
+   }else panel.append(el('p','A tramitação desta versão ainda não está disponível.','quiet'));
+   const pareceres=d.pareceres||[];
+   const actual=pareceres.filter(r=>r.versao===p.versao).sort((a,b)=>a.ordem-b.ordem);
+   const legacy=t?.etapa==='encerrado'&&!actual.length&&caminho(p.area).length>1;
+   const roteiro=el('ol',null,'route-list');
+   [p.area,...(actual.length?[...actual.map(r=>r.revisor),'direcao']:legacy?['direcao']:caminho(p.area))].forEach((key,i)=>{
+     const li=el('li',setores[key]);
+     if(t&&key===t.responsavel&&t.etapa!=='encerrado'){li.setAttribute('aria-current','step');li.className='current';}
+     const passo=actual.find(r=>r.revisor===key);
+     if(i===0)li.append(el('small','Origem'));
+     else if(passo)li.append(el('small',revisores[passo.estado]||passo.estado));
+     roteiro.append(li);
+   });panel.append(roteiro);
+   if(legacy)panel.append(el('p','A versão arquivada não contém pareceres de revisão interna.','quiet'));
+   if(pareceres.length){
+     const body=el('div');
+     for(const row of [...pareceres].sort((a,b)=>b.versao-a.versao||a.ordem-b.ordem)){
+       const item=el('article',null,'dispatch');
+       item.append(el('strong',setores[row.revisor]+' · '+(revisores[row.estado]||row.estado)),el('small','Versão '+row.versao+(row.atualizado?' · '+dt(row.atualizado):'')));
+       if(row.parecer)item.append(article(row.parecer));
+       if(row.pergunta)item.append(el('b','Dúvida'),article(row.pergunta));
+       if(row.resposta)item.append(el('b','Resposta registrada'),article(row.resposta));
+       body.append(item);
+     }
+     const detalhes=section('Pareceres e revisões ('+pareceres.length+')',body);
+     detalhes.open=panel.dataset.openId===p.id;
+     detalhes.ontoggle=()=>{if(!detalhes.isConnected)return;panel.dataset.openId=detalhes.open?p.id:'';};
+     panel.append(detalhes);
+   }
+   if(d.vinculos?.length){
+     const links=el('div',null,'linked-protocols');links.append(el('strong','Protocolos vinculados'));
+     for(const v of d.vinculos){
+       const item=el('div');item.append(btn('#'+v.numero+' · '+setores[v.area]+' · '+v.titulo,()=>openDetail(v.id)));
+       if(v.relacao)item.append(el('p',v.relacao,'quiet'));
+       links.append(item);
+     }
+     panel.append(links);
+   }
+   const review=pareceres.find(r=>r.versao===p.versao&&r.revisor===t?.responsavel&&r.estado==='duvida');
+   const prod=p.estado==='aguardando_esclarecimento'?[...(d.historico||[])].filter(m=>m.versao===p.versao&&m.tipo==='duvida').sort((a,b)=>Date.parse(b.criado)-Date.parse(a.criado))[0]:null;
+   const pergunta=review?.pergunta||prod?.detalhe,responsavel=review?.revisor||p.area,formulario=$('pd-answer');
+   formulario.hidden=!pergunta||!['diretor','integro_admin'].includes(profile.role);
+   if(pergunta){
+     const token=JSON.stringify([p.id,p.versao,responsavel,pergunta]);
+     if(formulario.dataset.pergunta!==token)$('pd-answer-text').value='';
+     formulario.dataset.pergunta=token;formulario.dataset.modo=review?'tramite':'producao';
+     $('pd-question').textContent='Dúvida de '+setores[responsavel]+' · '+pergunta;
+     if(formulario.hidden)panel.append(el('p',$('pd-question').textContent));
+   }
+   if(t?.etapa==='revisao'&&['pausado','sem_cota'].includes(t.estado)&&['diretor','integro_admin'].includes(profile.role)){
+     panel.append(btn('Retomar revisão',async e=>{
+       const b=e.currentTarget;b.disabled=true;
+       try{await rpc('painel_tramite_retomar',{p_id:p.id,p_versao:p.versao,p_revisor:t.responsavel});await refresh();}
+       catch(err){dlg.querySelector('.dialog-error').textContent=err.message;}finally{b.disabled=false;}
+     }));
+   }
+ }
+ $('pd-answer').onsubmit=async e=>{
+   e.preventDefault();const f=e.currentTarget,b=e.submitter;b.disabled=true;
+   const [id,versao,revisor,pergunta]=JSON.parse(f.dataset.pergunta);
+   const texto=$('pd-answer-text').value.trim();
+   try{
+     if(!texto)throw Error('Escreva uma resposta para a coordenação.');
+     if(f.dataset.modo==='tramite')await rpc('painel_tramite_responder',{p_id:id,p_versao:versao,p_texto:texto,p_revisor:revisor,p_pergunta:pergunta});
+     else await rpc('painel_responder_duvida',{p_id:id,p_versao:versao,p_resposta:texto,p_pergunta:pergunta});
+     if(detail===id){$('pd-answer-text').value='';dlg.querySelector('.dialog-error').textContent='';await refresh();await openDetail(id,false);}
+   }catch(err){if(detail===id)dlg.querySelector('.dialog-error').textContent=err.message;}finally{b.disabled=false;}
+ };
+
  function orientarAcao(){
    const etapa=$('pd-action').value, fechamento=etapa==='finalizado', executar=etapasExecucao.includes(etapa);
    $('pd-note-label').textContent=fechamento?'Resultado da execução':executar?'Registro do início da aplicação':'Comentário ou orientação';
@@ -184,13 +327,14 @@
    if(!model)return;
    const p=model.protocolos.find(r=>r.id===id);if(!p)return;
    const seq=++detailSeq;detail=id;
-   if(reset){$('pd-thread').hidden=true;$('pd-comment').value='';dlg.querySelector('.dialog-error').textContent='';$('pd-content').replaceChildren(el('p','Carregando protocolo…'));$('pd-history').replaceChildren();$('decision-form-panel').hidden=true;}
+   if(reset){$('pd-answer').hidden=true;$('pd-answer-text').value='';$('pd-route').replaceChildren();$('pd-thread').hidden=true;$('pd-comment').value='';dlg.querySelector('.dialog-error').textContent='';$('pd-content').replaceChildren(el('p','Carregando protocolo…'));$('pd-history').replaceChildren();$('decision-form-panel').hidden=true;}
    $('pd-title').textContent=p.titulo;$('pd-number').textContent='PROTOCOLO '+String(p.numero).padStart(4,'0')+' · VERSÃO '+p.versao;
-   $('pd-meta').textContent=nomes[p.area]+' · '+(p.executando?fases[p.fase]:estados[p.estado]);
+   $('pd-meta').textContent=nomes[p.area]+' · '+situacao(p);
    if(!dlg.open)dlg.showModal();
    try{
     const [d,despachos]=await Promise.all([rpc('painel_detalhe',{p_id:id}),rpc('painel_despachos',{p_id:id})]);if(seq!==detailSeq||detail!==id||!dlg.open)return;
     detailKey=chave(p);
+    renderTramite(d,p);
     renderConversa(d,p,despachos);
     if(reset&&location.hash==='#comentarios'&&d.conversa?.length)requestAnimationFrame(()=>$('pd-thread').scrollIntoView({block:'start'}));
     const previousOpen=new Set(reset?[]:[...$('pd-content').querySelectorAll('details[open] summary')].map(s=>s.textContent));
@@ -214,7 +358,7 @@
     if(refs.length){const ul=el('ol');refs.forEach(f=>{const li=el('li');li.append(link(f,f.titulo));ul.append(li);});box.append(section('Fontes consultadas ('+refs.length+')',ul));}
     box.querySelectorAll('details').forEach(d=>{if(previousOpen.has(d.querySelector('summary').textContent))d.open=true;});
     const options=[['comentario','Comentar e receber resposta']];
-    if(['entregue','conselho'].includes(p.estado)&&['diretor','integro_admin'].includes(profile.role)){
+    if(pronto({...p,tramite:d.tramite||p.tramite})&&['diretor','integro_admin'].includes(profile.role)){
      options.push(['aceito','Aceitar proposta'],['recusado','Recusar proposta'],['revisao','Solicitar revisão']);
      if(p.estado!=='conselho')options.push(['conselho','Enviar para análise do conselho']);}
     if(['diretor','integro_admin'].includes(profile.role)){
@@ -238,6 +382,7 @@
  }
  function demand(a='financas',item=null){
    form.reset();source=item;mutation=crypto.randomUUID();form.elements.area.value=a;form.elements.area.disabled=!!item;form.querySelector('.dialog-error').textContent='';
+   mostrarCaminho();
    if(item){form.elements.titulo.value=item.texto.slice(0,120);form.elements.pedido.value=item.texto;}
    $('demand-dialog').showModal();
  }
@@ -255,13 +400,26 @@
  dlg.addEventListener('close',()=>{detail=null;detailSeq++;detailKey='';});
  function start(client,user){
    db=client;profile=user;
+   const choices=Object.entries(nomes);
+   const switches=$('area-switch');switches.replaceChildren();
+   for(const [k,n] of choices){
+     const b=btn(n,()=>choose(k));b.dataset.area=k;switches.append(b);
+     $('protocol-area').add(new Option(n,k));form.elements.area.add(new Option(n,k));
+     const target=k==='financas'?'finance':k==='tecnologia'?'tech':k;
+     $('recipient').add(new Option(n,target));$('owner').add(new Option(n,target));
+   }
+   $('recipient').add(new Option('Finanças e Tecnologia','both'));
+   $('recipient').add(new Option('Todas as áreas (6 destinatários)','todos'));
+   $('owner').value='finance';
+   form.elements.area.onchange=mostrarCaminho;
+   $('work-memory').ontoggle=()=>{if($('work-memory').open)void carregarMemoria();};
    $('panel-date').textContent=new Intl.DateTimeFormat('pt-BR',{dateStyle:'long',timeZone:'America/Manaus'}).format(new Date());
    const initial=location.hash.slice(1);if(initial.startsWith('salas-')&&nomes[initial.slice(6)])area=initial.slice(6);
    route(initial.split('-')[0]||(new URLSearchParams(location.search).has('reuniao')?'reunioes':'inicio'),false);
    document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>route(b.dataset.view));document.querySelectorAll('[data-area]').forEach(b=>b.onclick=()=>choose(b.dataset.area));
-   $('new-protocol').onclick=()=>demand($('protocol-area').value||area);$('assign').onclick=()=>demand(area);$('open-inbox').onclick=()=>{$('protocol-area').value='';$('protocol-status').value=model?.protocolos.some(p=>p.estado==='entregue')?'entregue':'';route('protocolos');};
+   $('new-protocol').onclick=()=>demand($('protocol-area').value||area);$('assign').onclick=()=>demand(area);$('open-inbox').onclick=()=>{$('protocol-area').value='';$('protocol-status').value=model?.protocolos.some(p=>p.estado==='entregue'&&pronto(p))?'entregue':'';route('protocolos');};
    $('protocol-status').onchange=$('protocol-area').onchange=()=>model&&render();
    void refresh().then(()=>{const target=new URLSearchParams(location.search).get('protocolo');if(target&&model?.protocolos.some(p=>p.id===target)){route('protocolos',false);void openDetail(target);}});setInterval(()=>{if(!document.hidden)void refresh();},4500);document.addEventListener('visibilitychange',()=>{if(!document.hidden)void refresh();});
  }
- window.Painel={start,demand,refresh};
+ window.Painel={start,demand,refresh,nomes};
 })();

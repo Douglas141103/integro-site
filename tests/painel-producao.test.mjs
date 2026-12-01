@@ -28,6 +28,7 @@ test('comentário recebido gera eventos por ordem e uma resposta vinculada à le
  const mock=async(url,opt)=>{
   const n=url.split('/').pop(),b=JSON.parse(opt.body);
   if(n==='painel_comentario_ler'){assert.equal(b.p_mov,id);assert.equal(b.p_ticket,ticket);return Response.json({token:'t',area:'financas',dados:{comentario:'Confira o trimestre'}});}
+  if(n==='painel_contexto_agente')return Response.json({memoria:[],esclarecimentos:[]});
   if(n==='responses'){
    assert.equal(b.stream,true);
    const events=[{type:'response.created'},{type:'response.output_text.delta',delta:'Conferi.'},{type:'response.completed',response:{status:'completed',output:[{content:[{type:'output_text',text:JSON.stringify({resposta:'Conferi.',ajuste:'Corrigir o período no documento.'})}]}],usage:{input_tokens:100,output_tokens:25}}}];

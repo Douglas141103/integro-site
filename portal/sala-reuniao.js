@@ -4,8 +4,8 @@
   const roomsTable = 'gestao_reunioes';
   const itemsTable = 'gestao_reuniao_itens';
   const institutoId = 'da5d33a5-616a-4abc-8f88-78f5ecb85cd4';
-  const authors = { gestao: 'Gestão', financas: 'Finanças e Investimentos', tecnologia: 'Tecnologia e Desenvolvimento' };
-  const targets = { finance: 'financas', tech: 'tecnologia', direction: 'gestao' };
+  const authors = { gestao: 'Gestão', ...Painel.nomes };
+  const targets = { ...Object.fromEntries(Object.keys(Painel.nomes).map(k => [k,k])), finance: 'financas', tech: 'tecnologia', direction: 'gestao' };
   const states = { pendente: 'Pendente', em_andamento: 'Em andamento', concluida: 'Concluída' };
   const dateTime = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Manaus' });
   let db, profile, rooms = [], items = [], selected = null, revision = 0, busy = false;
@@ -91,7 +91,7 @@
   }
   function replyDownload(item) {
     const title=room().titulo;
-    return fileButton('Baixar resposta em PDF',()=>SalaPDF.exportReply(authors[item.autor_resultado] || 'Gestão',title,formatDate(item.resultado_em),item.resultado));
+    return fileButton('Baixar resposta em PDF',()=>SalaPDF.exportReply(authors[item.autor_resultado] || 'Gestão',title,formatDate(item.resultado_em),item.resultado,item.autor_resultado));
   }
   function protocolLinks(item, print=false) {
     const list=element('div',null,'meeting-protocol-links');
@@ -145,7 +145,7 @@
       bar.append(b,copy); el.append(bar);
     }
     if(item.protocolos_abertos?.length) el.append(protocolLinks(item));
-    else if(['financas','tecnologia'].includes(item.responsavel)){
+    else if(Object.hasOwn(Painel.nomes,item.responsavel)){
       const protocol=element('button','Abrir protocolo desta tarefa','plain file-action');protocol.type='button';
       protocol.onclick=()=>Painel.demand(item.responsavel,item);el.append(protocol);
     }
@@ -317,7 +317,10 @@
           if(!doc.trecho) msg+=' O arquivo está disponível para download. A leitura automática não encontrou texto acessível.';
         }
       } else if(to==='record') await addItem('mensagem',text);
-      else msg=await delegate(to==='both'?['financas','tecnologia']:[targets[to]],text,null,'mensagem');
+      else {
+        const participantes=to==='todos'?Object.keys(Painel.nomes):to==='both'?['financas','tecnologia']:[targets[to]];
+        msg=await delegate(participantes,text,null,'mensagem');
+      }
       $('message').value=''; $('message').dispatchEvent(new Event('input')); upload.value=''; upload.onchange();
       await refreshItems(); notify(msg);
     } finally {controls.forEach(c=>{c.disabled=false;});}
