@@ -32,6 +32,8 @@
    return null;
  }
  function revisorDe(t){return t?.revisor||t?.responsavel;}
+ const estadosExecucaoTecnica={triagem:'Em triagem técnica',executando:'Em execução técnica',pronto:'Na fila técnica',aguardando_insumo:'Aguardando informação',fora_escopo:'Triagem encerrada',concluido:'Execução concluída'};
+ const acoesExecucao={iniciar:'Início da execução',progresso:'Entrega parcial',aguardar:'Dependência registrada',insumo:'Informação recebida',liberar:'Trabalho devolvido à fila',fora_escopo:'Encaminhamento da triagem',concluir:'Release técnico'};
  function encaminhamento(p){
    const t=p.tramite,autor=nomes[p.area];
    if(p.estado==='aguardando_esclarecimento')return ['Direção','Responder à dúvida para '+autor+' continuar a produção.'];
@@ -46,6 +48,12 @@
    if(p.estado==='entregue'&&t?.pode_decidir)return ['Direção','Analisar a proposta e registrar a decisão.'];
    if(p.estado==='entregue')return ['Em verificação','Consultar a tramitação desta versão.'];
    if(p.estado==='recusado'||p.estado==='finalizado')return ['Encerrado',estados[p.estado]+'. Nenhuma ação pendente.'];
+   const exec=t?.execucao;
+   if(exec&&['aceito','em_aplicacao'].includes(p.estado)){
+     if(exec.estado==='aguardando_insumo')return ['Aguardando informação',exec.dependencia||'Consultar a pendência na execução técnica.'];
+     if(exec.estado==='triagem')return ['Triagem técnica',exec.em_atendimento?'O executor está conferindo o escopo aprovado.':'Aguardar a conferência do escopo pelo executor.'];
+     if(exec.estado==='pronto'||exec.estado==='executando')return [exec.em_atendimento?'Executor técnico':'Fila de execução',exec.em_atendimento?'O executor está aplicando ou verificando o trabalho autorizado.':'O executor retomará o trabalho na próxima verificação.'];
+   }
    if(p.estado==='aceito')return ['Direção','Registrar o início da aplicação.'];
    if(p.estado==='em_aplicacao')return ['Em aplicação','Registrar o resultado da execução.'];
    if(p.estado==='pausado'||p.estado==='aguardando_cota')return [autor,p.estado==='pausado'?'Retomar a etapa interrompida.':'Aguardar crédito para continuar a redação.'];
@@ -66,6 +74,8 @@
  Object.assign(eventos,{revisao_encaminhada:'Devolução à autoria',pendencia_documental:'Pendência documental registrada',pendencia_esclarecida:'Pendência documental esclarecida',desmembramento_pedagogico:'Parte pedagógica vinculada a outro protocolo',duvida:'Dúvida da área responsável',esclarecimento:'Resposta da Direção',
    consulta_setor:'Dúvida encaminhada à área técnica',consulta_respondida:'Resposta da área técnica registrada',retorno_autoria:'Nova versão aberta pela devolução à autoria',tramite_retomado:'Revisão retomada',tramite_duvida:'Dúvida na revisão',tramite_resposta:'Esclarecimento da Direção',tramite_ajuste:'Documento devolvido para ajuste',
    tramite_conforme:'Parecer registrado',pronto_direcao:'Documento encaminhado à Direção',vinculo:'Protocolo vinculado'});
+ for(const [k,v] of Object.entries(acoesExecucao))eventos['execucao_'+k]=v;
+ Object.assign(eventos,{inicio_tecnico:'Aplicação técnica iniciada',release_tecnico:'Release técnico emitido',insumo_execucao:'Informação recebida pela execução'});
  eventos.entregue='PDF revisado entregue';eventos.revisao_coordenacao='Coordenação abriu uma nova versão';
  eventos.resposta_comentario='Coordenação respondeu ao comentário';
  const atendimento={recebido:'Recebido · aguardando leitura',lido:'Lido pela coordenação',analisando:'Analisando o comentário',escrevendo:'Escrevendo a resposta',respondido:'Respondido',pausado:'Atendimento pausado',sem_cota:'Aguardando crédito'};
@@ -97,7 +107,8 @@
    const perguntas=model.protocolos.filter(p=>destinatarioPendente(p.tramite)===a);
    const respostas=perguntas.filter(p=>p.tramite.estado==='respondendo').map(p=>'Respondendo a '+setores[revisorDe(p.tramite)]+' · protocolo nº '+p.numero);
    const analises=revisoes.filter(p=>p.tramite.estado==='analisando').map(p=>'Revisando o protocolo nº '+p.numero);
-   const now=[...respostas,...analises,...working,...(run?[fases[run.fase]+' · '+run.titulo]:[]),...chat.map(c=>(c.fase==='redigir'?'Escrevendo na reunião':'Pensando na reunião')+' · '+c.titulo)];
+   const aplicacoes=all.filter(p=>p.tramite?.execucao?.em_atendimento&&['aceito','em_aplicacao'].includes(p.estado)).map(p=>'Executor técnico atendendo o protocolo nº '+p.numero);
+   const now=[...aplicacoes,...respostas,...analises,...working,...(run?[fases[run.fase]+' · '+run.titulo]:[]),...chat.map(c=>(c.fase==='redigir'?'Escrevendo na reunião':'Pensando na reunião')+' · '+c.titulo)];
    if(now.length)return {text:now.join(' / '),active:true};
    if(perguntas.length){
      const p=perguntas[0],status=p.tramite.estado==='duvida'?'Dúvida recebida de '+setores[revisorDe(p.tramite)]:situacao(p);
@@ -457,11 +468,70 @@
    $('decision-form-panel').querySelector('button').textContent=fechamento?'Finalizar e emitir release':executar?'Registrar início da aplicação':'Registrar';
  }
  $('pd-action').addEventListener('change',orientarAcao);
+ async function mostrarExecucao(d,p,seq){
+   const painel=$('pd-execucao'),fila=(d.tramite||p.tramite)?.execucao;
+   painel.hidden=!fila;
+   if(!fila)return;
+   const resumo=$('pd-execucao-status'),formulario=$('pd-insumo'),registros=$('pd-execucao-registros'),arquivos=$('pd-execucao-arquivos');
+   const estado=p.estado==='finalizado'?'Execução encerrada':fila.estado==='executando'&&!fila.em_atendimento?'Aguardando retomada pelo executor':estadosExecucaoTecnica[fila.estado];
+   resumo.replaceChildren(el('strong',estado||'Execução técnica'));
+   if(fila.executor)resumo.append(el('small',(fila.em_atendimento?'Em atendimento por ':'Último atendimento por ')+fila.executor+' · '+dt(fila.atualizado)));
+   if(fila.estado==='aguardando_insumo'&&fila.dependencia)resumo.append(el('p',fila.dependencia));
+   formulario.hidden=fila.estado!=='aguardando_insumo'||!['diretor','integro_admin'].includes(profile.role)||p.estado==='finalizado';
+   const contexto=p.id+'/'+p.versao+'/'+fila.atualizado;
+   if(formulario.dataset.contexto!==contexto){
+     formulario.dataset.contexto=contexto;delete formulario.dataset.chave;
+     $('pd-insumo-texto').value='';formulario.querySelector('[role=alert]').textContent='';
+   }
+   formulario.onsubmit=async(ev)=>{
+     ev.preventDefault();
+     const texto=$('pd-insumo-texto').value.trim(),enviar=formulario.querySelector('button'),erro=formulario.querySelector('[role=alert]');
+     if(texto.length<3){erro.textContent='Descreva a informação solicitada.';return;}
+     if(formulario.dataset.texto!==texto||!formulario.dataset.chave){formulario.dataset.chave=crypto.randomUUID();formulario.dataset.texto=texto;}
+     enviar.disabled=true;erro.textContent='';
+     try{
+       await rpc('painel_informar_insumo',{p_id:p.id,p_versao:p.versao,p_chave:formulario.dataset.chave,p_texto:texto});
+       if(dlg.open&&detail===p.id){$('pd-insumo-texto').value='';await refresh();}
+     }catch(e){if(detail===p.id)erro.textContent=e.message;}finally{enviar.disabled=false;}
+   };
+   if(registros.dataset.protocolo!==p.id){
+     registros.dataset.protocolo=p.id;registros.replaceChildren(el('p','Consultando registros…'));arquivos.replaceChildren();
+   }
+   const [historico,anexos]=await Promise.allSettled([rpc('painel_registros_execucao',{p_id:p.id}),rpc('painel_arquivos_execucao',{p_id:p.id})]);
+   if(seq!==detailSeq||detail!==p.id||!dlg.open)return;
+   registros.replaceChildren();arquivos.replaceChildren();
+   if(historico.status==='rejected')registros.append(el('p','Falha ao carregar o andamento. '+historico.reason.message));
+   else if(historico.value?.length){
+     const itens=el('ol',null,'execution-events');
+     for(const r of historico.value){
+       const item=el('li');item.append(el('strong',acoesExecucao[r.acao]||r.acao),el('small','v'+r.versao+' · '+dt(r.criado)+' · '+r.executor),el('p',r.relato));
+       if(r.evidencia)item.append(el('small','Evidência'),el('p',r.evidencia));
+       if(r.dependencia&&r.acao==='aguardar')item.append(el('small','Informação necessária'),el('p',r.dependencia));
+       itens.append(item);
+     }
+     registros.append(el('h4','Andamento e evidências'),itens);
+   }
+   if(anexos.status==='rejected')arquivos.append(el('p','Falha ao carregar os anexos. '+anexos.reason.message));
+   else if(anexos.value?.length){
+     arquivos.append(el('h4','Documentos de execução'));
+     for(const a of anexos.value){
+       arquivos.append(btn(a.nome+' · v'+a.versao+' · '+Math.ceil(a.tamanho/1024)+' KB',async(ev)=>{
+         const botao=ev.currentTarget;botao.disabled=true;
+         try{
+           const base64=await rpc('painel_arquivo_execucao',{p_id:p.id,p_arquivo:a.id});
+           if(!base64)throw Error('O PDF está indisponível.');
+           const bytes=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));
+           SalaPDF.download(new Blob([bytes],{type:'application/pdf'}),a.nome);
+         }catch(e){if(detail===p.id)dlg.querySelector('.dialog-error').textContent=e.message;}finally{botao.disabled=false;}
+       }));
+     }
+   }
+ }
  async function openDetail(id,reset=true){
    if(!model)return;
    const p=model.protocolos.find(r=>r.id===id);if(!p)return;
    const seq=++detailSeq;detail=id;
-   if(reset){$('pd-path').replaceChildren();delete $('pd-path').dataset.protocolo;$('pd-return').hidden=true;$('pd-answer').hidden=true;$('pd-answer-text').value='';$('pd-route').replaceChildren();$('pd-thread').hidden=true;$('pd-comment').value='';dlg.querySelector('.dialog-error').textContent='';$('pd-content').replaceChildren(el('p','Carregando protocolo…'));$('pd-history').replaceChildren();$('decision-form-panel').hidden=true;}
+   if(reset){$('pd-execucao').hidden=true;$('pd-insumo-texto').value='';$('pd-insumo').removeAttribute('data-chave');$('pd-path').replaceChildren();delete $('pd-path').dataset.protocolo;$('pd-return').hidden=true;$('pd-answer').hidden=true;$('pd-answer-text').value='';$('pd-route').replaceChildren();$('pd-thread').hidden=true;$('pd-comment').value='';dlg.querySelector('.dialog-error').textContent='';$('pd-content').replaceChildren(el('p','Carregando protocolo…'));$('pd-history').replaceChildren();$('decision-form-panel').hidden=true;}
    $('pd-title').textContent=p.titulo;$('pd-number').textContent='PROTOCOLO '+String(p.numero).padStart(4,'0')+' · VERSÃO '+p.versao;
    $('pd-meta').textContent='Autoria: '+nomes[p.area];
    if(!dlg.open)dlg.showModal();
@@ -469,6 +539,7 @@
     const [d,despachos]=await Promise.all([rpc('painel_detalhe',{p_id:id}),rpc('painel_despachos',{p_id:id})]);if(seq!==detailSeq||detail!==id||!dlg.open)return;
     detailKey=chave(p);
     renderTramite(d,p);
+    void mostrarExecucao(d,p,seq);
     renderConversa(d,p,despachos);
     if(reset&&location.hash==='#comentarios'&&d.conversa?.length)requestAnimationFrame(()=>$('pd-thread').scrollIntoView({block:'start'}));
     const previousOpen=new Set(reset?[]:[...$('pd-content').querySelectorAll('details[open] summary')].map(s=>s.textContent));
