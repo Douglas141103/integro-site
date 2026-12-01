@@ -71,7 +71,7 @@
  const fases={planejar:'Pensando no pedido',pesquisar:'Pesquisando na internet',redigir:'Escrevendo',revisar:'Revisando a proposta',finalizado:'Finalizado'};
  const estados={aguardando_esclarecimento:'Aguardando esclarecimento',producao:'Em produção',entregue:'Aguardando decisão',conselho:'Em análise do conselho',aceito:'Aceito',em_aplicacao:'Em aplicação',finalizado:'Finalizado',recusado:'Recusado',pausado:'Pausado',aguardando_cota:'Aguardando crédito'};
  const eventos={aberto:'Demanda registrada',planejar:'Planejamento concluído',pesquisar:'Pesquisa concluída',redigir:'Rascunho concluído',entregue:'PDF revisado entregue',comentario:'Comentário',revisao:'Revisão solicitada',retomar:'Trabalho retomado',...estados,};
- Object.assign(eventos,{revisao_encaminhada:'Devolução à autoria',pendencia_documental:'Pendência documental registrada',pendencia_esclarecida:'Pendência documental esclarecida',desmembramento_pedagogico:'Parte pedagógica vinculada a outro protocolo',duvida:'Dúvida da área responsável',esclarecimento:'Resposta da Direção',
+ Object.assign(eventos,{parecer_juridico:'Parecer jurídico',parecer_anterior:'Parecer anterior',encaminhamento_institucional:'Encaminhamento institucional',revisao_encaminhada:'Devolução à autoria',pendencia_documental:'Pendência documental registrada',pendencia_esclarecida:'Pendência documental esclarecida',desmembramento_pedagogico:'Parte pedagógica vinculada a outro protocolo',duvida:'Dúvida da área responsável',esclarecimento:'Resposta da Direção',
    consulta_setor:'Dúvida encaminhada à área técnica',consulta_respondida:'Resposta da área técnica registrada',retorno_autoria:'Nova versão aberta pela devolução à autoria',tramite_retomado:'Revisão retomada',tramite_duvida:'Dúvida na revisão',tramite_resposta:'Esclarecimento da Direção',tramite_ajuste:'Documento devolvido para ajuste',
    tramite_conforme:'Parecer registrado',pronto_direcao:'Documento encaminhado à Direção',vinculo:'Protocolo vinculado'});
  for(const [k,v] of Object.entries(acoesExecucao))eventos['execucao_'+k]=v;
@@ -271,6 +271,9 @@
  }
 
  function mostrarCaminho(){
+   if(form.elements.operacao_dados?.checked||form.elements.area.value==='secretaria_geral'){
+    $('demand-route').textContent='O Jurídico emite o parecer. A Secretaria-Geral libera ou veta a proposta.';return;
+   }
    $('demand-route').textContent='Após a entrega, o documento segue para '+caminho(form.elements.area.value).map(k=>setores[k]).join(' › ')+'.';
  }
  let memoriaSeq=0;
@@ -593,7 +596,7 @@
    $('demand-dialog').showModal();
  }
  form.onsubmit=async ev=>{ev.preventDefault();const b=ev.submitter;b.disabled=true;
-   try{const id=await rpc('painel_abrir',{p_id:mutation,p_area:form.elements.area.value,p_titulo:form.elements.titulo.value,p_pedido:form.elements.pedido.value,p_tema:form.elements.tema.value,p_reuniao:source?.reuniao_id||null,p_tarefa:source?.id||null});
+   try{const id=await rpc(form.elements.operacao_dados?.checked?'painel_abrir_operacao_dados':'painel_abrir',{p_id:mutation,p_area:form.elements.area.value,p_titulo:form.elements.titulo.value,p_pedido:form.elements.pedido.value,p_tema:form.elements.tema.value,p_reuniao:source?.reuniao_id||null,p_tarefa:source?.id||null});
     $('demand-dialog').close();$('protocol-area').value='';$('protocol-status').value='';route('protocolos');await refresh();await openDetail(id);
    }catch(e){form.querySelector('.dialog-error').textContent=e.message;}finally{b.disabled=false;}};
  $('decision-form-panel').onsubmit=async ev=>{ev.preventDefault();const f=ev.currentTarget,b=ev.submitter;b.disabled=true;const id=detail;
@@ -618,6 +621,7 @@
    $('recipient').add(new Option('Todas as áreas (6 destinatários)','todos'));
    $('owner').value='finance';
    form.elements.area.onchange=mostrarCaminho;
+   if(form.elements.operacao_dados)form.elements.operacao_dados.onchange=mostrarCaminho;
    $('work-memory').ontoggle=()=>{if($('work-memory').open)void carregarMemoria();};
    $('panel-date').textContent=new Intl.DateTimeFormat('pt-BR',{dateStyle:'long',timeZone:'America/Manaus'}).format(new Date());
    const initial=location.hash.slice(1);if(initial.startsWith('salas-')&&nomes[initial.slice(6)])area=initial.slice(6);

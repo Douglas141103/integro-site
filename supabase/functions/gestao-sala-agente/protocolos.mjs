@@ -4,7 +4,8 @@ import {documento} from '../../../portal/relatorio-institucional.mjs';
 export const registrar={
  type:'function',name:'protocolar_propostas',strict:true,
  description:'Abre propostas próprias para tramitação e atribui a produção de demandas relacionadas às áreas competentes. Uma entrada por decisão independente. Use quando a direção pedir registro, envio ao protocolo ou encaminhamento de propostas para análise.',
- parameters:{type:'object',additionalProperties:false,required:['propostas'],properties:{propostas:{type:'array',items:{type:'object',additionalProperties:false,required:['titulo','texto','existente','area','grupo'],properties:{
+ parameters:{type:'object',additionalProperties:false,required:['propostas'],properties:{propostas:{type:'array',items:{type:'object',additionalProperties:false,required:['titulo','texto','existente','area','grupo','operacao_dados'],properties:{
+ operacao_dados:{type:'boolean',description:'Verdadeiro para pedido de permissão ou de consulta, criação, alteração ou exclusão de dados ou documentos do Instituto que exija liberação institucional. Uma proposta a ser redigida, por si só, não é operação sobre registros.'},
  area:{type:['string','null'],enum:[...Object.keys(perfis),null],description:'Setor responsável pela decisão ou entrega. Null indica a própria área. Se for de outra área, o texto será um briefing para ela produzir e assinar.'},
  grupo:{type:['string','null'],description:'Informe a mesma chave curta em demandas vinculadas deste lote. Use null para casos independentes.'},
  titulo:{type:'string',description:'Título específico do caso, até 160 caracteres.'},
