@@ -71,7 +71,7 @@
  const fases={planejar:'Pensando no pedido',pesquisar:'Pesquisando na internet',redigir:'Escrevendo',revisar:'Revisando a proposta',finalizado:'Finalizado'};
  const estados={aguardando_esclarecimento:'Aguardando esclarecimento',producao:'Em produção',entregue:'Aguardando decisão',conselho:'Em análise do conselho',aceito:'Aceito',em_aplicacao:'Em aplicação',finalizado:'Finalizado',recusado:'Recusado',pausado:'Pausado',aguardando_cota:'Aguardando crédito'};
  const eventos={aberto:'Demanda registrada',planejar:'Planejamento concluído',pesquisar:'Pesquisa concluída',redigir:'Rascunho concluído',entregue:'PDF revisado entregue',comentario:'Comentário',revisao:'Revisão solicitada',retomar:'Trabalho retomado',...estados,};
- Object.assign(eventos,{parecer_juridico:'Parecer jurídico',parecer_anterior:'Parecer anterior',encaminhamento_institucional:'Encaminhamento institucional',revisao_encaminhada:'Devolução à autoria',pendencia_documental:'Pendência documental registrada',pendencia_esclarecida:'Pendência documental esclarecida',desmembramento_pedagogico:'Parte pedagógica vinculada a outro protocolo',duvida:'Dúvida da área responsável',esclarecimento:'Resposta da Direção',
+ Object.assign(eventos,{orientacao_complementar:'Tabela de correções da versão',parecer_juridico:'Parecer jurídico',parecer_anterior:'Parecer anterior',encaminhamento_institucional:'Encaminhamento institucional',revisao_encaminhada:'Devolução à autoria',pendencia_documental:'Pendência documental registrada',pendencia_esclarecida:'Pendência documental esclarecida',desmembramento_pedagogico:'Parte pedagógica vinculada a outro protocolo',duvida:'Dúvida da área responsável',esclarecimento:'Resposta da Direção',
    consulta_setor:'Dúvida encaminhada à área técnica',consulta_respondida:'Resposta da área técnica registrada',retorno_autoria:'Nova versão aberta pela devolução à autoria',tramite_retomado:'Revisão retomada',tramite_duvida:'Dúvida na revisão',tramite_resposta:'Esclarecimento da Direção',tramite_ajuste:'Documento devolvido para ajuste',
    tramite_conforme:'Parecer registrado',pronto_direcao:'Documento encaminhado à Direção',vinculo:'Protocolo vinculado'});
  for(const [k,v] of Object.entries(acoesExecucao))eventos['execucao_'+k]=v;
@@ -442,6 +442,7 @@
  }
  $('pd-return-form').onsubmit=async e=>{
    e.preventDefault();const f=e.currentTarget,b=e.submitter,reason=$('pd-return-reason').value.trim(),err=f.querySelector('.return-error');
+   try{conferirTamanho(reason,12000);}catch(erro){err.textContent=erro.message;return;}
    if(!reason){err.textContent='Informe o motivo da devolução.';$('pd-return-reason').focus();return;}
    const [id,version]=f.dataset.alvo.split('/');if(detail!==id||$('pd-return').hidden)return;
    if(!f.dataset.chave||f.dataset.motivo!==reason){f.dataset.chave=crypto.randomUUID();f.dataset.motivo=reason;}
@@ -463,10 +464,17 @@
    }catch(err){if(detail===id)dlg.querySelector('.dialog-error').textContent=err.message;}finally{b.disabled=false;}
  };
 
+ function limiteDoTexto(etapa){
+   return ['comentario','revisao'].includes(etapa)?12000:3000;
+ }
+ function conferirTamanho(texto,limite){
+   if(Array.from(texto).length>limite)throw new Error('O texto ultrapassa '+limite.toLocaleString('pt-BR')+' caracteres. Reduza-o antes de registrar. O conteúdo colado foi preservado.');
+ }
  function orientarAcao(){
    const etapa=$('pd-action').value, fechamento=etapa==='finalizado', executar=etapasExecucao.includes(etapa);
    $('pd-note-label').textContent=fechamento?'Resultado da execução':executar?'Registro do início da aplicação':'Comentário ou orientação';
    const nota=$('pd-comment');nota.required=executar;
+   if($('pd-comment-limit'))$('pd-comment-limit').textContent='Até '+limiteDoTexto(etapa).toLocaleString('pt-BR')+' caracteres.';
    nota.placeholder=fechamento?'Descreva o que foi entregue, o resultado e eventuais pendências.':executar?'Informe o que começou a ser feito e quem acompanha.':'';
    $('decision-form-panel').querySelector('button').textContent=fechamento?'Finalizar e emitir release':executar?'Registrar início da aplicação':'Registrar';
  }
@@ -578,7 +586,7 @@
     const old=$('pd-action').value;$('pd-action').replaceChildren(...options.map(([k,v])=>new Option(v,k)));if(!reset&&options.some(o=>o[0]===old))$('pd-action').value=old;
     orientarAcao();
     $('decision-form-panel').dataset.version=p.versao;$('decision-form-panel').dataset.state=p.estado;$('decision-form-panel').hidden=false;
-    $('pd-history').replaceChildren(...d.historico.map(m=>{const n=el('div',null,'event');n.append(el('strong',eventos[m.tipo]||m.tipo),el('small',' · v'+m.versao+' · '+dt(m.criado)+(m.autor?' · '+m.autor:'')));if(m.detalhe)n.append(el('p',m.detalhe));return n;}));
+    $('pd-history').replaceChildren(...d.historico.map(m=>{const n=el('div',null,'event');n.append(el('strong',eventos[m.tipo]||m.tipo),el('small',' · v'+m.versao+' · '+dt(m.criado)+(m.autor?' · '+m.autor:'')));if(m.detalhe)n.append(m.tipo==='orientacao_complementar'?article(m.detalhe):el('p',m.detalhe));return n;}));
    }catch(e){if(seq===detailSeq)dlg.querySelector('.dialog-error').textContent=e.message;}
  }
  async function refresh(){
@@ -602,6 +610,7 @@
  $('decision-form-panel').onsubmit=async ev=>{ev.preventDefault();const f=ev.currentTarget,b=ev.submitter;b.disabled=true;const id=detail;
    try{
     const etapa=$('pd-action').value,versao=Number(f.dataset.version),texto=$('pd-comment').value;
+    conferirTamanho(texto,limiteDoTexto(etapa));
     if(etapasExecucao.includes(etapa))await rpc('painel_registrar_execucao',{p_id:id,p_versao:versao,p_etapa:etapa,p_relato:texto});
     else await rpc('painel_acao',{p_id:id,p_versao:versao,p_estado:f.dataset.state,p_acao:etapa,p_texto:texto});
     $('pd-comment').value='';dlg.querySelector('.dialog-error').textContent='';await refresh();if(dlg.open)await openDetail(id,false);}
