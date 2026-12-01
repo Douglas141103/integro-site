@@ -4,7 +4,7 @@ create trigger android_movimento
 after insert on gestao_sala_interna.movimentos for each row
 when (new.tipo in (
   'aberto','entregue','resposta_comentario','aceito','recusado','conselho',
-  'revisao','em_aplicacao','finalizado','duvida','esclarecimento',
+  'revisao','revisao_encaminhada','em_aplicacao','finalizado','duvida','esclarecimento',
   'tramite_duvida','tramite_ajuste','pronto_direcao','consulta_setor','consulta_respondida'
 ))
 execute function gestao_sala_interna.android_evento();

@@ -8,7 +8,10 @@ returns jsonb language sql stable security definer set search_path='' as $$
     where p.estado not in ('recusado','finalizado')
   ), pendencias as (
     select c.numero,c.titulo,c.versao,c.area,c.estado,c.fase,c.atualizado,
-      c.tramite->>'etapa' as etapa,c.tramite->>'responsavel' as responsavel_tramite,
+      c.tramite->>'etapa' as etapa,
+      case when c.estado='aguardando_esclarecimento' then 'direcao'
+           when c.tramite->>'estado' in ('duvida','respondendo') then coalesce(c.tramite->>'destinatario',c.tramite->>'responsavel')
+           else c.tramite->>'responsavel' end as responsavel_tramite,
       c.tramite->>'estado' as estado_tramite,
       c.tramite->>'revisor' as area_revisora,c.tramite->>'destinatario' as destinatario_da_consulta,
       (select array_agg(p.numero order by p.numero) from gestao_sala_interna.tramite_vinculos v

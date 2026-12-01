@@ -15,7 +15,7 @@
    secretaria_geral:'Acompanha prazos, dependências entre as áreas e documentos que seguem para decisão da Direção.'
  };
  const setores={...nomes,direcao:'Direção'};
- const revisores={pendente:'Na fila',analisando:'Em análise',duvida:'Aguardando esclarecimento',respondendo:'Preparando resposta',pausado:'Revisão pausada',sem_cota:'Aguardando crédito',conforme:'Conferido',ajuste:'Devolvido para ajuste'};
+ const revisores={pendente:'Na fila',analisando:'Em análise',duvida:'Aguardando esclarecimento',respondendo:'Preparando resposta',pausado:'Revisão pausada',sem_cota:'Aguardando crédito',conforme:'Conferido',superado:'Encerrado pela devolução',ajuste:'Devolvido para ajuste'};
  function caminho(a){
    if(a==='pedagogico'||a==='secretaria_geral')return ['direcao'];
    if(a==='qualidade')return ['secretaria_geral','direcao'];
@@ -32,16 +32,26 @@
    return null;
  }
  function revisorDe(t){return t?.revisor||t?.responsavel;}
- function situacao(p){
+ function encaminhamento(p){
+   const t=p.tramite,autor=nomes[p.area];
+   if(p.estado==='aguardando_esclarecimento')return ['Direção','Responder à dúvida para '+autor+' continuar a produção.'];
    if(emRevisao(p)){
-     const t=p.tramite,dest=destinatarioPendente(t);
-     if(dest&&t.estado==='duvida')return 'Aguardando resposta de '+setores[dest];
-     if(dest&&t.estado==='respondendo')return setores[dest]+' está respondendo';
-     return (revisores[t.estado]||'Em revisão')+' · '+setores[t.responsavel];
+     const dest=destinatarioPendente(t),revisor=setores[revisorDe(t)],comQuem=setores[dest||revisorDe(t)];
+     if(t.estado==='sem_cota')return [comQuem,'Aguardar crédito para retomar '+(dest?'a resposta.':'a revisão.')];
+     if(t.estado==='pausado')return [comQuem,'Retomar '+(dest?'a resposta interrompida.':'a revisão interrompida.')];
+     if(dest)return [comQuem,(t.estado==='respondendo'?'Concluir a resposta':'Responder à dúvida')+' e devolver a '+revisor+' para continuar a revisão.'];
+     return [comQuem,t.estado==='analisando'?'Concluir o parecer sobre esta versão.':'Analisar a versão e registrar o parecer.'];
    }
-   if(p.executando)return fases[p.fase]||'Em execução';
-   return estados[p.estado]||p.estado;
+   if(p.estado==='conselho')return ['Conselho','Aguardar análise do Conselho e registrar a deliberação.'];
+   if(p.estado==='entregue'&&t?.pode_decidir)return ['Direção','Analisar a proposta e registrar a decisão.'];
+   if(p.estado==='entregue')return ['Em verificação','Consultar a tramitação desta versão.'];
+   if(p.estado==='recusado'||p.estado==='finalizado')return ['Encerrado',estados[p.estado]+'. Nenhuma ação pendente.'];
+   if(p.estado==='aceito')return ['Direção','Registrar o início da aplicação.'];
+   if(p.estado==='em_aplicacao')return ['Em aplicação','Registrar o resultado da execução.'];
+   if(p.estado==='pausado'||p.estado==='aguardando_cota')return [autor,p.estado==='pausado'?'Retomar a etapa interrompida.':'Aguardar crédito para continuar a redação.'];
+   return [autor||'Área de origem',p.fase==='redigir'?'Redigir a versão '+p.versao+' para conferência.':p.fase==='revisar'?'Conferir e entregar a versão '+p.versao+'.':p.fase==='pesquisar'?'Pesquisar os fundamentos do documento.':'Preparar o plano de trabalho.'];
  }
+ function situacao(p){const [comQuem,proximo]=encaminhamento(p);return comQuem+' · '+proximo;}
  function corresponde(p,s){
    if(!s)return true;
    if(s==='entregue')return p.estado==='entregue'&&pronto(p);
@@ -53,8 +63,8 @@
  const fases={planejar:'Pensando no pedido',pesquisar:'Pesquisando na internet',redigir:'Escrevendo',revisar:'Revisando a proposta',finalizado:'Finalizado'};
  const estados={aguardando_esclarecimento:'Aguardando esclarecimento',producao:'Em produção',entregue:'Aguardando decisão',conselho:'Em análise do conselho',aceito:'Aceito',em_aplicacao:'Em aplicação',finalizado:'Finalizado',recusado:'Recusado',pausado:'Pausado',aguardando_cota:'Aguardando crédito'};
  const eventos={aberto:'Demanda registrada',planejar:'Planejamento concluído',pesquisar:'Pesquisa concluída',redigir:'Rascunho concluído',entregue:'PDF revisado entregue',comentario:'Comentário',revisao:'Revisão solicitada',retomar:'Trabalho retomado',...estados,};
- Object.assign(eventos,{duvida:'Dúvida da área responsável',esclarecimento:'Resposta da Direção',
-   consulta_setor:'Dúvida encaminhada à área técnica',consulta_respondida:'Resposta da área técnica registrada',tramite_retomado:'Revisão retomada',tramite_duvida:'Dúvida na revisão',tramite_resposta:'Esclarecimento da Direção',tramite_ajuste:'Documento devolvido para ajuste',
+ Object.assign(eventos,{revisao_encaminhada:'Devolução à autoria',pendencia_documental:'Pendência documental registrada',pendencia_esclarecida:'Pendência documental esclarecida',desmembramento_pedagogico:'Parte pedagógica vinculada a outro protocolo',duvida:'Dúvida da área responsável',esclarecimento:'Resposta da Direção',
+   consulta_setor:'Dúvida encaminhada à área técnica',consulta_respondida:'Resposta da área técnica registrada',retorno_autoria:'Nova versão aberta pela devolução à autoria',tramite_retomado:'Revisão retomada',tramite_duvida:'Dúvida na revisão',tramite_resposta:'Esclarecimento da Direção',tramite_ajuste:'Documento devolvido para ajuste',
    tramite_conforme:'Parecer registrado',pronto_direcao:'Documento encaminhado à Direção',vinculo:'Protocolo vinculado'});
  eventos.entregue='PDF revisado entregue';eventos.revisao_coordenacao='Coordenação abriu uma nova versão';
  eventos.resposta_comentario='Coordenação respondeu ao comentário';
@@ -98,6 +108,8 @@
    const espera=all.find(p=>p.estado==='aguardando_esclarecimento');
    if(espera)return {text:'Aguardando esclarecimento · protocolo nº '+espera.numero,active:false};
    if(revisoes.length)return {text:situacao(revisoes[0])+' · protocolo nº '+revisoes[0].numero,active:false};
+   const dependencia=all.find(p=>emRevisao(p)||['entregue','conselho'].includes(p.estado));
+   if(dependencia)return {text:'Protocolo nº '+dependencia.numero+' · '+situacao(dependencia),active:false};
    if(comments.length)return {text:atendimento[comments[0].estado]+' · protocolo nº '+comments[0].numero,active:false};
    const queue=all.filter(p=>p.estado==='producao').length;
    if(queue)return {text:queue+' '+(queue===1?'trabalho na fila':'trabalhos na fila'),active:false};
@@ -127,10 +139,12 @@
    if(!rows.length){box.append(el('p','Nenhum protocolo nesta seleção.','quiet'));return;}
    for(const p of rows){
     const b=btn('',()=>openDetail(p.id),'protocol-row'),left=el('span');
-    left.append(el('small','#'+String(p.numero).padStart(4,'0')+' · '+nomes[p.area]+' · v'+p.versao),el('strong',p.titulo));
+    left.append(el('small','#'+String(p.numero).padStart(4,'0')+' · Autoria: '+nomes[p.area]+' · v'+p.versao),el('strong',p.titulo));
     const c=(model.comentarios||[]).find(c=>c.id===p.id);
     if(c)left.append(el('small',atendimento[c.estado]));
-    b.append(left,el('span',situacao(p),'pill '+(emRevisao(p)?'revisao_interna':p.estado)));box.append(b);
+    const [comQuem,proximo]=encaminhamento(p);
+    left.append(el('small','Próximo passo: '+proximo));
+    b.append(left,el('span','Com quem está: '+comQuem,'pill '+(emRevisao(p)?'revisao_interna':p.estado)));box.append(b);
    }
  }
  function render(){
@@ -264,28 +278,87 @@
      }
    }catch(e){if(seq===memoriaSeq&&aberta===area)box.textContent=e.message;}
  }
+ const respostasPendentes=new Map();
+ function pendenciasDocumentais(p,rows){
+   const grupo=el('section');
+   grupo.append(el('h3','Pendências documentais'),el('p','As respostas ficam no protocolo. A tramitação da versão atual segue independentemente dessas pendências.','quiet'));
+   for(const row of rows){
+     const item=el('article',null,'comment-item');
+     item.append(el('strong',setores[row.area]+' · versão '+row.versao),article(row.pergunta));
+     if(row.resposta){
+       item.append(el('b','Esclarecimento registrado'),article(row.resposta));
+       if(row.respondido)item.append(el('small',dt(row.respondido)));
+     }else if(['diretor','integro_admin'].includes(profile.role)){
+       const f=el('form'),label=el('label','Esclarecimento da Direção'),input=el('textarea'),send=el('button','Registrar esclarecimento'),erro=el('p',null,'return-error');
+       input.id='pendencia-'+row.id;input.rows=2;input.maxLength=2400;input.required=true;label.htmlFor=input.id;
+       input.value=respostasPendentes.get(row.id)||'';input.oninput=()=>respostasPendentes.set(row.id,input.value);
+       erro.setAttribute('role','alert');f.append(label,input,send,erro);
+       f.onsubmit=async e=>{
+         e.preventDefault();const texto=input.value.trim();if(!texto){erro.textContent='Informe o esclarecimento.';return;}
+         send.disabled=true;
+         try{await rpc('painel_esclarecer_pendencia',{p_id:p.id,p_pendencia:row.id,p_texto:texto});respostasPendentes.delete(row.id);
+           if(dlg.open&&detail===p.id)await openDetail(p.id,false);}
+         catch(ex){erro.textContent=ex.message;}finally{send.disabled=false;}
+       };item.append(f);
+     }
+     grupo.append(item);
+   }
+   return grupo;
+ }
  function renderTramite(d,p){
    const panel=$('pd-route'),t=d.tramite||p.tramite;
    const revisor=revisorDe(t),dest=destinatarioPendente(t);
    panel.replaceChildren();
-   panel.append(el('h3','Tramitação do documento'));
-   if(t){
-     const texto=t.etapa==='encerrado'?'Tramitação concluída':t.etapa==='direcao'?'Na Direção':t.etapa==='revisao'?'Em revisão por '+setores[revisor]:'Em preparação por '+setores[t.responsavel];
-     panel.append(el('strong',texto,'route-current'));
-   }else panel.append(el('p','A tramitação desta versão ainda não está disponível.','quiet'));
+   const [holder,next]=encaminhamento({...p,tramite:t});
+   const summary=el('dl',null,'route-summary');
+   for(const [name,value] of [['Com quem está',holder],['Próximo passo',next]]){
+     const item=el('div');item.append(el('dt',name),el('dd',value));summary.append(item);
+   }
+   panel.append(summary);
    const pareceres=d.pareceres||[];
    const actual=pareceres.filter(r=>r.versao===p.versao).sort((a,b)=>a.ordem-b.ordem);
-   const legacy=t?.etapa==='encerrado'&&!actual.length&&caminho(p.area).length>1;
-   const roteiro=el('ol',null,'route-list');
-   [p.area,...(actual.length?[...actual.map(r=>r.revisor),'direcao']:legacy?['direcao']:caminho(p.area))].forEach((key,i)=>{
-     const li=el('li',setores[key]);
-     if(t&&key===(t.etapa==='revisao'?revisor:t.responsavel)&&t.etapa!=='encerrado'){li.setAttribute('aria-current','step');li.className='current';}
-     const passo=actual.find(r=>r.revisor===key);
-     if(i===0)li.append(el('small','Origem'));
-     else if(passo)li.append(el('small',revisores[passo.estado]||passo.estado));
-     roteiro.append(li);
-   });panel.append(roteiro);
-   if(legacy)panel.append(el('p','A versão arquivada não contém pareceres de revisão interna.','quiet'));
+   const path=$('pd-path'),opened=new Set([...path.querySelectorAll('details[open]')].map(v=>v.dataset.chave));
+   path.replaceChildren();
+   function disclosure(titulo,key,body){
+     const node=section(titulo,body);node.dataset.chave=key;node.open=opened.has(key);path.append(node);return node;
+   }
+   const percurso=el('section',null,'route-record');percurso.append(el('h3','Percurso registrado'));
+   const movimentos=new Set(['aberto','entregue','tramite_conforme','tramite_duvida','tramite_ajuste','consulta_setor','consulta_respondida','tramite_resposta','esclarecimento','duvida','revisao','revisao_coordenacao','retorno_autoria','revisao_encaminhada','pendencia_documental','pendencia_esclarecida','desmembramento_pedagogico','pronto_direcao','conselho','aceito','recusado','finalizado','em_aplicacao','tramite_retomado','retomar','pausado']);
+   const porVersao=new Map();
+   for(const mov of [...(d.historico||[])].reverse()){
+     if(!movimentos.has(mov.tipo))continue;
+     if(!porVersao.has(mov.versao))porVersao.set(mov.versao,[]);
+     porVersao.get(mov.versao).push(mov);
+   }
+   if(!porVersao.has(p.versao))porVersao.set(p.versao,[]);
+   for(const v of [...porVersao.keys()].sort((a,b)=>b-a)){
+     const lista=el('ol',null,'route-records');
+     for(const mov of porVersao.get(v)){
+       const item=el('li');let titulo=eventos[mov.tipo]||mov.tipo;
+       if(mov.tipo==='consulta_respondida'||mov.tipo==='tramite_resposta')titulo='Resposta devolvida para revisão';
+       if(['tramite_ajuste','revisao','revisao_encaminhada'].includes(mov.tipo))titulo='Devolução para '+nomes[p.area];
+       item.append(el('strong',titulo),el('small',dt(mov.criado)));
+       if(mov.detalhe){
+         const info=mov.detalhe.replace(/\b(financas|tecnologia|juridico|qualidade|secretaria_geral|pedagogico|direcao)\b/g,(v)=>setores[v]);
+         if(info.length>240){
+           item.append(el('p',info.slice(0,195).trimEnd()+'…'),section('Ler registro completo',article(info)));
+         }else item.append(el('p',info));
+       }
+       lista.append(item);
+     }
+     const body=lista.childElementCount?lista:el('p','Aguardando o primeiro movimento desta versão.','quiet');
+     const row=section('Versão '+v+(v===p.versao?' · atual':''),body);row.dataset.chave='v'+v;
+     row.open=opened.has('v'+v)||(!path.dataset.protocolo&&v===p.versao);
+     percurso.append(row);
+   }
+   path.dataset.protocolo=p.id;
+   if(d.dependencias_documentais?.length)path.append(pendenciasDocumentais(p,d.dependencias_documentais));
+   path.append(percurso);
+   if(t&&!['encerrado','direcao'].includes(t.etapa)){
+     const prevista=el('ul',null,'planned-stages'),futuras=actual.length?actual.filter(r=>['pendente','duvida','respondendo','analisando','sem_cota','pausado'].includes(r.estado)).map(r=>r.revisor).concat('direcao'):caminho(p.area);
+     for(const key of futuras)prevista.append(el('li',setores[key]));
+     disclosure('Etapas previstas para a versão '+p.versao,'previstas',prevista);
+   }
    const atual=actual.find(r=>r.revisor===revisor);
    const recente=atual?.pergunta?atual:[...actual].reverse().find(r=>r.pergunta);
    function mostrarTroca(box,row){
@@ -316,10 +389,7 @@
        }
        body.append(item);
      }
-     const detalhes=section('Pareceres e revisões ('+pareceres.length+')',body);
-     detalhes.open=panel.dataset.openId===p.id;
-     detalhes.ontoggle=()=>{if(!detalhes.isConnected)return;panel.dataset.openId=detalhes.open?p.id:'';};
-     panel.append(detalhes);
+     disclosure('Pareceres e revisões ('+pareceres.length+')','pareceres',body);
    }
    if(d.vinculos?.length){
      const links=el('div',null,'linked-protocols');links.append(el('strong','Protocolos vinculados'));
@@ -328,8 +398,15 @@
        if(v.relacao)item.append(el('p',v.relacao,'quiet'));
        links.append(item);
      }
-     panel.append(links);
+     path.append(links);
    }
+   const devolucao=$('pd-return'),retForm=$('pd-return-form');
+   devolucao.hidden=!t?.pode_devolver||!['diretor','integro_admin'].includes(profile.role);
+   const alvo=p.id+'/'+p.versao;
+   if(retForm.dataset.alvo!==alvo){
+     devolucao.open=false;retForm.reset();retForm.dataset.alvo=alvo;retForm.dataset.chave='';retForm.querySelector('.return-error').textContent='';
+   }
+   if(!devolucao.hidden)$('pd-return-info').textContent='A versão '+p.versao+' ficará registrada. '+nomes[p.area]+' receberá o motivo para preparar a versão '+(Number(p.versao)+1)+'.';
    const review=dest==='direcao'&&t?.estado==='duvida'&&atual?.estado==='duvida'?atual:null;
    const prod=p.estado==='aguardando_esclarecimento'?[...(d.historico||[])].filter(m=>m.versao===p.versao&&m.tipo==='duvida').sort((a,b)=>Date.parse(b.criado)-Date.parse(a.criado))[0]:null;
    const pergunta=review?.pergunta||prod?.detalhe,responsavel=review?.revisor||p.area,formulario=$('pd-answer');
@@ -338,7 +415,7 @@
      const token=JSON.stringify([p.id,p.versao,responsavel,pergunta]);
      if(formulario.dataset.pergunta!==token)$('pd-answer-text').value='';
      formulario.dataset.pergunta=token;formulario.dataset.modo=review?'tramite':'producao';
-     $('pd-question').textContent='Dúvida de '+setores[responsavel]+' · '+pergunta;
+     $('pd-question').textContent=review?'Sua resposta a '+setores[responsavel]:'Pergunta de '+setores[responsavel]+' · '+pergunta;
      if(formulario.hidden&&!review)panel.append(el('p',$('pd-question').textContent));
    }
    if(t?.etapa==='revisao'&&['pausado','sem_cota'].includes(t.estado)&&['diretor','integro_admin'].includes(profile.role)){
@@ -349,6 +426,17 @@
      }));
    }
  }
+ $('pd-return-form').onsubmit=async e=>{
+   e.preventDefault();const f=e.currentTarget,b=e.submitter,reason=$('pd-return-reason').value.trim(),err=f.querySelector('.return-error');
+   if(!reason){err.textContent='Informe o motivo da devolução.';$('pd-return-reason').focus();return;}
+   const [id,version]=f.dataset.alvo.split('/');if(detail!==id||$('pd-return').hidden)return;
+   if(!f.dataset.chave||f.dataset.motivo!==reason){f.dataset.chave=crypto.randomUUID();f.dataset.motivo=reason;}
+   b.disabled=true;err.textContent='';
+   try{
+     await rpc('painel_devolver_autoria',{p_id:id,p_versao:Number(version),p_motivo:reason,p_chave:f.dataset.chave});
+     if(detail===id){$('pd-return').open=false;await refresh();if(dlg.open&&detail===id)await openDetail(id,false);}
+   }catch(ex){if(detail===id)err.textContent=ex.message;}finally{b.disabled=false;}
+ };
  $('pd-answer').onsubmit=async e=>{
    e.preventDefault();const f=e.currentTarget,b=e.submitter;b.disabled=true;
    const [id,versao,revisor,pergunta]=JSON.parse(f.dataset.pergunta);
@@ -373,9 +461,9 @@
    if(!model)return;
    const p=model.protocolos.find(r=>r.id===id);if(!p)return;
    const seq=++detailSeq;detail=id;
-   if(reset){$('pd-answer').hidden=true;$('pd-answer-text').value='';$('pd-route').replaceChildren();$('pd-thread').hidden=true;$('pd-comment').value='';dlg.querySelector('.dialog-error').textContent='';$('pd-content').replaceChildren(el('p','Carregando protocolo…'));$('pd-history').replaceChildren();$('decision-form-panel').hidden=true;}
+   if(reset){$('pd-path').replaceChildren();delete $('pd-path').dataset.protocolo;$('pd-return').hidden=true;$('pd-answer').hidden=true;$('pd-answer-text').value='';$('pd-route').replaceChildren();$('pd-thread').hidden=true;$('pd-comment').value='';dlg.querySelector('.dialog-error').textContent='';$('pd-content').replaceChildren(el('p','Carregando protocolo…'));$('pd-history').replaceChildren();$('decision-form-panel').hidden=true;}
    $('pd-title').textContent=p.titulo;$('pd-number').textContent='PROTOCOLO '+String(p.numero).padStart(4,'0')+' · VERSÃO '+p.versao;
-   $('pd-meta').textContent=nomes[p.area]+' · '+situacao(p);
+   $('pd-meta').textContent='Autoria: '+nomes[p.area];
    if(!dlg.open)dlg.showModal();
    try{
     const [d,despachos]=await Promise.all([rpc('painel_detalhe',{p_id:id}),rpc('painel_despachos',{p_id:id})]);if(seq!==detailSeq||detail!==id||!dlg.open)return;
@@ -405,7 +493,8 @@
     box.querySelectorAll('details').forEach(d=>{if(previousOpen.has(d.querySelector('summary').textContent))d.open=true;});
     const options=[['comentario','Comentar e receber resposta']];
     if(pronto({...p,tramite:d.tramite||p.tramite})&&['diretor','integro_admin'].includes(profile.role)){
-     options.push(['aceito','Aceitar proposta'],['recusado','Recusar proposta'],['revisao','Solicitar revisão']);
+     options.push(['aceito','Aceitar proposta'],['recusado','Recusar proposta']);
+     if(!(d.tramite||p.tramite)?.pode_devolver)options.push(['revisao','Solicitar revisão']);
      if(p.estado!=='conselho')options.push(['conselho','Enviar para análise do conselho']);}
     if(['diretor','integro_admin'].includes(profile.role)){
      if(p.estado==='aceito')options.push(['em_aplicacao','Registrar início da aplicação']);

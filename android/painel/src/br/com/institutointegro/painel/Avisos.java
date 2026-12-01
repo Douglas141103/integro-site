@@ -100,7 +100,8 @@ final class Avisos {
             case "conselho":return "Proposta enviada ao conselho";
             case "em_aplicacao":return "Trabalho em aplicação";
             case "finalizado":return "Release de execução disponível";
-            case "revisao":return "Revisão solicitada";
+            case "revisao_encaminhada":
+            case "revisao":return "Documento devolvido para correção";
             case "resposta_reuniao":return "Nova resposta na reunião";
             case "duvida":
             case "tramite_duvida":return "Esclarecimento solicitado";

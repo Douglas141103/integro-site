@@ -115,3 +115,29 @@ test('novo parecer recebe a resposta dada pelo setor e respeita a decisão human
  assert.deepEqual(JSON.parse(r.modelo[0].input).consultas_entre_areas,job.consultas);
  assert.equal(r.consultas.at(-1).corpo.p_destino,'direcao');
 });
+
+test('a nova versão usa o texto anterior e o diálogo técnico; a Direção conserva decisões não respondidas',async()=>{
+ const {preparar}=await import('../supabase/functions/painel-producao/worker.mjs');
+ const contexto={...memoria,continuar_com_pendencias:true,
+   historico_autoria:[{versao:2,tipo:'tramite_ajuste',autor:'Qualidade',detalhe:'Separar a decisão sobre os materiais.'}],
+   consultas_anteriores:[{versao:2,destinatario:'pedagogico',pergunta:'Quem avalia?',resposta:'A Coordenação Pedagógica apresenta critérios à Direção.'}],
+   dependencias_documentais:[{versao:2,area:'financas',pergunta:'Há lançamento de custo?',resposta:null}]};
+ const entrada={...dados,contexto,anterior:'Versão anterior completa do protocolo de teste.',orientacao:'Preservar a pendência e corrigir o escopo.'};
+ for(const fase of ['redigir','revisar']){
+   const payload=preparar({...entrada,fase}),material=JSON.parse(payload.input);
+   assert.equal(material.proposta_anterior,entrada.anterior);assert.equal(material.ajuste,entrada.orientacao);
+   assert.deepEqual(material.historico_da_autoria,contexto.historico_autoria);
+   assert.deepEqual(material.consultas_das_versoes,contexto.consultas_anteriores);
+   assert.deepEqual(material.dependencias_documentais,contexto.dependencias_documentais);
+   assert.equal(material.dependencias_documentais[0].resposta,null);
+   assert.equal(payload.tools,undefined);
+ }
+ const obrigatoria=preparar({...entrada,contexto:{...contexto,continuar_com_pendencias:false}});
+ assert.equal(obrigatoria.tools[0].name,'solicitar_esclarecimento');
+ const pesquisa=preparar({...entrada,tema:'Tema público',fase:'pesquisar'});
+ assert.equal(pesquisa.input,JSON.stringify('Tema público'));
+ assert.doesNotMatch(JSON.stringify(pesquisa),/Quem avalia|Há lançamento|Versão anterior completa/);
+ const revisor=JSON.parse(prepararTramite(entrada,contexto).input);
+ assert.deepEqual(revisor.dependencias_documentais,contexto.dependencias_documentais);
+ assert.equal(revisor.continuar_com_pendencias,true);
+});
