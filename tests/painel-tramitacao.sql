@@ -128,4 +128,36 @@ begin
   tarefa:=pg_temp.assumir(principal,2);
   if tarefa is distinct from '{"pausa":true}'::jsonb then raise exception 'A revisão sem cota deve ficar em espera.';end if;
 end $$;
+-- Encaminhar dois aspectos de uma tarefa de reunião exige autoria independente.
+do $$
+declare
+  sala_id uuid:=gen_random_uuid();
+  tarefa_id uuid:=gen_random_uuid();
+  lote jsonb;
+  primeiro jsonb;
+  repetido jsonb;
+  financeiro uuid;
+  pedagogico uuid;
+begin
+  insert into public.gestao_reunioes(id,school_id,titulo)
+    values(sala_id,'da5d33a5-616a-4abc-8f88-78f5ecb85cd4','Homologação');
+  perform public.gestao_solicitar_parecer(sala_id,'financas','Separar metodologia e orçamento.',tarefa_id);
+  lote:=jsonb_build_array(
+    jsonb_build_object('numero',98001,'titulo','Orçamento','texto','Reserva para os materiais.','area','financas','grupo','materiais','pdf','JVBERi0x'),
+    jsonb_build_object('numero',98002,'titulo','Metodologia','texto','Definir como o material será usado.','area','pedagogico','grupo','materiais')
+  );
+  primeiro:=gestao_sala_interna.registrar_propostas(tarefa_id,lote);
+  repetido:=gestao_sala_interna.registrar_propostas(tarefa_id,lote);
+  if repetido is distinct from primeiro or jsonb_array_length(primeiro)<>2 then
+    raise exception 'Reenvio do lote de propostas criou outros protocolos.';
+  end if;
+  financeiro:=(primeiro#>>'{0,id}')::uuid;
+  pedagogico:=(primeiro#>>'{1,id}')::uuid;
+  if not exists(select 1 from gestao_sala_interna.entregas where protocolo=financeiro and versao=1)
+    or exists(select 1 from gestao_sala_interna.entregas where protocolo=pedagogico)
+    or not exists(select 1 from gestao_sala_interna.protocolos where id=pedagogico and area='pedagogico' and estado='producao')
+    or (public.painel_detalhe(financeiro)#>>'{vinculos,0,id}') is distinct from pedagogico::text then
+    raise exception 'O fluxo interáreas deve separar o PDF próprio da nova tarefa pedagógica vinculada.';
+  end if;
+end $$;
 rollback;

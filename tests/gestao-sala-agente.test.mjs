@@ -116,3 +116,19 @@ test('novas áreas recebem sua tarefa e a correção de referência na conversa'
     assert.equal(contexto.includes('Aguardando decisão da Direção'),area==='secretaria_geral');
   }
 });
+
+test('sala separa uma solicitação mista em entregas vinculadas com autoria própria',async()=>{
+  const grupo='material-escolar';
+  const f=fixture({output:registrar([
+    {titulo:'Orçamento',texto:'Reservar o valor deliberado.',existente:null,area:'financas',grupo},
+    {titulo:'Plano pedagógico',texto:'Escolher a metodologia para a turma.',existente:null,area:'pedagogico',grupo}
+  ])});
+  assert.equal((await f.run()).estado,'concluida');
+  const docs=f.writes.find(([nome])=>nome==='painel_protocolar_e_responder')[1].p_docs;
+  assert.equal(docs.length,2);
+  assert.equal(docs[0].grupo,docs[1].grupo);
+  assert.equal(docs[0].area,'financas');
+  assert.equal(docs[1].area,'pedagogico');
+  assert.ok(docs[0].pdf);
+  assert.equal(docs[1].pdf,undefined);
+});
