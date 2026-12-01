@@ -133,6 +133,10 @@
       };
       bar.append(b,copy); el.append(bar);
     }
+    if(['financas','tecnologia'].includes(item.responsavel)){
+      const protocol=element('button','Abrir protocolo desta tarefa','plain file-action');protocol.type='button';
+      protocol.onclick=()=>Painel.demand(item.responsavel,item);el.append(protocol);
+    }
     return el;
   }
   function messages() {
@@ -186,7 +190,7 @@
     selected = id; $('room').hidden = true; $('welcome').hidden = true; renderHistory();
     if (prev !== id) {
       ['message-form','agenda-form','decision-form','task-form'].forEach(k => $(k).reset());
-      $('pdf-clear').hidden=true; $('pdf-scope').hidden=true;
+      $('file-caption').textContent='Até 2 MB'; $('pdf-clear').hidden=true; $('pdf-scope').hidden=true;
       tab('discussion');
     }
     try { await refreshItems(); } catch (e) { if (selected === id) { selected = null; renderHistory(); } throw e; }
@@ -273,9 +277,11 @@
     $('agenda-form').reset(); await refreshItems(); notify('Assunto adicionado à pauta.');
   });
   onForm('decision-form', async () => { await addItem('decisao',content('decision-text')); $('decision-form').reset(); await refreshItems(); notify('Decisão registrada.'); });
+  const format=$('toggle-format');
+  format.onclick=()=>{const open=$('message-form').classList.toggle('formatting');format.setAttribute('aria-expanded',String(open));if(!open){$('message-form').querySelector('.edit-preview').hidden=true;$('message-form').querySelector('[aria-pressed]')?.setAttribute('aria-pressed','false');}};
   const upload=$('pdf-upload');
   const drafts=new WeakMap();
-  upload.onchange=()=>{$('pdf-clear').hidden=$('pdf-scope').hidden=!upload.files.length;$('message').setCustomValidity('');};
+  upload.onchange=()=>{$('file-caption').textContent=upload.files[0]?.name||'Até 2 MB';$('pdf-clear').hidden=$('pdf-scope').hidden=!upload.files.length;$('message').setCustomValidity('');};
   $('pdf-clear').onclick=()=>{upload.value='';upload.onchange();};
   onForm('message-form', async () => {
     const file=upload.files[0], to=$('recipient').value;
@@ -357,6 +363,7 @@
     void db.functions.invoke('gestao-sala-agente',{body:{acao:'situacao'}}).then(({data,error})=>{
       if (!error && data?.mensagem) $('credit-state').textContent=data.mensagem;
     }).catch(()=>{});
+    Painel.start(db,profile);
     await loadRooms(); $('workspace').hidden=false; $('coordinators').hidden=false; $('new').disabled=false; notify();
     void loadReports().catch(noticeFailure);
     const requested = new URLSearchParams(location.search).get('reuniao');

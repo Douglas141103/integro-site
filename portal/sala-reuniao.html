@@ -4,13 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#103f33">
-  <title>Sala de reunião | Gestão INTEGRO</title>
+  <title>Painel | Gestão INTEGRO</title>
   <link rel="stylesheet" href="./sala-reuniao.css?v=editor1">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script defer src="./config.js"></script>
   <script defer src="./sala-editor.js?v=1"></script>
   <script defer src="./sala-pdf.js?v=1"></script>
-  <script defer src="./sala-reuniao.js?v=editor1"></script>
+  <link rel="stylesheet" href="./painel.css?v=1">
+  <script defer src="./painel.js?v=1"></script>
+  <script defer src="./sala-reuniao.js?v=painel1"></script>
 </head>
 <body>
 <header class="mast"><div class="shell bar">
@@ -18,12 +20,26 @@
   <a class="back" href="./gestao-escolar.html">Voltar à Gestão</a>
 </div></header>
 <main class="shell">
-  <header class="heading"><div><div class="crumb">Gestão <span>/</span> Coordenações</div><h1>Sala de reunião</h1></div><button id="new" type="button" disabled>Nova reunião</button></header>
-  <p id="notice" role="status" aria-live="polite">Verificando acesso à sala…</p>
-  <section id="coordinators" aria-label="Coordenadores da sala" hidden>
-    <article class="coord"><span class="coord-mark" aria-hidden="true">F</span><div><h2>Finanças e Investimentos</h2><p>Analisa o caixa, o orçamento e os investimentos.</p><small>Ciências Contábeis · Controladoria</small></div></article>
-    <article class="coord"><span class="coord-mark tech" aria-hidden="true">T</span><div><h2>Tecnologia e Desenvolvimento</h2><p>Avalia sistemas e orienta melhorias no portal.</p><small>Engenharia de Software · Arquitetura de Software</small></div></article>
-  </section>
+  <header class="panel-heading"><div><div class="crumb">Gestão / Coordenações</div><h1>Painel</h1></div><time id="panel-date"></time></header>
+  <p id="notice" role="status" aria-live="polite">Verificando acesso ao Painel…</p>
+  <div id="coordinators" hidden>
+    <nav class="panel-nav" aria-label="Navegação do Painel">
+      <button type="button" data-view="inicio">Visão geral</button><button type="button" data-view="salas">Coordenações</button><button type="button" data-view="protocolos">Protocolos</button><button type="button" data-view="reunioes">Reuniões</button>
+    </nav>
+    <p id="panel-note" role="status" aria-live="polite"></p>
+    <section id="view-inicio">
+      <div class="decision-banner"><div><span class="overline">Mesa da direção</span><h2 id="decision-count">Consultando protocolos…</h2><button type="button" id="open-inbox">Ver protocolos <span aria-hidden="true">→</span></button></div></div>
+      <div class="metric-grid"><article class="metric-card"><div class="section-heading"><h2>Consumo da API</h2><small>Ciclo atual</small></div><div id="usage"></div></article>
+      <article class="metric-card"><div class="section-heading"><h2>Produção por coordenação</h2><small>Últimos 30 dias</small></div><div id="production"></div></article></div>
+      <div class="section-heading"><h2>Salas de coordenação</h2></div><div id="room-cards"></div><section class="activity-box"><div class="section-heading"><h2>Atividade recente</h2></div><div id="panel-activity"></div></section>
+    </section>
+    <section id="view-salas" hidden><div class="section-heading"><h2>Salas de coordenação</h2></div><div class="area-switch"><button type="button" data-area="financas">Finanças e Investimentos</button><button type="button" data-area="tecnologia">Tecnologia e Desenvolvimento</button></div><article class="workroom"><div class="section-heading"><div><h2 id="work-name"></h2><p id="work-scope"></p></div><button type="button" id="assign">Atribuir trabalho</button></div><p id="work-status"></p><h3>Trabalhos da coordenação</h3><div id="work-list"></div></article></section>
+    <section id="view-protocolos" hidden><div class="section-heading"><h2>Protocolos</h2><button type="button" id="new-protocol">Abrir demanda</button></div>
+      <div class="filters"><label>Coordenação<select id="protocol-area"><option value="">Todas</option><option value="financas">Finanças e Investimentos</option><option value="tecnologia">Tecnologia e Desenvolvimento</option></select></label>
+      <label>Situação<select id="protocol-status"><option value="">Todas</option><option value="entregue">Aguardando decisão</option><option value="producao">Em produção</option><option value="conselho">Em análise do conselho</option><option value="aceito">Aceitos</option><option value="recusado">Recusados</option><option value="interrompido">Pausados</option></select></label></div><div id="protocol-list"></div>
+    </section>
+  </div>
+  <section id="view-reunioes" hidden><div class="section-heading"><h2>Sala de reunião</h2><button id="new" type="button" disabled>Nova reunião</button></div>
   <div id="workspace" class="workspace" hidden>
     <aside class="rail"><h2>Reuniões</h2><nav id="history" aria-label="Histórico de reuniões"></nav></aside>
     <section class="desk" aria-label="Reunião selecionada">
@@ -39,10 +55,10 @@
           <button role="tab" aria-selected="false" aria-controls="tasks" id="tab-tasks">Tarefas</button>
         </div>
         <section class="panel" id="discussion" role="tabpanel" aria-labelledby="tab-discussion">
-          <h3>Conversa da reunião</h3><div id="messages" class="conversation"></div>
+          <h3>Conversa da reunião</h3><p id="meeting-live" class="state active" role="status" hidden></p><div id="messages" class="conversation"></div>
           <form id="message-form" class="composer">
-            <label for="message">Sua mensagem</label><textarea id="message" maxlength="4000" rows="4" placeholder="Escreva uma pergunta, proposta ou orientação…"></textarea>
-            <div class="attachment-picker"><label for="pdf-upload">Anexar PDF <small>Até 2 MB</small></label><input type="file" id="pdf-upload" aria-describedby="pdf-scope" accept="application/pdf,.pdf"><button type="button" class="plain" id="pdf-clear" hidden>Remover anexo</button><small id="pdf-scope" class="quiet" hidden>Os coordenadores recebem texto das primeiras 12 páginas, até 5.500 caracteres. O arquivo completo fica na reunião.</small></div>
+            <div class="composer-title"><label for="message">Sua mensagem</label><button type="button" class="plain" aria-expanded="false" id="toggle-format">Aa · Formatar</button></div><textarea id="message" maxlength="4000" rows="4" placeholder="Escreva uma pergunta, proposta ou orientação…"></textarea>
+            <div class="attachment-picker"><label for="pdf-upload" class="upload-label">+ Anexar PDF</label><span id="file-caption">Até 2 MB</span><input type="file" id="pdf-upload" aria-describedby="pdf-scope" accept="application/pdf,.pdf"><button type="button" class="plain" id="pdf-clear" hidden>Remover anexo</button><small id="pdf-scope" class="quiet" hidden>Os coordenadores recebem texto das primeiras 12 páginas, até 5.500 caracteres. O arquivo completo fica na reunião.</small></div>
             <div class="form-foot"><label class="select-label">Destinatário<select id="recipient"><option value="record">Registrar na ata</option><option value="finance">Finanças e Investimentos</option><option value="tech">Tecnologia e Desenvolvimento</option><option value="both">Os dois coordenadores</option></select></label><button type="submit">Enviar</button></div>
           </form>
         </section>
@@ -52,7 +68,12 @@
       </div>
     </section>
   </div>
+  </section>
 </main>
+<dialog id="demand-dialog" aria-labelledby="demand-title"><form id="demand-form"><h2 id="demand-title">Atribuir trabalho</h2><label>Coordenação<select name="area"><option value="financas">Finanças e Investimentos</option><option value="tecnologia">Tecnologia e Desenvolvimento</option></select></label>
+<label>Título<input name="titulo" maxlength="160" required></label><label>O que você precisa decidir?<textarea name="pedido" rows="4" maxlength="7000" required></textarea></label><label>Tema público para pesquisa na internet <small>Opcional. Use termos que possam ser pesquisados publicamente.</small><input name="tema" maxlength="300" placeholder="Ex.: critérios de liquidez para capital de giro"></label><p class="dialog-error" role="alert"></p><div class="dialog-actions"><button type="button" data-close class="plain">Cancelar</button><button>Enviar à coordenação</button></div></form></dialog>
+<dialog id="protocol-dialog" aria-labelledby="pd-title"><div class="protocol-head"><div><small id="pd-number"></small><h2 id="pd-title"></h2></div><button type="button" class="plain" data-close>Fechar</button></div>
+<p id="pd-meta"></p><div id="pd-content"></div><form id="decision-form-panel"><label>Encaminhamento<select id="pd-action"></select></label><label>Comentário ou orientação<textarea id="pd-comment" rows="3" maxlength="3000"></textarea></label><button>Registrar</button></form><p class="dialog-error" role="alert"></p><h3>Histórico</h3><div id="pd-history"></div></dialog>
 <dialog id="table-dialog" aria-labelledby="table-title"><form><h2 id="table-title">Tabela</h2><div class="columns"><label>Colunas<input name="colunas" type="number" min="1" max="6" value="2" required></label><label>Linhas de dados<input name="linhas" type="number" min="1" max="12" value="2" required></label></div><div class="table-grid" id="table-grid"></div><div class="dialog-actions"><button type="button" class="plain" data-close>Cancelar</button><button>Inserir</button></div></form></dialog>
 <dialog id="create-dialog"><form id="create-form"><h2>Nova reunião</h2><label for="title">Título da reunião</label><input id="title" required maxlength="120" autocomplete="off" placeholder="Ex.: Planejamento financeiro de dezembro"><label for="initial-agenda">Pauta inicial</label><textarea id="initial-agenda" rows="3" maxlength="2000" placeholder="Quais assuntos serão discutidos?"></textarea><p class="dialog-error" role="alert"></p><div class="dialog-actions"><button type="button" class="plain" data-close>Cancelar</button><button>Criar reunião</button></div></form></dialog>
 <dialog id="close-dialog"><form id="close-form"><h2>Encerrar reunião?</h2><p>A conversa, a pauta e as decisões serão preservadas na ata. Os encaminhamentos poderão ser acompanhados na aba Tarefas.</p><p class="dialog-error" role="alert"></p><div class="dialog-actions"><button type="button" class="plain" data-close>Cancelar</button><button>Encerrar reunião</button></div></form></dialog>

@@ -1,8 +1,9 @@
+import {resposta} from './stream.mjs';
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const permittedOrigins = new Set(['https://www.institutointegro.com.br','https://institutointegro.com.br']);
 const profiles = {
-  financas: 'Coordenação de Finanças e Investimentos. Referência: Ciências Contábeis, Controladoria e Finanças. Converse como quem acompanha o caixa com a direção. Comece pelo que muda na decisão: quanto entra, quanto sai ou qual dado falta. Confira as contas e explique premissas em palavras simples.',
-  tecnologia: 'Coordenação de Tecnologia e Desenvolvimento. Referência: Engenharia de Software e Arquitetura de Software. Converse como quem cuida do portal junto com a equipe. Comece pelo efeito para quem usa o sistema. Explique os termos técnicos quando fizerem diferença e diga como testar uma proposta.'
+  financas: 'Coordenação de Finanças e Investimentos. Referência: Ciências Contábeis, Controladoria e Finanças. Você acompanha finanças e investimentos: caixa, orçamento, alternativas de aplicação, risco, liquidez e reinvestimento. Converse como quem acompanha as decisões com a direção. Comece pelo que muda na decisão: quanto entra, quanto sai ou qual dado falta. Confira as contas e explique premissas em palavras simples.',
+  tecnologia: 'Coordenação de Tecnologia e Desenvolvimento. Referência: Engenharia de Software e Arquitetura de Software. Você cuida da tecnologia e do desenvolvimento: operação, novos sistemas e produtos, arquitetura, implementação e testes. Converse como quem constrói o portal junto com a equipe. Comece pelo efeito para quem usa o sistema. Explique os termos técnicos quando fizerem diferença e diga como testar uma proposta.'
 };
 const pending = 'Tarefa salva. O uso automático aguarda a confirmação do crédito promocional da organização. Você pode copiar a tarefa para o ChatGPT.';
 const model = 'gpt-6.2-sol';
@@ -101,14 +102,14 @@ export function makeHandler(env, send = fetch) {
       charged=true;
       const res=await send('https://api.openai.com/v1/responses',{method:'POST',
         headers:{Authorization:'Bearer '+key,'OpenAI-Organization':credit.organizacao,'OpenAI-Project':credit.projeto,'Content-Type':'application/json'},
-        body:JSON.stringify({model,store:false,service_tier:'default',instructions,input,max_output_tokens:maxOutput,reasoning:{effort:'low'}}),
+        body:JSON.stringify({model,stream:true,store:false,service_tier:'default',instructions,input,max_output_tokens:maxOutput,reasoning:{effort:'low'}}),
         signal:AbortSignal.timeout(65000)});
       if (!res.ok) {
         if ([400,401,403,404,429].includes(res.status)) await rpc('gestao_liquidar_credito',{p_token:token,p_valor:0});
         await finish(null); token=null;
         return reply('pendente',res.status===429?'A OpenAI informou um limite de uso. A tarefa permanece na fila.':'A OpenAI não concluiu o atendimento. A tarefa permanece na fila.');
       }
-      const data=await res.json();
+      const data=await resposta(res,()=>rpc('painel_sala_escrevendo',{p_token:token}).catch(()=>{}));
       const answer=(data.output??[]).flatMap(item=>item.content??[]).filter(part=>part.type==='output_text').map(part=>part.text).join('\n').trim();
       const u=data.usage;
       if (Number.isSafeInteger(u?.input_tokens) && Number.isSafeInteger(u?.output_tokens) && u.input_tokens>=0 && u.output_tokens>=0) {
