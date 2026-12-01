@@ -5,10 +5,12 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#103f33">
   <title>Sala de reunião | Gestão INTEGRO</title>
-  <link rel="stylesheet" href="./sala-reuniao.css">
+  <link rel="stylesheet" href="./sala-reuniao.css?v=editor1">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script defer src="./config.js"></script>
-  <script defer src="./sala-reuniao.js"></script>
+  <script defer src="./sala-editor.js?v=1"></script>
+  <script defer src="./sala-pdf.js?v=1"></script>
+  <script defer src="./sala-reuniao.js?v=editor1"></script>
 </head>
 <body>
 <header class="mast"><div class="shell bar">
@@ -39,7 +41,8 @@
         <section class="panel" id="discussion" role="tabpanel" aria-labelledby="tab-discussion">
           <h3>Conversa da reunião</h3><div id="messages" class="conversation"></div>
           <form id="message-form" class="composer">
-            <label for="message">Sua mensagem</label><textarea id="message" maxlength="4000" rows="3" required placeholder="Escreva uma pergunta, proposta ou orientação…"></textarea>
+            <label for="message">Sua mensagem</label><textarea id="message" maxlength="4000" rows="4" placeholder="Escreva uma pergunta, proposta ou orientação…"></textarea>
+            <div class="attachment-picker"><label for="pdf-upload">Anexar PDF <small>Até 2 MB</small></label><input type="file" id="pdf-upload" aria-describedby="pdf-scope" accept="application/pdf,.pdf"><button type="button" class="plain" id="pdf-clear" hidden>Remover anexo</button><small id="pdf-scope" class="quiet" hidden>Os coordenadores recebem texto das primeiras 12 páginas, até 5.500 caracteres. O arquivo completo fica na reunião.</small></div>
             <div class="form-foot"><label class="select-label">Destinatário<select id="recipient"><option value="record">Registrar na ata</option><option value="finance">Finanças e Investimentos</option><option value="tech">Tecnologia e Desenvolvimento</option><option value="both">Os dois coordenadores</option></select></label><button type="submit">Enviar</button></div>
           </form>
         </section>
@@ -50,6 +53,7 @@
     </section>
   </div>
 </main>
+<dialog id="table-dialog" aria-labelledby="table-title"><form><h2 id="table-title">Tabela</h2><div class="columns"><label>Colunas<input name="colunas" type="number" min="1" max="6" value="2" required></label><label>Linhas de dados<input name="linhas" type="number" min="1" max="12" value="2" required></label></div><div class="table-grid" id="table-grid"></div><div class="dialog-actions"><button type="button" class="plain" data-close>Cancelar</button><button>Inserir</button></div></form></dialog>
 <dialog id="create-dialog"><form id="create-form"><h2>Nova reunião</h2><label for="title">Título da reunião</label><input id="title" required maxlength="120" autocomplete="off" placeholder="Ex.: Planejamento financeiro de dezembro"><label for="initial-agenda">Pauta inicial</label><textarea id="initial-agenda" rows="3" maxlength="2000" placeholder="Quais assuntos serão discutidos?"></textarea><p class="dialog-error" role="alert"></p><div class="dialog-actions"><button type="button" class="plain" data-close>Cancelar</button><button>Criar reunião</button></div></form></dialog>
 <dialog id="close-dialog"><form id="close-form"><h2>Encerrar reunião?</h2><p>A conversa, a pauta e as decisões serão preservadas na ata. Os encaminhamentos poderão ser acompanhados na aba Tarefas.</p><p class="dialog-error" role="alert"></p><div class="dialog-actions"><button type="button" class="plain" data-close>Cancelar</button><button>Encerrar reunião</button></div></form></dialog>
 <article id="print" aria-hidden="true"></article>

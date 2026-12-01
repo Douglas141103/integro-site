@@ -5,7 +5,7 @@ import {makeHandler} from '../supabase/functions/gestao-sala-agente/handler.mjs'
 const taskId='104635ef-52b4-4339-b018-ebd926abbda4';
 const roomId='f5e6ad48-e1c3-46dc-b889-b1cc246884fe';
 const request=()=>new Request('https://example.test',{method:'POST',headers:{Authorization:'Bearer staff-test'},body:JSON.stringify({tarefa_id:taskId})});
-function fixture({credit=true,reserved=true,status=200,claimed=true}={}) {
+function fixture({credit=true,reserved=true,status=200,claimed=true,anexo=false,historico=[]}={}) {
   const writes=[], upstream=[];
   const ok=(data,code=200)=>new Response(JSON.stringify(data),{status:code});
   const http=async (url,opts)=>{
@@ -16,8 +16,13 @@ function fixture({credit=true,reserved=true,status=200,claimed=true}={}) {
     const p=new URL(url).pathname;
     if (p==='/auth/v1/user') return ok({id:taskId});
     if (p.endsWith('/gestao_referencias')) return ok(['financas','pedagogico','tecnologia'].map(area=>({area,titulo:'Balanço '+area,data_corte:'2026-11-30',resumo:'Síntese de teste',paginas:['Parecer da coordenação']})));
+    if (p.endsWith('/gestao_reuniao_pdfs')) {
+      assert.equal(opts.headers.authorization,'Bearer staff-test');
+      assert.equal(new URL(url).searchParams.get('reuniao_id'),'eq.'+roomId);
+      return ok([{nome:'Caixa.pdf',trecho:'Pág. 1 — Caixa de teste'}]);
+    }
     if (p.endsWith('/gestao_reunioes')) return ok([{titulo:'Conselho',pauta:'Dezembro'}]);
-    if (p.endsWith('/gestao_reuniao_itens')) return ok(url.includes('id=eq.'+taskId)?[{id:taskId,reuniao_id:roomId,responsavel:'financas',status:'pendente',texto:'Produza um parecer.'}]:[]);
+    if (p.endsWith('/gestao_reuniao_itens')) return ok(url.includes('id=eq.'+taskId)?[{id:taskId,reuniao_id:roomId,responsavel:'financas',status:'pendente',texto:'Produza um parecer.',anexo_id:anexo?roomId:null}]:historico);
     writes.push([p.split('/').pop(),JSON.parse(opts.body)]);
     if (p.endsWith('/gestao_cota_disponivel')) return ok(credit?[{organizacao:'org-teste',projeto:'proj_teste'}]:[]);
     if (p.endsWith('/gestao_assumir_tarefa')) return ok(claimed?taskId:null);
@@ -46,4 +51,14 @@ test('resposta anotada na tarefa uma vez usando o projeto e a organização veri
 test('limite do provedor mantém tarefa em fila e não troca de modelo ou chave',async()=>{
   const f=fixture({status:429});assert.equal((await f.run()).estado,'pendente');
   assert.equal(f.upstream.length,1);assert.equal(f.writes.at(-1)[1].p_resultado,null);
+});
+
+test('anexo do pedido e anexo recente entram no contexto com sua origem e acesso de gestão',async()=>{
+  for (const opt of [{anexo:true},{historico:[{anexo_id:roomId,tipo:'mensagem',texto:'Documento anexo.'}]}]) {
+    const f=fixture(opt); assert.equal((await f.run()).estado,'concluida');
+    const body=JSON.parse(f.upstream[0].body), context=JSON.parse(body.input);
+    assert.match(context.anexo.trecho,/Caixa de teste/);
+    assert.equal(context.anexo.origem,opt.anexo?'pedido atual':'anexo recente da conversa');
+    assert.match(body.instructions,/conversa de trabalho/);
+  }
 });

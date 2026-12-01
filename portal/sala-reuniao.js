@@ -72,13 +72,42 @@
     meta.append(element('strong', title));
     if (timestamp) meta.append(element('time', formatDate(timestamp)));
     if (extra) meta.append(element('span', extra, 'status-pill'));
-    el.append(meta, element('p', value, 'body-text'));
+    el.append(meta, SalaEditor.render(value));
     return el;
+  }
+  function fileButton(label,fn) {
+    const b=element('button',label,'plain file-action'); b.type='button';
+    b.onclick=async()=>{b.disabled=true;try{await fn();}catch(e){noticeFailure(e);}finally{b.disabled=false;}};
+    return b;
+  }
+  function attachment(item,print=false) {
+    const name=item.anexo?.nome || 'Documento.pdf';
+    if(print) return element('p','Anexo · '+name,'attachment-name');
+    return fileButton('Baixar anexo · '+name,async()=>{
+      const data=check(await db.from('gestao_reuniao_pdfs').select('pdf_base64').eq('id',item.anexo_id).eq('reuniao_id',item.reuniao_id).single());
+      const bytes=Uint8Array.from(atob(data.pdf_base64),ch=>ch.charCodeAt(0));
+      SalaPDF.download(new Blob([bytes],{type:'application/pdf'}),name);
+    });
+  }
+  function replyDownload(item) {
+    const title=room().titulo;
+    return fileButton('Baixar resposta em PDF',()=>SalaPDF.exportReply(authors[item.autor_resultado] || 'Gestão',title,formatDate(item.resultado_em),item.resultado));
+  }
+  function conversationEntry(m, print=false) {
+    const node=entry(m.title,m.text,m.at,m.status);
+    if(m.item.anexo_id && !m.reply) node.append(attachment(m.item,print));
+    if(m.reply && !print) node.append(replyDownload(m.item));
+    return node;
   }
   function taskCard(item) {
     const el = entry(authors[item.responsavel] || 'Gestão', item.texto, item.created_at, states[item.status] || 'Pendente');
     if (item.prazo) el.append(element('p', 'Prazo · ' + dateOnly(item.prazo), 'quiet'));
-    if (item.resultado) el.append(element('p', (authors[item.autor_resultado] || 'Resultado registrado') + '\n' + item.resultado, 'result'));
+    if (item.anexo_id) el.append(attachment(item));
+    if (item.resultado) {
+      const result=element('div',null,'result');
+      result.append(element('strong',authors[item.autor_resultado] || 'Resultado registrado'),SalaEditor.render(item.resultado),replyDownload(item));
+      el.append(result);
+    }
     if (item.responsavel === 'gestao') {
       const label = element('label', 'Situação', 'task-control');
       const input = element('select');
@@ -109,10 +138,10 @@
   function messages() {
     const stream = [];
     for (const item of items) {
-      if (item.tipo === 'mensagem') stream.push({ title: authors[item.autor] || 'Gestão', text: item.texto, at: item.created_at });
+      if (item.tipo === 'mensagem') stream.push({ item, title: authors[item.autor] || 'Gestão', text: item.texto, at: item.created_at });
       if (item.tipo === 'tarefa' && item.responsavel && item.responsavel !== 'gestao') {
-        stream.push({ title: 'Gestão para ' + authors[item.responsavel], text: item.texto, at: item.created_at, status: states[item.status] });
-        if (item.resultado) stream.push({ title: authors[item.autor_resultado] || 'Resultado registrado', text: item.resultado, at: item.resultado_em, order: item.resultado_em || item.created_at });
+        stream.push({ item, title: 'Gestão para ' + authors[item.responsavel], text: item.texto, at: item.created_at, status: states[item.status] });
+        if (item.resultado) stream.push({ item, reply:true, title: authors[item.autor_resultado] || 'Resultado registrado', text: item.resultado, at: item.resultado_em, order: item.resultado_em || item.created_at });
       }
     }
     return stream.sort((a,b) => Date.parse(a.order||a.at) - Date.parse(b.order||b.at));
@@ -127,9 +156,9 @@
     $('meeting-date').textContent = formatDate(r.created_at) + ' · Manaus';
     $('end').hidden = closed;
     ['message-form','agenda-form','decision-form','task-form'].forEach(id => $(id).hidden = closed);
-    $('agenda-list').replaceChildren(element('p', r.pauta || 'Nenhum assunto registrado.', r.pauta ? 'body-text' : 'quiet'));
+    $('agenda-list').replaceChildren(SalaEditor.render(r.pauta || 'Nenhum assunto registrado.'));
     const wasBottom = $('messages').scrollHeight - $('messages').clientHeight - $('messages').scrollTop < 60;
-    sectionList('messages', messages(), 'A conversa desta reunião aparecerá aqui.', m => entry(m.title, m.text, m.at, m.status));
+    sectionList('messages', messages(), 'A conversa desta reunião aparecerá aqui.', m => conversationEntry(m));
     if (wasBottom) $('messages').scrollTop = $('messages').scrollHeight;
     sectionList('decision-list', items.filter(i => i.tipo === 'decisao'), 'As decisões aprovadas pela direção aparecerão aqui.', i => entry('Decisão registrada', i.texto, i.created_at));
     sectionList('task-list', items.filter(i => i.tipo === 'tarefa'), 'Nenhuma tarefa atribuída nesta reunião.', taskCard);
@@ -141,7 +170,7 @@
     async function readItems() {
       const list = [];
       for(let offset=0;;offset+=500){
-        const page=check(await db.from(itemsTable).select('*').eq('reuniao_id',id).order('created_at').order('id').range(offset,offset+499));
+        const page=check(await db.from(itemsTable).select('*,anexo:gestao_reuniao_pdfs(nome)').eq('reuniao_id',id).order('created_at').order('id').range(offset,offset+499));
         list.push(...page);
         if(token!==revision || page.length<500)return list;
       }
@@ -157,6 +186,7 @@
     selected = id; $('room').hidden = true; $('welcome').hidden = true; renderHistory();
     if (prev !== id) {
       ['message-form','agenda-form','decision-form','task-form'].forEach(k => $(k).reset());
+      $('pdf-clear').hidden=true; $('pdf-scope').hidden=true;
       tab('discussion');
     }
     try { await refreshItems(); } catch (e) { if (selected === id) { selected = null; renderHistory(); } throw e; }
@@ -243,12 +273,36 @@
     $('agenda-form').reset(); await refreshItems(); notify('Assunto adicionado à pauta.');
   });
   onForm('decision-form', async () => { await addItem('decisao',content('decision-text')); $('decision-form').reset(); await refreshItems(); notify('Decisão registrada.'); });
+  const upload=$('pdf-upload');
+  const drafts=new WeakMap();
+  upload.onchange=()=>{$('pdf-clear').hidden=$('pdf-scope').hidden=!upload.files.length;$('message').setCustomValidity('');};
+  $('pdf-clear').onclick=()=>{upload.value='';upload.onchange();};
   onForm('message-form', async () => {
-    const text=content('message'), to=$('recipient').value;
+    const file=upload.files[0], to=$('recipient').value;
+    const text=file ? ($('message').value.trim() || 'Documento para a reunião.') : content('message');
+    const signature=JSON.stringify([selected,to,text]);
     let msg='Mensagem registrada.';
-    if(to==='record') await addItem('mensagem',text);
-    else msg=await delegate(to==='both'?['financas','tecnologia']:[targets[to]],text,null,'mensagem');
-    $('message').value=''; await refreshItems(); notify(msg);
+    const controls=[...$('message-form').elements].filter(c=>!c.disabled);
+    controls.forEach(c=>{c.disabled=true;});
+    try {
+      if(file) {
+        let draft=drafts.get(file);
+        if(!draft) {draft={keys:new Map()};drafts.set(file,draft);}
+        if(!draft.pdf) {notify('Preparando o PDF…');draft.pdf=await SalaPDF.read(file);}
+        if(!draft.keys.has(signature))draft.keys.set(signature,crypto.randomUUID());
+        const doc=draft.pdf;
+        const jobs=check(await db.rpc('gestao_enviar_pdf',{p_id:draft.keys.get(signature),p_reuniao:selected,p_nome:doc.nome,p_arquivo:doc.base64,p_trecho:doc.trecho,p_texto:text,p_destino:to}));
+        msg='PDF enviado.';
+        if(jobs.length) {
+          await refreshItems(); notify('PDF enviado. Aguardando os coordenadores…');
+          for(const job of jobs) msg+=' '+authors[job.agente]+' — '+await runAgent(job.tarefa_id);
+          if(!doc.trecho) msg+=' O arquivo está disponível para download. A leitura automática não encontrou texto acessível.';
+        }
+      } else if(to==='record') await addItem('mensagem',text);
+      else msg=await delegate(to==='both'?['financas','tecnologia']:[targets[to]],text,null,'mensagem');
+      $('message').value=''; $('message').dispatchEvent(new Event('input')); upload.value=''; upload.onchange();
+      await refreshItems(); notify(msg);
+    } finally {controls.forEach(c=>{c.disabled=false;});}
   });
   onForm('task-form', async () => {
     const owner=targets[$('owner').value], due=$('due').value||null, text=content('task-text');
@@ -259,11 +313,11 @@
   });
   $('minutes').onclick = () => {
     const r=room(), page=$('print'); if(!r)return;
-    page.replaceChildren(element('p','INSTITUTO INTEGRO · GESTÃO'),element('h1','Ata de reunião'),element('h2',r.titulo),element('p','Abertura · '+formatDate(r.created_at)+' (Manaus)'),element('p',r.status==='aberta'?'Reunião aberta':'Encerrada · '+formatDate(r.encerrada_em)),element('h2','Pauta'),element('p',r.pauta||'Sem assuntos registrados.'));
+    page.replaceChildren(element('p','INSTITUTO INTEGRO · GESTÃO'),element('h1','Ata de reunião'),element('h2',r.titulo),element('p','Abertura · '+formatDate(r.created_at)+' (Manaus)'),element('p',r.status==='aberta'?'Reunião aberta':'Encerrada · '+formatDate(r.encerrada_em)),element('h2','Pauta'),SalaEditor.render(r.pauta||'Sem assuntos registrados.'));
     function block(title,rows){ page.append(element('h2',title)); if(!rows.length)page.append(element('p','Sem registros.')); else page.append(...rows); }
-    block('Conversa',messages().map(m=>entry(m.title,m.text,m.at,m.status)));
+    block('Conversa',messages().map(m=>conversationEntry(m,true)));
     block('Decisões',items.filter(i=>i.tipo==='decisao').map(i=>entry('Gestão',i.texto,i.created_at)));
-    block('Tarefas',items.filter(i=>i.tipo==='tarefa').map(i=>{const el=entry(authors[i.responsavel]||'Gestão',i.texto,i.created_at,states[i.status]); if(i.prazo)el.append(element('p','Prazo · '+dateOnly(i.prazo)));if(i.resultado)el.append(element('p',i.resultado));return el;}));
+    block('Tarefas',items.filter(i=>i.tipo==='tarefa').map(i=>{const el=entry(authors[i.responsavel]||'Gestão',i.texto,i.created_at,states[i.status]); if(i.prazo)el.append(element('p','Prazo · '+dateOnly(i.prazo)));if(i.anexo_id)el.append(attachment(i,true));if(i.resultado)el.append(SalaEditor.render(i.resultado));return el;}));
     window.print();
   };
   async function loadReports() {
@@ -309,5 +363,6 @@
     if (rooms.length) await openRoom(rooms.find(r => r.id === requested)?.id || rooms[0].id);
     setInterval(async()=>{if(!document.hidden&&!busy&&selected){try{await refreshItems();}catch(e){noticeFailure(e);}}},30000);
   }
+  for(const id of ['message','agenda-text','decision-text','task-text','initial-agenda']) SalaEditor.install($(id));
   boot().catch(noticeFailure);
 })();
