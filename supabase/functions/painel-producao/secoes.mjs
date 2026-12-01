@@ -91,6 +91,59 @@ export function trabalhoDocumento(job,registro) {
  return {modo:partes[pos].dividir?'indice':'secao',partes,pos};
 }
 
+export const limiteMaterialDocumento=125000;
+const tamanhoEmBytes=valor=>new TextEncoder().encode(JSON.stringify(valor)).length;
+
+function palavras(texto){
+ return new Set((texto||'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().match(/[a-z0-9]{4,}/g)||[]);
+}
+
+// Paragraphs following an article (including its tables) keep the article's reference.
+function trechosAnteriores(texto,atual){
+ const termos=palavras(atual.titulo),termosBase=palavras(atual.base);
+ const artigos=new Set([...((atual.base||'')+'\n'+atual.titulo).matchAll(/\bart\.\s*(\d+)/gi)].map(m=>m[1]));
+ let artigo='',cabecalho='';
+ const blocos=[];
+ for(const paragrafo of texto.split(/\n\s*\n|\n(?=\s*(?:#{1,6}\s|\*{0,2}Art\.))/i)){
+  if(!paragrafo.trim())continue;
+  if(/^\s*#{1,6}\s/.test(paragrafo)){artigo='';cabecalho=paragrafo.split('\n')[0];}
+  const inicio=paragrafo.match(/^\s*[*_]*Art\.\s*(\d+)/i);
+  if(inicio)artigo=inicio[1];
+  for(const trecho of paragrafo.match(/[\s\S]{1,1600}/gu)||[]){
+   const termosTrecho=palavras(cabecalho+' '+trecho);
+   let pontos=artigo&&artigos.has(artigo)?1000:0;
+   for(const termo of termosTrecho)pontos+=(termos.has(termo)?8:0)+(termosBase.has(termo)?1:0);
+   blocos.push({ordem:blocos.length,pontos,trecho});
+  }
+ }
+ return blocos.sort((a,b)=>b.pontos-a.pontos||a.ordem-b.ordem);
+}
+
+function ajustarMaterial(out,dados,atual){
+ if(tamanhoEmBytes(out)<=limiteMaterialDocumento)return out;
+ // Preserve the current section, requested adjustments and evidence. Eliminate redundant draft context first.
+ if(atual.base)dados.rascunho='A seção em revisão está integralmente em secao_para_revisar. A ordem das demais consta em indice_do_documento.';
+ out.input=JSON.stringify(dados);
+ if(tamanhoEmBytes(out)<=limiteMaterialDocumento||!dados.proposta_anterior)return out;
+ const anterior=dados.proposta_anterior;
+ dados.proposta_anterior=[];
+ dados.proposta_anterior_parcial=true;
+ out.instructions+=' A proposta anterior está representada por excertos numerados na ordem original, selecionados para esta seção. Limite a comparação ao material disponível. Preserve as fontes, as ressalvas e o escopo da seção atual.';
+ out.input=JSON.stringify(dados);
+ let disponivel=limiteMaterialDocumento-tamanhoEmBytes(out)-16;
+ for(const bloco of trechosAnteriores(anterior,atual)){
+  const excerto={ordem:bloco.ordem+1,texto:bloco.trecho};
+  // input is JSON encoded inside the request; include both levels of escaping and the comma.
+  const custo=tamanhoEmBytes(JSON.stringify(excerto))+1;
+  if(custo>disponivel)continue;
+  dados.proposta_anterior.push(excerto);
+  disponivel-=custo;
+ }
+ dados.proposta_anterior.sort((a,b)=>a.ordem-b.ordem);
+ out.input=JSON.stringify(dados);
+ return out;
+}
+
 export function prepararParte(payload,t) {
  if(t.modo==='inteiro')return payload;
  const atual=t.partes[t.pos];
@@ -110,7 +163,7 @@ export function prepararParte(payload,t) {
  : 'Entregue somente o texto final da seção atual, em português. Se ela delimita artigos, redija exclusivamente a faixa indicada. Distribua os requisitos da seção mãe pelos artigos pertinentes, preservando os títulos de capítulo e quadros na posição aplicável. Evite repetir o material das seções irmãs. Considere a posição no índice, o fim da seção anterior, o pedido e as fontes. Preserve nomes, números, referências e continuidade entre partes. Evite repetir introduções e encerramentos. Na revisão confira o trecho integral com as outras seções, inclusive sequência de artigos, cálculos, remissões e contradições. Preserve tabelas e passagens que continuam válidas. Use um título pertinente somente onde o documento pede.';
  const out={...payload,input:JSON.stringify(dados),instructions:payload.instructions+' '+orientacao,reasoning:{effort:'low'},max_output_tokens:t.modo==='indice'?1100:2900};
  if(t.modo==='indice'){delete out.tools;delete out.parallel_tool_calls;out.text={format:indice};}
- return out;
+ return ajustarMaterial(out,dados,atual);
 }
 
 export function concluirParte(t,texto) {

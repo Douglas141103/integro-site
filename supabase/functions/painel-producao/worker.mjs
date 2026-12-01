@@ -1,4 +1,4 @@
-import {trabalhoDocumento,prepararParte,concluirParte,reduzirParte} from './secoes.mjs';
+import {limiteMaterialDocumento,trabalhoDocumento,prepararParte,concluirParte,reduzirParte} from './secoes.mjs';
 import {responderComentario} from './comentarios.mjs';
 import {documento} from './pdf.mjs';
 import {perfis,temaPublico,regrasInstitucionais} from '../gestao-sala-agente/perfis.mjs';
@@ -86,7 +86,7 @@ export function worker(env,send=fetch){
     tarefaDocumento=trabalhoDocumento(job,registro);
     payload=prepararParte(payload,tarefaDocumento);
    }
-   if(!tramite&&new TextEncoder().encode(JSON.stringify(payload)).length>(job.fase==='pesquisar'?6000:125000))throw Error('O material excede o orçamento da etapa. Reduza ou desmembre os documentos antes de retomar.');
+   if(!tramite&&new TextEncoder().encode(JSON.stringify(payload)).length>(job.fase==='pesquisar'?6000:limiteMaterialDocumento))throw Error('O material excede o orçamento da etapa. Reduza ou desmembre os documentos antes de retomar.');
    custo=null;
    chamadaEmCurso=true;
    const r=await send('https://api.openai.com/v1/responses',{method:'POST',headers:{authorization:'Bearer '+key,'OpenAI-Organization':job.org,'OpenAI-Project':job.projeto,'content-type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(115000)});
