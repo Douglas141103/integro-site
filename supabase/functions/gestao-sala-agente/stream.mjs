@@ -8,7 +8,7 @@ export async function resposta(res,onText,onAccepted=()=>{}){
    const raw=line.slice(5).trim();if(!raw||raw==='[DONE]')return;
    const e=JSON.parse(raw);
    if((e.type==='response.created'||e.type==='response.in_progress')&&!accepted){accepted=true;return onAccepted();}
-   if(e.type==='response.output_text.delta'&&e.delta&&!started){started=true;return onText();}
+   if(['response.output_text.delta','response.function_call_arguments.delta'].includes(e.type)&&e.delta&&!started){started=true;return onText();}
    if(['response.completed','response.incomplete','response.failed'].includes(e.type))done=e.response;
  }
  while(true){

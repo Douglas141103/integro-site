@@ -28,3 +28,7 @@ label{display:grid;gap:.3rem;font-weight:700;font-size:.93rem}input,textarea,sel
 @media print{#print .record{break-inside:auto}#print .meta,#print .rich-text h4{break-after:avoid}#print .table-scroll{overflow:visible}#print .rich-text table{width:100%;table-layout:fixed}#print thead{display:table-header-group}#print tr{break-inside:avoid}}
 
 #table-dialog{width:min(94%,720px)}.table-grid{overflow:auto;max-height:42vh}.table-grid table{border-spacing:4px;width:100%}.table-grid input{min-width:7rem;padding:.45rem}.table-grid th input{background:var(--mint);font-weight:700}
+
+.meeting-protocol-links { display:grid; gap:.35rem; margin:.65rem 0; }
+.meeting-protocol-links a { display:block; padding:.6rem .75rem; border:1px solid #b7cfc3; border-radius:.5rem; color:#114c3c; background:#f4faf6; font-weight:650; overflow-wrap:anywhere; }
+.meeting-protocol-links a:focus-visible { outline:3px solid currentColor; outline-offset:2px; }

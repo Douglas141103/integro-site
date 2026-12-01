@@ -93,9 +93,20 @@
     const title=room().titulo;
     return fileButton('Baixar resposta em PDF',()=>SalaPDF.exportReply(authors[item.autor_resultado] || 'Gestão',title,formatDate(item.resultado_em),item.resultado));
   }
+  function protocolLinks(item, print=false) {
+    const list=element('div',null,'meeting-protocol-links');
+    for (const doc of item.protocolos_abertos || []) {
+      const label='Abrir protocolo nº '+String(doc.numero).padStart(4,'0')+' · '+doc.titulo;
+      const link=element(print?'span':'a',print?label.replace('Abrir protocolo','Protocolo'):label);
+      if (!print) link.href='./sala-reuniao.html?protocolo='+encodeURIComponent(doc.id)+'#documentos';
+      list.append(link);
+    }
+    return list;
+  }
   function conversationEntry(m, print=false) {
     const node=entry(m.title,m.text,m.at,m.status);
     if(m.item.anexo_id && !m.reply) node.append(attachment(m.item,print));
+    if(m.item.protocolos_abertos?.length && (m.item.tipo==='mensagem' || m.reply)) node.append(protocolLinks(m.item,print));
     if(m.reply && !print) node.append(replyDownload(m.item));
     return node;
   }
@@ -133,7 +144,8 @@
       };
       bar.append(b,copy); el.append(bar);
     }
-    if(['financas','tecnologia'].includes(item.responsavel)){
+    if(item.protocolos_abertos?.length) el.append(protocolLinks(item));
+    else if(['financas','tecnologia'].includes(item.responsavel)){
       const protocol=element('button','Abrir protocolo desta tarefa','plain file-action');protocol.type='button';
       protocol.onclick=()=>Painel.demand(item.responsavel,item);el.append(protocol);
     }
