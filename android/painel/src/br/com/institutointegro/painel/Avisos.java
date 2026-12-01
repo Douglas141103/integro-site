@@ -104,6 +104,8 @@ final class Avisos {
             case "resposta_reuniao":return "Nova resposta na reunião";
             case "duvida":
             case "tramite_duvida":return "Esclarecimento solicitado";
+            case "consulta_setor":return "Pergunta encaminhada à área técnica";
+            case "consulta_respondida":return "Resposta da área técnica registrada";
             case "tramite_ajuste":return "Ajuste solicitado no documento";
             case "pronto_direcao":return "Documento pronto para a Direção";
             case "esclarecimento":return "Dúvida respondida";
@@ -126,7 +128,7 @@ final class Avisos {
         boolean sala=tipo.equals("resposta_reuniao");
         String id=e.getString(sala?"reuniao":"protocolo");
         String area=nomeDaArea(e.getString("area"));
-        String texto=sala?area:area+" · Protocolo nº "+e.getLong("numero");
+        String texto=sala?area:"Protocolo nº "+e.getLong("numero")+" · Origem: "+area;
         Intent abrir=new Intent(c,Painel.class).setAction("abrir").setData(Uri.parse("integropainel://aviso/"+eid)).putExtra("destino",sala?"reuniao":"protocolo").putExtra("registro",id);
         PendingIntent toque=PendingIntent.getActivity(c,0,abrir,PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
         Notification aviso=new Notification.Builder(c,CANAL).setSmallIcon(R.drawable.aviso).setColor(0xff174a3c)

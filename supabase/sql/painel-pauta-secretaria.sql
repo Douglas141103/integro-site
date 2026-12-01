@@ -10,12 +10,13 @@ returns jsonb language sql stable security definer set search_path='' as $$
     select c.numero,c.titulo,c.versao,c.area,c.estado,c.fase,c.atualizado,
       c.tramite->>'etapa' as etapa,c.tramite->>'responsavel' as responsavel_tramite,
       c.tramite->>'estado' as estado_tramite,
+      c.tramite->>'revisor' as area_revisora,c.tramite->>'destinatario' as destinatario_da_consulta,
       (select array_agg(p.numero order by p.numero) from gestao_sala_interna.tramite_vinculos v
        join gestao_sala_interna.protocolos p
          on p.id=case when v.principal=c.id then v.complementar else v.principal end
        where c.id in (v.principal,v.complementar)) as vinculado_a
     from carteira c
-    order by case when c.estado='aguardando_esclarecimento' or c.tramite->>'estado'='duvida' then 0
+    order by case when c.estado='aguardando_esclarecimento' or c.tramite->>'estado' in ('duvida','respondendo') then 0
                   when c.tramite->>'pode_decidir'='true' then 1 else 2 end,
              c.atualizado,c.numero
     limit 18

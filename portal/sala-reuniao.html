@@ -11,7 +11,7 @@
   <script defer src="./sala-editor.js?v=1"></script>
   <script defer src="./sala-pdf.js?v=tramitacao1"></script>
   <link rel="stylesheet" href="./painel.css?v=tramitacao1">
-  <script defer src="./painel.js?v=tramitacao1"></script>
+  <script defer src="./painel.js?v=duvidas2"></script>
   <script defer src="./painel-android.js?v=1"></script>
   <script defer src="./sala-reuniao.js?v=tramitacao1"></script>
 </head>
@@ -35,7 +35,7 @@
       <article class="metric-card"><div class="section-heading"><h2>Produção por coordenação</h2><small>Últimos 30 dias</small></div><div id="production"></div></article></div>
       <div class="section-heading"><h2>Coordenações e Secretaria-Geral</h2></div><div id="room-cards"></div><section class="activity-box"><div class="section-heading"><h2>Atividade recente</h2></div><div id="panel-activity"></div></section>
     </section>
-    <section id="view-salas" hidden><div class="section-heading"><h2>Coordenações e Secretaria-Geral</h2></div><div class="area-switch" id="area-switch" aria-label="Áreas do Painel"></div><article class="workroom"><div class="section-heading"><div><h2 id="work-name"></h2><p id="work-scope"></p></div><button type="button" id="assign">Atribuir trabalho</button></div><p id="work-status"></p><h3>Protocolos da área</h3><div id="work-list"></div><section id="review-inbox" hidden><h3>Recebidos para revisão</h3><div id="review-list"></div></section><details id="work-memory"><summary>Memória de correções</summary><div id="work-lessons"></div></details></article></section>
+    <section id="view-salas" hidden><div class="section-heading"><h2>Coordenações e Secretaria-Geral</h2></div><div class="area-switch" id="area-switch" aria-label="Áreas do Painel"></div><article class="workroom"><div class="section-heading"><div><h2 id="work-name"></h2><p id="work-scope"></p></div><button type="button" id="assign">Atribuir trabalho</button></div><p id="work-status"></p><h3>Protocolos da área</h3><div id="work-list"></div><section id="review-inbox" hidden><h3>Recebidos para revisão</h3><div id="review-list"></div></section><section id="question-inbox" hidden><h3>Dúvidas recebidas de outras áreas</h3><div id="question-list"></div></section><details id="work-memory"><summary>Memória de correções</summary><div id="work-lessons"></div></details></article></section>
     <section id="view-protocolos" hidden><div class="section-heading"><h2>Protocolos</h2><button type="button" id="new-protocol">Abrir demanda</button></div>
       <div class="filters"><label>Área de origem<select id="protocol-area"><option value="">Todas</option></select></label>
       <label>Situação<select id="protocol-status"><option value="">Todas</option><option value="entregue">Aguardando decisão</option><option value="producao">Em produção</option><option value="revisao_interna">Em revisão interna</option><option value="duvida">Aguardando esclarecimento</option><option value="conselho">Em análise do conselho</option><option value="aceito">Aceitos</option><option value="em_aplicacao">Em aplicação</option><option value="finalizado">Finalizados</option><option value="recusado">Recusados</option><option value="interrompido">Pausados</option></select></label></div><div id="protocol-list"></div>

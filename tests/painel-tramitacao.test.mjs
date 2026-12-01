@@ -8,7 +8,7 @@ const dados={id,numero:4,versao:2,area:'financas',revisor:'qualidade',fase:'redi
   texto:'Definir o limite orçamentário do material.',pedido:'Separar critérios pedagógicos de custos.',fontes:[],pareceres:[],
   vinculos:[{numero:7,area:'pedagogico',relacao:'Competência pedagógica sobre a escolha dos materiais.'}]};
 const memoria={memoria:[{correcao:'Conferir a versão corrigida do custo.'}],esclarecimentos:[{pergunta:'Qual período?',resposta:'Fevereiro de 2026.'}]};
-const parecer=resultado=>[{content:[{type:'output_text',text:JSON.stringify({resultado,parecer:'A responsabilidade pela escolha do material compete ao Pedagógico.'})}]}];
+const parecer=resultado=>[{content:[{type:'output_text',text:JSON.stringify({resultado,destino:null,parecer:'A responsabilidade pela escolha do material compete ao Pedagógico.'})}]}];
 
 async function executar({job=dados,output=parecer('ajuste'),status='completed',tramite=true}={}){
   const consultas=[];
@@ -25,7 +25,7 @@ async function executar({job=dados,output=parecer('ajuste'),status='completed',t
       modelo.push(corpo);
       return Response.json({status,output,usage:{input_tokens:850,output_tokens:90}});
     }
-    if(['painel_tramite_concluir','painel_perguntar','painel_finalizar'].includes(nome))return Response.json(true);
+    if(['painel_tramite_concluir_roteado','painel_tramite_esclarecer','painel_perguntar','painel_finalizar'].includes(nome))return Response.json(true);
     throw new Error('Chamada inesperada '+nome);
   }
   const executar=worker(k=>k==='SUPABASE_URL'?'https://dados.test':'chave-ficticia',enviar);
@@ -36,7 +36,7 @@ async function executar({job=dados,output=parecer('ajuste'),status='completed',t
 test('parecer avalia a versão entregue e utiliza a memória da área revisora',async()=>{
   const r=await executar();
   assert.equal(r.resposta.status,204);
-  assert.deepEqual(r.nomes,['painel_tramite_assumir','painel_contexto_agente','responses','painel_tramite_concluir']);
+  assert.deepEqual(r.nomes,['painel_tramite_assumir','painel_contexto_agente','responses','painel_tramite_concluir_roteado']);
   assert.equal(r.consultas[1].corpo.p_area,'qualidade');
   assert.equal(r.consultas[1].corpo.p_protocolo,id);
   const payload=JSON.parse(r.modelo[0].input);
@@ -53,7 +53,7 @@ test('saída incompleta ou sem fundamentação mantém o trâmite bloqueado',asy
   for(const alternativas of [{status:'incomplete'},{output:[{content:[{type:'output_text',text:'{"resultado":"conforme","parecer":""}'}]}]}]){
     const r=await executar(alternativas);
     const registro=r.consultas.at(-1);
-    assert.equal(registro.nome,'painel_tramite_concluir');
+    assert.equal(registro.nome,'painel_tramite_concluir_roteado');
     assert.equal(registro.corpo.p_resultado,null);
     assert.ok(registro.corpo.p_erro);
   }
@@ -74,4 +74,44 @@ test('pergunta do autor pausa o documento sem publicá-lo como versão pronta',a
   assert.match(r.modelo[0].input,/Fevereiro de 2026/);
   assert.equal(r.consultas.at(-1).corpo.p_pergunta,pergunta);
   assert.ok(r.consultas.at(-1).corpo.p_custo>0);
+});
+
+
+test('a Qualidade endereça uma dúvida técnica a Finanças sem transferir a decisão',async()=>{
+ const output=[{content:[{type:'output_text',text:JSON.stringify({resultado:'duvida',destino:'financas',parecer:'Qual período e fonte sustentam o custo indicado no documento?'})}]}];
+ const r=await executar({output});
+ assert.equal(r.resposta.status,204);
+ assert.equal(r.consultas.at(-1).corpo.p_destino,'financas');
+ assert.equal(r.consultas.at(-1).corpo.p_resultado,'duvida');
+});
+const perguntaFinanceira={...dados,modo:'responder_duvida',respondente:'financas',pergunta:'Qual valor aparece no balanço?',
+ balancos:[{titulo:'Balanço de teste',data_corte:'2026-11-30',paginas:[{pagina:9,texto:'Total do período de teste: R$ 200.'}]}],contexto_area:{origem:'Totais consolidados',valor:200}};
+function respostaTecnica(resultado,texto,fontes){
+ return [{content:[{type:'output_text',text:JSON.stringify({resultado,texto,fontes})}]}];
+}
+test('resposta técnica inclui a página realmente lida, é debitada e retorna à revisão',async()=>{
+ const r=await executar({job:perguntaFinanceira,output:respostaTecnica('respondida','O balanço registra R$ 200 no período indicado.',['B1P1'])});
+ assert.deepEqual(r.nomes,['painel_tramite_assumir','painel_contexto_agente','responses','painel_tramite_esclarecer']);
+ const material=JSON.parse(r.modelo[0].input);
+ assert.equal(material.respondente,'financas');
+ assert.equal(r.consultas[1].corpo.p_area,'financas');
+ assert.equal(material.evidencias.find(f=>f.id==='B1P1').conteudo,'Total do período de teste: R$ 200.');
+ const registro=r.consultas.at(-1).corpo;
+ assert.equal(registro.p_resultado,'respondida');
+ assert.match(registro.p_texto,/Balanço de teste.*pág. 9/);
+ assert.ok(registro.p_custo>0);
+});
+test('fonte inventada não vira resposta; ausência de evidência ou decisão humana pode ser escalada',async()=>{
+ const semFonte=await executar({job:perguntaFinanceira,output:respostaTecnica('respondida','O valor é R$ 200.',['B99'])});
+ assert.ok(semFonte.consultas.at(-1).corpo.p_erro);
+ assert.equal(semFonte.consultas.at(-1).corpo.p_resultado,null);
+ const r=await executar({job:perguntaFinanceira,output:respostaTecnica('escalar','O balanço não inclui o extrato. A Direção pode indicar o extrato desta movimentação?',['B1P1'])});
+ assert.equal(r.consultas.at(-1).corpo.p_resultado,'escalar');
+ assert.equal(r.consultas.at(-1).corpo.p_erro,null);
+});
+test('novo parecer recebe a resposta dada pelo setor e respeita a decisão humana',async()=>{
+ const job={...dados,consultas:[{destinatario:'financas',pergunta:'Que valor aparece?',resposta:'R$ 200 na página 9.',resultado:'respondida'}]};
+ const r=await executar({job,output:[{content:[{type:'output_text',text:JSON.stringify({resultado:'duvida',destino:'direcao',parecer:'Considerando o valor verificado, qual limite a Direção pretende autorizar?'})}]}]});
+ assert.deepEqual(JSON.parse(r.modelo[0].input).consultas_entre_areas,job.consultas);
+ assert.equal(r.consultas.at(-1).corpo.p_destino,'direcao');
 });

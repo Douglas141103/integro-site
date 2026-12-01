@@ -1,7 +1,7 @@
 import {responderComentario} from './comentarios.mjs';
 import {documento} from './pdf.mjs';
 import {perfis,temaPublico,regrasInstitucionais} from '../gestao-sala-agente/perfis.mjs';
-import {prepararTramite,lerParecer} from './tramite.mjs';
+import {prepararTramite,lerParecer,prepararConsulta,lerRespostaConsulta} from './tramite.mjs';
 const perguntar={type:'function',name:'solicitar_esclarecimento',strict:true,description:'Suspende esta etapa quando faltar uma informação indispensável da Direção. Faça uma única pergunta objetiva e explique o dado que falta. Nunca repita pergunta já respondida.',parameters:{type:'object',additionalProperties:false,required:['pergunta'],properties:{pergunta:{type:'string'}}}};
 const etapas={
  planejar:'Analise o pedido e as evidências. Produza um plano de investigação de no máximo 350 palavras e explicite os pontos que exigem confirmação.',
@@ -47,18 +47,20 @@ export function worker(env,send=fetch){
   const ticket=req.headers.get(tramite?'x-tramite-ticket':'x-painel-ticket');if(!/^[0-9a-f]{64}$/.test(ticket||''))return fail(403);
   let id;try{id=(await req.json()).id;}catch{return fail(400);}
   if(!/^[a-f0-9-]{36}$/.test(id||''))return fail(400);
-  let job,custo=null,erro=null,texto='',fontes=[],pdf=null,duvida=null,resultado=null;
+  let job,custo=null,erro=null,texto='',fontes=[],pdf=null,duvida=null,resultado=null,destino=null;
   try{job=await rpc(tramite?'painel_tramite_assumir':'painel_assumir',{p_id:id,p_ticket:ticket});}catch{return fail(503);}
   if(!job)return fail(403);if(job.pausa)return fail(204);
+  const consulta=tramite&&job.modo==='responder_duvida';
   try{
    const key=env('SALA_OPENAI_PROJECT_KEY')||env('OPENAI_API_KEY');if(!key){custo=0;throw Error('A chave do projeto está indisponível.');}
    custo=0;
    if(!tramite&&job.fase==='pesquisar'){job.contexto={};}
    else {
-    job.contexto=await rpc('painel_contexto_agente',{p_area:tramite?job.revisor:job.area,p_protocolo:id,p_consulta:job.titulo});
+    job.contexto=await rpc('painel_contexto_agente',{p_area:consulta?job.respondente:tramite?job.revisor:job.area,p_protocolo:id,p_consulta:job.titulo});
    }
    if(!tramite&&job.area==='secretaria_geral'&&job.fase!=='pesquisar')job.pauta=await rpc('painel_pauta_secretaria',{});
-   const payload=tramite?prepararTramite(job,job.contexto):preparar(job);
+   const atendimento=consulta?prepararConsulta(job,job.contexto):null;
+   const payload=consulta?atendimento.payload:tramite?prepararTramite(job,job.contexto):preparar(job);
    if(!tramite&&new TextEncoder().encode(JSON.stringify(payload)).length>(job.fase==='pesquisar'?6000:125000))throw Error('O material excede o orçamento da etapa. Reduza ou desmembre os documentos antes de retomar.');
    custo=null;
    const r=await send('https://api.openai.com/v1/responses',{method:'POST',headers:{authorization:'Bearer '+key,'OpenAI-Organization':job.org,'OpenAI-Project':job.projeto,'content-type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(115000)});
@@ -71,7 +73,8 @@ export function worker(env,send=fetch){
    if(data.status!=='completed')throw Error('A resposta da etapa ficou incompleta. O material das etapas anteriores foi preservado.');
    const partes=(data.output||[]).flatMap(o=>o.content||[]).filter(c=>c.type==='output_text');
    const pergunta=(data.output||[]).find(o=>o.type==='function_call'&&o.name===perguntar.name);
-   if(tramite){const parecer=lerParecer(data);resultado=parecer.resultado;texto=parecer.parecer;}
+   if(consulta){const resposta=lerRespostaConsulta(data,atendimento.fontes);resultado=resposta.resultado;texto=resposta.texto;}
+   else if(tramite){const parecer=lerParecer(data,job);resultado=parecer.resultado;texto=parecer.parecer;destino=parecer.destino;}
    else if(pergunta&&job.fase!=='pesquisar'){
     const args=JSON.parse(pergunta.arguments);
     if(typeof args.pergunta!=='string'||args.pergunta.trim().length<5||args.pergunta.trim().length>1200)throw Error('Pergunta de esclarecimento inválida.');
@@ -84,7 +87,8 @@ export function worker(env,send=fetch){
   }catch(e){erro=e.name==='TimeoutError'?'A API excedeu o tempo da etapa. Retome pelo protocolo.':String(e.message).slice(0,240);}
   try{
    let saved;
-   if(tramite)saved=await rpc('painel_tramite_concluir',{p_id:id,p_token:job.token,p_resultado:resultado,p_parecer:texto,p_custo:custo,p_erro:erro});
+   if(consulta)saved=await rpc('painel_tramite_esclarecer',{p_id:id,p_token:job.token,p_resultado:resultado,p_texto:texto,p_custo:custo,p_erro:erro});
+   else if(tramite)saved=await rpc('painel_tramite_concluir_roteado',{p_id:id,p_token:job.token,p_resultado:resultado,p_parecer:texto,p_custo:custo,p_erro:erro,p_destino:destino});
    else if(duvida&&!erro)saved=await rpc('painel_perguntar',{p_id:id,p_token:job.token,p_pergunta:duvida,p_custo:custo});
    else saved=await rpc('painel_finalizar',{p_id:id,p_token:job.token,p_texto:texto,p_fontes:fontes,p_pdf:pdf,p_custo:custo,p_erro:erro});
    return fail(saved?204:409);

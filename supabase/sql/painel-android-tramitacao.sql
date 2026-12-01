@@ -5,7 +5,7 @@ after insert on gestao_sala_interna.movimentos for each row
 when (new.tipo in (
   'aberto','entregue','resposta_comentario','aceito','recusado','conselho',
   'revisao','em_aplicacao','finalizado','duvida','esclarecimento',
-  'tramite_duvida','tramite_ajuste','pronto_direcao'
+  'tramite_duvida','tramite_ajuste','pronto_direcao','consulta_setor','consulta_respondida'
 ))
 execute function gestao_sala_interna.android_evento();
 
