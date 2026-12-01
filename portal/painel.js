@@ -32,7 +32,20 @@
    return null;
  }
  function revisorDe(t){return t?.revisor||t?.responsavel;}
- const estadosExecucaoTecnica={triagem:'Em triagem técnica',executando:'Em execução técnica',pronto:'Na fila técnica',aguardando_insumo:'Aguardando informação',fora_escopo:'Triagem encerrada',concluido:'Execução concluída'};
+ function situacaoTecnica(p,fila=p.tramite?.execucao){
+   if(!fila||!['aceito','em_aplicacao','finalizado'].includes(p.estado))return null;
+   if(p.estado==='finalizado'||fila.estado==='concluido')return {titulo:'Execução encerrada',passo:'Consultar o registro da conclusão.'};
+   if(fila.estado==='fora_escopo')return {titulo:'Triagem encerrada',passo:'Consultar o encaminhamento da triagem.'};
+   if(fila.estado==='aguardando_insumo')return {titulo:'Aguardando insumo',passo:fila.dependencia||'Consultar a informação solicitada na execução técnica.'};
+   const triagem=fila.estado==='triagem';
+   if(!triagem&&!['pronto','executando'].includes(fila.estado))return null;
+   if(fila.em_atendimento===true)return {
+     titulo:triagem?'Em triagem técnica':'Em atendimento pelo executor',
+     passo:triagem?'O executor está conferindo o escopo aprovado.':'O executor está aplicando ou verificando o trabalho autorizado.',
+     ativo:true
+   };
+   return {titulo:triagem?'Aguardando triagem técnica':'Aguardando executor',passo:triagem?'Aguardar um executor para conferir o escopo aprovado.':'Aguardar um executor para continuar a aplicação.'};
+ }
  const acoesExecucao={iniciar:'Início da execução',progresso:'Entrega parcial',aguardar:'Dependência registrada',insumo:'Informação recebida',liberar:'Trabalho devolvido à fila',fora_escopo:'Encaminhamento da triagem',concluir:'Release técnico'};
  function encaminhamento(p){
    const t=p.tramite,autor=nomes[p.area];
@@ -48,14 +61,10 @@
    if(p.estado==='entregue'&&t?.pode_decidir)return ['Direção','Analisar a proposta e registrar a decisão.'];
    if(p.estado==='entregue')return ['Em verificação','Consultar a tramitação desta versão.'];
    if(p.estado==='recusado'||p.estado==='finalizado')return ['Encerrado',estados[p.estado]+'. Nenhuma ação pendente.'];
-   const exec=t?.execucao;
-   if(exec&&['aceito','em_aplicacao'].includes(p.estado)){
-     if(exec.estado==='aguardando_insumo')return ['Aguardando informação',exec.dependencia||'Consultar a pendência na execução técnica.'];
-     if(exec.estado==='triagem')return ['Triagem técnica',exec.em_atendimento?'O executor está conferindo o escopo aprovado.':'Aguardar a conferência do escopo pelo executor.'];
-     if(exec.estado==='pronto'||exec.estado==='executando')return [exec.em_atendimento?'Executor técnico':'Fila de execução',exec.em_atendimento?'O executor está aplicando ou verificando o trabalho autorizado.':'O executor retomará o trabalho na próxima verificação.'];
-   }
+   const tecnica=situacaoTecnica(p);
+   if(tecnica)return [tecnica.titulo,tecnica.passo];
    if(p.estado==='aceito')return ['Direção','Registrar o início da aplicação.'];
-   if(p.estado==='em_aplicacao')return ['Em aplicação','Registrar o resultado da execução.'];
+   if(p.estado==='em_aplicacao')return ['Sem atendimento técnico confirmado','Registrar o resultado da aplicação.'];
    if(p.estado==='pausado'||p.estado==='aguardando_cota')return [autor,p.estado==='pausado'?'Retomar a etapa interrompida.':'Aguardar crédito para continuar a redação.'];
    return [autor||'Área de origem',p.fase==='redigir'?'Redigir a versão '+p.versao+' para conferência.':p.fase==='revisar'?'Conferir e entregar a versão '+p.versao+'.':p.fase==='pesquisar'?'Pesquisar os fundamentos do documento.':'Preparar o plano de trabalho.'];
  }
@@ -100,14 +109,15 @@
  }
  function choose(a){if(area!==a){$('work-memory').open=false;$('work-lessons').replaceChildren();}area=a;route('salas');}
  function stateFor(a){
-   const chat=model.sala.filter(s=>s.area===a), all=model.protocolos.filter(p=>p.area===a), run=all.find(p=>p.executando);
+   const chat=model.sala.filter(s=>s.area===a), all=model.protocolos.filter(p=>p.area===a), run=all.find(p=>p.estado==='producao'&&p.executando);
    const comments=(model.comentarios||[]).filter(c=>c.area===a);
    const working=comments.filter(c=>['lido','analisando','escrevendo'].includes(c.estado)).map(c=>atendimento[c.estado]+' · protocolo nº '+c.numero);
    const revisoes=model.protocolos.filter(p=>emRevisao(p)&&revisorDe(p.tramite)===a);
    const perguntas=model.protocolos.filter(p=>destinatarioPendente(p.tramite)===a);
    const respostas=perguntas.filter(p=>p.tramite.estado==='respondendo').map(p=>'Respondendo a '+setores[revisorDe(p.tramite)]+' · protocolo nº '+p.numero);
    const analises=revisoes.filter(p=>p.tramite.estado==='analisando').map(p=>'Revisando o protocolo nº '+p.numero);
-   const aplicacoes=all.filter(p=>p.tramite?.execucao?.em_atendimento&&['aceito','em_aplicacao'].includes(p.estado)).map(p=>'Executor técnico atendendo o protocolo nº '+p.numero);
+   const abertas=all.filter(p=>['aceito','em_aplicacao'].includes(p.estado)).map(p=>({p,tecnica:situacaoTecnica(p)}));
+   const aplicacoes=abertas.filter(({tecnica})=>tecnica?.ativo).map(({p,tecnica})=>tecnica.titulo+' · protocolo nº '+p.numero);
    const now=[...aplicacoes,...respostas,...analises,...working,...(run?[fases[run.fase]+' · '+run.titulo]:[]),...chat.map(c=>(c.fase==='redigir'?'Escrevendo na reunião':'Pensando na reunião')+' · '+c.titulo)];
    if(now.length)return {text:now.join(' / '),active:true};
    if(perguntas.length){
@@ -119,6 +129,11 @@
    const espera=all.find(p=>p.estado==='aguardando_esclarecimento');
    if(espera)return {text:'Aguardando esclarecimento · protocolo nº '+espera.numero,active:false};
    if(revisoes.length)return {text:situacao(revisoes[0])+' · protocolo nº '+revisoes[0].numero,active:false};
+   const pendencias=abertas.filter(({p,tecnica})=>p.estado==='em_aplicacao'||tecnica);
+   if(pendencias.length)return {text:pendencias.map(({p,tecnica})=>{
+     const motivo=p.tramite?.execucao?.estado==='aguardando_insumo'?p.tramite.execucao.dependencia:null;
+     return (tecnica?.titulo||encaminhamento(p)[0])+' · protocolo nº '+p.numero+(motivo?' · '+motivo:'');
+   }).join(' / '),active:false};
    const dependencia=all.find(p=>emRevisao(p)||['entregue','conselho'].includes(p.estado));
    if(dependencia)return {text:'Protocolo nº '+dependencia.numero+' · '+situacao(dependencia),active:false};
    if(comments.length)return {text:atendimento[comments[0].estado]+' · protocolo nº '+comments[0].numero,active:false};
@@ -151,6 +166,7 @@
    for(const p of rows){
     const b=btn('',()=>openDetail(p.id),'protocol-row'),left=el('span');
     left.append(el('small','#'+String(p.numero).padStart(4,'0')+' · Autoria: '+nomes[p.area]+' · v'+p.versao),el('strong',p.titulo));
+    if(['aceito','em_aplicacao'].includes(p.estado))left.append(el('small','Etapa do protocolo: '+estados[p.estado]));
     const c=(model.comentarios||[]).find(c=>c.id===p.id);
     if(c)left.append(el('small',atendimento[c.estado]));
     const [comQuem,proximo]=encaminhamento(p);
@@ -484,9 +500,9 @@
    painel.hidden=!fila;
    if(!fila)return;
    const resumo=$('pd-execucao-status'),formulario=$('pd-insumo'),registros=$('pd-execucao-registros'),arquivos=$('pd-execucao-arquivos');
-   const estado=p.estado==='finalizado'?'Execução encerrada':fila.estado==='executando'&&!fila.em_atendimento?'Aguardando retomada pelo executor':estadosExecucaoTecnica[fila.estado];
-   resumo.replaceChildren(el('strong',estado||'Execução técnica'));
-   if(fila.executor)resumo.append(el('small',(fila.em_atendimento?'Em atendimento por ':'Último atendimento por ')+fila.executor+' · '+dt(fila.atualizado)));
+   const tecnica=situacaoTecnica(p,fila);
+   resumo.replaceChildren(el('strong',tecnica?.titulo||'Sem atendimento técnico confirmado'));
+   if(fila.executor)resumo.append(el('small',(tecnica?.ativo?'Em atendimento por ':'Último atendimento por ')+fila.executor+' · '+dt(fila.atualizado)));
    if(fila.estado==='aguardando_insumo'&&fila.dependencia)resumo.append(el('p',fila.dependencia));
    formulario.hidden=fila.estado!=='aguardando_insumo'||!['diretor','integro_admin'].includes(profile.role)||p.estado==='finalizado';
    const contexto=p.id+'/'+p.versao+'/'+fila.atualizado;
@@ -544,7 +560,7 @@
    const seq=++detailSeq;detail=id;
    if(reset){$('pd-execucao').hidden=true;$('pd-insumo-texto').value='';$('pd-insumo').removeAttribute('data-chave');$('pd-path').replaceChildren();delete $('pd-path').dataset.protocolo;$('pd-return').hidden=true;$('pd-answer').hidden=true;$('pd-answer-text').value='';$('pd-route').replaceChildren();$('pd-thread').hidden=true;$('pd-comment').value='';dlg.querySelector('.dialog-error').textContent='';$('pd-content').replaceChildren(el('p','Carregando protocolo…'));$('pd-history').replaceChildren();$('decision-form-panel').hidden=true;}
    $('pd-title').textContent=p.titulo;$('pd-number').textContent='PROTOCOLO '+String(p.numero).padStart(4,'0')+' · VERSÃO '+p.versao;
-   $('pd-meta').textContent='Autoria: '+nomes[p.area];
+   $('pd-meta').textContent='Autoria: '+nomes[p.area]+(['aceito','em_aplicacao'].includes(p.estado)?' · Etapa do protocolo: '+estados[p.estado]:'');
    if(!dlg.open)dlg.showModal();
    try{
     const [d,despachos]=await Promise.all([rpc('painel_detalhe',{p_id:id}),rpc('painel_despachos',{p_id:id})]);if(seq!==detailSeq||detail!==id||!dlg.open)return;
