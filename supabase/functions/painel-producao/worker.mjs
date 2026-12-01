@@ -1,3 +1,4 @@
+import {responderComentario} from './comentarios.mjs';
 import {documento} from './pdf.mjs';
 const perfis={
   financas:'Finanças e Investimentos acompanha caixa, orçamento, controles e investimentos. Ao comparar aplicações ou uso do capital, examine liquidez, risco, horizonte e custo de oportunidade. Separe números confirmados de cenários.',
@@ -38,11 +39,12 @@ export function worker(env,send=fetch){
  return async req=>{
   const fail=(status)=>new Response(null,{status});
   if(req.method!=='POST')return fail(405);
+  const srv=env('SUPABASE_SERVICE_ROLE_KEY');
+  async function rpc(name,body){const r=await send(env('SUPABASE_URL')+'/rest/v1/rpc/'+name,{method:'POST',headers:{apikey:srv,authorization:'Bearer '+srv,'content-type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error('Serviço de registro indisponível.');return r.json();}
+  if(req.headers.has('x-comentario-ticket'))return responderComentario(req,env,send,rpc);
   const ticket=req.headers.get('x-painel-ticket');if(!/^[0-9a-f]{64}$/.test(ticket||''))return fail(403);
   let id;try{id=(await req.json()).id;}catch{return fail(400);}
   if(!/^[a-f0-9-]{36}$/.test(id||''))return fail(400);
-  const srv=env('SUPABASE_SERVICE_ROLE_KEY');
-  async function rpc(name,body){const r=await send(env('SUPABASE_URL')+'/rest/v1/rpc/'+name,{method:'POST',headers:{apikey:srv,authorization:'Bearer '+srv,'content-type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error('Serviço de registro indisponível.');return r.json();}
   let job,custo=null,erro=null,texto='',fontes=[],pdf=null;
   try{job=await rpc('painel_assumir',{p_id:id,p_ticket:ticket});}catch{return fail(503);}
   if(!job)return fail(403);if(job.pausa)return fail(204);
