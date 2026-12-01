@@ -30,12 +30,12 @@ test('comentário recebido gera eventos por ordem e uma resposta vinculada à le
   if(n==='painel_comentario_ler'){assert.equal(b.p_mov,id);assert.equal(b.p_ticket,ticket);return Response.json({token:'t',area:'financas',dados:{comentario:'Confira o trimestre'}});}
   if(n==='responses'){
    assert.equal(b.stream,true);
-   const events=[{type:'response.created'},{type:'response.output_text.delta',delta:'Conferi.'},{type:'response.completed',response:{status:'completed',output:[{content:[{type:'output_text',text:'Conferi.'}]}],usage:{input_tokens:100,output_tokens:25}}}];
+   const events=[{type:'response.created'},{type:'response.output_text.delta',delta:'Conferi.'},{type:'response.completed',response:{status:'completed',output:[{content:[{type:'output_text',text:JSON.stringify({resposta:'Conferi.',ajuste:'Corrigir o período no documento.'})}]}],usage:{input_tokens:100,output_tokens:25}}}];
    return new Response(events.map(e=>'data: '+JSON.stringify(e)+'\n\n').join(''),{headers:{'content-type':'text/event-stream'}});
   }
   assert.equal(b.p_token,'t');assert.equal(b.p_mov,id);
   if(n==='painel_comentario_etapa')calls.push(b.p_etapa);
-  if(n==='painel_comentario_fim'){assert.equal(b.p_texto,'Conferi.');assert.ok(b.p_custo>0);calls.push('respondido');}
+  if(n==='painel_comentario_concluir'){assert.equal(b.p_texto,'Conferi.');assert.equal(b.p_ajuste,'Corrigir o período no documento.');assert.ok(b.p_custo>0);calls.push('respondido');}
   return Response.json(true);
  };
  const run=worker(k=>k==='SUPABASE_URL'?'https://example.test':'test',mock);

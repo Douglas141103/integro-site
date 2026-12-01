@@ -1,20 +1,13 @@
 (() => {
   'use strict';
-  const writerBase='https://cdn.jsdelivr.net/npm/pdfmake@0.2.20/build/';
   const readerBase='https://cdn.jsdelivr.net/npm/pdfjs-dist@5.6.205/build/';
-  let writer;
-  function script(src,integrity) {
-    return new Promise((resolve,reject)=>{
-      const tag=document.createElement('script'); tag.crossOrigin='anonymous'; tag.integrity=integrity;
-      tag.src=src; tag.onload=resolve; tag.onerror=()=>{tag.remove();reject(new Error('O gerador de PDF não carregou. Verifique a conexão e tente novamente.'));};
-      document.head.append(tag);
-    });
+  async function formatado(meta,texto){
+    const {documento}=await import('./relatorio-institucional.mjs?v=balanco1');
+    return new Blob([Uint8Array.from(atob(documento(meta,texto)),c=>c.charCodeAt(0))],{type:'application/pdf'});
   }
   async function exportReply(author,meeting,date,value) {
-    if (!writer) writer=script(writerBase+'pdfmake.min.js','sha384-G23ofMOEI98f9UnroUBjDi6Ll55Y5E6bOX4VAMJo0nIbuQRIxzn0g4athUOb58zs').then(()=>script(writerBase+'vfs_fonts.js','sha384-pv+tpy6KGI5sKXJDf7oGPdvyVNKYXfAmDYpZ3r3PNP0d13PJQ6YMiiAEndd5sU15')).catch(e=>{writer=null;throw e;});
-    await writer;
-    const doc=SalaEditor.pdfDefinition(author,meeting+' · '+date,value);
-    const blob=await new Promise((resolve,reject)=>{try {window.pdfMake.createPdf(doc).getBlob(resolve);}catch(e){reject(e);}});
+    const area=author==='Tecnologia e Desenvolvimento'?'tecnologia':author==='Finanças e Investimentos'?'financas':'gestao';
+    const blob=await formatado({area,titulo:meeting,data:date},value);
     download(blob,author.replace(/[^\p{L}\d -]/gu,'')+' - '+meeting.replace(/[^\p{L}\d -]/gu,'').slice(0,60)+'.pdf');
   }
   function download(blob,name) {
@@ -54,5 +47,5 @@
     finally {clearTimeout(timer); if(job) await job.destroy().catch(()=>{});}
     return {base64,trecho,nome:file.name.slice(0,-4).slice(0,146)+'.pdf'};
   }
-  window.SalaPDF={read,download,exportReply};
+  window.SalaPDF={read,download,exportReply,formatado};
 })();

@@ -6,7 +6,7 @@
  const fases={planejar:'Pensando no pedido',pesquisar:'Pesquisando na internet',redigir:'Escrevendo',revisar:'Revisando a proposta',finalizado:'Finalizado'};
  const estados={producao:'Em produção',entregue:'Aguardando decisão',conselho:'Em análise do conselho',aceito:'Aceito',recusado:'Recusado',pausado:'Pausado',aguardando_cota:'Aguardando crédito'};
  const eventos={aberto:'Demanda registrada',planejar:'Planejamento concluído',pesquisar:'Pesquisa concluída',redigir:'Rascunho concluído',entregue:'PDF revisado entregue',comentario:'Comentário',revisao:'Revisão solicitada',retomar:'Trabalho retomado',...estados,};
- eventos.entregue='PDF revisado entregue';
+ eventos.entregue='PDF revisado entregue';eventos.revisao_coordenacao='Coordenação abriu uma nova versão';
  eventos.resposta_comentario='Coordenação respondeu ao comentário';
  const atendimento={recebido:'Recebido · aguardando leitura',lido:'Lido pela coordenação',analisando:'Analisando o comentário',escrevendo:'Escrevendo a resposta',respondido:'Respondido',pausado:'Atendimento pausado',sem_cota:'Aguardando crédito'};
  const hour=v=>new Intl.DateTimeFormat('pt-BR',{hour:'2-digit',minute:'2-digit',second:'2-digit',timeZone:'America/Manaus'}).format(new Date(v));
@@ -102,6 +102,23 @@
    const a=el('a',label);a.href=url.href;a.target='_blank';a.rel='noopener noreferrer';return a;}
  function section(label,body){const d=el('details');d.append(el('summary',label),body);return d;}
  function article(text,refs=[]){const n=SalaEditor.render(text);citations(n,refs);return n;}
+ function arquivo(p,e,label,original=false){
+   return btn(label,async ev=>{
+     const b=ev.currentTarget;b.disabled=true;
+     try{
+       let blob;
+       if(!e.modelo&&!original){
+         const data=new Intl.DateTimeFormat('pt-BR',{dateStyle:'long',timeZone:'America/Manaus'}).format(new Date(e.criado));
+         blob=await SalaPDF.formatado({titulo:p.titulo,area:p.area,numero:p.numero,versao:e.versao,fontes:e.fontes,data},e.texto);
+       }else{
+         const bytes=await rpc('painel_pdf',{p_id:p.id,p_versao:e.versao});
+         if(!bytes)throw Error('PDF indisponível.');
+         blob=new Blob([Uint8Array.from(atob(bytes),c=>c.charCodeAt(0))],{type:'application/pdf'});
+       }
+       SalaPDF.download(blob,'Protocolo-'+p.numero+'-v'+e.versao+(original?'-original':'')+'.pdf');
+     }catch(err){dlg.querySelector('.dialog-error').textContent=err.message;}finally{b.disabled=false;}
+   });
+ }
  function renderConversa(d,p){
    const rows=d.conversa||[],box=$('pd-thread-list');$('pd-thread').hidden=!rows.length;
    if(!rows.length){box.replaceChildren();return;}
@@ -119,6 +136,11 @@
      else {item.append(el('p',c.erro||atendimento[c.estado],'state'+(['lido','analisando','escrevendo'].includes(c.estado)?' active':'')));
        if(['sem_cota','pausado'].includes(c.estado))item.append(btn('Retomar atendimento',async ev=>{const b=ev.currentTarget;b.disabled=true;
          try{await rpc('painel_comentario_retomar',{p_mov:c.id});await refresh();}catch(e){dlg.querySelector('.dialog-error').textContent=e.message;}finally{b.disabled=false;}}));}
+     if(c.ajuste){
+       const doc=d.entregas.find(e=>e.versao===c.revisao);
+       if(doc)item.append(arquivo(p,doc,'Baixar nova versão · v'+doc.versao+' (PDF)'));
+       else item.append(el('p',c.revisao?'Nova versão v'+c.revisao+' · '+(estados[p.estado]||'Em preparação'):'Alteração registrada para a próxima versão.','state'));
+     }
      return item;
    }));
  }
@@ -141,9 +163,16 @@
     const refs=d.fontes||[];if(d.plano)box.append(section('Plano de trabalho',article(d.plano)));
     if(d.pesquisa)box.append(section('Pesquisa na internet',article(d.pesquisa,refs)));
     if(d.rascunho)box.append(section('Rascunho da coordenação',article(d.rascunho,refs)));
-    for(const e of d.entregas){const f=e.fontes||[];box.append(btn('Baixar proposta em PDF · v'+e.versao,async ev=>{
-      const b=ev.currentTarget;b.disabled=true;try{const data=await rpc('painel_pdf',{p_id:id,p_versao:e.versao});if(!data)throw Error('PDF indisponível.');SalaPDF.download(new Blob([Uint8Array.from(atob(data),c=>c.charCodeAt(0))],{type:'application/pdf'}),'Protocolo-'+p.numero+'-v'+e.versao+'.pdf');}catch(err){dlg.querySelector('.dialog-error').textContent=err.message;}finally{b.disabled=false;}
-     }),section('Ler proposta · v'+e.versao,article(e.texto,f)));}
+    if(d.entregas.length){
+     const docs=el('div');docs.id='pd-documentos';docs.append(el('h3','Documentos do protocolo'));
+     for(const e of d.entregas){const row=el('div',null,'protocol-files');
+       row.append(arquivo(p,e,'Baixar proposta em PDF · v'+e.versao));
+       if(!e.modelo)row.append(arquivo(p,e,'Original arquivado · v'+e.versao,true));
+       docs.append(row,section('Ler proposta · v'+e.versao,article(e.texto,e.fontes||[])));
+     }
+     box.prepend(docs);
+     if(reset&&location.hash==='#documentos')requestAnimationFrame(()=>docs.scrollIntoView({block:'start'}));
+    }
     if(refs.length){const ul=el('ol');refs.forEach(f=>{const li=el('li');li.append(link(f,f.titulo));ul.append(li);});box.append(section('Fontes consultadas ('+refs.length+')',ul));}
     box.querySelectorAll('details').forEach(d=>{if(previousOpen.has(d.querySelector('summary').textContent))d.open=true;});
     const options=[['comentario','Comentar e receber resposta']];
