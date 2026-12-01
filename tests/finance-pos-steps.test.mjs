@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {JSDOM} from 'jsdom';
 import {readFile} from 'node:fs/promises';
 import {installFixture} from './fixtures/finance-pos-browser.mjs';
-const names=['vendor/qrcode-generator-1.4.4.js','pix-brcode.js','financeiro-asaas.js','financeiro-infinitepay.js','financeiro-frente-caixa-v3.js'];
+const names=['financeiro-operacoes.js','vendor/qrcode-generator-1.4.4.js','pix-brcode.js','financeiro-asaas.js','financeiro-infinitepay.js','financeiro-frente-caixa-v3.js'];
 const sources=await Promise.all(names.map(n=>readFile(new URL('../portal/'+n,import.meta.url),'utf8')));
 const pause=()=>new Promise(r=>setTimeout(r,35));
 async function setup(){const dom=new JSDOM('<button data-tab="caixa">Frente de caixa</button><section id="caixa"></section>',{url:'https://www.institutointegro.com.br/portal/financeiro.html',runScripts:'outside-only'});const w=dom.window,t=installFixture(w);sources.forEach(s=>w.eval(s));await pause();const $=id=>w.document.getElementById(id);const click=async id=>{$(id).click();await pause();};const input=(id,value)=>{$(id).value=value;$(id).dispatchEvent(new w.Event('input'));};

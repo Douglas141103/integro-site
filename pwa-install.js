@@ -334,7 +334,7 @@
       window.__INTEGRO_FINANCE_SINGLE_RENDERER__ = true;
       loadScript("financeCyclePolicyScript", "/portal/financeiro-cycle-policy.js?v=20261116-vacation-1");
       loadScript("cashExtractsScript", "/portal/financeiro-recolho-extratos.js?v=20261116-vacation-1");
-      loadScript("cashAcionistaScript", "/portal/financeiro-recolho-acionista.js?v=20261116-vacation-1");
+      loadScript("cashAcionistaScript", "/portal/financeiro-recolho-acionista.js?v=20261201-operacoes");
       loadScript("financeMonthlyCalculatorScript", "/portal/financeiro-calculadora-mensalidades.js?v=20260704-calculadora-financeiro-v1");
       loadScript("financeBalanceReconciliationScript", "/portal/financeiro-saldo-reconciliacao.js?v=20261116-vacation-1");
     }

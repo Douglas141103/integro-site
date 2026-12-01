@@ -327,7 +327,7 @@ test("ordinary entries and expenses are blocked in the closing window while prot
   assert.match(entryHandler, /ordinaryFinanceActivityBlockReason\(\)/);
   assert.ok(
     entryHandler.indexOf("ordinaryFinanceActivityBlockReason()") <
-      entryHandler.indexOf(".from('finance_entries')"),
+      entryHandler.indexOf("financeOperacoes.register"),
   );
 
   const expenseHandler = sliceBetween(
@@ -450,7 +450,7 @@ test("active point of sale uses Manaus date and blocks the transition gap", asyn
   const cycleGuard = sliceBetween(pointOfSale, "function currentOpenCycle(", "async function finish()");
   assert.match(cycleGuard, /if \(range\.isClosingWindow\) throw new Error/);
   const closingGuard = finishFunction.indexOf("currentOpenCycle(transactionMoment)");
-  const insert = finishFunction.search(/\.from\(["']finance_entries["']\)\.insert/);
+  const insert = finishFunction.indexOf('financeOperacoes.register');
   assert.ok(closingGuard >= 0);
   assert.ok(insert > closingGuard);
   assert.match(finishFunction, /entry_date:\s*today\(transactionMoment\)/);
@@ -459,14 +459,11 @@ test("active point of sale uses Manaus date and blocks the transition gap", asyn
   assert.ok(page.includes(`financeiro-frente-caixa.js?v=${loaderVersion}"`));
 });
 
-test("historical entries and expenses are rendered as read-only", async () => {
+test("historical records use append-only corrections and server eligibility", async () => {
   const director = await source("director");
-
-  assert.match(director, /function canModifyFinanceRecord\(recordType, record\)/);
-  assert.match(director, /recordDate >= cycle\.start_date/);
-  assert.match(director, /recordDate <= cycle\.end_date/);
-  assert.match(director, /!range\?\.isClosingWindow/);
-  assert.match(director, /Histórico financeiro — somente leitura/);
-  assert.match(director, /if \(!canModifyFinanceRecord\(recordType, record\)\)/);
+  assert.match(director, /finance_historico_operacao/);
+  assert.match(director, /history\.pode_estornar/);
+  assert.match(director, /finance_retificar_operacao/);
+  assert.doesNotMatch(director, /openFinanceDelete|openFinanceEdit/);
   assert.match(director, /integro:cash-cycle-base-rendered/);
 });

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {JSDOM} from 'jsdom';
 import {readFile} from 'node:fs/promises';
 import {installFixture} from './fixtures/finance-pos-browser.mjs';
-const src=await readFile(new URL('../portal/financeiro-frente-caixa-v3.js',import.meta.url),'utf8');
+const src=(await Promise.all(['financeiro-operacoes.js','financeiro-frente-caixa-v3.js'].map(name=>readFile(new URL('../portal/'+name,import.meta.url),'utf8')))).join('\n');
 const pause=()=>new Promise(r=>setTimeout(r,25));
 const id=n=>`00000000-0000-4000-8000-${String(n).padStart(12,'0')}`;
 async function setup(options={}){

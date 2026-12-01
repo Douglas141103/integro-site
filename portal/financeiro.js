@@ -677,11 +677,10 @@ async function saveExpense(event) {
     created_by: state.user.id,
   };
 
-  const { error } = await client
-    .from('finance_expenses')
-    .insert(payload);
-
-  if (error) {
+  try {
+    const confirmation = await window.financeOperacoes.register(client, 'despesa', [payload], 'saida');
+    confirmation.complete();
+  } catch (error) {
     showStatus(error.message, 'error');
     return;
   }
@@ -794,13 +793,12 @@ async function saveEntryAndPrint(event) {
     created_by: state.user.id,
   };
 
-  const { data, error } = await client
-    .from('finance_entries')
-    .insert(payload)
-    .select('*')
-    .single();
-
-  if (error) {
+  let data;
+  try {
+    const confirmation = await window.financeOperacoes.register(client, 'entrada', [payload], 'entrada');
+    [data] = confirmation.rows;
+    confirmation.complete();
+  } catch (error) {
     showStatus(error.message, 'error');
     return;
   }
@@ -1291,7 +1289,7 @@ async function downloadCsvReport(event) {
 
 async function downloadHtmlReport() {
   try {
-    const report = state.lastReport || await getReportData();
+    const report = await getReportData();
 
     state.lastReport = report;
 

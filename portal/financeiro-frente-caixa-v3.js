@@ -155,6 +155,7 @@
       <div id="pdvPixCode" class="pdv-pix-code" hidden><div id="pdvPixImage" class="pdv-pix-image"></div><div class="pdv-pix-details"><strong id="pdvPixAmount" class="pdv-pix-amount"></strong><p id="pdvPixReceiver"></p><p id="pdvPixReference" class="pdv2-small"></p><label>Pix Copia e Cola<textarea id="pdvPixPayload" rows="4" readonly spellcheck="false"></textarea></label><div class="pdv2-actions"><button type="button" id="pdvPixCopy" class="pdv2-btn primary">Copiar Pix</button><button type="button" id="pdvPixDownload" class="pdv2-btn ghost">Baixar QR Code</button><button type="button" id="pdvPixReset" class="pdv2-btn ghost">Voltar / trocar pagamento</button></div><p class="pdv2-small">Mantenha esta venda aberta até conferir o pagamento. Gerar o código não confirma o recebimento.</p></div></div></section>
       <section id="pdvManualPayment" class="pdv2-card" hidden><h3 id="pdvManualTitle">Receber em dinheiro</h3><div id="pdvOtherOptions" class="pdv2-grid" hidden><label>Pagamento recebido<select id="pdvOtherType"><option value="card">Cartão</option><option value="pix">Pix</option></select></label><label id="pdvCardKindLabel">Tipo de cartão<select id="pdvCardKind"><option value="Cartão de crédito">Crédito</option><option value="Cartão de débito">Débito</option></select></label></div>
       <div class="pdv2-final"><label id="pdvReceivedLabel">Valor recebido<input id="pdv2Received" type="number" min="0" step="0.01" placeholder="0,00"></label><label id="pdvChangeLabel">Troco<input id="pdv2Change" readonly value="R$ 0,00"></label><label class="full">Observação<input id="pdv2Note" placeholder="Informação adicional do recebimento"></label></div><select id="pdv2Pay" hidden><option>Dinheiro</option><option>Pix</option><option>Cartão de crédito</option><option>Cartão de débito</option></select>
+      <label>Identificador da liquidação Pix (opcional)<input id="finance-reference-pdv" type="text" maxlength="32" placeholder="EndToEndId do comprovante"></label>
       <label class="pdv-confirm"><input id="pdvReceivedConfirmed" type="checkbox"><span id="pdvReceivedText">Confirmo que recebi o pagamento.</span></label><button id="pdv2Finish" class="pdv2-btn primary" type="button">Confirmar recebimento e dar baixa</button></section>
       <div id="pdvProviders"></div><div id="pdvPaid" class="pdv-paid" hidden><span class="pdv-paid-mark">✓</span><h2>Pagamento confirmado</h2><p id="pdvPaidDescription"></p><div class="pdv2-actions"><button type="button" id="pdvPrintReceipt" class="pdv2-btn primary">Imprimir recibo</button><button type="button" id="pdvNewSale" class="pdv2-btn ghost">Nova venda</button></div></div>
       <div class="pdv2-actions"><button id="pdv2ClearSale" class="pdv2-btn danger" type="button">Limpar venda</button><button id="pdvLeavePending" class="pdv2-btn ghost" type="button" hidden>Deixar cobrança pendente e iniciar outra venda</button></div></section></div>`;
@@ -607,6 +608,7 @@
     reservationCredit=null; $('pdvReservationRecovery').hidden=true;
     resetDirectPix();
     activeOrder=null;receipt=null;manualRequest=null;method=null;step=1;
+    $('finance-reference-pdv').value='';
     $("pdvReceivedConfirmed").checked=false;showMsg("");
     sale.customer = null;
     sale.items = [];
@@ -652,7 +654,8 @@
       if (!received && $("pdv2Pay").value !== "Dinheiro") { received = total.total; $("pdv2Received").value = received.toFixed(2); }
       if (received < total.total) throw new Error("O valor recebido não pode ser menor que o total da venda.");
       const change = Math.max(received - total.total, 0);
-      manualRequest ||= directPix?.saleId || reservationRequest || crypto.randomUUID();
+      window.financeOperacoes.pixReference('pdv');
+      manualRequest ||= window.financeOperacoes.pending(dataStore.school.id, dataStore.user.id, 'pdv', directPix?.saleId || reservationRequest);
       const saleCode = "VENDA-" + manualRequest.slice(0,8).toUpperCase();
       busy=true;updateControls();
       const note = [$("pdv2Note").value.trim(),directPix?`Pix direto · InfinitePay · Ref. ${directPix.txid} · Recebimento conferido manualmente`:null].filter(Boolean).join(' • ');
@@ -679,19 +682,17 @@
         description: `${saleCode} • Item ${index + 1}/${sale.items.length}: ${item.desc}${note ? ` • Obs.: ${note}` : ""}${change ? ` • Valor recebido: ${money(received)} • Troco: ${money(change)}` : ""}`,
         created_by: dataStore.user.id
       }));
-      let saved=await saleRows('manual',manualRequest);
-      if(!saved.length){
-        const result=await db.from('finance_entries').insert(rows).select('*');
-        if(result.error && result.error.code!=='23505')throw result.error;
-        saved=await saleRows('manual',manualRequest);
-      }
+      const confirmation = await window.financeOperacoes.register(db, 'entrada', rows, 'pdv', manualRequest);
+      const saved = confirmation.rows;
       if(saved.length!==rows.length||Math.round(saved.reduce((sum,row)=>sum+Number(row.amount_paid),0)*100)!==Math.round(total.total*100))throw Error('A confirmação do lançamento está pendente. Confira antes de repetir.');
       const destination=await destinationNote(saved);
       reservationRequest=null;
       receipt={saleCode,destination,rows:saved,customer:{...sale.customer},items:sale.items.slice(),totals:total,received,change,payment:$("pdv2Pay").value,note:[note,destination].filter(Boolean).join(" • "),date:saved[0].created_at};
+      confirmation.complete();
       showMsg('Pagamento registrado. O recibo está disponível para impressão.');
       if(typeof reloadAll==='function')await reloadAll();
     } catch(error) {
+      if (error.code === 'FINANCE_CANCELLED') manualRequest = null;
       showMsg((error.message||'Erro ao registrar recebimento.')+(manualRequest&&!receipt?' Use “Conferir / concluir o recebimento” para retomar a mesma venda.':''),'error');
     } finally { busy=false;updateControls(); }
   }

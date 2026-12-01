@@ -26,6 +26,12 @@ export function installFixture(w, options={}) {
  t.pixSettings=null;t.pixCanConfigure=true;t.pixRpcError=null;t.pixRpcCalls=[];t.copied='';
  Object.defineProperty(w.navigator,'clipboard',{configurable:true,value:{writeText:async text=>{t.copied=text;}}});
  const db={auth:{getUser:async()=>({data:{user:{id:id(1)}}}),getSession:async()=>({data:{session:{access_token:'test-only'}}})},from:table=>new Query(table),rpc:async(name,args)=>{
+  if(name==='finance_registrar_operacao'){
+    const existing=t.entries.filter(row=>row.pos_sale_id===args.p_chave);
+    if(existing.length)return {data:{status:'registrada',itens:existing,repetida:true},error:null};
+    const posted=await new Query('finance_entries').insert(args.p_itens).run();
+    return posted.error ? posted : {data:{status:'registrada',itens:posted.data,repetida:false},error:null};
+  }
   if(name==='finance_reservation_credit'){
     if(args.p_action==='hold')t.reservation.holdId=args.p_sale_id;
     if(args.p_action==='release')t.reservation.holdId=null;

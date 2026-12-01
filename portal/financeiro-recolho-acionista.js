@@ -518,57 +518,18 @@
         return;
       }
 
-      const expenseResult = await db
-        .from("finance_expenses")
-        .insert({
-          school_id: snapshot.school.id,
-          description,
-          amount,
-          paid_to: paidTo,
-          paid_by_name: paidBy,
-          category,
-          expense_date: expenseDate,
-          notes,
-          allocation_bucket: bucket,
-          cash_cycle_id: snapshot.cycle.id,
-          created_by: snapshot.user.id,
-        })
-        .select("*")
-        .single();
-
-      if (expenseResult.error) throw expenseResult.error;
-
-      const movementResult = await db
-        .from("finance_cash_cycle_movements")
-        .insert({
-          school_id: snapshot.school.id,
-          cycle_id: snapshot.cycle.id,
-          movement_type: "saida",
-          source_bucket: bucket,
-          destination_bucket: null,
-          amount,
-          movement_date: expenseDate,
-          description: `Saída registrada: ${description}`,
-          notes: [
-            notes || `Destino: ${paidTo}. Lançado por: ${paidBy}.`,
-            limit.projected < 0 ? negativeNote(limit.projected) : null,
-          ]
-            .filter(Boolean)
-            .join(" | "),
-          related_expense_id: expenseResult.data?.id || null,
-          created_by: snapshot.user.id,
-        })
-        .select("*")
-        .single();
-
-      if (movementResult.error) throw movementResult.error;
-
-      if (expenseResult.data?.id && movementResult.data?.id) {
-        await db
-          .from("finance_expenses")
-          .update({ related_cash_movement_id: movementResult.data.id })
-          .eq("id", expenseResult.data.id);
-      }
+      const payload = {
+        school_id: snapshot.school.id,
+        created_by: snapshot.user.id,
+        cash_cycle_id: snapshot.cycle.id,
+        allocation_bucket: bucket,
+        description, amount, paid_to: paidTo, paid_by_name: paidBy,
+        category, expense_date: expenseDate, notes,
+        movement_notes: [notes || `Destino: ${paidTo}. Lançado por: ${paidBy}.`,
+          limit.projected < 0 ? negativeNote(limit.projected) : null].filter(Boolean).join(" | "),
+      };
+      const confirmation = await window.financeOperacoes.register(db, "despesa", [payload], "saida");
+      confirmation.complete();
 
       event.target.reset();
       const expenseDateInput = $("expenseDate");

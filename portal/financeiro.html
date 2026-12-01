@@ -158,6 +158,7 @@
               CPF/CNPJ do responsável/pagador *
               <input id="payerDocument" type="text" required placeholder="000.000.000-00" />
             </label>
+            <label>Identificador da liquidação Pix (opcional)<input id="finance-reference-entrada" type="text" maxlength="32" placeholder="EndToEndId do comprovante"></label>
 
             <label>
               Pacote
@@ -260,7 +261,8 @@
         <p class="muted">
           Aqui aparecem mensalidades e também outras entradas registradas na frente de caixa ou no painel de mensalidades.
         </p>
-        <div id="entriesList" class="records"></div>
+        <button type="button" class="linkbtn" data-finance-archive="entrada" hidden>Consultar arquivados</button>
+          <div id="entriesList" class="records"></div>
       </div>
     </section>
 
@@ -321,6 +323,7 @@
               Observações
               <textarea id="expenseNotes" rows="2"></textarea>
             </label>
+            <label>Identificador da liquidação Pix (opcional)<input id="finance-reference-saida" type="text" maxlength="32" placeholder="EndToEndId do comprovante"></label>
           </div>
 
           <div class="actions">
@@ -330,6 +333,7 @@
 
         <div class="card">
           <h2>Saídas registradas</h2>
+          <button type="button" class="linkbtn" data-finance-archive="despesa" hidden>Consultar arquivados</button>
           <div id="expensesList" class="records"></div>
         </div>
       </div>
@@ -464,7 +468,7 @@
         </div>
 
         <p id="directorModalDescription" class="muted">
-          Para editar ou excluir lançamentos financeiros, informe as credenciais de um usuário com perfil de diretor.
+          Informe as credenciais de um usuário com perfil de diretor para autorizar o ajuste administrativo.
         </p>
 
         <div id="directorEditFields" class="form-grid"></div>
@@ -504,19 +508,20 @@
   <script src="./config.js"></script>
   <script id="financeCyclePolicyScript" src="./financeiro-cycle-policy.js?v=20261116-vacation-1"></script>
   <script>window.__INTEGRO_FINANCE_SINGLE_RENDERER__ = true;</script>
-  <script src="./financeiro.js?v=20261116-vacation-1"></script>
+  <script src="./financeiro-operacoes.js?v=20261201-operacoes"></script>
+  <script src="./financeiro.js?v=20261201-operacoes"></script>
   <script src="./financeiro-auto-responsavel.js?v=20260505"></script>
   <script src="./financeiro-asaas.js?v=20261119-destino"></script>
   <script src="./financeiro-infinitepay.js?v=20261119-destino"></script>
   <script src="./vendor/qrcode-generator-1.4.4.js"></script>
   <script src="./pix-brcode.js?v=20261028-pix-direct1"></script>
   <script src="./financeiro-adiantamentos.js?v=20261119-destino"></script>
-  <script src="./financeiro-frente-caixa.js?v=20261119-destino"></script>
+  <script src="./financeiro-frente-caixa.js?v=20261201-operacoes"></script>
   <script src="./financeiro-mensalidades.js?v=20260521-baixa-painel"></script>
   <script src="./financeiro-reservas.js?v=20261112-1"></script>
-  <script src="./financeiro-recolho.js?v=20261116-vacation-1"></script>
-  <script src="./financeiro-diretor.js?v=20261116-vacation-1"></script>
+  <script src="./financeiro-recolho.js?v=20261201-operacoes"></script>
+  <script src="./financeiro-diretor.js?v=20261201-operacoes"></script>
 
-  <script src="/pwa-install.js?v=20261116-vacation-1"></script>
+  <script src="/pwa-install.js?v=20261201-operacoes"></script>
 </body>
 </html>

@@ -1518,48 +1518,9 @@
           created_by: state.user.id
         };
 
-        const { data: expense, error: expenseError } = await client
-          .from("finance_expenses")
-          .insert(expensePayload)
-          .select("*")
-          .single();
-
-        if (expenseError) {
-          throw expenseError;
-        }
-
-        const movementPayload = {
-          school_id: state.school.id,
-          cycle_id: state.cycle.id,
-          movement_type: bucket === "operacoes" ? "conta_paga" : "saida",
-          source_bucket: bucket,
-          destination_bucket: null,
-          amount,
-          movement_date: expenseDate,
-          description: `Saída registrada: ${description}`,
-          notes: notes || `Destino: ${paidTo}. Lançado por: ${paidByName}.`,
-          related_expense_id: expense?.id || null,
-          created_by: state.user.id
-        };
-
-        const { data: movement, error: movementError } = await client
-          .from("finance_cash_cycle_movements")
-          .insert(movementPayload)
-          .select("*")
-          .single();
-
-        if (movementError) {
-          throw movementError;
-        }
-
-        if (expense?.id && movement?.id) {
-          await client
-            .from("finance_expenses")
-            .update({
-              related_cash_movement_id: movement.id
-            })
-            .eq("id", expense.id);
-        }
+        expensePayload.movement_notes = notes || `Destino: ${paidTo}. Lançado por: ${paidBy}.`;
+        const confirmation = await window.financeOperacoes.register(client, "despesa", [expensePayload], "saida");
+        confirmation.complete();
 
         alert("Saída registrada e vinculada ao Recolho do Caixa com sucesso.");
 
