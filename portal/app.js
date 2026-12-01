@@ -39,7 +39,8 @@ function safePostLoginTarget() {
   const allowed = new Set([
     '/pesquisa-satisfacao/resultados.html',
     '/portal/dashboard.html',
-    '/portal/gestao-escolar.html'
+    '/portal/gestao-escolar.html',
+    '/portal/sala-reuniao.html'
   ]);
 
   if (!requested || requested.startsWith('//')) return './dashboard.html';
@@ -48,6 +49,14 @@ function safePostLoginTarget() {
     const target = new URL(requested, window.location.origin);
     if (target.origin !== window.location.origin || !allowed.has(target.pathname)) {
       return './dashboard.html';
+    }
+    if (target.pathname === '/portal/sala-reuniao.html') {
+      const params = new URLSearchParams();
+      for (const field of ['protocolo', 'reuniao']) {
+        const value = target.searchParams.get(field);
+        if (value && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value)) params.set(field,value);
+      }
+      return target.pathname + (params.size ? '?' + params : '') + target.hash;
     }
     return `${target.pathname}${target.hash || ''}`;
   } catch {

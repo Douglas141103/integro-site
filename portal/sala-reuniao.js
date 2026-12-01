@@ -368,7 +368,7 @@
     if(!config?.url || !config.anonKey || !window.supabase)throw new Error('Não foi possível carregar o portal. Verifique a conexão e recarregue a página.');
     db=window.supabase.createClient(config.url,config.anonKey);
     const session=check(await db.auth.getSession()).session;
-    if(!session){ window.location.replace('./index.html'); return; }
+    if(!session){ const destino=location.pathname+location.search+location.hash; window.location.replace('./index.html?next='+encodeURIComponent(destino)); return; }
     const {user}=check(await db.auth.getUser());
     profile=check(await db.from('profiles').select('id,full_name,active,school_id,role').eq('id',user.id).single());
     if(!profile.active || !['integro_admin','diretor','coordenacao'].includes(profile.role) || profile.school_id !== institutoId)throw new Error('Esta sala é exclusiva da gestão do Instituto Integro.');
@@ -376,6 +376,7 @@
       if (!error && data?.mensagem) $('credit-state').textContent=data.mensagem;
     }).catch(()=>{});
     Painel.start(db,profile);
+    void window.iniciarAvisosAndroid?.(db).catch(()=>{});
     await loadRooms(); $('workspace').hidden=false; $('coordinators').hidden=false; $('new').disabled=false; notify();
     void loadReports().catch(noticeFailure);
     const requested = new URLSearchParams(location.search).get('reuniao');

@@ -12,7 +12,8 @@
   <script defer src="./sala-pdf.js?v=despachos1"></script>
   <link rel="stylesheet" href="./painel.css?v=despachos1">
   <script defer src="./painel.js?v=despachos1"></script>
-  <script defer src="./sala-reuniao.js?v=protocolos1"></script>
+  <script defer src="./painel-android.js?v=1"></script>
+  <script defer src="./sala-reuniao.js?v=android1"></script>
 </head>
 <body>
 <header class="mast"><div class="shell bar">
@@ -26,6 +27,7 @@
     <nav class="panel-nav" aria-label="Navegação do Painel">
       <button type="button" data-view="inicio">Visão geral</button><button type="button" data-view="salas">Coordenações</button><button type="button" data-view="protocolos">Protocolos</button><button type="button" data-view="reunioes">Reuniões</button>
     </nav>
+    <section id="android-devices" class="metric-card" hidden><h2>Avisos no Android</h2><p role="status"></p><button type="button" data-vincular hidden>Vincular este aparelho</button> <button type="button" class="plain" data-revogar hidden>Desvincular aparelhos</button></section>
     <p id="panel-note" role="status" aria-live="polite"></p>
     <section id="view-inicio">
       <div class="decision-banner"><div><span class="overline">Mesa da direção</span><h2 id="decision-count">Consultando protocolos…</h2><button type="button" id="open-inbox">Ver protocolos <span aria-hidden="true">→</span></button></div></div>
