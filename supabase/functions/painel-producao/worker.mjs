@@ -2,7 +2,8 @@ import {trabalhoDocumento,prepararParte,concluirParte,reduzirParte} from './seco
 import {responderComentario} from './comentarios.mjs';
 import {documento} from './pdf.mjs';
 import {perfis,temaPublico,regrasInstitucionais} from '../gestao-sala-agente/perfis.mjs';
-import {prepararTramite,lerParecer,prepararConsulta,lerRespostaConsulta} from './tramite.mjs';
+import {prepararConferencia,registrarNota,reduzirLeitura} from './conferencia.mjs';
+import {lerParecer,lerRespostaConsulta} from './tramite.mjs';
 const perguntar={type:'function',name:'solicitar_esclarecimento',strict:true,description:'Suspende o trabalho quando a informação indispensável impede o atendimento do pedido. Faça uma pergunta objetiva indicando a fonte exata que falta. Uma deliberação posterior da Direção, ou um ponto condicional que pode ficar documentado, não exige interromper uma revisão executável.',parameters:{type:'object',additionalProperties:false,required:['pergunta'],properties:{pergunta:{type:'string'}}}};
 const etapas={
  planejar:'Analise o pedido e as evidências. Produza um plano de investigação de no máximo 350 palavras e explicite os pontos que exigem confirmação.',
@@ -67,6 +68,7 @@ export function worker(env,send=fetch){
   let job,custo=null,erro=null,texto='',fontes=[],pdf=null,duvida=null,resultado=null,destino=null;
   try{job=await rpc(tramite?'painel_tramite_assumir':'painel_assumir',{p_id:id,p_ticket:ticket});}catch{return fail(503);}
   if(!job)return fail(403);if(job.pausa)return fail(204);
+  let conferencia=null,leituraSalva=null;
   let tarefaDocumento=null, partesSalvas=null, chamadaEmCurso=false, limiteSaida=false;
   const consulta=tramite&&job.modo==='responder_duvida';
   try{
@@ -77,8 +79,8 @@ export function worker(env,send=fetch){
     job.contexto=await rpc('painel_contexto_agente',{p_area:consulta?job.respondente:tramite?job.revisor:job.area,p_protocolo:id,p_consulta:job.titulo});
    }
    if(!tramite&&job.area==='secretaria_geral'&&job.fase!=='pesquisar')job.pauta=await rpc('painel_pauta_secretaria',{});
-   const atendimento=consulta?prepararConsulta(job,job.contexto):null;
-   let payload=consulta?atendimento.payload:tramite?prepararTramite(job,job.contexto):preparar(job);
+   conferencia=tramite?prepararConferencia(job,job.contexto):null;
+   let payload=tramite?conferencia.payload:preparar(job);
    if(!tramite && ['redigir','revisar'].includes(job.fase)){
     const registro=job.documento ?? {};
     tarefaDocumento=trabalhoDocumento(job,registro);
@@ -99,7 +101,10 @@ export function worker(env,send=fetch){
    if(data.status!=='completed')throw Error('A resposta da etapa ficou incompleta. O material das etapas anteriores foi preservado.');
    const partes=(data.output||[]).flatMap(o=>o.content||[]).filter(c=>c.type==='output_text');
    const pergunta=(data.output||[]).find(o=>o.type==='function_call'&&o.name===perguntar.name);
-   if(consulta){const resposta=lerRespostaConsulta(data,atendimento.fontes);resultado=resposta.resultado;texto=resposta.texto;}
+   if(conferencia?.modo==='parte'){
+    texto=partes.map(p=>p.text).join('\n');
+    leituraSalva=registrarNota(conferencia,texto);
+   }else if(consulta){const resposta=lerRespostaConsulta(data,conferencia.fontes);resultado=resposta.resultado;texto=resposta.texto;}
    else if(tramite){const parecer=lerParecer(data,job);resultado=parecer.resultado;texto=parecer.parecer;destino=parecer.destino;}
    else if(pergunta&&job.fase!=='pesquisar'){
     if(job.contexto?.continuar_com_pendencias===true)throw Error('A etapa solicitou interrupção apesar da orientação de continuar o trabalho.');
@@ -116,11 +121,14 @@ export function worker(env,send=fetch){
    }else if(!tramite&&!duvida&&job.fase==='revisar')pdf=documento(job,texto);
   }catch(e){
    partesSalvas=null;
+   if(conferencia&&((chamadaEmCurso&&e.name==='TimeoutError')||limiteSaida))leituraSalva=reduzirLeitura(conferencia,job);
    if(tarefaDocumento && ((chamadaEmCurso && e.name==='TimeoutError') || limiteSaida))partesSalvas=reduzirParte(tarefaDocumento,job);
    erro=e.name==='TimeoutError'?'A API excedeu o tempo da etapa. Retome pelo protocolo.':String(e.message).slice(0,240);}
   try{
    let saved;
-   if(partesSalvas){
+   if(leituraSalva){
+    saved=await rpc('painel_tramite_salvar_leitura',{p_id:id,p_token:job.token,p_leitura:leituraSalva,p_custo:custo});
+   }else if(partesSalvas){
     const feitas=partesSalvas.filter(p=>p.texto).length;
     const detalhe=(erro?'Etapa interrompida. Escopo reduzido para a próxima tentativa. ':'')+feitas+' de '+partesSalvas.length+' seções concluídas na etapa '+job.fase+'.';
     saved=await rpc('painel_salvar_partes',{p_id:id,p_token:job.token,p_partes:partesSalvas,p_custo:custo,p_pdf:pdf,p_detalhe:detalhe});
