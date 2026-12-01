@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {worker} from '../supabase/functions/painel-producao/worker.mjs';
-import {reduzirParte,trabalhoDocumento} from '../supabase/functions/painel-producao/secoes.mjs';
+import {reduzirParte,trabalhoDocumento,concluirParte} from '../supabase/functions/painel-producao/secoes.mjs';
 
 const id='00000000-0000-4000-8000-000000000001';
 function ambiente(titulo, respostas,registro={},fase='redigir'){
@@ -53,4 +53,23 @@ test('protocolo já interrompido começa pelo índice e divisão da revisão con
  const job={titulo:'Parecer',fase:'revisar',rascunho:'Primeira parte. Segunda parte.'};
  const partes=reduzirParte({modo:'inteiro'},job);assert.equal(partes.map(p=>p.base).join(' '),job.rascunho);
  assert.equal(reduzirParte({modo:'indice'},job),null);
+});
+
+test('a subdivisão cobre exatamente os artigos existentes e preserva as seções salvas',()=>{
+ const anterior=Array.from({length:14},(_,i)=>'**Art. '+(i+9)+'.** Atribuição.').join('\n');
+ const pronto={titulo:'Seção anterior',texto:'já escrito'};
+ const parte={titulo:'Capítulos III e IV (arts. 9º a 22) — direitos e ofertas',dividir:true,nivel:1};
+ const alvo=trabalhoDocumento({fase:'redigir',anterior},{partes:[pronto,parte]});
+ assert.equal(alvo.modo,'secao');
+ assert.deepEqual(alvo.partes.slice(1).map(p=>p.titulo),['Arts. 9 a 11','Arts. 12 a 15','Arts. 16 a 18','Arts. 19 a 22']);
+ assert.ok(alvo.partes.slice(1).every(p=>p.escopo===parte.titulo));assert.deepEqual(alvo.partes[0],pronto);
+ assert.equal(trabalhoDocumento({fase:'redigir',anterior:'**Art. 9.**'},{partes:[pronto,parte]}).modo,'indice');
+});
+
+test('índice com títulos longos, duplicados e excedentes conserva todos os temas úteis',()=>{
+ const guia={modo:'indice',partes:[{titulo:'Manual',dividir:true}],pos:0};
+ const titulos=Array.from({length:8},(_,i)=>'Tema '+i+' '+'x'.repeat(380));
+ const partes=concluirParte(guia,JSON.stringify({secoes:[...titulos,' ',titulos[0]]}));
+ assert.equal(partes.length,6);for(const t of titulos)assert.ok(partes.some(p=>p.titulo.includes(t)));
+ assert.equal(concluirParte(guia,'{"secoes":[]}').length,2);
 });

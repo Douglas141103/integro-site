@@ -28,6 +28,48 @@ function seccionarRevisao(titulo, texto, forcar=false) {
  return blocos.map((base,i)=>({titulo:titulo+' · trecho '+(i+1),base}));
 }
 
+// Only use existing article numbers when every article in the requested range exists.
+function indiceDeArtigos(parte, anterior, vagas) {
+ const faixa = parte.titulo.match(/\barts?\.\s*(\d+)[º°]?\s*(?:a|até|[-–])\s*(\d+)\b/i);
+ if (!faixa || !anterior || vagas < 2) return null;
+ const inicio = Number(faixa[1]), fim = Number(faixa[2]);
+ const total = fim - inicio + 1;
+ if (total < 2 || total > 300) return null;
+ const artigos = new Set([...anterior.matchAll(/^\s*(?:[#*_-]+\s*)*Art\.\s*(\d+)\b/gim)].map(m=>Number(m[1])));
+ if (!Array.from({length:total},(_,i)=>artigos.has(inicio+i)).every(Boolean)) return null;
+ const grupos = Math.min(vagas, Math.max(2,Math.ceil(total/4)),6);
+ return Array.from({length:grupos},(_,i)=>{
+  const de=inicio+Math.floor(i*total/grupos), ate=inicio+Math.floor((i+1)*total/grupos)-1;
+  return de===ate?'Art. '+de:'Arts. '+de+' a '+ate;
+ });
+}
+
+function filhos(parte, titulos) {
+ return titulos.map(titulo=>({titulo,nivel:(parte.nivel||0)+1,escopo:[parte.escopo,parte.titulo].filter(Boolean).join(' / ')}));
+}
+
+function acomodarIndice(texto,atual,vagas) {
+ let sugestoes;
+ try { sugestoes=JSON.parse(texto).secoes; } catch { sugestoes=[]; }
+ const unicas=new Map();
+ for(const item of Array.isArray(sugestoes)?sugestoes:[]){
+  if(typeof item!=='string')continue;
+  const titulo=item.trim().replace(/\s+/g,' ');
+  if(titulo)unicas.set(titulo.toLocaleLowerCase('pt-BR'),titulo);
+ }
+ const lista=[...unicas.values()];
+ if(lista.length<2){
+  const temas=atual.titulo.split(/\s*;\s*/).filter(Boolean);
+  if(temas.length>=2)lista.splice(0,lista.length,...temas);
+  else {
+   const escopo=lista[0]||atual.titulo;
+   lista.splice(0,lista.length,'Primeira parte de '+escopo+' (abertura e disposições iniciais)','Continuação de '+escopo+' (disposições restantes e encerramento)');
+  }
+ }
+ const n=Math.min(vagas,6,lista.length);
+ return Array.from({length:n},(_,i)=>lista.slice(Math.floor(i*lista.length/n),Math.floor((i+1)*lista.length/n)).join(' · '));
+}
+
 export function trabalhoDocumento(job,registro) {
  if (!registro) throw Error('A reserva de produção do documento expirou.');
  let partes = registro.partes;
@@ -37,8 +79,15 @@ export function trabalhoDocumento(job,registro) {
  if (!partes && !longo) return {modo:'inteiro'};
  if (!partes && job.fase==='revisar') partes=seccionarRevisao(job.titulo,job.rascunho,true);
  if (!partes) partes=[{titulo:job.titulo,dividir:true}];
- const pos=partes.findIndex(p=>!p.texto);
+ let pos=partes.findIndex(p=>!p.texto);
  if(pos<0)throw Error('Etapa de documento já concluída.');
+ if(partes[pos].dividir){
+  const titulos=indiceDeArtigos(partes[pos],job.anterior,maxPartes-partes.length+1);
+  if(titulos){
+   partes=partes.slice();
+   partes.splice(pos,1,...filhos(partes[pos],titulos));
+  }
+ }
  return {modo:partes[pos].dividir?'indice':'secao',partes,pos};
 }
 
@@ -54,10 +103,11 @@ export function prepararParte(payload,t) {
  }
  dados.indice_do_documento=indices;
  dados.secao_atual=atual.titulo;
+ if(atual.escopo)dados.escopo_da_secao_mae=atual.escopo;
  dados.secao_anterior=t.pos?t.partes[t.pos-1].texto?.slice(-1800):null;
  const orientacao=t.modo==='indice'
- ? 'Nesta chamada produza somente um índice ordenado com 2 a '+Math.min(6,maxPartes-t.partes.length+1)+' seções distintas para o escopo da seção atual. Cada título deve indicar conteúdo concreto e suficiente para redigir sua parte. Cubra todos os requisitos desse escopo. Preserve a estrutura e numeração já definidas pelo pedido ou versão anterior.'
- : 'Entregue somente o texto final da seção atual, em português. Considere a posição no índice, o fim da seção anterior, o pedido e as fontes. Preserve nomes, números, referências e continuidade entre partes. Evite repetir introduções e encerramentos. Na revisão confira o trecho integral com as outras seções, inclusive sequência de artigos, cálculos, remissões e contradições. Preserve tabelas e passagens que continuam válidas. Use um título pertinente somente onde o documento pede.';
+ ? 'Nesta chamada produza somente um índice ordenado com 2 a '+Math.min(6,maxPartes-t.partes.length+1)+' seções distintas para o escopo da seção atual. Use títulos curtos e concretos, de até 120 caracteres. Cubra todos os requisitos desse escopo. Preserve a estrutura e numeração já definidas pelo pedido ou versão anterior.'
+ : 'Entregue somente o texto final da seção atual, em português. Se ela delimita artigos, redija exclusivamente a faixa indicada. Distribua os requisitos da seção mãe pelos artigos pertinentes, preservando os títulos de capítulo e quadros na posição aplicável. Evite repetir o material das seções irmãs. Considere a posição no índice, o fim da seção anterior, o pedido e as fontes. Preserve nomes, números, referências e continuidade entre partes. Evite repetir introduções e encerramentos. Na revisão confira o trecho integral com as outras seções, inclusive sequência de artigos, cálculos, remissões e contradições. Preserve tabelas e passagens que continuam válidas. Use um título pertinente somente onde o documento pede.';
  const out={...payload,input:JSON.stringify(dados),instructions:payload.instructions+' '+orientacao,reasoning:{effort:'low'},max_output_tokens:t.modo==='indice'?1100:2900};
  if(t.modo==='indice'){delete out.tools;delete out.parallel_tool_calls;out.text={format:indice};}
  return out;
@@ -67,9 +117,9 @@ export function concluirParte(t,texto) {
  const partes=t.partes.slice();
  const atual=partes[t.pos];
  if(t.modo==='indice'){
-  const nomes=JSON.parse(texto).secoes;
-  if(!Array.isArray(nomes)||nomes.length<2||nomes.length>Math.min(6,maxPartes-partes.length+1)||nomes.some(n=>typeof n!=='string'||!n.trim()||n.length>350)||new Set(nomes.map(n=>n.trim().toLowerCase())).size!==nomes.length)throw Error('O índice retornado contém seções inválidas.');
-  partes.splice(t.pos,1,...nomes.map(n=>({titulo:n.trim(),nivel:(atual.nivel||0)+1})));
+  const vagas=maxPartes-partes.length+1;
+  if(vagas<2)throw Error('O documento atingiu o limite de seções.');
+  partes.splice(t.pos,1,...filhos(atual,acomodarIndice(texto,atual,vagas)));
  }else partes[t.pos]={...atual,texto:texto.trim()};
  return partes;
 }
