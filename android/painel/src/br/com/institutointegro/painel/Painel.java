@@ -15,11 +15,13 @@ import java.util.UUID;
 public final class Painel extends Activity {
     private PortalInterno portal;
     private boolean consultando;
+    private FrameLayout tela;
+    private int reinicios;
     @Override public void onCreate(Bundle estado){
         super.onCreate(estado);Avisos.canal(this);
         getWindow().setStatusBarColor(0xff103f33);getWindow().setNavigationBarColor(0xff103f33);
         portal=new PortalInterno(this);
-        FrameLayout tela=new FrameLayout(this);
+        tela=new FrameLayout(this);
         if(Build.VERSION.SDK_INT>=35)tela.setOnApplyWindowInsetsListener((v,insets)->{
             android.graphics.Insets i=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());
             v.setPadding(i.left,i.top,i.right,i.bottom);return insets;
@@ -28,6 +30,19 @@ public final class Painel extends Activity {
         String destino=destino(getIntent());
         if(destino!=null)portal.abrir(destino);
         else if(estado==null||portal.web.restoreState(estado)==null)portal.abrir("#inicio");
+    }
+    void recuperar(PortalInterno anterior){
+        if(anterior!=portal)return;
+        final String url=anterior.ultimaPagina;
+        tela.removeView(anterior.web);anterior.fechar();
+        portal=new PortalInterno(this);
+        portal.web.setLayerType(android.view.View.LAYER_TYPE_SOFTWARE,null);
+        tela.addView(portal.web);
+        if(reinicios++==0){portal.web.post(()->portal.web.loadUrl(url));return;}
+        new AlertDialog.Builder(this).setTitle("O Android interrompeu a tela do Painel")
+            .setMessage("Tente reabrir a tela. Se o problema persistir, atualize o Android System WebView no aparelho.")
+            .setCancelable(false).setPositiveButton("Reabrir",(d,w)->portal.web.loadUrl(url))
+            .setNegativeButton("Fechar",(d,w)->finish()).show();
     }
     @Override public void onSaveInstanceState(Bundle b){super.onSaveInstanceState(b);portal.web.saveState(b);}
     @Override public void onNewIntent(Intent i){super.onNewIntent(i);setIntent(i);String d=destino(i);if(d!=null)portal.abrir(d);}

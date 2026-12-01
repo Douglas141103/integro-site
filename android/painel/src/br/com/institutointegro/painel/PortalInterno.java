@@ -24,6 +24,7 @@ final class PortalInterno {
     private String nome;
     private int tamanho;
     private File pronto;
+    String ultimaPagina=Avisos.PORTAL;
 
     PortalInterno(Painel activity){
         app=activity;web=new WebView(app);
@@ -48,7 +49,11 @@ final class PortalInterno {
                 return true;
             }
             @Override public void onPageStarted(WebView v,String url,Bitmap icon){
+                Uri atual=Uri.parse(url);if(local(atual)&&pagina(atual))ultimaPagina=url;
                 if(porta!=null){porta.close();porta=null;} recebendo=null;
+            }
+            @Override public boolean onRenderProcessGone(WebView v,RenderProcessGoneDetail motivo){
+                app.recuperar(PortalInterno.this);return true;
             }
             @Override public void onPageFinished(WebView v,String url){
                 Uri u=Uri.parse(url);
