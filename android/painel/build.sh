@@ -10,8 +10,9 @@ cd "$(dirname "$0")"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 mkdir -p "$work/classes" "$work/dex" "$work/generated"
+python3 preparar_web.py "$work/assets"
 "$BUILD_TOOLS/aapt2" compile --dir res -o "$work/res.zip"
-"$BUILD_TOOLS/aapt2" link -o "$work/base.apk" -I "$ANDROID_JAR" --manifest AndroidManifest.xml --java "$work/generated" "$work/res.zip"
+"$BUILD_TOOLS/aapt2" link -o "$work/base.apk" -I "$ANDROID_JAR" -A "$work/assets" --manifest AndroidManifest.xml --java "$work/generated" "$work/res.zip"
 find src "$work/generated" -name '*.java' > "$work/sources"
 java -m jdk.compiler/com.sun.tools.javac.Main -encoding UTF-8 -source 8 -target 8 -bootclasspath "$ANDROID_JAR:$BUILD_TOOLS/core-lambda-stubs.jar" -d "$work/classes" @"$work/sources"
 (cd "$work/classes" && zip -qr "$work/classes.jar" .)
