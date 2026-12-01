@@ -4,7 +4,7 @@
  const nomes={financas:'Finanças e Investimentos',tecnologia:'Tecnologia e Desenvolvimento'};
  const escopos={financas:'Caixa, orçamento, risco, liquidez e alternativas de investimento.',tecnologia:'Sistemas e produtos digitais, desenvolvimento, operação e testes.'};
  const fases={planejar:'Pensando no pedido',pesquisar:'Pesquisando na internet',redigir:'Escrevendo',revisar:'Revisando a proposta',finalizado:'Finalizado'};
- const estados={producao:'Em produção',entregue:'Aguardando decisão',conselho:'Em análise do conselho',aceito:'Aceito',recusado:'Recusado',pausado:'Pausado',aguardando_cota:'Aguardando crédito'};
+ const estados={producao:'Em produção',entregue:'Aguardando decisão',conselho:'Em análise do conselho',aceito:'Aceito',em_aplicacao:'Em aplicação',finalizado:'Finalizado',recusado:'Recusado',pausado:'Pausado',aguardando_cota:'Aguardando crédito'};
  const eventos={aberto:'Demanda registrada',planejar:'Planejamento concluído',pesquisar:'Pesquisa concluída',redigir:'Rascunho concluído',entregue:'PDF revisado entregue',comentario:'Comentário',revisao:'Revisão solicitada',retomar:'Trabalho retomado',...estados,};
  eventos.entregue='PDF revisado entregue';eventos.revisao_coordenacao='Coordenação abriu uma nova versão';
  eventos.resposta_comentario='Coordenação respondeu ao comentário';
@@ -102,12 +102,14 @@
    const a=el('a',label);a.href=url.href;a.target='_blank';a.rel='noopener noreferrer';return a;}
  function section(label,body){const d=el('details');d.append(el('summary',label),body);return d;}
  function article(text,refs=[]){const n=SalaEditor.render(text);citations(n,refs);return n;}
- function arquivo(p,e,label,original=false){
+ function arquivo(p,e,label,original=false,despacho=null){
    return btn(label,async ev=>{
      const b=ev.currentTarget;b.disabled=true;
      try{
        let blob;
-       if(!e.modelo&&!original){
+       if(despacho&&!original){
+         blob=await SalaPDF.formatado({titulo:p.titulo,area:p.area,numero:p.numero,versao:e.versao,fontes:e.fontes,data:dt(e.criado)},e.texto+'\n\n## Identificação do despacho\n'+identificacao(despacho));
+       }else if(!e.modelo&&!original){
          const data=new Intl.DateTimeFormat('pt-BR',{dateStyle:'long',timeZone:'America/Manaus'}).format(new Date(e.criado));
          blob=await SalaPDF.formatado({titulo:p.titulo,area:p.area,numero:p.numero,versao:e.versao,fontes:e.fontes,data},e.texto);
        }else{
@@ -119,7 +121,7 @@
      }catch(err){dlg.querySelector('.dialog-error').textContent=err.message;}finally{b.disabled=false;}
    });
  }
- function renderConversa(d,p){
+ function renderConversa(d,p,despachos){
    const rows=d.conversa||[],box=$('pd-thread-list');$('pd-thread').hidden=!rows.length;
    if(!rows.length){box.replaceChildren();return;}
    const current=rows.find(c=>c.estado!=='respondido')||rows[0];
@@ -138,12 +140,46 @@
          try{await rpc('painel_comentario_retomar',{p_mov:c.id});await refresh();}catch(e){dlg.querySelector('.dialog-error').textContent=e.message;}finally{b.disabled=false;}}));}
      if(c.ajuste){
        const doc=d.entregas.find(e=>e.versao===c.revisao);
-       if(doc)item.append(arquivo(p,doc,'Baixar nova versão · v'+doc.versao+' (PDF)'));
+       if(doc)item.append(arquivo(p,doc,'Baixar nova versão · v'+doc.versao+' (PDF)',false,despachos.find(x=>x.tipo==='entregue'&&x.versao===doc.versao)));
        else item.append(el('p',c.revisao?'Nova versão v'+c.revisao+' · '+(estados[p.estado]||'Em preparação'):'Alteração registrada para a próxima versão.','state'));
      }
      return item;
    }));
  }
+ const etapasExecucao=['em_aplicacao','finalizado'];
+ const setoresDespacho={...nomes,direcao:'Direção'};
+ function identificacao(doc){
+   return [setoresDespacho[doc.setor],doc.responsavel,'Assinatura institucional '+doc.assinatura,'Registro '+doc.codigo.toUpperCase(),'Movimentação em '+dt(doc.ocorrido)+' · Emitido em '+dt(doc.emitido)+' (Manaus)'].filter(Boolean).join('\n');
+ }
+ function renderDespachos(p,docs){
+   const panel=el('section',null,'dispatches');panel.setAttribute('aria-label','Despachos e execução');
+   panel.append(el('h3','Despachos e execução'));
+   for(const doc of docs){
+     const row=el('article',null,'dispatch');
+     const setor=setoresDespacho[doc.setor],codigo=doc.codigo.toUpperCase();
+     row.append(el('strong',doc.titulo),el('small',setor+' · '+dt(doc.ocorrido)+' · v'+doc.versao));
+     if(doc.tipo==='em_aplicacao'||doc.tipo==='finalizado')row.append(article(doc.texto));
+     row.append(el('small','Assinatura institucional · '+doc.assinatura+(doc.responsavel?' · '+doc.responsavel:'')),el('small','Registro '+codigo));
+     row.append(btn(doc.tipo==='finalizado'?'Baixar release de execução (PDF)':'Baixar despacho (PDF)',async ev=>{
+       const b=ev.currentTarget;b.disabled=true;
+       try{
+         const corpo='# '+doc.titulo+'\n'+p.titulo+'\n\n'+doc.texto+'\n\n## Identificação do despacho\n'+identificacao(doc);
+         const blob=await SalaPDF.formatado({area:doc.setor,numero:p.numero,versao:doc.versao,titulo:doc.titulo,data:dt(doc.emitido)},corpo);
+         SalaPDF.download(blob,'Protocolo-'+p.numero+'-'+doc.tipo+'-v'+doc.versao+'-'+codigo+'.pdf');
+       }catch(err){dlg.querySelector('.dialog-error').textContent=err.message;}finally{b.disabled=false;}
+     }));
+     panel.append(row);
+   }
+   return panel;
+ }
+ function orientarAcao(){
+   const etapa=$('pd-action').value, fechamento=etapa==='finalizado', executar=etapasExecucao.includes(etapa);
+   $('pd-note-label').textContent=fechamento?'Resultado da execução':executar?'Registro do início da aplicação':'Comentário ou orientação';
+   const nota=$('pd-comment');nota.required=executar;
+   nota.placeholder=fechamento?'Descreva o que foi entregue, o resultado e eventuais pendências.':executar?'Informe o que começou a ser feito e quem acompanha.':'';
+   $('decision-form-panel').querySelector('button').textContent=fechamento?'Finalizar e emitir release':executar?'Registrar início da aplicação':'Registrar';
+ }
+ $('pd-action').addEventListener('change',orientarAcao);
  async function openDetail(id,reset=true){
    if(!model)return;
    const p=model.protocolos.find(r=>r.id===id);if(!p)return;
@@ -153,9 +189,9 @@
    $('pd-meta').textContent=nomes[p.area]+' · '+(p.executando?fases[p.fase]:estados[p.estado]);
    if(!dlg.open)dlg.showModal();
    try{
-    const d=await rpc('painel_detalhe',{p_id:id});if(seq!==detailSeq||detail!==id||!dlg.open)return;
+    const [d,despachos]=await Promise.all([rpc('painel_detalhe',{p_id:id}),rpc('painel_despachos',{p_id:id})]);if(seq!==detailSeq||detail!==id||!dlg.open)return;
     detailKey=chave(p);
-    renderConversa(d,p);
+    renderConversa(d,p,despachos);
     if(reset&&location.hash==='#comentarios'&&d.conversa?.length)requestAnimationFrame(()=>$('pd-thread').scrollIntoView({block:'start'}));
     const previousOpen=new Set(reset?[]:[...$('pd-content').querySelectorAll('details[open] summary')].map(s=>s.textContent));
     const box=$('pd-content');box.replaceChildren(section('Pedido da direção',article(d.pedido)));
@@ -166,21 +202,28 @@
     if(d.entregas.length){
      const docs=el('div');docs.id='pd-documentos';docs.append(el('h3','Documentos do protocolo'));
      for(const e of d.entregas){const row=el('div',null,'protocol-files');
-       row.append(arquivo(p,e,'Baixar proposta em PDF · v'+e.versao));
-       if(!e.modelo)row.append(arquivo(p,e,'Original arquivado · v'+e.versao,true));
+       const despacho=despachos.find(x=>x.tipo==='entregue'&&x.versao===e.versao);
+       row.append(arquivo(p,e,'Baixar proposta em PDF · v'+e.versao,false,despacho));
+       if(!e.modelo||despacho)row.append(arquivo(p,e,'Original arquivado · v'+e.versao,true));
        docs.append(row,section('Ler proposta · v'+e.versao,article(e.texto,e.fontes||[])));
      }
      box.prepend(docs);
      if(reset&&location.hash==='#documentos')requestAnimationFrame(()=>docs.scrollIntoView({block:'start'}));
     }
+    if(despachos.length)box.prepend(renderDespachos(p,despachos));
     if(refs.length){const ul=el('ol');refs.forEach(f=>{const li=el('li');li.append(link(f,f.titulo));ul.append(li);});box.append(section('Fontes consultadas ('+refs.length+')',ul));}
     box.querySelectorAll('details').forEach(d=>{if(previousOpen.has(d.querySelector('summary').textContent))d.open=true;});
     const options=[['comentario','Comentar e receber resposta']];
     if(['entregue','conselho'].includes(p.estado)&&['diretor','integro_admin'].includes(profile.role)){
      options.push(['aceito','Aceitar proposta'],['recusado','Recusar proposta'],['revisao','Solicitar revisão']);
      if(p.estado!=='conselho')options.push(['conselho','Enviar para análise do conselho']);}
+    if(['diretor','integro_admin'].includes(profile.role)){
+     if(p.estado==='aceito')options.push(['em_aplicacao','Registrar início da aplicação']);
+     if(p.estado==='em_aplicacao')options.push(['finalizado','Finalizar execução e emitir release']);
+    }
     if(['pausado','aguardando_cota'].includes(p.estado))options.push(['retomar','Retomar a etapa']);
     const old=$('pd-action').value;$('pd-action').replaceChildren(...options.map(([k,v])=>new Option(v,k)));if(!reset&&options.some(o=>o[0]===old))$('pd-action').value=old;
+    orientarAcao();
     $('decision-form-panel').dataset.version=p.versao;$('decision-form-panel').dataset.state=p.estado;$('decision-form-panel').hidden=false;
     $('pd-history').replaceChildren(...d.historico.map(m=>{const n=el('div',null,'event');n.append(el('strong',eventos[m.tipo]||m.tipo),el('small',' · v'+m.versao+' · '+dt(m.criado)+(m.autor?' · '+m.autor:'')));if(m.detalhe)n.append(el('p',m.detalhe));return n;}));
    }catch(e){if(seq===detailSeq)dlg.querySelector('.dialog-error').textContent=e.message;}
@@ -203,7 +246,11 @@
     $('demand-dialog').close();$('protocol-area').value='';$('protocol-status').value='';route('protocolos');await refresh();await openDetail(id);
    }catch(e){form.querySelector('.dialog-error').textContent=e.message;}finally{b.disabled=false;}};
  $('decision-form-panel').onsubmit=async ev=>{ev.preventDefault();const f=ev.currentTarget,b=ev.submitter;b.disabled=true;const id=detail;
-   try{await rpc('painel_acao',{p_id:id,p_versao:Number(f.dataset.version),p_estado:f.dataset.state,p_acao:$('pd-action').value,p_texto:$('pd-comment').value});$('pd-comment').value='';dlg.querySelector('.dialog-error').textContent='';await refresh();if(dlg.open)await openDetail(id,false);}
+   try{
+    const etapa=$('pd-action').value,versao=Number(f.dataset.version),texto=$('pd-comment').value;
+    if(etapasExecucao.includes(etapa))await rpc('painel_registrar_execucao',{p_id:id,p_versao:versao,p_etapa:etapa,p_relato:texto});
+    else await rpc('painel_acao',{p_id:id,p_versao:versao,p_estado:f.dataset.state,p_acao:etapa,p_texto:texto});
+    $('pd-comment').value='';dlg.querySelector('.dialog-error').textContent='';await refresh();if(dlg.open)await openDetail(id,false);}
    catch(e){dlg.querySelector('.dialog-error').textContent=e.message;}finally{b.disabled=false;}};
  dlg.addEventListener('close',()=>{detail=null;detailSeq++;detailKey='';});
  function start(client,user){

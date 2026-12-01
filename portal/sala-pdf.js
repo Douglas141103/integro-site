@@ -2,7 +2,7 @@
   'use strict';
   const readerBase='https://cdn.jsdelivr.net/npm/pdfjs-dist@5.6.205/build/';
   async function formatado(meta,texto){
-    const {documento}=await import('./relatorio-institucional.mjs?v=balanco1');
+    const {documento}=await import('./relatorio-institucional.mjs?v=despachos1');
     return new Blob([Uint8Array.from(atob(documento(meta,texto)),c=>c.charCodeAt(0))],{type:'application/pdf'});
   }
   async function exportReply(author,meeting,date,value) {

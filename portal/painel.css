@@ -11,3 +11,11 @@ body{background:#f5f6f1}.shell{width:min(1180px,94%)}.panel-heading,.section-hea
 #pd-thread{margin:1rem 0}#pd-thread-status{font-size:.92rem;color:#235a40}.comment-item{margin:.65rem 0;padding:.85rem;border:1px solid #d2dfd5;border-radius:10px}.comment-item>small{color:#526757}.comment-item>.rich-text,.comment-reply>.rich-text{margin-top:.4rem}.comment-stages{display:flex;flex-wrap:wrap;gap:.25rem .55rem;list-style:none;padding:0;margin:.6rem 0;color:#465f51;font-size:.79rem}.comment-reply{background:#f0f6ee;padding:.7rem .9rem;border-left:3px solid #468163}.comment-item .plain{margin-top:.5rem}
 
 .protocol-files{display:flex;gap:.5rem;flex-wrap:wrap;margin:.55rem 0}.comment-item>.plain{margin-top:.6rem}
+
+.pill.em_aplicacao { color:#164b6b; background:#dfedf7; }
+.pill.finalizado { color:#185237; background:#d8f0e2; }
+.dispatches { margin:1rem 0; }
+.dispatch { border-inline-start:3px solid #69977e; padding:.5rem .85rem; margin:.65rem 0; }
+.dispatch>strong,.dispatch>small { display:block; overflow-wrap:anywhere; }
+.dispatch small { color:#465c50; line-height:1.6; }
+.dispatch button { margin-top:.45rem; }

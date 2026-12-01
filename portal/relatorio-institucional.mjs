@@ -44,7 +44,7 @@ function wrap(txt,width,size,font=0){
  return rows;
 }
 export function documento(job,answer){
- const p=palettes[job.area]||{...palettes.financas,nome:'Gestão'};
+ const p=palettes[job.area]||{...palettes.financas,nome:job.area==='direcao'?'Direção':'Gestão'};
  const objects=[null,null,...fonts.map(n=>'<< /Type /Font /Subtype /Type1 /BaseFont /'+n+' /Encoding /WinAnsiEncoding >>')];
  const add=x=>(objects.push(x),objects.length),pages=[];let ops,links,y;
  const jpg=atob(marca),logo=add('<< /Type /XObject /Subtype /Image /Width 365 /Height 150 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+jpg.length+' >>\nstream\n'+jpg+'\nendstream');
@@ -63,7 +63,7 @@ export function documento(job,answer){
  }
  const space=h=>{if(y-h<59)page();};
  page(true);rect(0,0,595,600,p.cover);ops.push('q 218 0 0 89.59 46 691.41 cm /Marca Do Q');
- draw((job.area==='gestao'?'':'COORDENAÇÃO DE ')+p.nome.toLocaleUpperCase('pt-BR'),46,651,9.2,1,p.accent);
+ draw((palettes[job.area]?'COORDENAÇÃO DE ':'')+p.nome.toLocaleUpperCase('pt-BR'),46,651,9.2,1,p.accent);
  rect(46,545,52,5,'0.70 0.76 0.22');
  const title=String(job.titulo||p.nome).toLocaleUpperCase('pt-BR');
  let size=35,lines=wrap(title,500,size,1);while(lines.length>5&&size>20)lines=wrap(title,500,--size,1);
