@@ -266,6 +266,31 @@
     block('Tarefas',items.filter(i=>i.tipo==='tarefa').map(i=>{const el=entry(authors[i.responsavel]||'Gestão',i.texto,i.created_at,states[i.status]); if(i.prazo)el.append(element('p','Prazo · '+dateOnly(i.prazo)));if(i.resultado)el.append(element('p',i.resultado));return el;}));
     window.print();
   };
+  async function loadReports() {
+    const docs = check(await db.from('gestao_referencias').select('id,titulo,data_corte,nome_pdf').order('data_corte',{ascending:false}).order('titulo'));
+    for (const doc of docs) {
+      const button = element('button', doc.titulo + ' · PDF', 'plain');
+      button.type = 'button';
+      button.onclick = async () => {
+        button.disabled = true;
+        try {
+          const row = check(await db.from('gestao_referencias').select('pdf_base64').eq('id',doc.id).single());
+          const bytes = Uint8Array.from(atob(row.pdf_base64), ch => ch.charCodeAt(0));
+          const url = URL.createObjectURL(new Blob([bytes], {type:'application/pdf'}));
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = doc.nome_pdf;
+          document.body.append(link);
+          link.click();
+          link.remove();
+          setTimeout(() => URL.revokeObjectURL(url),60000);
+        } catch (error) { noticeFailure(error); }
+        finally { button.disabled = false; }
+      };
+      $('report-list').append(button);
+    }
+    $('report-library').hidden = docs.length === 0;
+  }
   async function boot() {
     const config=window.INTEGRO_SUPABASE;
     if(!config?.url || !config.anonKey || !window.supabase)throw new Error('Não foi possível carregar o portal. Verifique a conexão e recarregue a página.');
@@ -279,7 +304,9 @@
       if (!error && data?.mensagem) $('credit-state').textContent=data.mensagem;
     }).catch(()=>{});
     await loadRooms(); $('workspace').hidden=false; $('coordinators').hidden=false; $('new').disabled=false; notify();
-    if(rooms.length)await openRoom(rooms[0].id);
+    void loadReports().catch(noticeFailure);
+    const requested = new URLSearchParams(location.search).get('reuniao');
+    if (rooms.length) await openRoom(rooms.find(r => r.id === requested)?.id || rooms[0].id);
     setInterval(async()=>{if(!document.hidden&&!busy&&selected){try{await refreshItems();}catch(e){noticeFailure(e);}}},30000);
   }
   boot().catch(noticeFailure);

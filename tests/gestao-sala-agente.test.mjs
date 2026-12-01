@@ -15,6 +15,7 @@ function fixture({credit=true,reserved=true,status=200,claimed=true}={}) {
     }
     const p=new URL(url).pathname;
     if (p==='/auth/v1/user') return ok({id:taskId});
+    if (p.endsWith('/gestao_referencias')) return ok(['financas','pedagogico','tecnologia'].map(area=>({area,titulo:'Balanço '+area,data_corte:'2026-11-30',resumo:'Síntese de teste',paginas:['Parecer da coordenação']})));
     if (p.endsWith('/gestao_reunioes')) return ok([{titulo:'Conselho',pauta:'Dezembro'}]);
     if (p.endsWith('/gestao_reuniao_itens')) return ok(url.includes('id=eq.'+taskId)?[{id:taskId,reuniao_id:roomId,responsavel:'financas',status:'pendente',texto:'Produza um parecer.'}]:[]);
     writes.push([p.split('/').pop(),JSON.parse(opts.body)]);
@@ -34,6 +35,9 @@ test('cota ausente, reserva negada e tarefa já assumida não chamam modelo',asy
 });
 test('resposta anotada na tarefa uma vez usando o projeto e a organização verificados',async()=>{
   const f=fixture();assert.equal((await f.run()).estado,'concluida');assert.equal(f.upstream.length,1);
+  const source=JSON.parse(JSON.parse(f.upstream[0].body).input);
+  assert.deepEqual(source.balancos.map(d=>d.area),['financas','pedagogico','tecnologia']);
+  assert.equal(source.paginas_de_referencia.length,3);
   assert.equal(f.upstream[0].headers['OpenAI-Organization'],'org-teste');
   assert.equal(f.upstream[0].headers['OpenAI-Project'],'proj_teste');
   assert.equal(f.writes.filter(([name])=>name==='gestao_resolver_tarefa').length,1);

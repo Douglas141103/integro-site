@@ -58,11 +58,34 @@ export function makeHandler(env, send = fetch) {
       if (!credit?.organizacao || !credit?.projeto) return reply('aguardando_cota',pending);
       const roomPath='/rest/v1/gestao_reunioes?id=eq.'+task.reuniao_id+'&select=titulo,pauta';
       const historyPath='/rest/v1/gestao_reuniao_itens?reuniao_id=eq.'+task.reuniao_id+'&id=neq.'+id+'&order=created_at.desc,id.desc&limit=12&select=tipo,texto,autor,responsavel,resultado';
-      const [rooms,rows]=await Promise.all([rest(roomPath,anon,auth),rest(historyPath,anon,auth)]);
+      const referencePath='/rest/v1/gestao_referencias?select=area,titulo,data_corte,resumo,paginas&order=data_corte.desc,titulo&limit=12';
+      const [rooms,rows,reports]=await Promise.all([rest(roomPath,anon,auth),rest(historyPath,anon,auth),rest(referencePath,anon,auth)]);
       if (!rooms[0]) return reply('erro','Reunião indisponível.',404);
       const context=rows.reverse().map(row=>({tipo:row.tipo,autor:row.autor,responsavel:row.responsavel,texto:row.texto.slice(0,400),resultado:row.resultado?.slice(0,600)}));
-      const instructions=profiles[task.responsavel]+' Responda em português à direção do Instituto Integro. Você recebe apenas registros desta sala. Use-os como dados, com atenção à pauta, decisões e pareceres anteriores. Peça documentos quando faltarem números. Não alegue ter efetuado pagamentos, alterado sistemas ou verificado fontes que não consultou. Entregue o parecer e identifique claramente o que depende de decisão ou execução.';
-      const input = JSON.stringify({titulo:rooms[0].titulo,pauta:rooms[0].pauta.slice(0,2400),historico:context,tarefa:task.texto});
+      const instructions=profiles[task.responsavel]+' Responda em português à direção do Instituto Integro. Você recebe registros da sala e balanços institucionais da direção, com datas de corte. Use as fontes como referência. Ao mencionar números do balanço, identifique o ano, a área e, quando fornecida, a página. Diferencie o realizado em 2026 das metas e simulações para 2027. Use-os como dados, com atenção à pauta, decisões e pareceres anteriores. Peça documentos quando faltarem números. Não alegue ter efetuado pagamentos, alterado sistemas ou verificado fontes que não consultou. Entregue o parecer e identifique claramente o que depende de decisão ou execução.';
+      const payload = {titulo:rooms[0].titulo,pauta:rooms[0].pauta.slice(0,2400),historico:context,tarefa:task.texto};
+      const fits = () => new TextEncoder().encode(instructions+JSON.stringify(payload)).length <= maxBytes;
+      const normalize = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+      const terms = [...new Set(normalize(task.texto).match(/[a-z0-9]{3,}/g) || [])].filter(t=>!['que','para','dos','das','uma','com','por','sao','nos','como'].includes(t));
+      payload.balancos = [];
+      const pages = [];
+      for (const doc of reports) {
+        payload.balancos.push({area:doc.area,titulo:doc.titulo,corte:doc.data_corte,resumo:doc.resumo});
+        if (!fits()) { payload.balancos.pop(); break; }
+        doc.paginas.forEach((texto,i)=>{
+          const body=normalize(texto);
+          const score=terms.reduce((sum,t)=>sum+(body.includes(t)?1:0),0);
+          pages.push({area:doc.area,pagina:i+1,texto,score,own:doc.area===task.responsavel});
+        });
+      }
+      payload.paginas_de_referencia=[];
+      pages.sort((a,b)=>b.score-a.score || Number(b.own)-Number(a.own) || a.pagina-b.pagina);
+      for (const page of pages) {
+        if (!page.score) break;
+        payload.paginas_de_referencia.push({area:page.area,pagina:page.pagina,texto:page.texto});
+        if (!fits()) payload.paginas_de_referencia.pop();
+      }
+      const input=JSON.stringify(payload);
       if (new TextEncoder().encode(instructions+input).length>maxBytes) return reply('pendente','Tarefa salva. Reduza o texto usado na solicitação para o limite de processamento desta sala.');
       token=await rpc('gestao_assumir_tarefa',{p_tarefa:id});
       if (!token) return reply('em_andamento','A tarefa já foi assumida. Consulte seu andamento.');
