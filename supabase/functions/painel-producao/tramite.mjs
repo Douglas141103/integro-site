@@ -80,6 +80,10 @@ function fontesConsulta(job){
  }
  return itens;
 }
+export function formatoRespostaConsulta(fontes){
+ const ids=[...new Set(fontes.map(f=>f.id))];
+ return {...respostaSchema,properties:{...respostaSchema.properties,fontes:{type:'array',items:{type:'string',enum:ids}}}};
+}
 export function prepararConsulta(job,contexto,porPartes=false){
  if(!Object.hasOwn(perfis,job.respondente)||job.respondente===job.revisor||typeof job.pergunta!=='string'||!job.pergunta.trim())throw Error('Destinatário ou pergunta de tramitação inválidos.');
  const evidencias=fontesConsulta(job);
@@ -92,8 +96,8 @@ export function prepararConsulta(job,contexto,porPartes=false){
   if(!porPartes&&tamanho(JSON.stringify(material))>59000){material.evidencias.pop();material.acervo_parcial=true;}
  }
  const instrucoes=perfis[job.respondente]+' '+regrasInstitucionais+
- ' Outra coordenação fez uma pergunta técnica no protocolo. Responda diretamente ao ponto solicitado usando somente as evidências recebidas. Confira as diferenças entre proposta, execução comprovada e decisão pendente. Para afirmações sobre balanços, identifique o título, período e página disponíveis. Para valores, mostre a conta com unidade e fonte. Não trate previsão como pagamento, documento conjunto como atribuição de todas as áreas, ausência de um registro como prova de inexistência, ou a existência de vínculo como prova de leitura integral. Use "respondida" quando as evidências sustentarem a resposta, e inclua em fontes os IDs exatos das evidências utilizadas. Use "escalar" quando faltar fonte decisiva, o assunto exceder sua competência ou for necessária decisão humana. Nesse caso relate o que foi verificado, o dado exato que falta e a pergunta à Direção. A escalada não autoriza alteração nem aprovação. Não prometa encaminhamentos sem registro. Limite a resposta a 2.400 caracteres.';
- return {payload:chamada('resposta_tecnica_entre_areas',respostaSchema,instrucoes,material,porPartes),fontes:material.evidencias};
+ ' Outra coordenação fez uma pergunta técnica no protocolo. Responda diretamente ao ponto solicitado usando somente as evidências recebidas. Confira as diferenças entre proposta, execução comprovada e decisão pendente. Para afirmações sobre balanços, identifique o título, período e página disponíveis. Para valores, mostre a conta com unidade e fonte. Não trate previsão como pagamento, documento conjunto como atribuição de todas as áreas, ausência de um registro como prova de inexistência, ou a existência de vínculo como prova de leitura integral. Use "respondida" quando as evidências sustentarem a resposta, e inclua no campo fontes apenas os IDs técnicos das evidências utilizadas. Numerações bibliográficas, páginas e artigos pertencem ao texto da resposta. Use "escalar" quando faltar fonte decisiva, o assunto exceder sua competência ou for necessária decisão humana. Nesse caso relate o que foi verificado, o dado exato que falta e a pergunta à Direção. A escalada não autoriza alteração nem aprovação. Não prometa encaminhamentos sem registro. Limite a resposta a 2.400 caracteres.';
+ return {payload:chamada('resposta_tecnica_entre_areas',formatoRespostaConsulta(material.evidencias),instrucoes,material,porPartes),fontes:material.evidencias};
 }
 export function lerRespostaConsulta(data,fontes){
  const out=saida(data);

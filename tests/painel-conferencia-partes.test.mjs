@@ -41,3 +41,20 @@ test('consulta extensa mantém as referências e a Secretaria mantém as restri�
  const h=prepararConferencia(g,{}).estado;h.blocos.forEach(b=>b.nota='Inconsistência.');
  const final=prepararConferencia({...g,leitura:h},{});assert.deepEqual(final.payload.text.format.schema.properties.resultado.enum,['vetar']);
 });
+
+test('a síntese cita exclusivamente o catálogo das partes lidas, mesmo quando o acervo muda',()=>{
+ const c={...job,modo:'responder_duvida',respondente:'pedagogico',pergunta:'Quais páginas?',balancos:[{titulo:'Balanço',paginas:[{pagina:5,texto:'Avaliação inicial.'}]}]};
+ const e=prepararConferencia(c,{}).estado;e.blocos.forEach(b=>b.nota='Conferidos o art. 10 e a referência bibliográfica [3].');
+ const f=prepararConferencia({...c,leitura:e,balancos:[]},{});
+ assert.equal(f.modo,'final');
+ assert.deepEqual(JSON.parse(f.payload.input).catalogo_das_fontes_lidas,e.fontes);
+ assert.deepEqual(f.payload.text.format.schema.properties.fontes.items.enum,['D1','B1P1']);
+ const curta=prepararConferencia({...c,texto:'Texto curto'},{});
+ assert.equal(curta.modo,'direto');
+ assert.deepEqual(curta.payload.text.format.schema.properties.fontes.items.enum,['D1','B1P1']);
+});
+test('consulta curta com evidências extensas também preserva e fragmenta todas as fontes',()=>{
+ const c={...job,texto:'Texto curto',modo:'responder_duvida',respondente:'pedagogico',pergunta:'Qual a evidência?',balancos:[{titulo:'Balanço',paginas:[{pagina:5,texto:'e'.repeat(64000)+'FIM'}]}]};
+ const r=prepararConferencia(c,{});assert.equal(r.modo,'parte');
+ assert.ok(r.estado.blocos.filter(b=>b.rotulo.startsWith('B1P1')).map(b=>b.trecho).join('').endsWith('FIM'));
+});

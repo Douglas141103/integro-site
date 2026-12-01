@@ -1,4 +1,4 @@
-import {prepararConsulta,prepararTramite} from './tramite.mjs';
+import {formatoRespostaConsulta,prepararConsulta,prepararTramite} from './tramite.mjs';
 
 const limiteTrecho=15500;
 function cortar(texto,limite){
@@ -33,7 +33,10 @@ export function prepararConferencia(job,contexto,forcar=false){
  const chave=JSON.stringify([job.versao,job.revisor,job.modo,job.respondente,job.pergunta,job.esclarecimento,job.consultas||[]]);
  let estado=job.leitura?.chave===chave?job.leitura:null;
  if(!estado&&!forcar&&(job.texto||'').length<24000){
-  try{return {...preparar(false),modo:'direto'};}catch(e){if(!(e instanceof RangeError))throw e;}
+  try{
+   const direta=preparar(false);
+   if(!consulta||!JSON.parse(direta.payload.input).acervo_parcial)return {...direta,modo:'direto'};
+  }catch(e){if(!(e instanceof RangeError))throw e;}
  }
  const {payload,fontes}=preparar(true);
  if(!estado)estado=iniciar(job,JSON.parse(payload.input),fontes,chave);
@@ -41,9 +44,12 @@ export function prepararConferencia(job,contexto,forcar=false){
  const base={titulo:job.titulo,pedido:job.pedido,revisor:job.revisor,respondente:job.respondente,pergunta:job.pergunta,versao:job.versao};
  if(pos<0){
   const achados=estado.blocos.map((b,i)=>({parte:i+1,origem:b.rotulo,achados:b.nota}));
-  const input=JSON.stringify({...base,achados,pareceres:job.pareceres,esclarecimento:job.esclarecimento});
+  const catalogo=consulta?estado.fontes:undefined;
+  const input=JSON.stringify({...base,catalogo_das_fontes_lidas:catalogo,achados,pareceres:job.pareceres,esclarecimento:job.esclarecimento});
   if(new TextEncoder().encode(input).length<=55000){
-   return {modo:'final',estado,fontes:estado.fontes,payload:{...payload,input,instructions:payload.instructions+' Emita um único resultado considerando as notas de todas as partes. Reconcilie remissões e contradições. Avalie as ressalvas à luz das demais partes. Diferencie falhas verificadas de pendências já autorizadas. Fundamente com as referências registradas.'}};
+   // The saved catalog identifies the evidence actually read even if the live source list has changed.
+   const formato=consulta?{text:{format:{...payload.text.format,schema:formatoRespostaConsulta(catalogo)}}}:{};
+   return {modo:'final',estado,fontes:estado.fontes,payload:{...payload,...formato,input,instructions:payload.instructions+' Emita um único resultado considerando as notas de todas as partes. Reconcilie remissões e contradições. Avalie as ressalvas à luz das demais partes. Diferencie falhas verificadas de pendências já autorizadas. Fundamente com as referências registradas.'}};
   }
   const grupos=cortar(achados.map(a=>'Parte '+a.parte+' ('+a.origem+'): '+a.achados).join('\n\n'),limiteTrecho);
   estado={...estado,etapas:[...(estado.etapas||[]),estado.blocos],blocos:grupos.map(trecho=>({rotulo:'Consolidação de notas anteriores',trecho}))};pos=0;
