@@ -1,0 +1,29 @@
+name: Compilar aplicativos do Festival Etelvina
+on:
+  push:
+    branches: [festival-etelvina-android-2026]
+    paths: ['festival-android/**', '.github/workflows/festival-etelvina.yml']
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Preparar SDK
+        run: |
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Compilar e verificar assinaturas
+        run: bash festival-android/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Festival-Etelvina-Android
+          path: festival-android/out/*.apk
+          if-no-files-found: error
+          retention-days: 14
