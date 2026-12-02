@@ -124,12 +124,25 @@ async function loadCatalog(access=key){
  const data=page==='caixa'?{terminal:await identifyTerminal()}:{};
  return rpc('catalogo',data,access);
 }
+function handoffQuantity(count){
+ return '<span class="handoff-quantity"><b>'+count+'</b> <small>'+(count===1?'ficha':'fichas')+'</small></span>';
+}
+function handoffRow(line){
+ const normalize=name=>String(name).trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+ const name=normalize(line.nome);
+ const printed=catalog.find(([,label])=>normalize(label)===name);
+ const current=products.find(p=>normalize(p.nome)===name);
+ const thumbnail=printed
+  ? '<img class="handoff-ticket" src="assets/fichas/'+printed[0]+'.webp" alt="">'
+  : current?image(current.icone,'handoff-item'):'<span aria-hidden="true"></span>';
+ return '<div class="handoff-row">'+thumbnail+'<strong>'+esc(line.nome)+'</strong>'+handoffQuantity(line.qtd)+'</div>';
+}
 function showHandoff(){
  if(!handoff||!key||page!=='caixa')return;
  const lines=handoff.fichas;
  const count=lines.reduce((n,x)=>n+x.qtd,0);
- const rows=lines.map(x=>'<div class="row"><strong>'+esc(x.nome)+'</strong><b>'+x.qtd+(x.qtd===1?' ficha':' fichas')+'</b></div>').join('');
- modal('<h2 id="deliveryTitle">Entregar fichas de reserva</h2><p class="small">'+(handoff.terminal_codigo?'Terminal '+esc(handoff.terminal_codigo)+' · ':'')+'Venda '+esc(handoff.codigo)+'</p><div class="list">'+rows+'</div><div class="row"><strong>Total a entregar</strong><b>'+count+(count===1?' ficha':' fichas')+'</b></div>'+(handoff.troco!=null?'<p>Troco <strong>'+brl(handoff.troco)+'</strong></p>':'')+'<button class="primary wide" data-action="entregue">Continuar a venda</button>');
+ const rows=lines.map(handoffRow).join('');
+ modal('<h2 id="deliveryTitle">Entregar fichas de reserva</h2><p class="small">'+(handoff.terminal_codigo?'Terminal '+esc(handoff.terminal_codigo)+' · ':'')+'Venda '+esc(handoff.codigo)+'</p><div class="handoff-list">'+rows+'</div><div class="handoff-footer"><div class="row"><strong>Total a entregar</strong>'+handoffQuantity(count)+'</div>'+(handoff.troco!=null?'<p>Troco <strong>'+brl(handoff.troco)+'</strong></p>':'')+'<button class="primary wide" data-action="entregue">Continuar a venda</button></div>');
  $('#modal').setAttribute('aria-labelledby','deliveryTitle');$('.dialoghead').hidden=true;
 }
 function finishHandoff(){

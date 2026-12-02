@@ -40,3 +40,18 @@
  #qrStage[data-active="true"] .qr-symbol{width:min(42vw,68vh);width:min(42vw,68dvh)}
  #qrStage[data-active="true"] .qr-copy{flex:1;max-width:52vw}
 }
+
+#modal[aria-labelledby="deliveryTitle"]{width:min(590px,96vw);padding:clamp(12px,3vw,24px)}
+#modal[aria-labelledby="deliveryTitle"] #dialogBody{display:flex;flex-direction:column;max-height:80vh;max-height:80dvh}
+#deliveryTitle{flex:none}
+.handoff-list{overflow-y:auto;min-height:0;margin-top:12px;border-bottom:1px solid var(--line)}
+.handoff-row{display:grid;grid-template-columns:clamp(84px,20vw,136px) minmax(0,1fr) auto;align-items:center;gap:clamp(8px,2vw,16px);padding:7px 0;border-top:1px solid var(--line)}
+.handoff-ticket,.handoff-item{display:block;width:100%;aspect-ratio:52.5/40;object-fit:contain}
+.handoff-ticket{border:1px solid #c4cdca;border-radius:4px;background:white}
+.handoff-row strong{font-size:clamp(1rem,2.6vw,1.16rem);line-height:1.17;overflow-wrap:anywhere}
+.handoff-quantity{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:3.1rem;color:#ae1028;white-space:nowrap}
+.handoff-quantity b{font-size:clamp(2.5rem,6.8vw,3.5rem);font-weight:850;line-height:1;font-variant-numeric:tabular-nums}
+.handoff-quantity small{font-size:.9rem;font-weight:650;line-height:1.12;color:#4c2930}
+.handoff-footer .row .handoff-quantity{flex-direction:row;align-items:baseline;gap:6px}
+.handoff-footer .handoff-quantity b{font-size:clamp(2.1rem,5.7vw,3rem)}
+.handoff-footer{flex:none;background:white}.handoff-footer .row{border:0}.handoff-footer .primary{margin-top:5px}
