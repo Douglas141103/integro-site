@@ -56,7 +56,7 @@ namespace Etelvina {
                 if(a4)g.DrawRectangle(borda,0,0,W,H);
                 g.DrawString("Festival de Fim de Ano 2026",titulo,Brushes.Black,new RectangleF(Margem,Margem,W-2*Margem,4.8f),centro);
                 g.DrawString(codigo+"   ·   "+data+"   ·   "+(pagina+1)+"/"+paginas,pequeno,suave,new RectangleF(Margem,Margem+5.1f,W-2*Margem,4.2f),centro);
-                float top=Margem+Cabecalho, ch=(H-Margem-top)/3f;
+                float top=Cabecalho, ch=(H-Margem-top)/3f;
                 float cw=Math.Min(ch,(W-2*Margem)/3f), esquerda=(W-3*cw)/2;
                 for(int n=0;n<9 && pagina*9+n<unidades.Length;n++){
                   int idx=pagina*9+n; var u=unidades[idx];float x=esquerda+(n%3)*cw,y=top+(n/3)*ch;
