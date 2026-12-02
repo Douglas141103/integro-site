@@ -157,9 +157,6 @@ namespace Etelvina {
             doc.DefaultPageSettings.PaperSize=EscolherPapel(doc.PrinterSettings,modo);
             doc.DefaultPageSettings.Landscape=false;
             doc.DefaultPageSettings.Color=false;
-            foreach(PrinterResolution resolucao in doc.PrinterSettings.PrinterResolutions) {
-              if(resolucao.Kind==PrinterResolutionKind.Draft){doc.DefaultPageSettings.PrinterResolution=resolucao;break;}
-            }
             doc.DefaultPageSettings.Margins=new Margins(0,0,0,0);
             doc.OriginAtMargins=false;
             doc.PrintController=new StandardPrintController();

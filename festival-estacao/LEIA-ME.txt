@@ -12,7 +12,7 @@ Estação de impressão para Windows 10/11 e Epson L3250
 
 A ficha comporta nove unidades em grade 3 × 3. Unidades excedentes seguem em outra ficha com o mesmo código e numeração contínua. O cabeçalho ocupa 13 mm. O lucro bruto é o faturamento menos o custo registrado nos itens vendidos. Taxas das maquininhas e outras despesas não entram nesse cálculo.
 
-Impressão em preto e branco. Os ícones usam uma retícula de pontos pretos e os nomes são impressos em preto sólido e negrito. A estação solicita o modo rascunho quando o driver o oferece. Para outros drivers, escolha a qualidade rápida nas preferências da Epson e confira a legibilidade da ficha de teste.
+Impressão em preto e branco. Os ícones usam uma retícula de pontos pretos e os nomes são impressos em preto sólido e negrito. A estação usa a qualidade selecionada no driver da Epson. Para usar rascunho, confira a leitura do QR na ficha de teste.
 
 TIRA COM SETE CUPONS · 54 x 295 mm
 Feche a estação em uso antes de trocar de formato. Coloque a tira pré-cortada no centro do alimentador traseiro da Epson L3250 com a borda de 54 mm entrando primeiro. Nas preferências do driver Epson, em Definido pelo usuário, salve a largura de 54 mm e altura de 295 mm. Use retrato, escala 100% e tamanho de saída igual ao documento.
