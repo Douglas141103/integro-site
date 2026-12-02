@@ -14,7 +14,7 @@ namespace Etelvina {
  }
  public static class Ficha {
     const float W=93.3f, H=98.6f, Margem=3.8f, Cabecalho=13.0f;
-    static readonly HashSet<string> Icones = new HashSet<string>(new[]{"prato","coca","bare","refri","agua","chocolate","laranja","pudim","kikao","pizza","pipoca"});
+    static readonly HashSet<string> Icones = new HashSet<string>(new[]{"prato","coca","bare","refri","agua","chocolate","laranja","pudim","kikao","pizza","pipoca","prato_simples","salgado","copo_salgados","bolo_simples"});
     public static void Imprimir(string impressora, string pasta, string codigo, string data, Unidade[] unidades) {
         if(unidades==null || unidades.Length<1 || unidades.Length>300) throw new ArgumentException("Quantidade de unidades inválida.");
         var imagens = new Dictionary<string,Image>();

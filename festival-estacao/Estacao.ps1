@@ -22,8 +22,8 @@ finally {[Runtime.InteropServices.Marshal]::ZeroFreeBSTR($ptr)}
 if((Enviar-Rpc 'entrar' @{}).perfil -ne 'impressora'){throw 'Utilize o código exclusivo da estação.'}
 $tz=[TimeZoneInfo]::FindSystemTimeZoneById('SA Western Standard Time')
 if((Read-Host 'Imprimir ficha de TESTE com nove unidades? S/N') -match '^[Ss]'){
-  $nomes=@('Prato completo','Coca-Cola 1 L','Baré 1 L','Água 350 ml','Bolo de chocolate','Pudim','Kikão','Mini pizza','Pipoca')
-  $figuras=@('prato','coca','bare','agua','chocolate','pudim','kikao','pizza','pipoca')
+  $nomes=@('Prato completo','Prato simples','Coca-Cola 1 L','Água 350 ml','Bolo simples','Pudim','Kikão','Copo de salgados','Pipoca')
+  $figuras=@('prato','prato_simples','coca','agua','bolo_simples','pudim','kikao','copo_salgados','pipoca')
   $teste=for($i=0;$i -lt 9;$i++){[Etelvina.Unidade]::new($nomes[$i],$figuras[$i])}
   [Etelvina.Ficha]::Imprimir($nome,$PSScriptRoot,'TESTE-SEM-VALOR','AMOSTRA',[Etelvina.Unidade[]]$teste)
 }

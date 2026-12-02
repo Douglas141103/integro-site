@@ -22,7 +22,7 @@ for (int i=0;i<pages.Length;i++) {
 Add-Type -TypeDefinition $source -ReferencedAssemblies 'System.Drawing.dll','System.dll'
 $printer=@([Drawing.Printing.PrinterSettings]::InstalledPrinters | Where-Object {$_ -match 'PDF|XPS'})[0]
 if(!$printer){throw 'Driver virtual ausente.'}
-$nomes='Prato completo','Coca-Cola 1 L','Baré 1 L','Refrigerante 250 ml','Água 350 ml','Bolo de chocolate','Bolo de laranja','Pudim','Kikão','Mini pizza'
-$icones='prato','coca','bare','refri','agua','chocolate','laranja','pudim','kikao','pizza'
-$units=for($i=0;$i -lt 10;$i++){[Etelvina.Unidade]::new($nomes[$i],$icones[$i])}
+$nomes='Prato completo','Prato simples','Kikão','Salgado grande','Copo de salgados','Pipoca','Bolo de chocolate','Bolo simples','Pudim','Coca-Cola 1 L','Baré 1 L','Refrigerante 250 ml','Água 350 ml'
+$icones='prato','prato_simples','kikao','salgado','copo_salgados','pipoca','chocolate','bolo_simples','pudim','coca','bare','refri','agua'
+$units=for($i=0;$i -lt 13;$i++){[Etelvina.Unidade]::new($nomes[$i],$icones[$i])}
 [Etelvina.Ficha]::Imprimir($printer,$root,'AMOSTRA0000000','03/12/2026 18:05:22',[Etelvina.Unidade[]]$units)
