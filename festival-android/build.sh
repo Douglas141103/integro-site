@@ -23,9 +23,12 @@ for app in caixa admin; do
   file='Festival-Caixa.apk'
   if [[ $app = admin ]]; then title='Festival · Administração'; file='Festival-Administrador.apk'; fi
   cat > "$work/AndroidManifest.xml" <<MANIFEST
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="br.edu.etelvina.festival.$app" android:versionCode="1" android:versionName="1.0">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="br.edu.etelvina.festival.$app" android:versionCode="2" android:versionName="1.1">
 <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="34"/>
 <uses-permission android:name="android.permission.INTERNET"/>
+<uses-permission android:name="android.permission.CAMERA"/>
+<uses-feature android:name="android.hardware.camera" android:required="false"/>
+<uses-feature android:name="android.hardware.camera.autofocus" android:required="false"/>
 <application android:label="$title" android:icon="@drawable/festival" android:allowBackup="false" android:usesCleartextTraffic="false" android:theme="@android:style/Theme.Material.Light.NoActionBar">
 <activity android:name="br.edu.etelvina.festival.FestivalActivity" android:exported="true" android:windowSoftInputMode="adjustResize"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity>
 </application></manifest>
