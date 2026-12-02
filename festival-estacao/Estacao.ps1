@@ -69,7 +69,7 @@ if((Read-Host 'Imprimir uma folha de TESTE? S/N') -match '^[Ss]'){
 Write-Host "Estação ligada em $nome. Mantenha esta janela aberta. Ctrl+C para encerrar."
 while($true){
  try{
-   $job=Enviar-Rpc 'buscar' @{}
+   $job=Enviar-Rpc 'buscar' @{icones='cardapio16'}
    if($null -eq $job -or !$job.id){Start-Sleep -Seconds 4;continue}
    $estado='enviada'
    $detalhe='Aceita pelo spooler do Windows.'

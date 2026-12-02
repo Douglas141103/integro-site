@@ -76,3 +76,6 @@ $units=for($i=0;$i -lt 9;$i++){[Etelvina.Unidade]::new($calibrar[$i],$icones[$i]
 foreach($q in 1,7,8,13){
  [Etelvina.Ficha]::Imprimir($printer,$root,('TESTE{0:D9}' -f $q),'03/12/2026 18:05:22',[Etelvina.Unidade[]]$venda[0..($q-1)],'tira')
 }
+
+$novos=@([Etelvina.Unidade]::new('Brigadeiro','brigadeiro'),[Etelvina.Unidade]::new('Refrigerante 2 L','refri_2l'),[Etelvina.Unidade]::new('Mini pizza','pizza'))
+[Etelvina.Ficha]::Imprimir($printer,$root,'NOVOS-SEM-VALOR','03/12/2026 18:05:22',[Etelvina.Unidade[]]$novos,'tira')

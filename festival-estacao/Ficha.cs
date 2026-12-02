@@ -117,7 +117,7 @@ namespace Etelvina {
             }
         }
     }
-    static readonly HashSet<string> Icones = new HashSet<string>(new[]{"prato","coca","bare","refri","agua","chocolate","laranja","pudim","kikao","pizza","pipoca","prato_simples","salgado","copo_salgados","bolo_simples"});
+    static readonly HashSet<string> Icones = new HashSet<string>(new[]{"prato","coca","bare","refri","agua","chocolate","laranja","pudim","kikao","pizza","pipoca","prato_simples","salgado","copo_salgados","bolo_simples","brigadeiro","refri_2l"});
     public static void Imprimir(string impressora, string pasta, string codigo, string data, Unidade[] unidades, string modo = "automatico") {
         if(unidades==null || unidades.Length<1 || unidades.Length>300) throw new ArgumentException("Quantidade de unidades inválida.");
         var imagens = new Dictionary<string,Image>();
