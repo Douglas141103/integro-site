@@ -85,7 +85,8 @@ let role=session.getItem(base+'perfil')||'', key=session.getItem(base+'acesso')|
 let page=mode==='admin'?'admin':'caixa', category='Todos', adminTab='painel', products=preview;
 let cart=read(session,base+'carrinho',{}), station=false, cash=false, checkout=false, busy=false;
 let received='', dashboard=null, lookup=null, last=read(session,base+'ultima',null), refreshId=0;
-const statusName={fila:'Na fila',enviando:'Em envio',enviada:'Enviada à impressora',conferir:'Conferir impressão'};
+let printerOn=true, changingPrinter=false;
+const statusName={reserva:'Ficha de reserva',fila:'Na fila',enviando:'Em envio',enviada:'Enviada à impressora',conferir:'Conferir impressão'};
 const image=(id,cls='')=>'<img class="'+cls+'" alt="" src="assets/'+((['pizza','laranja'].includes(id)||catalog.some(x=>x[0]===id))?id:'prato')+'.webp">';
 const units=()=>Object.values(cart).reduce((a,b)=>a+b.qtd,0);
 const total=()=>Object.values(cart).reduce((a,b)=>a+b.qtd*b.preco,0);
@@ -108,13 +109,13 @@ function login(target=page){
   const code=$('#loginCode').value.trim(),{perfil}=await rpc('entrar',{},code);
   if(perfil==='impressora'||(target==='admin'&&perfil!=='admin')||(mode==='caixa'&&perfil!=='caixa'))throw Error('Use o código correspondente a este acesso.');
   const info=await rpc('catalogo',{},code);
-  key=code;role=perfil;session.setItem(base+'acesso',code);session.setItem(base+'perfil',role);products=info.produtos;station=info.estacao;
+  key=code;role=perfil;session.setItem(base+'acesso',code);session.setItem(base+'perfil',role);products=info.produtos;station=info.estacao;printerOn=info.impressao_ligada!==false;
   close();message();render();await refresh();
  }catch(err){$('.formerr').textContent=err.message;}finally{btn.disabled=false;}};
 }
 function logout(){
  if(busy)return;
- key='';role='';session.removeItem(base+'acesso');session.removeItem(base+'perfil');cart={};session.removeItem(base+'carrinho');last=null;session.removeItem(base+'ultima');products=preview;dashboard=null;lookup=null;checkout=false;cash=false;received='';refreshId++;message();render();
+ key='';role='';session.removeItem(base+'acesso');session.removeItem(base+'perfil');cart={};session.removeItem(base+'carrinho');last=null;session.removeItem(base+'ultima');products=preview;printerOn=true;dashboard=null;lookup=null;checkout=false;cash=false;received='';refreshId++;message();render();
 }
 function nav(){
  const areas=mode==='caixa'?[['caixa','Caixa'],['retirada','Retirada']]:mode==='admin'?[['admin','Administração'],['retirada','Retirada']]:[['caixa','Caixa'],['retirada','Retirada'],['admin','Administração']];
@@ -124,6 +125,23 @@ function nav(){
  $('#intro').innerHTML='<div class="intro"><div><div class="over">Festival de Fim de Ano</div><h1>'+titles[page]+'</h1></div><span class="badge">3 de dezembro de 2026</span></div>';
 }
 function pending(){return Object.keys(localStorage).filter(k=>k.startsWith(pendingPrefix)).map(k=>read(localStorage,k,null)).filter(Boolean);}
+function printStatus(){
+ if(!printerOn)return 'Impressão desligada · use as fichas de reserva';
+ return station?'Estação de impressão conectada':'Estação desconectada · as fichas aguardam na fila';
+}
+function printControl(){
+ const label=printerOn?'Desligar impressão':'Ligar impressão';
+ return '<section class="pane inside"><div class="between"><div><h2>Modo impressora</h2><p class="small">'+(printerOn?'Ligado · ao desligar, a fila atual aguarda e as novas vendas usam fichas de reserva.':'Desligado · use fichas de reserva. Ao ligar, a estação retoma a fila anterior.')+'</p></div><button class="'+(printerOn?'secondary':'primary')+'" data-printer="'+(printerOn?'off':'on')+'" '+(changingPrinter?'disabled':'')+'>'+label+'</button></div></section>';
+}
+async function changePrinterMode(ligada){
+ if(changingPrinter||role!=='admin')return;
+ changingPrinter=true;render();
+ try{
+  printerOn=await rpc('configurar_impressao',{ligada});
+  message(printerOn?'Impressão ligada para todos os caixas.':'Impressão desligada para todos os caixas. Use as fichas de reserva.','success');
+ }catch(e){message(e.message,'error');}
+ finally{changingPrinter=false;render();await refresh();}
+}
 function order(){
  const list=Object.entries(cart),count=units(),amount=total(),wait=pending();
  const issue=cartIssue();
@@ -134,7 +152,7 @@ function order(){
  if(cash)footer+='<form id="cashForm" class="cash"><label class="field">Valor recebido (R$)<input id="received" inputmode="decimal" required placeholder="0,00" value="'+esc(received)+'"></label><div class="between"><span>Troco</span><b id="change">'+brl(Math.max(0,(cents(received)||0)-amount))+'</b></div><button class="primary wide compact">Concluir em dinheiro</button></form>';}
  if(wait.length){footer='<p class="small">Há uma venda aguardando confirmação. Recupere o resultado antes de iniciar outra cobrança.</p>'+wait.map(x=>'<button class="secondary wide compact" data-recover="'+esc(x.id)+'">Confirmar registro · '+esc(x.metodo)+'</button>').join('');}
  const lastLine=last?'<div class="divider"></div><small>Última venda · '+esc(last.codigo)+'</small><p class="small">'+brl(last.total)+(last.troco!=null?' · Troco '+brl(last.troco):'')+' · '+esc(statusName[last.estado]||last.estado)+'</p>':'';
- return '<div class="orderhead"><h2>Pedido atual</h2><span>'+count+' '+(count===1?'unidade':'unidades')+'</span></div><div class="inside">'+(lines||empty)+(issue?'<p class="formerr">'+esc(issue)+'</p>':'')+'<div class="divider"></div><div class="total">Total <b>'+brl(amount)+'</b></div>'+footer+(key?'<p class="station '+(station?'ready':'')+'">'+(station?'Estação de impressão conectada':'Estação desconectada · as fichas aguardam na fila')+'</p>':'')+lastLine+'</div>';
+ return '<div class="orderhead"><h2>Pedido atual</h2><span>'+count+' '+(count===1?'unidade':'unidades')+'</span></div><div class="inside">'+(lines||empty)+(issue?'<p class="formerr">'+esc(issue)+'</p>':'')+'<div class="divider"></div><div class="total">Total <b>'+brl(amount)+'</b></div>'+footer+(key?'<p id="printStatus" class="station '+(station&&printerOn?'ready':'')+'">'+printStatus()+'</p>':'')+lastLine+'</div>';
 }
 function productCard(p){
  const empty=p.estoque===0, inactive=Boolean(key)&&!p.liberado;
@@ -187,7 +205,7 @@ async function sell(method,again=null){
   last=result;session.setItem(base+'ultima',JSON.stringify(result));
   cart={};session.removeItem(base+'carrinho');checkout=false;cash=false;received='';
   localStorage.removeItem(pendingPrefix+req.id);
-  message('Venda registrada · '+brl(result.total)+(result.troco!=null?' · Troco '+brl(result.troco):'')+' · Ficha '+result.codigo+'.','success');
+  message('Venda registrada · '+brl(result.total)+(result.troco!=null?' · Troco '+brl(result.troco):'')+(result.estado==='reserva'?' · Entregue as fichas de reserva.':' · Ficha '+result.codigo+'.'),'success');
  }catch(e){if(e.definitive){localStorage.removeItem(pendingPrefix+req.id);checkout=false;cash=false;
    if(/preço alterado|indisponível/.test(e.message)){try {const info=await rpc('catalogo');products=info.produtos;
     for(const [id,line] of Object.entries(cart)){const p=products.find(x=>x.id===id);if(!p?.liberado)delete cart[id];else line.preco=p.preco;}
@@ -204,7 +222,7 @@ function admin(){
  const d=dashboard;if(!d)return tabs+'<p>Carregando vendas…</p>';
  const ranking=d.ranking.map(x=>'<div class="row"><strong>'+esc(x.nome)+'</strong><span>'+x.qtd+' un. · '+brl(x.total)+'</span></div>').join('');
  const hist=d.recentes.map(x=>'<tr><td>'+localDate(x.data)+'</td><td class="sku">'+esc(x.codigo)+'</td><td>'+esc(x.metodo)+'</td><td>'+brl(x.total)+'</td><td>'+esc(statusName[x.estado])+'</td></tr>').join('');
- return tabs+'<div class="cardsadmin">'+metric('Faturamento',brl(d.total))+metric('Custo dos itens vendidos',d.custo==null?'A apurar':brl(d.custo))+metric('Lucro bruto',d.lucro==null?'A apurar':brl(d.lucro))+metric('Vendas',d.vendas)+'</div>'+(d.sem_custo?'<div class="banner">'+d.sem_custo+' venda(s) com custo pendente. Cadastre os custos em Produtos para apurar o lucro.</div>':'')+'<div class="twopanels"><section class="pane inside"><h2>Formas de pagamento</h2><div class="list">'+['Pix','Cartão','Dinheiro'].map(k=>'<div class="row"><span>'+k+'</span><strong>'+brl(d.metodos[k]||0)+'</strong></div>').join('')+'</div></section><section class="pane inside"><h2>Produtos vendidos</h2><div class="list">'+(ranking||'<p class="muted">Os itens aparecerão após a primeira venda.</p>')+'</div></section></div><section class="pane inside"><h2>Impressão das fichas</h2><p class="station '+(station?'ready':'')+'">'+(station?'Estação conectada':'Estação desconectada')+' · '+d.fila+' na fila · '+d.conferir+' para conferir</p>'+d.pendencias.map(code=>'<div class="row"><strong class="sku">'+esc(code)+'</strong><button class="secondary" data-resolve="'+esc(code)+'">Conferir envio</button></div>').join('')+'</section><section class="pane inside history"><h2>Últimas vendas</h2>'+(hist?'<div class="tablewrap"><table><thead><tr><th>Data e hora · Manaus</th><th>Código</th><th>Pagamento</th><th>Total</th><th>Impressão</th></tr></thead><tbody>'+hist+'</tbody></table></div>':'<p class="muted compact">Nenhuma venda registrada.</p>')+'</section>';
+ return tabs+printControl()+'<div class="cardsadmin">'+metric('Faturamento',brl(d.total))+metric('Custo dos itens vendidos',d.custo==null?'A apurar':brl(d.custo))+metric('Lucro bruto',d.lucro==null?'A apurar':brl(d.lucro))+metric('Vendas',d.vendas)+'</div>'+(d.sem_custo?'<div class="banner">'+d.sem_custo+' venda(s) com custo pendente. Cadastre os custos em Produtos para apurar o lucro.</div>':'')+'<div class="twopanels"><section class="pane inside"><h2>Formas de pagamento</h2><div class="list">'+['Pix','Cartão','Dinheiro'].map(k=>'<div class="row"><span>'+k+'</span><strong>'+brl(d.metodos[k]||0)+'</strong></div>').join('')+'</div></section><section class="pane inside"><h2>Produtos vendidos</h2><div class="list">'+(ranking||'<p class="muted">Os itens aparecerão após a primeira venda.</p>')+'</div></section></div><section class="pane inside"><h2>Impressão das fichas</h2><p class="station '+(station?'ready':'')+'">'+(station?'Estação conectada':'Estação desconectada')+' · '+d.fila+' na fila · '+d.conferir+' para conferir</p>'+d.pendencias.map(code=>'<div class="row"><strong class="sku">'+esc(code)+'</strong><button class="secondary" data-resolve="'+esc(code)+'">Conferir envio</button></div>').join('')+'</section><section class="pane inside history"><h2>Últimas vendas</h2>'+(hist?'<div class="tablewrap"><table><thead><tr><th>Data e hora · Manaus</th><th>Código</th><th>Pagamento</th><th>Total</th><th>Impressão</th></tr></thead><tbody>'+hist+'</tbody></table></div>':'<p class="muted compact">Nenhuma venda registrada.</p>')+'</section>';
 }
 function productForm(id){
  const p=products.find(x=>x.id===id)||{nome:'',categoria:'Lanches',icone:'kikao',ativo:true};
@@ -235,10 +253,12 @@ function render(){
 }
 async function refresh(){
  if(!key)return;const serial=++refreshId,active=key;
- try{const [info,d,receipt]=await Promise.all([rpc('catalogo'),page==='admin'&&role==='admin'?rpc('painel'):Promise.resolve(null),page==='caixa'&&last&&last.estado!=='enviada'?rpc('consultar',{codigo:last.codigo}):Promise.resolve(null)]);
- if(serial!==refreshId||active!==key)return;const changed=JSON.stringify(products)!==JSON.stringify(info.produtos)||station!==info.estacao||(receipt&&last?.estado!==receipt.estado);
+ try{const [info,d,receipt]=await Promise.all([rpc('catalogo'),page==='admin'&&role==='admin'?rpc('painel'):Promise.resolve(null),page==='caixa'&&last&&!['enviada','reserva'].includes(last.estado)?rpc('consultar',{codigo:last.codigo}):Promise.resolve(null)]);
+ if(serial!==refreshId||active!==key)return;const changed=JSON.stringify(products)!==JSON.stringify(info.produtos)||station!==info.estacao||printerOn!==(info.impressao_ligada!==false)||(receipt&&last?.estado!==receipt.estado);
  if(receipt&&last?.codigo===receipt.codigo){last.estado=receipt.estado;session.setItem(base+'ultima',JSON.stringify(last));}
- products=info.produtos;station=info.estacao;if(d)dashboard=d;
+ products=info.produtos;station=info.estacao;printerOn=info.impressao_ligada!==false;if(d)dashboard=d;
+ const printLine=$('#printStatus');
+ if(printLine && checkout){printLine.textContent=printStatus();printLine.className='station '+(station&&printerOn?'ready':'');}
  if(checkout && cartIssue() && !busy){checkout=false;cash=false;}
  if(changed && page==='caixa' && checkout && !busy && !$('#modal').open && $('.cards'))$('.cards').innerHTML=cardList();
  if(d||changed){if(!busy&&!$('#modal').open && (page==='admin'||(page==='caixa'&&!checkout)))render();}
@@ -256,6 +276,7 @@ document.addEventListener('click',async event=>{
  else if(a.pay==='Dinheiro'){cash=true;render();$('#received').focus();}
  else if(a.pay){await sell(a.pay);}
  else if(a.recover){const req=read(localStorage,pendingPrefix+a.recover,null);if(req)await sell(req.metodo,req);}
+ else if(a.printer){await changePrinterMode(a.printer==='on');}
  else if(a.tab){adminTab=a.tab;render();await refresh();}
  else if(a.edit){productForm(a.edit);}
  else if(a.redeem){b.disabled=true;try{lookup=await rpc('retirar',{codigo:lookup.codigo,unidade:Number(a.redeem)});message('Retirada registrada.','success');render();}catch(e){message(e.message,'error');b.disabled=false;}}
