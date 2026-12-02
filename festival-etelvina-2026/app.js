@@ -165,11 +165,15 @@ async function rpc(action,data={},access=key,qr=false){
  if(!response.ok){const e=Error(answer.message?.includes('unique constraint')?'Já existe um produto com esse nome.':answer.message||'Falha ao comunicar com o festival.');e.definitive=response.status<500 && ['P0001','23505','23514','22P02','22003'].includes(answer.code);throw e;}
  return answer;
 }
+function accessCode(value){return value.replace(/\s+/gu,'').toLowerCase();}
 function login(target=page){
- modal('<h2>Acesso ao festival</h2><p class="muted">Informe o código '+(target==='admin'?'da administração':'da sua equipe')+'.</p><form id="loginForm"><label class="field">Código de acesso<input id="loginCode" type="password" required autocomplete="off" autocapitalize="none" spellcheck="false"></label><div class="formerr" role="alert"></div><button class="primary wide">Entrar</button></form>');
+ const adminAccess=mode==='admin'||target==='admin';
+ modal('<h2>Acesso ao festival</h2><p class="muted">Digite o código de 6 caracteres '+(adminAccess?'de Administração':mode==='caixa'?'de Caixa e retirada':'da sua equipe')+'.</p><form id="loginForm"><label class="field">Código de acesso<input id="loginCode" type="password" required autocomplete="off" autocapitalize="none" spellcheck="false"></label><div class="formerr" role="alert"></div><button class="primary wide">Entrar</button></form>');
  $('#loginForm').onsubmit=async e=>{e.preventDefault();const btn=e.submitter;btn.disabled=true;try{
-  const code=$('#loginCode').value.trim(),{perfil}=await rpc('entrar',{},code);
-  if(perfil==='impressora'||(target==='admin'&&perfil!=='admin')||(mode==='caixa'&&perfil!=='caixa'))throw Error('Use o código correspondente a este acesso.');
+  const code=accessCode($('#loginCode').value);
+  if(!/^[a-z0-9]{6}$/.test(code))throw Error('Digite os 6 caracteres do código de acesso do festival.');
+  const {perfil}=await rpc('entrar',{},code);
+  if(perfil==='impressora'||(target==='admin'&&perfil!=='admin')||(mode==='caixa'&&perfil!=='caixa'))throw Error('Para esta tela, use o código de '+(adminAccess?'Administração':'Caixa e retirada')+'.');
   const info=await loadCatalog(code);
   key=code;role=perfil;session.setItem(base+'acesso',code);session.setItem(base+'perfil',role);products=info.produtos;station=info.estacao;printerOn=info.impressao_ligada!==false;terminalCode=info.terminal_codigo||'';
   close();message();render();showHandoff();await refresh();
