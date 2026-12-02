@@ -11,6 +11,7 @@ const catalog = [
 const preview = catalog.map(([icone,nome,categoria])=>({id:icone,icone,nome,categoria,ativo:true}));
 const cats=['Todos','Pratos','Lanches','Doces','Bebidas'];
 const mode=new URLSearchParams(location.search).get('app');
+if(mode==='caixa'||mode==='admin') $('#downloads').hidden=true;
 const base='festivalEPB2026.';
 const pendingPrefix=base+'venda.';
 const read=(s,k,other)=>{try{return JSON.parse(s.getItem(k))??other}catch{return other}};
@@ -104,10 +105,10 @@ async function sell(method,again=null){
   localStorage.removeItem(pendingPrefix+req.id);
   message('Venda registrada · '+brl(result.total)+(result.troco!=null?' · Troco '+brl(result.troco):'')+' · Ficha '+result.codigo+'.','success');
  }catch(e){if(e.definitive){localStorage.removeItem(pendingPrefix+req.id);checkout=false;cash=false;
-   if(/preço alterado|indisponível/.test(e.message)){const info=await rpc('catalogo');products=info.produtos;
+   if(/preço alterado|indisponível/.test(e.message)){try {const info=await rpc('catalogo');products=info.produtos;
     for(const [id,line] of Object.entries(cart)){const p=products.find(x=>x.id===id);if(!p?.liberado)delete cart[id];else line.preco=p.preco;}
     session.setItem(base+'carrinho',JSON.stringify(cart));
-   }message(e.message+' Confira o pedido.','error');}else message(e.message+' Confira o registro pendente antes de cobrar novamente.','error');}
+   }catch{/* O carrinho permanece disponível para conferência após reconectar. */}}message(e.message+' Confira o pedido.','error');}else message(e.message+' Confira o registro pendente antes de cobrar novamente.','error');}
  finally{busy=false;render();}await refresh();
 }
 function gate(){return '<section class="pane inside gate"><h2>'+ (page==='admin'?'Acesso da administração':'Acesso da equipe')+'</h2><p class="muted">'+(page==='admin'?'Entre para cadastrar preços, acompanhar as vendas e consultar o lucro bruto.':'Entre para conferir o código e registrar a retirada.')+'</p><div class="actions"><button class="primary" data-action="login">Entrar com código</button></div></section>';}
