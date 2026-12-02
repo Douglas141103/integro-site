@@ -2,19 +2,31 @@
 Add-Type -AssemblyName System.Drawing
 $root=(Resolve-Path festival-estacao).Path
 $source=[IO.File]::ReadAllText((Join-Path $root 'Ficha.cs'))
-# Render the shipping PrintPage handler on two in-memory pages, without physical hardware.
 $source=$source.Replace('doc.PrintController=new StandardPrintController();','var preview=new PreviewPrintController(); doc.PrintController=preview;')
 $source=$source.Replace('doc.Print();',@'
 doc.Print();
 var pages=preview.GetPreviewPageInfo();
-if (pages.Length!=2) throw new Exception("Paginação inesperada.");
-for (int i=0;i<pages.Length;i++) {
+if(pages.Length!=(unidades.Length+8)/9) throw new Exception("Paginação incorreta.");
+for(int i=0;i<pages.Length;i++){
   var size=pages[i].PhysicalSize;
-  using(var sheet=new Bitmap((int)Math.Round(size.Width*3.0),(int)Math.Round(size.Height*3.0))) {
-    sheet.SetResolution(300f,300f);
-    using(var ctx=Graphics.FromImage(sheet)) {ctx.Clear(Color.White);ctx.DrawImage(pages[i].Image,new Rectangle(0,0,sheet.Width,sheet.Height));}
-    var rectangle=new Rectangle(0,0,sheet.Width,sheet.Height);
-    using(var ticket=sheet.Clone(rectangle,sheet.PixelFormat)) ticket.Save(Path.Combine(pasta,"amostra-"+i+".png"),System.Drawing.Imaging.ImageFormat.Png);
+  double largura=size.Width*0.254, altura=size.Height*0.254;
+  if(Math.Abs(largura-(modo=="nativo"?70:210))>0.5 || Math.Abs(altura-98.6)>0.5)
+      throw new Exception("Dimensão incorreta: "+largura+" x "+altura);
+  using(var sheet=new Bitmap(size.Width*3,size.Height*3)){
+    sheet.SetResolution(300,300);
+    using(var ctx=Graphics.FromImage(sheet)){ctx.Clear(Color.White);ctx.DrawImage(pages[i].Image,new Rectangle(0,0,sheet.Width,sheet.Height));}
+    int nw=(int)Math.Round(70/25.4*300);
+    var rect=new Rectangle((sheet.Width-nw)/2,0,nw,sheet.Height);
+    int xmin=sheet.Width, xmax=-1, ymin=sheet.Height, ymax=-1;
+    for(int y=0;y<sheet.Height;y+=2)for(int x=0;x<sheet.Width;x+=2){
+      if(sheet.GetPixel(x,y).R<210){xmin=Math.Min(xmin,x);xmax=Math.Max(xmax,x);ymin=Math.Min(ymin,y);ymax=Math.Max(ymax,y);}
+    }
+    if(xmin<rect.Left+20 || xmax>rect.Right-20 || ymin<15 || ymax>rect.Bottom-15 || xmax<xmin)
+      throw new Exception("A tinta saiu da área da ficha: "+xmin+".."+xmax+"; centro "+rect);
+    if(i==0 && (Math.Abs((xmin+xmax)/2.0-sheet.Width/2.0)>4 || xmax-xmin < 720))
+      throw new Exception("Grade incompleta ou fora do centro.");
+    using(var ticket=sheet.Clone(rect,sheet.PixelFormat)) ticket.Save(Path.Combine(pasta,"amostra-"+modo+"-"+codigo+"-"+i+".png"),System.Drawing.Imaging.ImageFormat.Png);
+    Console.WriteLine("Papel virtual "+largura+" x "+altura+" mm; tinta na faixa central "+xmin+".."+xmax+" px.");
   }
   pages[i].Image.Dispose();
 }
@@ -25,4 +37,9 @@ if(!$printer){throw 'Driver virtual ausente.'}
 $nomes='Prato completo','Prato simples','Kikão','Salgado grande','Copo de salgados','Pipoca','Bolo de chocolate','Bolo simples','Pudim','Coca-Cola 1 L','Baré 1 L','Refrigerante 250 ml','Água 350 ml'
 $icones='prato','prato_simples','kikao','salgado','copo_salgados','pipoca','chocolate','bolo_simples','pudim','coca','bare','refri','agua'
 $units=for($i=0;$i -lt 13;$i++){[Etelvina.Unidade]::new($nomes[$i],$icones[$i])}
-[Etelvina.Ficha]::Imprimir($printer,$root,'AMOSTRA0000000','03/12/2026 18:05:22',[Etelvina.Unidade[]]$units)
+foreach($modo in 'nativo','central'){
+ [Etelvina.Ficha]::Imprimir($printer,$root,'AMOSTRA0000000','03/12/2026 18:05:22',[Etelvina.Unidade[]]$units,$modo)
+}
+$calibrar='Esquerda 1','Centro 2','Direita 3','Copo de salgados','Bolo de chocolate','Refrigerante 250 ml','Esquerda 7','Centro 8','Direita 9'
+$units=for($i=0;$i -lt 9;$i++){[Etelvina.Unidade]::new($calibrar[$i],$icones[$i])}
+[Etelvina.Ficha]::Imprimir($printer,$root,'TESTE-SEM-VALOR','ALINHAMENTO',[Etelvina.Unidade[]]$units,'central')

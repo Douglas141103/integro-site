@@ -1,4 +1,5 @@
-﻿$ErrorActionPreference='Stop'
+﻿param([switch]$SomenteTeste)
+$ErrorActionPreference='Stop'
 [Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12
 Add-Type -AssemblyName System.Drawing
 Add-Type -Path (Join-Path $PSScriptRoot 'Ficha.cs') -ReferencedAssemblies 'System.Drawing.dll','System.dll'
@@ -10,7 +11,38 @@ for($i=0;$i -lt $lista.Count;$i++){Write-Host ('{0}  {1}' -f ($i+1),$lista[$i])}
 [int]$num=Read-Host 'Número da Epson que receberá as fichas'
 if($num -lt 1 -or $num -gt $lista.Count){throw 'Número de impressora inválido.'}
 $nome=$lista[$num-1]
-Write-Host 'Impressão em preto e branco. Papel pré-cortado: 93,3 x 98,6 mm. Coloque a borda de 93,3 mm na entrada.'
+Write-Host 'Ficha pré-cortada: 70 x 98,6 mm, no CENTRO das guias azuis. A borda de 70 mm entra primeiro.'
+$modo='automatico'
+$arquivoModo=Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Festival-Etelvina-2026'
+$perfilImpressora=Join-Path $arquivoModo ('alinhamento-'+[Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($nome)).Replace('/','_').Replace('+','-')+'.txt')
+if(Test-Path -LiteralPath $perfilImpressora){
+  $salvo=(Get-Content -LiteralPath $perfilImpressora -Raw).Trim()
+  if($salvo -in 'nativo','central'){$modo=$salvo}
+}
+function Imprimir-Teste([string]$modoTeste){
+  $nomes=@('Esquerda 1','Centro 2','Direita 3','Copo de salgados','Bolo de chocolate','Refrigerante 250 ml','Esquerda 7','Centro 8','Direita 9')
+  $figuras=@('prato','prato_simples','coca','copo_salgados','chocolate','refri','kikao','pudim','pipoca')
+  $teste=for($i=0;$i -lt 9;$i++){[Etelvina.Unidade]::new($nomes[$i],$figuras[$i])}
+  [Etelvina.Ficha]::Imprimir($nome,$PSScriptRoot,'TESTE-SEM-VALOR','ALINHAMENTO',[Etelvina.Unidade[]]$teste,$modoTeste)
+}
+if($SomenteTeste){
+  while($true){
+    Write-Host "Modo: $modo. Confira as três colunas e os quatro cantos na mesma ficha."
+    $enviado=$false
+    try {Imprimir-Teste $modo; $enviado=$true}
+    catch {Write-Warning $_.Exception.GetBaseException().Message}
+    $r=Read-Host 'Se saiu certo, pressione Enter. Para testar outra referência, C = faixa central, N = ficha nativa, S = sair'
+    if([string]::IsNullOrWhiteSpace($r)){
+      if(!$enviado){Write-Host 'Selecione C ou N para testar outro modo, ou S para sair.';continue}
+      [void][IO.Directory]::CreateDirectory($arquivoModo)
+      [IO.File]::WriteAllText($perfilImpressora,$modo)
+      Write-Host 'Alinhamento salvo para esta impressora. Abra Abrir-estacao.cmd para atender o caixa.'
+      break
+    }
+    if($r -eq 'C'){$modo='central'} elseif($r -eq 'N'){$modo='nativo'} else{break}
+  }
+  return
+}
 function Enviar-Rpc([string]$acao,$dados) {
   $body=@{p_chave=$chave;p_acao=$acao;p_dados=$dados} | ConvertTo-Json -Depth 7 -Compress
   Invoke-RestMethod -Uri $config.api -Method Post -Headers @{apikey=$config.key} -Body ([Text.Encoding]::UTF8.GetBytes($body)) -ContentType 'application/json; charset=utf-8' -TimeoutSec 18
@@ -22,10 +54,7 @@ finally {[Runtime.InteropServices.Marshal]::ZeroFreeBSTR($ptr)}
 if((Enviar-Rpc 'entrar' @{}).perfil -ne 'impressora'){throw 'Utilize o código exclusivo da estação.'}
 $tz=[TimeZoneInfo]::FindSystemTimeZoneById('SA Western Standard Time')
 if((Read-Host 'Imprimir ficha de TESTE com nove unidades? S/N') -match '^[Ss]'){
-  $nomes=@('Prato completo','Prato simples','Coca-Cola 1 L','Água 350 ml','Bolo simples','Pudim','Kikão','Copo de salgados','Pipoca')
-  $figuras=@('prato','prato_simples','coca','agua','bolo_simples','pudim','kikao','copo_salgados','pipoca')
-  $teste=for($i=0;$i -lt 9;$i++){[Etelvina.Unidade]::new($nomes[$i],$figuras[$i])}
-  [Etelvina.Ficha]::Imprimir($nome,$PSScriptRoot,'TESTE-SEM-VALOR','AMOSTRA',[Etelvina.Unidade[]]$teste)
+  Imprimir-Teste $modo
 }
 Write-Host "Estação ligada em $nome. Mantenha esta janela aberta. Ctrl+C para encerrar."
 while($true){
@@ -40,7 +69,7 @@ while($true){
      })
      $instante=[DateTimeOffset]::Parse($job.data,[Globalization.CultureInfo]::InvariantCulture)
      $local=[TimeZoneInfo]::ConvertTime($instante,$tz).ToString('dd/MM/yyyy HH:mm:ss')
-     [Etelvina.Ficha]::Imprimir($nome,$PSScriptRoot,$job.codigo,$local,[Etelvina.Unidade[]]$unidades)
+     [Etelvina.Ficha]::Imprimir($nome,$PSScriptRoot,$job.codigo,$local,[Etelvina.Unidade[]]$unidades,$modo)
    }catch{$estado='conferir';$detalhe=$_.Exception.Message;Write-Warning $detalhe}
    $ack=@{id=$job.id;trabalho=$job.trabalho;estado=$estado;detalhe=$detalhe}
    # Repetir somente a confirmação da fila, nunca o envio de papel.
