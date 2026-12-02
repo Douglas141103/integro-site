@@ -18,6 +18,7 @@ public final class FestivalActivity extends Activity {
     }
     public void onCreate(Bundle state) {
         super.onCreate(state);
+        setTitle(getPackageName().endsWith(".admin") ? "Administração do festival" : "Caixa do festival");
         web = new WebView(this);
         web.getSettings().setJavaScriptEnabled(true);
         web.getSettings().setDomStorageEnabled(true);
