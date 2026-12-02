@@ -4,19 +4,29 @@ const conferencia = (()=>{
  const issued=/^(?:[A-F0-9]{14}-\d{3}|R26-[A-Z0-9]{2}-\d{3}-[A-Z0-9]{5})$/;
  let reader=null, video=null, generation=0, starting=false, sending=false, pending=null;
  let previous='', lastSeen=0, tone='idle', title='Leitor desligado', detail='Use a câmera frontal para conferir uma ficha por vez.';
- let history=null, historyRun=0;
+ let history=null, historyRun=0, product='';
  const here=()=>page==='retirada'&&Boolean(key);
  function html(){
-  return '<section class="pane inside lookup qr-panel"><h2>Leitura de fichas</h2><div id="qrStatus" role="status" aria-live="polite" aria-atomic="true"><span class="qr-symbol" aria-hidden="true"><i></i><i></i><i></i><i></i></span><div><strong id="qrTitle"></strong><p id="qrDetail"></p></div></div><div class="actions"><button id="qrPower" class="primary" type="button"></button><button id="qrRetry" class="secondary" type="button" hidden>Conferir leitura pendente</button></div><details id="qrHistory" class="qr-history"><summary>Histórico de retiradas</summary><div id="qrEntries"></div></details></section>';
+  return `<section class="pane inside lookup qr-panel"><h2>Leitura de fichas</h2>
+   <div id="qrStage"><div id="qrStatus" role="status" aria-live="polite" aria-atomic="true">
+    <svg class="qr-symbol" aria-hidden="true" viewBox="0 0 13 13" fill="currentColor" shape-rendering="crispEdges">
+     <path fill-rule="evenodd" d="M0 0h5v5H0z M1 1v3h3V1z M8 0h5v5H8z M9 1v3h3V1z M0 8h5v5H0z M1 9v3h3V9z"/>
+     <path d="M2 2h1v1H2z M10 2h1v1h-1z M2 10h1v1H2z M6 0h1v3H6z M6 4h1v3H3V6h3z M0 6h2v1H0z M6 8h2v2H7v3H6z M9 6h2v1H9z M12 6h1v3h-2V8h1z M9 8h1v3H8v-1h1z M11 10h2v3h-1v-2h-1z M8 12h2v1H8z"/>
+    </svg>
+    <div class="qr-copy"><strong id="qrTitle"></strong><p id="qrProduct"></p><p id="qrDetail"></p></div></div>
+    <div class="actions"><button id="qrPower" class="primary" type="button"></button><button id="qrRetry" class="secondary" type="button" hidden>Conferir leitura pendente</button></div>
+   </div><details id="qrHistory" class="qr-history"><summary>Histórico de retiradas</summary><div id="qrEntries"></div></details></section>`;
  }
  function paint(){
   const box=document.getElementById('qrStatus');if(!box||!here())return;
   box.dataset.state=tone;
+  const stage=$('#qrStage');stage.dataset.state=tone;stage.dataset.active=String(Boolean(reader)||starting);
+  $('#qrProduct').textContent=product;
   $('#qrTitle').textContent=title;$('#qrDetail').textContent=detail;
   const btn=$('#qrPower');btn.textContent=starting?'Abrindo câmera…':reader?'Desligar câmera':'Ativar câmera frontal';btn.disabled=starting;
   $('#qrRetry').hidden=!pending||sending;
  }
- function status(state,heading,text){tone=state;title=heading;detail=text;paint();}
+ function status(state,heading,text,item=''){tone=state;title=heading;detail=text;product=item;paint();}
  function entries(){
   const list=$('#qrEntries');if(!list||history===null)return;
   list.innerHTML=history.length?history.map(x=>'<div class="row"><div><strong>'+esc(x.produto)+'</strong><small>'+esc(x.codigo)+'</small></div><small>'+esc(localDate(x.data))+'</small></div>').join(''):'<p class="small">Nenhuma retirada registrada.</p>';
@@ -45,7 +55,7 @@ const conferencia = (()=>{
  function leave(){stop();historyRun++;history=null;}
  async function start(){
   if(starting||reader||!here())return;
-  const seq=++generation;starting=true;paint();
+  const seq=++generation;starting=true;status('ready','Abrindo câmera…','Aguarde para apresentar a ficha.');
   try{
    if(!navigator.mediaDevices?.getUserMedia)throw Error('camera');
    const {default:QrScanner}=await import('./leitor/qr-scanner.min.js');
@@ -75,7 +85,7 @@ const conferencia = (()=>{
   const held=previous===code&&now-lastSeen<1400;
   previous=code;lastSeen=now;
   if(held&&!manual)return;
-  if(!issued.test(code)){status('error','QR inválido','Use o QR de uma unidade do festival.');return;}
+  if(!issued.test(code)){status('error','Não entregue','QR inválido. Use o QR de uma unidade do festival.');return;}
   pending={codigo:code,tentativa:uniqueId()};
   try{sessionStorage.setItem(slot,JSON.stringify(pending));}catch{pending=null;status('error','Leitura indisponível','Permita o armazenamento do navegador e tente novamente.');return;}
   return submit();
@@ -89,10 +99,10 @@ const conferencia = (()=>{
    sessionStorage.removeItem(slot);pending=null;
    if(access!==key||!here())return;
    if(result.estado==='confirmada'){
-    status('success','Retirada confirmada','Entregue 1 × '+result.produto+' · '+result.codigo);
+    status('success','Pode entregar','Retirada confirmada · '+result.codigo,'1 × '+result.produto);
    }else if(result.estado==='utilizada'){
-    status('error','Ficha já utilizada',result.produto+' · Retirada em '+localDate(result.data)+'.');
-   }else status('error','Ficha inválida','O código não corresponde a uma ficha emitida.');
+    status('error','Não entregue','Ficha já utilizada · '+localDate(result.data),result.produto);
+   }else status('error','Não entregue','Ficha inválida. O código não corresponde a uma ficha emitida.');
    if($('#qrHistory')?.open)loadHistory();
    // A consulta manual também deve refletir a baixa efetuada pela câmera.
    if(lookup&&req.codigo.startsWith(lookup.codigo+'-')&&result.estado!=='invalida'){
