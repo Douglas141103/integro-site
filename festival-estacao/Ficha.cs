@@ -20,6 +20,13 @@ namespace Etelvina {
     static extern int GetDeviceCaps(IntPtr hdc,int indice);
 
     static PaperSize EscolherPapel(PrinterSettings driver, string modo) {
+        if(modo=="tira") {
+            int wTira=(int)Math.Round(54f/MmPorCentesimo);
+            int hTira=(int)Math.Round(295f/MmPorCentesimo);
+            foreach(PaperSize papel in driver.PaperSizes)
+                if(Math.Abs(papel.Width-wTira)<=1 && Math.Abs(papel.Height-hTira)<=1) return papel;
+            return new PaperSize("Tira 54 x 295 mm",wTira,hTira);
+        }
         PaperSize ficha=null, faixa=null;
         foreach(PaperSize papel in driver.PaperSizes) {
             if(Math.Abs(papel.Height*MmPorCentesimo-H)>0.5f) continue;
@@ -35,7 +42,7 @@ namespace Etelvina {
             (int)Math.Round(w/MmPorCentesimo),(int)Math.Round(H/MmPorCentesimo));
     }
 
-    static void PosicionarFicha(PrintPageEventArgs e, bool previa) {
+    static void PosicionarFicha(PrintPageEventArgs e, bool previa, string modo) {
         var g=e.Graphics;
         float largura=e.PageBounds.Width*MmPorCentesimo, altura=e.PageBounds.Height*MmPorCentesimo;
         float margemX=e.PageSettings.HardMarginX*MmPorCentesimo, margemY=e.PageSettings.HardMarginY*MmPorCentesimo;
@@ -62,10 +69,53 @@ namespace Etelvina {
             altura=e.PageSettings.PaperSize.Height*MmPorCentesimo;
             margemX=0; margemY=0;
         }
+        if(modo=="tira") {
+            if(Math.Abs(largura-54f)>1f || Math.Abs(altura-295f)>1f)
+                throw new InvalidOperationException("No driver Epson, cadastre o papel personalizado de 54 x 295 mm e selecione retrato, escala 100% e papel de saída igual ao documento.");
+            g.PageUnit=GraphicsUnit.Millimeter;
+            g.TranslateTransform((largura-54f)/2f-margemX,(altura-295f)/2f-margemY);
+            return;
+        }
         if(largura<W-0.6f || Math.Abs(altura-H)>1f)
             throw new InvalidOperationException(String.Format("O driver aplicou {0:F1} x {1:F1} mm. Cadastre o formato 70 x 98,6 mm no driver Epson e selecione papel de saída igual ao documento, escala 100%.",largura,altura));
         g.PageUnit=GraphicsUnit.Millimeter;
         g.TranslateTransform((largura-W)/2f-margemX,-margemY);
+    }
+    static void DesenharTira(Graphics g, Unidade[] unidades, Dictionary<string,Image> imagens, int inicio, string codigo, string data) {
+        const float largura=54f, topo=7.5f, altura=40f;
+        int quantidade=Math.Min(7,unidades.Length-inicio);
+        using(var corte=new Pen(Color.Gray,0.17f))
+        using(var cinza=new SolidBrush(Color.FromArgb(126,126,126)))
+        using(var cab=new Font("Arial",7,FontStyle.Bold))
+        using(var pequeno=new Font("Arial",7))
+        using(var id=new Font("Consolas",7))
+        using(var centro=new StringFormat{Alignment=StringAlignment.Center,LineAlignment=StringAlignment.Center}) {
+            corte.DashStyle=DashStyle.Dash;
+            g.DrawLine(corte,3.5f,topo,largura-3.5f,topo);
+            for(int n=0;n<quantidade;n++){
+                int indice=inicio+n; Unidade u=unidades[indice]; float y=topo+n*altura;
+                g.DrawString("Festival Etelvina 2026",cab,Brushes.Black,new RectangleF(3.5f,y+1,47,4.5f),centro);
+                var img=imagens[u.Icone];
+                float escala=Math.Min(23f/img.Width,10f/img.Height);
+                float iw=img.Width*escala, ih=img.Height*escala;
+                g.DrawImage(img,new RectangleF((largura-iw)/2,y+6+(10-ih)/2,iw,ih));
+                var nomeBox=new RectangleF(3.5f,y+16.5f,47,12);
+                for(int pt=13;pt>=6;pt--){
+                    using(var nome=new Font("Arial",pt,FontStyle.Bold)){
+                        int letras,linhas;
+                        g.MeasureString(u.Nome,nome,nomeBox.Size,centro,out letras,out linhas);
+                        bool cabe=letras==u.Nome.Length;
+                        foreach(string palavra in u.Nome.Split(' ')) if(g.MeasureString(palavra,nome).Width>nomeBox.Width)cabe=false;
+                        if(!cabe && pt>6) continue;
+                        g.DrawString(u.Nome,nome,Brushes.Black,nomeBox,centro);
+                        break;
+                    }
+                }
+                g.DrawString(codigo+"-"+(indice+1).ToString("000"),id,cinza,new RectangleF(3.5f,y+29,47,4.5f),centro);
+                g.DrawString(data,pequeno,cinza,new RectangleF(3.5f,y+33.5f,47,4.5f),centro);
+                g.DrawLine(corte,3.5f,y+altura,largura-3.5f,y+altura);
+            }
+        }
     }
     static readonly HashSet<string> Icones = new HashSet<string>(new[]{"prato","coca","bare","refri","agua","chocolate","laranja","pudim","kikao","pizza","pipoca","prato_simples","salgado","copo_salgados","bolo_simples"});
     public static void Imprimir(string impressora, string pasta, string codigo, string data, Unidade[] unidades, string modo = "automatico") {
@@ -89,13 +139,18 @@ namespace Etelvina {
             doc.OriginAtMargins=false;
             doc.PrintController=new StandardPrintController();
             doc.DocumentName="Festival "+codigo;
-            int pagina=0, paginas=(unidades.Length+8)/9;
+            bool tira=modo=="tira";
+            int capacidade=tira?7:9;
+            int pagina=0, paginas=(unidades.Length+capacidade-1)/capacidade;
             doc.PrintPage+=delegate(object sender,PrintPageEventArgs e){
-              PosicionarFicha(e,doc.PrintController.IsPreview);
+              PosicionarFicha(e,doc.PrintController.IsPreview,modo);
               var g=e.Graphics;
               g.InterpolationMode=InterpolationMode.NearestNeighbor;
               g.PixelOffsetMode=PixelOffsetMode.Half;
               g.TextRenderingHint=TextRenderingHint.SingleBitPerPixelGridFit;
+              if(tira)
+                  DesenharTira(g,unidades,imagens,pagina*7,codigo,data);
+              else
               using(var borda=new Pen(Color.FromArgb(145,145,145),0.16f))
               using(var suave=new SolidBrush(Color.FromArgb(136,136,136)))
               using(var pequeno=new Font("Arial",6.3f))

@@ -1,4 +1,4 @@
-﻿param([switch]$SomenteTeste)
+﻿param([switch]$SomenteTeste,[switch]$Tira)
 $ErrorActionPreference='Stop'
 [Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12
 Add-Type -AssemblyName System.Drawing
@@ -11,20 +11,30 @@ for($i=0;$i -lt $lista.Count;$i++){Write-Host ('{0}  {1}' -f ($i+1),$lista[$i])}
 [int]$num=Read-Host 'Número da Epson que receberá as fichas'
 if($num -lt 1 -or $num -gt $lista.Count){throw 'Número de impressora inválido.'}
 $nome=$lista[$num-1]
-Write-Host 'Ficha pré-cortada: 70 x 98,6 mm, no CENTRO das guias azuis. A borda de 70 mm entra primeiro.'
-$modo='automatico'
-$arquivoModo=Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Festival-Etelvina-2026'
-$perfilImpressora=Join-Path $arquivoModo ('alinhamento-'+[Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($nome)).Replace('/','_').Replace('+','-')+'.txt')
-if(Test-Path -LiteralPath $perfilImpressora){
-  $salvo=(Get-Content -LiteralPath $perfilImpressora -Raw).Trim()
-  if($salvo -in 'nativo','central'){$modo=$salvo}
+if($Tira){
+  Write-Host 'Tira de 54 x 295 mm centralizada nas guias. A borda de 54 mm entra primeiro. Sete cupons de 40 mm por folha.'
+  $modo='tira'
+} else {
+  Write-Host 'Ficha pré-cortada: 70 x 98,6 mm, no CENTRO das guias azuis. A borda de 70 mm entra primeiro.'
+  $modo='automatico'
+  $arquivoModo=Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Festival-Etelvina-2026'
+  $perfilImpressora=Join-Path $arquivoModo ('alinhamento-'+[Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($nome)).Replace('/','_').Replace('+','-')+'.txt')
+  if(Test-Path -LiteralPath $perfilImpressora){
+    $salvo=(Get-Content -LiteralPath $perfilImpressora -Raw).Trim()
+    if($salvo -in 'nativo','central'){$modo=$salvo}
+  }
 }
 function Imprimir-Teste([string]$modoTeste){
   $nomes=@('Esquerda 1','Centro 2','Direita 3','Copo de salgados','Bolo de chocolate','Refrigerante 250 ml','Esquerda 7','Centro 8','Direita 9')
   $figuras=@('prato','prato_simples','coca','copo_salgados','chocolate','refri','kikao','pudim','pipoca')
-  $teste=for($i=0;$i -lt 9;$i++){[Etelvina.Unidade]::new($nomes[$i],$figuras[$i])}
+  if($Tira){
+    $nomes=@('Prato completo','Kikão','Copo de salgados','Pipoca','Bolo de chocolate','Refrigerante 250 ml','Pudim')
+    $figuras=@('prato','kikao','copo_salgados','pipoca','chocolate','refri','pudim')
+  }
+  $teste=for($i=0;$i -lt $nomes.Count;$i++){[Etelvina.Unidade]::new($nomes[$i],$figuras[$i])}
   [Etelvina.Ficha]::Imprimir($nome,$PSScriptRoot,'TESTE-SEM-VALOR','ALINHAMENTO',[Etelvina.Unidade[]]$teste,$modoTeste)
 }
+if($SomenteTeste -and $Tira){Imprimir-Teste $modo; Write-Host 'Meça 4 cm entre duas linhas tracejadas consecutivas.'; return}
 if($SomenteTeste){
   while($true){
     Write-Host "Modo: $modo. Confira as três colunas e os quatro cantos na mesma ficha."
@@ -53,7 +63,7 @@ try {$chave=[Runtime.InteropServices.Marshal]::PtrToStringBSTR($ptr)}
 finally {[Runtime.InteropServices.Marshal]::ZeroFreeBSTR($ptr)}
 if((Enviar-Rpc 'entrar' @{}).perfil -ne 'impressora'){throw 'Utilize o código exclusivo da estação.'}
 $tz=[TimeZoneInfo]::FindSystemTimeZoneById('SA Western Standard Time')
-if((Read-Host 'Imprimir ficha de TESTE com nove unidades? S/N') -match '^[Ss]'){
+if((Read-Host 'Imprimir uma folha de TESTE? S/N') -match '^[Ss]'){
   Imprimir-Teste $modo
 }
 Write-Host "Estação ligada em $nome. Mantenha esta janela aberta. Ctrl+C para encerrar."
