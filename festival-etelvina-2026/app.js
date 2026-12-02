@@ -4,9 +4,71 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const brl = cents => (Number(cents)/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const localDate = iso => new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Manaus',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'}).format(new Date(iso));
 const catalog = [
- ['prato','Prato completo','Pratos'],['kikao','Kikão','Lanches'],['pizza','Mini pizza','Lanches'],['pipoca','Pipoca','Lanches'],
- ['chocolate','Bolo de chocolate','Doces'],['laranja','Bolo de laranja','Doces'],['pudim','Pudim','Doces'],
- ['coca','Coca-Cola 1 L','Bebidas'],['bare','Baré 1 L','Bebidas'],['refri','Refrigerante 250 ml','Bebidas'],['agua','Água 350 ml','Bebidas']
+ [
+  "prato",
+  "Prato completo",
+  "Pratos"
+ ],
+ [
+  "prato_simples",
+  "Prato simples",
+  "Pratos"
+ ],
+ [
+  "kikao",
+  "Kikão",
+  "Lanches"
+ ],
+ [
+  "salgado",
+  "Salgado grande",
+  "Lanches"
+ ],
+ [
+  "copo_salgados",
+  "Copo de salgados",
+  "Lanches"
+ ],
+ [
+  "pipoca",
+  "Pipoca",
+  "Lanches"
+ ],
+ [
+  "chocolate",
+  "Bolo de chocolate",
+  "Doces"
+ ],
+ [
+  "bolo_simples",
+  "Bolo simples",
+  "Doces"
+ ],
+ [
+  "pudim",
+  "Pudim",
+  "Doces"
+ ],
+ [
+  "coca",
+  "Coca-Cola 1 L",
+  "Bebidas"
+ ],
+ [
+  "bare",
+  "Baré 1 L",
+  "Bebidas"
+ ],
+ [
+  "refri",
+  "Refrigerante 250 ml",
+  "Bebidas"
+ ],
+ [
+  "agua",
+  "Água 350 ml",
+  "Bebidas"
+ ]
 ];
 const preview = catalog.map(([icone,nome,categoria])=>({id:icone,icone,nome,categoria,ativo:true}));
 const cats=['Todos','Pratos','Lanches','Doces','Bebidas'];
@@ -21,7 +83,7 @@ let page=mode==='admin'?'admin':'caixa', category='Todos', adminTab='painel', pr
 let cart=read(session,base+'carrinho',{}), station=false, cash=false, checkout=false, busy=false;
 let received='', dashboard=null, lookup=null, last=read(session,base+'ultima',null), refreshId=0;
 const statusName={fila:'Na fila',enviando:'Em envio',enviada:'Enviada à impressora',conferir:'Conferir impressão'};
-const image=(id,cls='')=>'<img class="'+cls+'" alt="" src="assets/'+(catalog.some(x=>x[0]===id)?id:'prato')+'.webp">';
+const image=(id,cls='')=>'<img class="'+cls+'" alt="" src="assets/'+((['pizza','laranja'].includes(id)||catalog.some(x=>x[0]===id))?id:'prato')+'.webp">';
 const units=()=>Object.values(cart).reduce((a,b)=>a+b.qtd,0);
 const total=()=>Object.values(cart).reduce((a,b)=>a+b.qtd*b.preco,0);
 function message(t='',kind=''){ $('#notice').innerHTML=t?'<div class="banner '+kind+'">'+esc(t)+'</div>':''; }
@@ -72,12 +134,12 @@ function order(){
 }
 function shop(){
  const visible=products.filter(p=>p.ativo&&(category==='Todos'||p.categoria===category));
- return '<div class="layout"><section><div class="filters" aria-label="Filtrar cardápio">'+cats.map(c=>'<button class="'+(category===c?'on':'')+'" data-category="'+c+'">'+c+'</button>').join('')+'</div><div class="cards">'+visible.map(p=>'<button class="food" data-add="'+esc(p.id)+'">'+image(p.icone)+(cart[p.id]?'<span class="count">'+cart[p.id].qtd+'</span>':'')+'<strong>'+esc(p.nome)+'</strong><span class="bottom">'+(p.preco!=null?brl(p.preco):key?'Configurar preço':'Preço no caixa')+'<span class="plus">+</span></span></button>').join('')+'</div></section><aside id="order" class="pane order">'+order()+'</aside></div>'+(units()?'<button class="mobiletotal" data-action="order">Ver pedido · '+brl(total())+'</button>':'');
+ return '<div class="layout"><section><div class="filters" aria-label="Filtrar cardápio">'+cats.map(c=>'<button class="'+(category===c?'on':'')+'" data-category="'+c+'">'+c+'</button>').join('')+'</div><div class="cards">'+visible.map(p=>'<button class="food" data-add="'+esc(p.id)+'">'+image(p.icone)+(cart[p.id]?'<span class="count">'+cart[p.id].qtd+'</span>':'')+'<strong>'+esc(p.nome)+'</strong><span class="bottom">'+(p.preco!=null?brl(p.preco):key?'Configurar preço' :'Entrar para ver preço')+'<span class="plus">+</span></span></button>').join('')+'</div></section><aside id="order" class="pane order">'+order()+'</aside></div>'+(units()?'<button class="mobiletotal" data-action="order">Ver pedido · '+brl(total())+'</button>':'');
 }
 function editCart(id,delta){
  if(!key){login();return;}if(busy||pending().length)return;
  const p=products.find(x=>x.id===id);
- if(delta>0&&(!p?.liberado)){message('Este produto precisa de custo e preço de venda cadastrados pela administração.');return;}
+ if(delta>0&&(!p?.liberado)){message('Cadastre o preço de venda deste produto na administração.');return;}
  if(delta>0 && units()>=300){message('Esta venda já tem 300 unidades.');return;}
  const q=(cart[id]?.qtd||0)+delta;
  if(q<=0)delete cart[id];else cart[id]={nome:p?.nome||cart[id].nome,qtd:q,preco:p?.preco??cart[id].preco};
@@ -120,14 +182,14 @@ function admin(){
  const d=dashboard;if(!d)return tabs+'<p>Carregando vendas…</p>';
  const ranking=d.ranking.map(x=>'<div class="row"><strong>'+esc(x.nome)+'</strong><span>'+x.qtd+' un. · '+brl(x.total)+'</span></div>').join('');
  const hist=d.recentes.map(x=>'<tr><td>'+localDate(x.data)+'</td><td class="sku">'+esc(x.codigo)+'</td><td>'+esc(x.metodo)+'</td><td>'+brl(x.total)+'</td><td>'+esc(statusName[x.estado])+'</td></tr>').join('');
- return tabs+'<div class="cardsadmin">'+metric('Faturamento',brl(d.total))+metric('Custo dos itens vendidos',brl(d.custo))+metric('Lucro bruto',brl(d.lucro))+metric('Vendas',d.vendas)+'</div><div class="twopanels"><section class="pane inside"><h2>Formas de pagamento</h2><div class="list">'+['Pix','Cartão','Dinheiro'].map(k=>'<div class="row"><span>'+k+'</span><strong>'+brl(d.metodos[k]||0)+'</strong></div>').join('')+'</div></section><section class="pane inside"><h2>Produtos vendidos</h2><div class="list">'+(ranking||'<p class="muted">Os itens aparecerão após a primeira venda.</p>')+'</div></section></div><section class="pane inside"><h2>Impressão das fichas</h2><p class="station '+(station?'ready':'')+'">'+(station?'Estação conectada':'Estação desconectada')+' · '+d.fila+' na fila · '+d.conferir+' para conferir</p>'+d.pendencias.map(code=>'<div class="row"><strong class="sku">'+esc(code)+'</strong><button class="secondary" data-resolve="'+esc(code)+'">Conferir envio</button></div>').join('')+'</section><section class="pane inside history"><h2>Últimas vendas</h2>'+(hist?'<div class="tablewrap"><table><thead><tr><th>Data e hora · Manaus</th><th>Código</th><th>Pagamento</th><th>Total</th><th>Impressão</th></tr></thead><tbody>'+hist+'</tbody></table></div>':'<p class="muted compact">Nenhuma venda registrada.</p>')+'</section>';
+ return tabs+'<div class="cardsadmin">'+metric('Faturamento',brl(d.total))+metric('Custo dos itens vendidos',d.custo==null?'A apurar':brl(d.custo))+metric('Lucro bruto',d.lucro==null?'A apurar':brl(d.lucro))+metric('Vendas',d.vendas)+'</div>'+(d.sem_custo?'<div class="banner">'+d.sem_custo+' venda(s) com custo pendente. Cadastre os custos em Produtos para apurar o lucro.</div>':'')+'<div class="twopanels"><section class="pane inside"><h2>Formas de pagamento</h2><div class="list">'+['Pix','Cartão','Dinheiro'].map(k=>'<div class="row"><span>'+k+'</span><strong>'+brl(d.metodos[k]||0)+'</strong></div>').join('')+'</div></section><section class="pane inside"><h2>Produtos vendidos</h2><div class="list">'+(ranking||'<p class="muted">Os itens aparecerão após a primeira venda.</p>')+'</div></section></div><section class="pane inside"><h2>Impressão das fichas</h2><p class="station '+(station?'ready':'')+'">'+(station?'Estação conectada':'Estação desconectada')+' · '+d.fila+' na fila · '+d.conferir+' para conferir</p>'+d.pendencias.map(code=>'<div class="row"><strong class="sku">'+esc(code)+'</strong><button class="secondary" data-resolve="'+esc(code)+'">Conferir envio</button></div>').join('')+'</section><section class="pane inside history"><h2>Últimas vendas</h2>'+(hist?'<div class="tablewrap"><table><thead><tr><th>Data e hora · Manaus</th><th>Código</th><th>Pagamento</th><th>Total</th><th>Impressão</th></tr></thead><tbody>'+hist+'</tbody></table></div>':'<p class="muted compact">Nenhuma venda registrada.</p>')+'</section>';
 }
 function productForm(id){
  const p=products.find(x=>x.id===id)||{nome:'',categoria:'Lanches',icone:'kikao',ativo:true};
  const options=(pairs,choose)=>pairs.map(([v,n])=>'<option value="'+esc(v)+'" '+(choose===v?'selected':'')+'>'+esc(n)+'</option>').join('');
- modal('<h2>'+(p.id?'Editar produto':'Cadastrar produto')+'</h2><form id="productForm"><label class="field">Nome<input name="nome" required maxlength="48" value="'+esc(p.nome)+'"></label><div class="twofields"><label class="field">Categoria<select name="categoria">'+options(cats.slice(1).map(c=>[c,c]),p.categoria)+'</select></label><label class="field">Ícone<select name="icone">'+options(catalog.map(([v,n])=>[v,n]),p.icone)+'</select></label></div><div class="twofields"><label class="field">Custo unitário (R$)<input name="custo" required inputmode="decimal" value="'+(p.custo!=null?(p.custo/100).toFixed(2).replace('.',','):'')+'" placeholder="0,00"></label><label class="field">Preço de venda (R$)<input required name="preco" inputmode="decimal" value="'+(p.preco!=null?(p.preco/100).toFixed(2).replace('.',','):'')+'" placeholder="0,00"></label></div><label><input type="checkbox" name="ativo" '+(p.ativo?'checked':'')+'> Disponível para venda</label><div class="formerr" role="alert"></div><button class="primary wide">Salvar produto</button></form>');
- $('#productForm').onsubmit=async e=>{e.preventDefault();const form=e.target,btn=e.submitter,data=Object.fromEntries(new FormData(form));data.id=p.id||null;data.ativo=form.ativo.checked;data.custo=cents(data.custo);data.preco=cents(data.preco);
- if(!data.nome.trim()||!Number.isSafeInteger(data.custo)||!Number.isSafeInteger(data.preco)||data.preco<=0||Math.max(data.custo,data.preco)>10000000){$('.formerr').textContent='Confira o nome e os valores. O custo pode ser zero e o preço deve ser positivo.';return;}
+ modal('<h2>'+(p.id?'Editar produto':'Cadastrar produto')+'</h2><form id="productForm"><label class="field">Nome<input name="nome" required maxlength="48" value="'+esc(p.nome)+'"></label><div class="twofields"><label class="field">Categoria<select name="categoria">'+options(cats.slice(1).map(c=>[c,c]),p.categoria)+'</select></label><label class="field">Ícone<select name="icone">'+options(catalog.map(([v,n])=>[v,n]),p.icone)+'</select></label></div><div class="twofields"><label class="field">Custo unitário (R$, opcional)<input name="custo" inputmode="decimal" value="'+(p.custo!=null?(p.custo/100).toFixed(2).replace('.',','):'')+'" placeholder="0,00"></label><label class="field">Preço de venda (R$)<input required name="preco" inputmode="decimal" value="'+(p.preco!=null?(p.preco/100).toFixed(2).replace('.',','):'')+'" placeholder="0,00"></label></div><label><input type="checkbox" name="ativo" '+(p.ativo?'checked':'')+'> Disponível para venda</label><div class="formerr" role="alert"></div><button class="primary wide">Salvar produto</button></form>');
+ $('#productForm').onsubmit=async e=>{e.preventDefault();const form=e.target,btn=e.submitter,data=Object.fromEntries(new FormData(form));data.id=p.id||null;data.ativo=form.ativo.checked;data.custo=data.custo.trim()===''?null:cents(data.custo);data.preco=cents(data.preco);
+ if(!data.nome.trim()||(data.custo!==null&&!Number.isSafeInteger(data.custo))||!Number.isSafeInteger(data.preco)||data.preco<=0||Math.max(data.custo,data.preco)>10000000){$('.formerr').textContent='Confira o nome e os valores. O custo pode ser zero e o preço deve ser positivo.';return;}
  btn.disabled=true;try{await rpc('produto',data);close();message('Produto salvo.','success');await refresh();}catch(e){$('.formerr').textContent=e.message;}finally{btn.disabled=false;}};
 }
 function checkPage(){
