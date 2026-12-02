@@ -7,3 +7,8 @@
 .mobiletotal[hidden]{display:none}
 
 .downloads{max-width:1480px;margin:auto;padding:0 clamp(16px,3.5vw,56px) 25px}.downloads a{font-size:.9rem;font-weight:600;color:var(--green)}.downloads[hidden]{display:none}
+
+.food.soldout:disabled{background:#f0f0f0;color:#575757;opacity:1;cursor:not-allowed;border-color:#d7d7d7}
+.food.soldout img{filter:grayscale(1);opacity:.7}
+.food.soldout .bottom{color:#585858}
+.food .soldtag{position:absolute;top:8px;right:8px;background:#b51d2d;color:white;font-weight:700;line-height:1.25;font-size:.78rem;padding:4px 9px;border-radius:20px}
