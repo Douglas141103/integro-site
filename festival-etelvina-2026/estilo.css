@@ -12,3 +12,8 @@
 .food.soldout img{filter:grayscale(1);opacity:.7}
 .food.soldout .bottom{color:#585858}
 .food .soldtag{position:absolute;top:8px;right:8px;background:#b51d2d;color:white;font-weight:700;line-height:1.25;font-size:.78rem;padding:4px 9px;border-radius:20px}
+
+.qr-panel{margin-bottom:16px}.qr-panel .actions{margin:12px 0;flex-wrap:wrap}.qr-panel [hidden]{display:none}.qr-capture{position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none}
+#qrStatus{display:flex;align-items:center;gap:16px;margin:14px 0;padding:15px;border-radius:10px;background:#eff3f5;color:#344958}#qrStatus strong{font-size:1.15rem}#qrDetail{margin:4px 0 0;overflow-wrap:anywhere}
+#qrStatus[data-state="success"]{background:#daf2e3;color:#115630}#qrStatus[data-state="error"]{background:#fce7e8;color:#862735}#qrStatus[data-state="wait"]{background:#fff0ce;color:#70470a}
+.qr-symbol{display:grid;grid-template-columns:1fr 1fr;gap:4px;flex:none;width:38px;height:38px}.qr-symbol i{border:4px solid currentColor;border-radius:2px}.qr-symbol i:last-child{border-width:0 5px 6px 3px;transform:scale(.82)}.qr-history summary{cursor:pointer;font-weight:600}.qr-history{margin-top:15px}

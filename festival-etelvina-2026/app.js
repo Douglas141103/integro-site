@@ -82,7 +82,7 @@ const pendingPrefix=base+'venda.';
 const read=(s,k,other)=>{try{return JSON.parse(s.getItem(k))??other}catch{return other}};
 const session=sessionStorage;
 let role=session.getItem(base+'perfil')||'', key=session.getItem(base+'acesso')||'';
-let page=mode==='admin'?'admin':'caixa', category='Todos', adminTab='painel', products=preview;
+let page=new URLSearchParams(location.search).get('aba')==='retirada'?'retirada':mode==='admin'?'admin':'caixa', category='Todos', adminTab='painel', products=preview;
 let cart=read(session,base+'carrinho',{}), station=false, cash=false, checkout=false, busy=false;
 let received='', dashboard=null, lookup=null, last=read(session,base+'ultima',null), refreshId=0;
 let printerOn=true, changingPrinter=false, terminalCode='', terminalKey='', terminalReady;
@@ -143,11 +143,11 @@ function message(t='',kind=''){ $('#notice').innerHTML=t?'<div class="banner '+k
 function modal(html){$('#dialogBody').innerHTML=html;if(!$('#modal').open)$('#modal').showModal();}
 const close=()=>$('#modal').close();
 function cents(v){const s=String(v).trim().replace(',','.');return /^\d+(\.\d{1,2})?$/.test(s)?Math.round(Number(s)*100):NaN;}
-async function rpc(action,data={},access=key){
+async function rpc(action,data={},access=key,qr=false){
  let response;
  const controller=typeof AbortController==='function'?new AbortController():null;
  const timer=setTimeout(()=>controller?.abort(),16000);
- try{response=await fetch(FESTIVAL_CONFIG.api,{method:'POST',headers:{'Content-Type':'application/json',apikey:FESTIVAL_CONFIG.key},body:JSON.stringify({p_chave:access,p_acao:action,p_dados:data}),signal:controller?.signal});}catch{throw Error('Sem resposta do festival. Confira a conexão com a internet.');}finally{clearTimeout(timer);}
+ try{response=await fetch(qr?FESTIVAL_CONFIG.api.replace(/[^/]+$/,'etelvina_conferencia_qr_2026'):FESTIVAL_CONFIG.api,{method:'POST',headers:{'Content-Type':'application/json',apikey:FESTIVAL_CONFIG.key},body:JSON.stringify({p_chave:access,p_acao:action,p_dados:data}),signal:controller?.signal});}catch{throw Error('Sem resposta do festival. Confira a conexão com a internet.');}finally{clearTimeout(timer);}
  const answer=await response.json();
  if(!response.ok){const e=Error(answer.message?.includes('unique constraint')?'Já existe um produto com esse nome.':answer.message||'Falha ao comunicar com o festival.');e.definitive=response.status<500 && ['P0001','23505','23514','22P02','22003'].includes(answer.code);throw e;}
  return answer;
@@ -164,6 +164,7 @@ function login(target=page){
 }
 function logout(){
  if(busy)return;
+ if(page==='retirada')conferencia.leave();
  key='';role='';session.removeItem(base+'acesso');session.removeItem(base+'perfil');cart={};session.removeItem(base+'carrinho');last=null;session.removeItem(base+'ultima');products=preview;printerOn=true;dashboard=null;lookup=null;checkout=false;cash=false;received='';refreshId++;message();render();
 }
 function nav(){
@@ -292,11 +293,12 @@ function productForm(id){
 function checkPage(){
  if(!key)return gate();
  let list='';if(lookup){let n=0;const retired=new Set(lookup.retiradas||[]);for(const x of lookup.itens){for(let i=0;i<x.qtd;i++){n++;list+='<div class="unit">'+image(x.icone)+'<div><b>'+esc(x.nome)+'</b><div class="small">Unidade '+String(n).padStart(3,'0')+'</div></div>'+(retired.has(n)?'<small>Retirada</small>':'<button class="secondary" data-redeem="'+n+'">Dar baixa</button>')+'</div>';}}}
- return '<section class="pane inside lookup"><h2>Consultar código da ficha</h2><form id="lookupForm"><label class="field">Identificador alfanumérico<input name="codigo" required maxlength="14" autocomplete="off" autocapitalize="characters" placeholder="Código impresso em cinza" value="'+esc(lookup?.codigo||'')+'"></label><button class="primary">Consultar ficha</button></form>'+(lookup?'<div class="divider"></div><strong class="sku">'+esc(lookup.codigo)+'</strong><p class="small">'+localDate(lookup.data)+'</p><div class="list">'+list+'</div>':'')+'</section>';
+ return conferencia.html()+'<section class="pane inside lookup"><h2>Conferência manual</h2><form id="lookupForm"><label class="field">Código da venda para consultar ou da ficha para dar baixa<input name="codigo" required maxlength="22" autocomplete="off" autocapitalize="characters" placeholder="Código impresso em cinza" value="'+esc(lookup?.codigo||'')+'"></label><button class="primary">Conferir código</button></form>'+(lookup?'<div class="divider"></div><strong class="sku">'+esc(lookup.codigo)+'</strong><p class="small">'+localDate(lookup.data)+'</p><div class="list">'+list+'</div>':'')+'</section>';
 }
 let orderObserver;
 function render(){
  nav();$('#view').innerHTML=page==='caixa'?shop():page==='admin'?admin():checkPage();
+ if(page==='retirada'&&key)conferencia.mount();
  orderObserver?.disconnect();
  const jump=$('.mobiletotal'),panel=$('#order');
  if(jump&&panel&&typeof IntersectionObserver==='function'){
@@ -322,7 +324,7 @@ document.addEventListener('click',async event=>{
  const b=event.target.closest('button');if(!b||b.disabled||busy)return;const a=b.dataset;
  if(a.action==='entregue'){finishHandoff();return;}
  if(handoff&&page==='caixa'&&key)return;
- if(a.page){page=a.page;lookup=null;message();render();await refresh();}
+ if(a.page){if(page==='retirada')conferencia.leave();page=a.page;lookup=null;message();render();await refresh();}
  else if(a.category){category=a.category;render();}
  else if(a.add){editCart(a.add,1);}
  else if(a.change){editCart(a.id,Number(a.change));}
@@ -341,7 +343,7 @@ document.addEventListener('click',async event=>{
 });
 document.addEventListener('submit',async e=>{
  if(e.target.id==='cashForm'){e.preventDefault();await sell('Dinheiro');}
- if(e.target.id==='lookupForm'){e.preventDefault();try{lookup=await rpc('consultar',{codigo:new FormData(e.target).get('codigo').trim()});message();render();}catch(err){lookup=null;render();message(err.message,'error');}}
+ if(e.target.id==='lookupForm'){e.preventDefault();const codigo=new FormData(e.target).get('codigo').trim();if(codigo.includes('-')){await conferencia.scan(codigo,true);return;}try{lookup=await rpc('consultar',{codigo});message();render();}catch(err){lookup=null;render();message(err.message,'error');}}
 });
 document.addEventListener('input',e=>{if(e.target.id==='received'){received=e.target.value;$('#change').textContent=brl(Math.max(0,(cents(received)||0)-total()));}});
 $('#modal').oncancel=e=>{if(handoff&&page==='caixa'&&key)e.preventDefault();};
