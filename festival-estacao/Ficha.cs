@@ -35,26 +35,33 @@ namespace Etelvina {
             (int)Math.Round(w/MmPorCentesimo),(int)Math.Round(H/MmPorCentesimo));
     }
 
-    static void PosicionarFicha(PrintPageEventArgs e) {
+    static void PosicionarFicha(PrintPageEventArgs e, bool previa) {
         var g=e.Graphics;
         float largura=e.PageBounds.Width*MmPorCentesimo, altura=e.PageBounds.Height*MmPorCentesimo;
         float margemX=e.PageSettings.HardMarginX*MmPorCentesimo, margemY=e.PageSettings.HardMarginY*MmPorCentesimo;
         // O DEVMODE pedido e a página efetiva do driver podem ser diferentes.
         // O DC de impressão informa papel e origem em pixels físicos.
-        IntPtr dc=g.GetHdc();
-        try {
-            const int TECHNOLOGY=2, DT_RASPRINTER=2, LOGPIXELSX=88, LOGPIXELSY=90;
-            const int PHYSICALWIDTH=110, PHYSICALHEIGHT=111, PHYSICALOFFSETX=112, PHYSICALOFFSETY=113;
-            if(GetDeviceCaps(dc,TECHNOLOGY)==DT_RASPRINTER) {
-                int dx=GetDeviceCaps(dc,LOGPIXELSX),dy=GetDeviceCaps(dc,LOGPIXELSY);
-                int px=GetDeviceCaps(dc,PHYSICALWIDTH),py=GetDeviceCaps(dc,PHYSICALHEIGHT);
-                if(dx>0 && dy>0 && px>0 && py>0) {
-                    largura=px*25.4f/dx; altura=py*25.4f/dy;
-                    margemX=GetDeviceCaps(dc,PHYSICALOFFSETX)*25.4f/dx;
-                    margemY=GetDeviceCaps(dc,PHYSICALOFFSETY)*25.4f/dy;
+        if(!previa) {
+            IntPtr dc=g.GetHdc();
+            try {
+                const int TECHNOLOGY=2, DT_RASPRINTER=2, LOGPIXELSX=88, LOGPIXELSY=90;
+                const int PHYSICALWIDTH=110, PHYSICALHEIGHT=111, PHYSICALOFFSETX=112, PHYSICALOFFSETY=113;
+                if(GetDeviceCaps(dc,TECHNOLOGY)==DT_RASPRINTER) {
+                    int dx=GetDeviceCaps(dc,LOGPIXELSX),dy=GetDeviceCaps(dc,LOGPIXELSY);
+                    int px=GetDeviceCaps(dc,PHYSICALWIDTH),py=GetDeviceCaps(dc,PHYSICALHEIGHT);
+                    if(dx>0 && dy>0 && px>0 && py>0) {
+                        largura=px*25.4f/dx; altura=py*25.4f/dy;
+                        margemX=GetDeviceCaps(dc,PHYSICALOFFSETX)*25.4f/dx;
+                        margemY=GetDeviceCaps(dc,PHYSICALOFFSETY)*25.4f/dy;
+                    }
                 }
-            }
-        } finally {g.ReleaseHdc(dc);}
+            } finally {g.ReleaseHdc(dc);}
+        } else {
+            // A metaimagem da prévia começa na borda física e usa o papel pedido.
+            largura=e.PageSettings.PaperSize.Width*MmPorCentesimo;
+            altura=e.PageSettings.PaperSize.Height*MmPorCentesimo;
+            margemX=0; margemY=0;
+        }
         if(largura<W-0.6f || Math.Abs(altura-H)>1f)
             throw new InvalidOperationException(String.Format("O driver aplicou {0:F1} x {1:F1} mm. Cadastre o formato 70 x 98,6 mm no driver Epson e selecione papel de saída igual ao documento, escala 100%.",largura,altura));
         g.PageUnit=GraphicsUnit.Millimeter;
@@ -84,7 +91,7 @@ namespace Etelvina {
             doc.DocumentName="Festival "+codigo;
             int pagina=0, paginas=(unidades.Length+8)/9;
             doc.PrintPage+=delegate(object sender,PrintPageEventArgs e){
-              PosicionarFicha(e);
+              PosicionarFicha(e,doc.PrintController.IsPreview);
               var g=e.Graphics;
               g.InterpolationMode=InterpolationMode.NearestNeighbor;
               g.PixelOffsetMode=PixelOffsetMode.Half;
