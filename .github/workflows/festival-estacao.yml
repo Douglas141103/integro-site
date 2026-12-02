@@ -1,0 +1,26 @@
+name: Verificar estação de impressão do festival
+on:
+  push:
+    branches: [festival-etelvina-android-2026]
+    paths: ['festival-estacao/**', '.github/workflows/festival-estacao.yml']
+permissions:
+  contents: read
+jobs:
+  verificar:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verificar PowerShell 5.1 e compilar rotina de impressão
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $errors = $null
+          $tokens = $null
+          [void][System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path 'festival-estacao/Estacao.ps1'),[ref]$tokens,[ref]$errors)
+          if($errors.Count) { throw ($errors | Out-String) }
+          Add-Type -AssemblyName System.Drawing
+          Add-Type -Path (Resolve-Path 'festival-estacao/Ficha.cs') -ReferencedAssemblies 'System.Drawing.dll','System.dll'
+          $unit = [Etelvina.Unidade]::new('Prato completo','prato')
+          if ($unit.Icone -ne 'prato') { throw 'Unidade inválida' }
