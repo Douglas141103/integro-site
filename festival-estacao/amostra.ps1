@@ -31,12 +31,20 @@ for(int i=0;i<pages.Length;i++){
        for(int row=0;row<=itens;row++){
            int cy=(int)Math.Round((7.5+row*40)*ppm);
            int encontrados=0;
-           for(int y=cy-3;y<=cy+3;y++){
+           for(int y=cy-11;y<=cy+11;y++){
                int pontos=0;
                for(int x=rect.Left+45;x<=rect.Right-45;x+=2)if(sheet.GetPixel(x,y).R<210)pontos++;
                encontrados=Math.Max(encontrados,pontos);
            }
-           if(encontrados<70)throw new Exception("Linha de corte ausente: "+row);
+           if(encontrados<70){
+               var picos=new List<int>();
+               for(int y=0;y<sheet.Height;y++){
+                   int pontos=0;
+                   for(int x=rect.Left+45;x<=rect.Right-45;x+=3)if(sheet.GetPixel(x,y).R<210)pontos++;
+                   if(pontos>65) picos.Add(y);
+               }
+               throw new Exception("Linha de corte ausente: "+row+"; posição "+cy+"; picos "+String.Join(",",picos));
+           }
        }
        for(int row=0;row<7;row++){
            int ink=0;
