@@ -10,7 +10,7 @@ for($i=0;$i -lt $lista.Count;$i++){Write-Host ('{0}  {1}' -f ($i+1),$lista[$i])}
 [int]$num=Read-Host 'Número da Epson que receberá as fichas'
 if($num -lt 1 -or $num -gt $lista.Count){throw 'Número de impressora inválido.'}
 $nome=$lista[$num-1]
-Write-Host 'Papel pré-cortado: 93,3 x 98,6 mm. Coloque a borda de 93,3 mm na entrada.'
+Write-Host 'Impressão em preto e branco. Papel pré-cortado: 93,3 x 98,6 mm. Coloque a borda de 93,3 mm na entrada.'
 function Enviar-Rpc([string]$acao,$dados) {
   $body=@{p_chave=$chave;p_acao=$acao;p_dados=$dados} | ConvertTo-Json -Depth 7 -Compress
   Invoke-RestMethod -Uri $config.api -Method Post -Headers @{apikey=$config.key} -Body ([Text.Encoding]::UTF8.GetBytes($body)) -ContentType 'application/json; charset=utf-8' -TimeoutSec 18

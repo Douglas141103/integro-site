@@ -33,6 +33,10 @@ namespace Etelvina {
             if(papel==null) papel=new PaperSize("Ficha Etelvina 93,3 x 98,6 mm",(int)Math.Round(W/0.254),(int)Math.Round(H/0.254));
             doc.DefaultPageSettings.PaperSize=papel;
             doc.DefaultPageSettings.Landscape=false;
+            doc.DefaultPageSettings.Color=false;
+            foreach(PrinterResolution modo in doc.PrinterSettings.PrinterResolutions) {
+              if(modo.Kind==PrinterResolutionKind.Draft){doc.DefaultPageSettings.PrinterResolution=modo;break;}
+            }
             doc.DefaultPageSettings.Margins=new Margins(0,0,0,0);
             doc.OriginAtMargins=false;
             doc.PrintController=new StandardPrintController();
@@ -44,8 +48,9 @@ namespace Etelvina {
               var g=e.Graphics;
               g.PageUnit=GraphicsUnit.Millimeter;
               g.TranslateTransform(-e.PageSettings.HardMarginX*0.254f,-e.PageSettings.HardMarginY*0.254f);
-              g.InterpolationMode=InterpolationMode.HighQualityBicubic;
-              g.TextRenderingHint=TextRenderingHint.AntiAliasGridFit;
+              g.InterpolationMode=InterpolationMode.NearestNeighbor;
+              g.PixelOffsetMode=PixelOffsetMode.Half;
+              g.TextRenderingHint=TextRenderingHint.SingleBitPerPixelGridFit;
               using(var borda=new Pen(Color.FromArgb(145,145,145),0.16f))
               using(var suave=new SolidBrush(Color.FromArgb(136,136,136)))
               using(var pequeno=new Font("Arial",6.3f))
@@ -59,13 +64,22 @@ namespace Etelvina {
                 for(int n=0;n<9 && pagina*9+n<unidades.Length;n++){
                   int idx=pagina*9+n; var u=unidades[idx];float x=esquerda+(n%3)*cw,y=top+(n/3)*ch;
                   g.DrawRectangle(borda,x,y,cw,ch);
-                  float lim=11.4f;
+                  float lim=10.6f;
                   var img=imagens[u.Icone]; float scale=Math.Min((cw-4)/img.Width,lim/img.Height);
                   float iw=img.Width*scale,ih=img.Height*scale;
                   g.DrawImage(img,new RectangleF(x+(cw-iw)/2,y+1+(lim-ih)/2,iw,ih));
-                  RectangleF label=new RectangleF(x+0.9f,y+12.4f,cw-1.8f,ch-16.1f);
-                  using(var fit=new Font("Arial",u.Nome.Length>30?6.1f:7.4f,FontStyle.Bold))
-                    g.DrawString(u.Nome,fit,Brushes.Black,label,centro);
+                  RectangleF label=new RectangleF(x+0.8f,y+11.6f,cw-1.6f,ch-15.3f);
+                  float tamanhoNome=9.2f;
+                  while(tamanhoNome>6.4f){
+                    using(var candidato=new Font("Arial",tamanhoNome,FontStyle.Bold)){
+                      int caracteres,linhas;
+                      g.MeasureString(u.Nome,candidato,label.Size,centro,out caracteres,out linhas);
+                      if(caracteres==u.Nome.Length)break;
+                    }
+                    tamanhoNome-=0.4f;
+                  }
+                  using(var fonteNome=new Font("Arial",tamanhoNome,FontStyle.Bold))
+                    g.DrawString(u.Nome,fonteNome,Brushes.Black,label,centro);
                   g.DrawString(codigo+"-"+(idx+1).ToString("000"),mini,suave,new RectangleF(x+0.4f,y+ch-3.6f,cw-0.8f,3.1f),centro);
                 }
               }
