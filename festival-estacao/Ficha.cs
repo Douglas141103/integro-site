@@ -49,7 +49,6 @@ namespace Etelvina {
               g.TextRenderingHint=TextRenderingHint.AntiAliasGridFit;
               using(var borda=new Pen(Color.FromArgb(145,145,145),0.16f))
               using(var suave=new SolidBrush(Color.FromArgb(136,136,136)))
-              using(var normal=new Font("Arial",8.0f,FontStyle.Bold))
               using(var pequeno=new Font("Arial",6.3f))
               using(var mini=new Font("Arial",5.5f))
               using(var titulo=new Font("Arial",10,FontStyle.Bold))
@@ -57,9 +56,10 @@ namespace Etelvina {
                 if(a4)g.DrawRectangle(borda,0,0,W,H);
                 g.DrawString("Festival de Fim de Ano 2026",titulo,Brushes.Black,new RectangleF(Margem,Margem,W-2*Margem,4.8f),centro);
                 g.DrawString(codigo+"   ·   "+data+"   ·   "+(pagina+1)+"/"+paginas,pequeno,suave,new RectangleF(Margem,Margem+5.1f,W-2*Margem,4.2f),centro);
-                float top=Margem+Cabecalho, cw=(W-2*Margem)/3f, ch=(H-Margem-top)/3f;
+                float top=Margem+Cabecalho, ch=(H-Margem-top)/3f;
+                float cw=Math.Min(ch,(W-2*Margem)/3f), esquerda=(W-3*cw)/2;
                 for(int n=0;n<9 && pagina*9+n<unidades.Length;n++){
-                  int idx=pagina*9+n; var u=unidades[idx];float x=Margem+(n%3)*cw,y=top+(n/3)*ch;
+                  int idx=pagina*9+n; var u=unidades[idx];float x=esquerda+(n%3)*cw,y=top+(n/3)*ch;
                   g.DrawRectangle(borda,x,y,cw,ch);
                   float lim=11.4f;
                   var img=imagens[u.Icone]; float scale=Math.Min((cw-4)/img.Width,lim/img.Height);

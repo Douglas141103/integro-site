@@ -24,3 +24,11 @@ jobs:
           Add-Type -Path (Resolve-Path 'festival-estacao/Ficha.cs') -ReferencedAssemblies 'System.Drawing.dll','System.dll'
           $unit = [Etelvina.Unidade]::new('Prato completo','prato')
           if ($unit.Icone -ne 'prato') { throw 'Unidade inválida' }
+      - name: Renderizar dez unidades em duas fichas de teste
+        shell: powershell
+        run: ./festival-estacao/amostra.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Amostra-fichas
+          path: festival-estacao/amostra-*.png
+          if-no-files-found: error
