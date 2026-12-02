@@ -81,6 +81,29 @@ namespace Etelvina {
         g.PageUnit=GraphicsUnit.Millimeter;
         g.TranslateTransform((largura-W)/2f-margemX,-margemY);
     }
+    // Margem branca de quatro módulos em cada lado. O QR usa tinta preta sólida.
+    static void DesenharQr(Graphics g, string identificador, float x, float y, float lado) {
+        var matriz=ZXing.QrCode.Internal.Encoder.encode(identificador,ZXing.QrCode.Internal.ErrorCorrectionLevel.M).Matrix;
+        const int margem=4;
+        float passo=lado/(matriz.Width+2*margem);
+        var estado=g.Save();
+        try {
+            g.SmoothingMode=SmoothingMode.None;
+            g.FillRectangle(Brushes.White,x,y,lado,lado);
+            for(int linha=0;linha<matriz.Height;linha++){
+                int col=0;
+                while(col<matriz.Width){
+                    if(matriz[col,linha]==0){col++;continue;}
+                    int inicio=col++;
+                    while(col<matriz.Width && matriz[col,linha]!=0)col++;
+                    g.FillRectangle(Brushes.Black,x+(margem+inicio)*passo,y+(margem+linha)*passo,(col-inicio)*passo,passo);
+                }
+            }
+        } finally {g.Restore(estado);}
+    }
+    static string CodigoUnidade(string codigo, int indice){
+        return codigo+"-"+(indice+1).ToString("000",System.Globalization.CultureInfo.InvariantCulture);
+    }
     static void DesenharTira(Graphics g, Unidade[] unidades, Dictionary<string,Image> imagens, int inicio, string codigo, string data) {
         const float largura=54f, topo=7.5f, altura=40f;
         int quantidade=Math.Min(7,unidades.Length-inicio);
@@ -98,8 +121,10 @@ namespace Etelvina {
                 var img=imagens[u.Icone];
                 float escala=Math.Min(23f/img.Width,10f/img.Height);
                 float iw=img.Width*escala, ih=img.Height*escala;
-                g.DrawImage(img,new RectangleF((largura-iw)/2,y+6+(10-ih)/2,iw,ih));
-                var nomeBox=new RectangleF(3.5f,y+16.5f,47,12);
+                g.DrawImage(img,new RectangleF(3.5f+(29-iw)/2,y+6.5f+(10-ih)/2,iw,ih));
+                string identificador=CodigoUnidade(codigo,indice);
+                DesenharQr(g,identificador,34,y+4.8f,14.5f);
+                var nomeBox=new RectangleF(3.5f,y+19.5f,47,10);
                 for(int pt=13;pt>=6;pt--){
                     using(var nome=new Font("Arial",pt,FontStyle.Bold)){
                         int letras,linhas;
@@ -111,7 +136,7 @@ namespace Etelvina {
                         break;
                     }
                 }
-                g.DrawString(codigo+"-"+(indice+1).ToString("000"),id,cinza,new RectangleF(3.5f,y+29,47,4.5f),centro);
+                g.DrawString(identificador,id,cinza,new RectangleF(3.5f,y+29,47,4.5f),centro);
                 g.DrawString(data,pequeno,cinza,new RectangleF(3.5f,y+33.5f,47,4.5f),centro);
                 g.DrawLine(corte,3.5f,y+altura,largura-3.5f,y+altura);
             }
@@ -165,10 +190,12 @@ namespace Etelvina {
                   int idx=pagina*9+n; var u=unidades[idx];float x=Margem+(n%3)*lado,y=Cabecalho+(n/3)*passoY;
                   g.DrawRectangle(borda,x,y,lado,lado);
                   float lim=7.0f;
-                  var img=imagens[u.Icone]; float scale=Math.Min((lado-2)/img.Width,lim/img.Height);
+                  var img=imagens[u.Icone]; float scale=Math.Min(8.4f/img.Width,lim/img.Height);
                   float iw=img.Width*scale,ih=img.Height*scale;
-                  g.DrawImage(img,new RectangleF(x+(lado-iw)/2,y+0.6f+(lim-ih)/2,iw,ih));
-                  RectangleF label=new RectangleF(x+0.4f,y+7.6f,lado-0.8f,lado-10.85f);
+                  g.DrawImage(img,new RectangleF(x+0.5f+(8.4f-iw)/2,y+2f+(lim-ih)/2,iw,ih));
+                  string identificador=CodigoUnidade(codigo,idx);
+                  DesenharQr(g,identificador,x+9.6f,y+0.35f,10.7f);
+                  RectangleF label=new RectangleF(x+0.4f,y+11.05f,lado-0.8f,lado-13.85f);
                   string nome=System.Text.RegularExpressions.Regex.Replace(u.Nome,@"\s+(?=\d+\s*(?:ml|l)\s*$)","\n",System.Text.RegularExpressions.RegexOptions.IgnoreCase);
                   string[] palavras=nome.Split(new[]{' ','\n'},StringSplitOptions.RemoveEmptyEntries);
                   float tamanhoNome=9.2f;
@@ -185,7 +212,7 @@ namespace Etelvina {
                   }
                   using(var fonteNome=new Font("Arial",tamanhoNome,FontStyle.Bold))
                     g.DrawString(nome,fonteNome,Brushes.Black,label,centro);
-                  g.DrawString(codigo+"-"+(idx+1).ToString("000"),mini,suave,new RectangleF(x+0.2f,y+lado-3.2f,lado-0.4f,3f),centro);
+                  g.DrawString(identificador,mini,suave,new RectangleF(x+0.2f,y+lado-2.8f,lado-0.4f,2.7f),centro);
                 }
               }
               pagina++; e.HasMorePages=pagina<paginas;

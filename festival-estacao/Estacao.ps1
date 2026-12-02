@@ -2,7 +2,9 @@
 $ErrorActionPreference='Stop'
 [Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12
 Add-Type -AssemblyName System.Drawing
-Add-Type -Path (Join-Path $PSScriptRoot 'Ficha.cs') -ReferencedAssemblies 'System.Drawing.dll','System.dll'
+$bibliotecaQr=Join-Path $PSScriptRoot 'zxing.dll'
+[void][Reflection.Assembly]::Load([IO.File]::ReadAllBytes($bibliotecaQr))
+Add-Type -Path (Join-Path $PSScriptRoot 'Ficha.cs') -ReferencedAssemblies 'System.Drawing.dll','System.dll',$bibliotecaQr
 $config=Get-Content (Join-Path $PSScriptRoot 'conexao.json') -Raw -Encoding UTF8 | ConvertFrom-Json
 $lista=@([Drawing.Printing.PrinterSettings]::InstalledPrinters | Sort-Object)
 if(!$lista.Count){throw 'Instale a Epson L3250 no Windows primeiro.'}

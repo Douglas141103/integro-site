@@ -18,3 +18,7 @@ TIRA COM SETE CUPONS · 54 x 295 mm
 Feche a estação em uso antes de trocar de formato. Coloque a tira pré-cortada no centro do alimentador traseiro da Epson L3250 com a borda de 54 mm entrando primeiro. Nas preferências do driver Epson, em Definido pelo usuário, salve a largura de 54 mm e altura de 295 mm. Use retrato, escala 100% e tamanho de saída igual ao documento.
 Testar-tira.cmd imprime sete cupons de exemplo sem registrar venda. Meça 40 mm entre linhas tracejadas. A tira cheia deixa 7,5 mm no início e no fim. Para vender, execute Abrir-estacao-tira.cmd, escolha a Epson e informe o código habitual. Responda N à pergunta de teste e deixe a janela aberta. Abrir-estacao.cmd continua iniciando o formato de nove quadrados.
 Cada unidade comprada recebe seu código e data/hora. O oitavo cupom inicia outra tira com a sequência de códigos da mesma venda.
+
+QR NAS FICHAS
+Cada unidade traz um QR em preto sólido, com o mesmo identificador completo que aparece em cinza. A leitura mostra o código da venda e, após o hífen, o número da unidade. Abra Testar-tira.cmd ou Testar-alinhamento.cmd e confira na câmera do celular antes de iniciar o caixa. O QR funciona sem internet. Se o rascunho da Epson deixar falhas nos módulos pretos, selecione a qualidade padrão da impressora.
+A biblioteca ZXing.Net acompanha esta estação com sua licença em LICENCA-ZXing.txt.

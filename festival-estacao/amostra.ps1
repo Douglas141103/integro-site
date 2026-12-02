@@ -53,13 +53,29 @@ for(int i=0;i<pages.Length;i++){
            if((ink>30)!=(row<itens)) throw new Exception("Conteúdo de unidade incorreto na posição "+row);
        }
     }
+    var leitor=new ZXing.BarcodeReader();
+    int inicio=i*capacidade;
+    for(int n=0;n<capacidade && inicio+n<unidades.Length;n++){
+        double ppm=300/25.4;
+        double x=tira?0:3.8+(n%3)*20.8;
+        double y=tira?7.5+n*40:13+(n/3)*(98.6-3.8-13)/3;
+        var area=new Rectangle(rect.Left+(int)Math.Round(x*ppm),(int)Math.Round(y*ppm),(int)Math.Floor((tira?53:20.8)*ppm),(int)Math.Floor((tira?40:20.8)*ppm));
+        using(var cupom=sheet.Clone(area,sheet.PixelFormat)){
+            var lido=leitor.Decode(cupom);
+            string esperado=codigo+"-"+(inicio+n+1).ToString("000");
+            if(lido==null || lido.Text!=esperado) throw new Exception("QR ilegível ou incorreto: "+esperado+" ("+modo+")");
+            Console.WriteLine("QR conferido "+modo+" "+esperado);
+        }
+    }
     using(var ticket=sheet.Clone(rect,sheet.PixelFormat)) ticket.Save(Path.Combine(pasta,"amostra-"+modo+"-"+codigo+"-"+i+".png"),System.Drawing.Imaging.ImageFormat.Png);
     Console.WriteLine("Papel virtual "+largura+" x "+altura+" mm; tinta na faixa central "+xmin+".."+xmax+" px.");
   }
   pages[i].Image.Dispose();
 }
 '@)
-Add-Type -TypeDefinition $source -ReferencedAssemblies 'System.Drawing.dll','System.dll'
+$dll=Join-Path $root 'zxing.dll'
+[void][Reflection.Assembly]::Load([IO.File]::ReadAllBytes($dll))
+Add-Type -TypeDefinition $source -ReferencedAssemblies 'System.Drawing.dll','System.dll',$dll
 $printer=@([Drawing.Printing.PrinterSettings]::InstalledPrinters | Where-Object {$_ -match 'PDF|XPS'})[0]
 if(!$printer){throw 'Driver virtual ausente.'}
 $nomes='Prato completo','Prato simples','Kikão','Salgado grande','Copo de salgados','Pipoca','Bolo de chocolate','Bolo simples','Pudim','Coca-Cola 1 L','Baré 1 L','Refrigerante 250 ml','Água 350 ml'
