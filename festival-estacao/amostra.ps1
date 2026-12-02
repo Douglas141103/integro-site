@@ -13,7 +13,7 @@ for (int i=0;i<pages.Length;i++) {
   using(var sheet=new Bitmap((int)Math.Round(size.Width*3.0),(int)Math.Round(size.Height*3.0))) {
     sheet.SetResolution(300f,300f);
     using(var ctx=Graphics.FromImage(sheet)) {ctx.Clear(Color.White);ctx.DrawImage(pages[i].Image,new Rectangle(0,0,sheet.Width,sheet.Height));}
-    var rectangle=new Rectangle((int)Math.Round(7*300/25.4),(int)Math.Round(7*300/25.4),(int)Math.Round(W*300/25.4),(int)Math.Round(H*300/25.4));
+    var rectangle=new Rectangle(0,0,sheet.Width,sheet.Height);
     using(var ticket=sheet.Clone(rectangle,sheet.PixelFormat)) ticket.Save(Path.Combine(pasta,"amostra-"+i+".png"),System.Drawing.Imaging.ImageFormat.Png);
   }
   pages[i].Image.Dispose();
@@ -25,4 +25,4 @@ if(!$printer){throw 'Driver virtual ausente.'}
 $nomes='Prato completo','Coca-Cola 1 L','Baré 1 L','Refrigerante 250 ml','Água 350 ml','Bolo de chocolate','Bolo de laranja','Pudim','Kikão','Mini pizza'
 $icones='prato','coca','bare','refri','agua','chocolate','laranja','pudim','kikao','pizza'
 $units=for($i=0;$i -lt 10;$i++){[Etelvina.Unidade]::new($nomes[$i],$icones[$i])}
-[Etelvina.Ficha]::Imprimir($printer,$root,'AMOSTRA0000000','03/12/2026 18:05:22',[Etelvina.Unidade[]]$units,$true)
+[Etelvina.Ficha]::Imprimir($printer,$root,'AMOSTRA0000000','03/12/2026 18:05:22',[Etelvina.Unidade[]]$units)

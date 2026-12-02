@@ -15,7 +15,7 @@ namespace Etelvina {
  public static class Ficha {
     const float W=93.3f, H=98.6f, Margem=3.8f, Cabecalho=13.0f;
     static readonly HashSet<string> Icones = new HashSet<string>(new[]{"prato","coca","bare","refri","agua","chocolate","laranja","pudim","kikao","pizza","pipoca"});
-    public static void Imprimir(string impressora, string pasta, string codigo, string data, Unidade[] unidades, bool a4) {
+    public static void Imprimir(string impressora, string pasta, string codigo, string data, Unidade[] unidades) {
         if(unidades==null || unidades.Length<1 || unidades.Length>300) throw new ArgumentException("Quantidade de unidades inválida.");
         var imagens = new Dictionary<string,Image>();
         try {
@@ -28,9 +28,9 @@ namespace Etelvina {
             if(!doc.PrinterSettings.IsValid) throw new InvalidOperationException("A impressora selecionada está indisponível.");
             PaperSize papel=null;
             foreach(PaperSize tamanho in doc.PrinterSettings.PaperSizes){
-              if(a4?tamanho.Kind==PaperKind.A4:(Math.Abs(tamanho.Width*0.254f-W)<0.5f && Math.Abs(tamanho.Height*0.254f-H)<0.5f)){papel=tamanho;break;}
+              if(Math.Abs(tamanho.Width*0.254f-W)<0.5f && Math.Abs(tamanho.Height*0.254f-H)<0.5f){papel=tamanho;break;}
             }
-            if(papel==null) papel=a4?new PaperSize("A4",827,1169):new PaperSize("Ficha Etelvina 93,3 x 98,6 mm",(int)Math.Round(W/0.254),(int)Math.Round(H/0.254));
+            if(papel==null) papel=new PaperSize("Ficha Etelvina 93,3 x 98,6 mm",(int)Math.Round(W/0.254),(int)Math.Round(H/0.254));
             doc.DefaultPageSettings.PaperSize=papel;
             doc.DefaultPageSettings.Landscape=false;
             doc.DefaultPageSettings.Margins=new Margins(0,0,0,0);
@@ -39,12 +39,11 @@ namespace Etelvina {
             doc.DocumentName="Festival "+codigo;
             int pagina=0, paginas=(unidades.Length+8)/9;
             doc.PrintPage+=delegate(object sender,PrintPageEventArgs e){
-              if(!a4 && (Math.Abs(e.PageBounds.Width*0.254f-W)>1.0f || Math.Abs(e.PageBounds.Height*0.254f-H)>1.0f))
-                throw new InvalidOperationException("O driver não aplicou o tamanho da ficha. Cadastre o papel personalizado no driver Epson ou use a opção A4.");
+              if(Math.Abs(e.PageBounds.Width*0.254f-W)>0.6f || Math.Abs(e.PageBounds.Height*0.254f-H)>0.6f)
+                throw new InvalidOperationException("O driver não aplicou o tamanho da ficha. Cadastre o papel personalizado de 93,3 × 98,6 mm nas preferências da Epson.");
               var g=e.Graphics;
               g.PageUnit=GraphicsUnit.Millimeter;
               g.TranslateTransform(-e.PageSettings.HardMarginX*0.254f,-e.PageSettings.HardMarginY*0.254f);
-              if(a4)g.TranslateTransform(7,7);
               g.InterpolationMode=InterpolationMode.HighQualityBicubic;
               g.TextRenderingHint=TextRenderingHint.AntiAliasGridFit;
               using(var borda=new Pen(Color.FromArgb(145,145,145),0.16f))
@@ -53,7 +52,6 @@ namespace Etelvina {
               using(var mini=new Font("Arial",5.5f))
               using(var titulo=new Font("Arial",10,FontStyle.Bold))
               using(var centro=new StringFormat{Alignment=StringAlignment.Center,LineAlignment=StringAlignment.Center}){
-                if(a4)g.DrawRectangle(borda,0,0,W,H);
                 g.DrawString("Festival de Fim de Ano 2026",titulo,Brushes.Black,new RectangleF(Margem,Margem,W-2*Margem,4.8f),centro);
                 g.DrawString(codigo+"   ·   "+data+"   ·   "+(pagina+1)+"/"+paginas,pequeno,suave,new RectangleF(Margem,Margem+5.1f,W-2*Margem,4.2f),centro);
                 float top=Cabecalho, ch=(H-Margem-top)/3f;

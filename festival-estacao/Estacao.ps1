@@ -10,9 +10,7 @@ for($i=0;$i -lt $lista.Count;$i++){Write-Host ('{0}  {1}' -f ($i+1),$lista[$i])}
 [int]$num=Read-Host 'Número da Epson que receberá as fichas'
 if($num -lt 1 -or $num -gt $lista.Count){throw 'Número de impressora inválido.'}
 $nome=$lista[$num-1]
-$papel=Read-Host 'Papel recortado 93,3 x 98,6 mm [Enter] ou digite A4 para imprimir e cortar depois'
-if($papel -and $papel -ne 'A4'){throw 'Opção de papel inválida.'}
-$a4=($papel -eq 'A4')
+Write-Host 'Papel pré-cortado: 93,3 x 98,6 mm. Coloque a borda de 93,3 mm na entrada.'
 function Enviar-Rpc([string]$acao,$dados) {
   $body=@{p_chave=$chave;p_acao=$acao;p_dados=$dados} | ConvertTo-Json -Depth 7 -Compress
   Invoke-RestMethod -Uri $config.api -Method Post -Headers @{apikey=$config.key} -Body ([Text.Encoding]::UTF8.GetBytes($body)) -ContentType 'application/json; charset=utf-8' -TimeoutSec 18
@@ -27,7 +25,7 @@ if((Read-Host 'Imprimir ficha de TESTE com nove unidades? S/N') -match '^[Ss]'){
   $nomes=@('Prato completo','Coca-Cola 1 L','Baré 1 L','Água 350 ml','Bolo de chocolate','Pudim','Kikão','Mini pizza','Pipoca')
   $figuras=@('prato','coca','bare','agua','chocolate','pudim','kikao','pizza','pipoca')
   $teste=for($i=0;$i -lt 9;$i++){[Etelvina.Unidade]::new($nomes[$i],$figuras[$i])}
-  [Etelvina.Ficha]::Imprimir($nome,$PSScriptRoot,'TESTE-SEM-VALOR','AMOSTRA',[Etelvina.Unidade[]]$teste,$a4)
+  [Etelvina.Ficha]::Imprimir($nome,$PSScriptRoot,'TESTE-SEM-VALOR','AMOSTRA',[Etelvina.Unidade[]]$teste)
 }
 Write-Host "Estação ligada em $nome. Mantenha esta janela aberta. Ctrl+C para encerrar."
 while($true){
@@ -42,7 +40,7 @@ while($true){
      })
      $instante=[DateTimeOffset]::Parse($job.data,[Globalization.CultureInfo]::InvariantCulture)
      $local=[TimeZoneInfo]::ConvertTime($instante,$tz).ToString('dd/MM/yyyy HH:mm:ss')
-     [Etelvina.Ficha]::Imprimir($nome,$PSScriptRoot,$job.codigo,$local,[Etelvina.Unidade[]]$unidades,$a4)
+     [Etelvina.Ficha]::Imprimir($nome,$PSScriptRoot,$job.codigo,$local,[Etelvina.Unidade[]]$unidades)
    }catch{$estado='conferir';$detalhe=$_.Exception.Message;Write-Warning $detalhe}
    $ack=@{id=$job.id;trabalho=$job.trabalho;estado=$estado;detalhe=$detalhe}
    # Repetir somente a confirmação da fila, nunca o envio de papel.
