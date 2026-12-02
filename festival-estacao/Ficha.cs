@@ -114,17 +114,22 @@ namespace Etelvina {
                   float iw=img.Width*scale,ih=img.Height*scale;
                   g.DrawImage(img,new RectangleF(x+(lado-iw)/2,y+0.6f+(lim-ih)/2,iw,ih));
                   RectangleF label=new RectangleF(x+0.4f,y+7.6f,lado-0.8f,lado-10.85f);
+                  string nome=System.Text.RegularExpressions.Regex.Replace(u.Nome,@"\s+(?=\d+\s*(?:ml|l)\s*$)","\n",System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                  string[] palavras=nome.Split(new[]{' ','\n'},StringSplitOptions.RemoveEmptyEntries);
                   float tamanhoNome=9.2f;
                   while(tamanhoNome>6.4f){
                     using(var candidato=new Font("Arial",tamanhoNome,FontStyle.Bold)){
                       int caracteres,linhas;
-                      g.MeasureString(u.Nome,candidato,label.Size,centro,out caracteres,out linhas);
-                      if(caracteres==u.Nome.Length)break;
+                      g.MeasureString(nome,candidato,label.Size,centro,out caracteres,out linhas);
+                      bool cabe=caracteres==nome.Length;
+                      foreach(string palavra in palavras)
+                        if(g.MeasureString(palavra,candidato).Width>label.Width){cabe=false;break;}
+                      if(cabe)break;
                     }
                     tamanhoNome-=0.4f;
                   }
                   using(var fonteNome=new Font("Arial",tamanhoNome,FontStyle.Bold))
-                    g.DrawString(u.Nome,fonteNome,Brushes.Black,label,centro);
+                    g.DrawString(nome,fonteNome,Brushes.Black,label,centro);
                   g.DrawString(codigo+"-"+(idx+1).ToString("000"),mini,suave,new RectangleF(x+0.2f,y+lado-3.2f,lado-0.4f,3f),centro);
                 }
               }
