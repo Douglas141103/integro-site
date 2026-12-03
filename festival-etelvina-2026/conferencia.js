@@ -1,4 +1,8 @@
 'use strict';
+function festivalCameraOptions(){
+ return {preferredCamera:'user',maxScansPerSecond:20,returnDetailedScanResult:true,
+  calculateScanRegion:v=>{const w=v.videoWidth||640,h=v.videoHeight||480,scale=Math.min(1,800/Math.max(w,h));return {x:0,y:0,width:w,height:h,downScaledWidth:Math.round(w*scale),downScaledHeight:Math.round(h*scale)};}};
+}
 const conferencia = (()=>{
  const slot='festivalEPB2026.leituraPendente';
  const issued=/^(?:[A-F0-9]{14}-\d{3}|R26-[A-Z0-9]{2}-\d{3}-[A-Z0-9]{5})$/;
@@ -61,10 +65,7 @@ const conferencia = (()=>{
    const {default:QrScanner}=await import('./leitor/qr-scanner.min.js');
    if(seq!==generation||!here())return;
    video=document.createElement('video');video.className='qr-capture';video.setAttribute('aria-hidden','true');video.tabIndex=-1;document.body.append(video);
-   reader=new QrScanner(video,decoded=>{if(seq===generation)scan(decoded.data);},{
-    preferredCamera:'user',maxScansPerSecond:20,returnDetailedScanResult:true,
-    calculateScanRegion:v=>{const w=v.videoWidth||640,h=v.videoHeight||480,scale=Math.min(1,800/Math.max(w,h));return {x:0,y:0,width:w,height:h,downScaledWidth:Math.round(w*scale),downScaledHeight:Math.round(h*scale)};}
-   });
+   reader=new QrScanner(video,decoded=>{if(seq===generation)scan(decoded.data);},festivalCameraOptions());
    await reader.start();
    if(seq!==generation)return;
    starting=false;
@@ -95,17 +96,18 @@ const conferencia = (()=>{
   const req=pending,access=key;sending=true;status('wait','Conferindo ficha…','Aguarde a confirmação para entregar.');
   try{
    const result=await rpc('ler',req,access,true);
-   if(!['confirmada','utilizada','invalida'].includes(result?.estado))throw Error('Resposta incompleta.');
+   if(!['confirmada','utilizada','invalida','devolvida'].includes(result?.estado))throw Error('Resposta incompleta.');
    sessionStorage.removeItem(slot);pending=null;
    if(access!==key||!here())return;
    if(result.estado==='confirmada'){
     status('success','Pode entregar','Retirada confirmada · '+result.codigo,'1 × '+result.produto);
    }else if(result.estado==='utilizada'){
     status('error','Não entregue','Ficha já utilizada · '+localDate(result.data),result.produto);
-   }else status('error','Não entregue','Ficha inválida. O código não corresponde a uma ficha emitida.');
+   }else if(result.estado==='devolvida')status('error','Não entregue','Ficha já devolvida no caixa.');
+   else status('error','Não entregue','Ficha inválida. O código não corresponde a uma ficha emitida.');
    if($('#qrHistory')?.open)loadHistory();
    // A consulta manual também deve refletir a baixa efetuada pela câmera.
-   if(lookup&&req.codigo.startsWith(lookup.codigo+'-')&&result.estado!=='invalida'){
+   if(lookup&&req.codigo.startsWith(lookup.codigo+'-')&&['confirmada','utilizada'].includes(result.estado)){
     lookup.retiradas=Array.from(new Set([...(lookup.retiradas||[]),Number(req.codigo.slice(-3))]));
     const unit=document.querySelector('[data-redeem="'+Number(req.codigo.slice(-3))+'"]');
     if(unit){const label=document.createElement('small');label.textContent='Retirada';unit.replaceWith(label);}

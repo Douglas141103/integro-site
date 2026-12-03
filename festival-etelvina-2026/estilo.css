@@ -55,3 +55,11 @@
 .handoff-footer .row .handoff-quantity{flex-direction:row;align-items:baseline;gap:6px}
 .handoff-footer .handoff-quantity b{font-size:clamp(2.1rem,5.7vw,3rem)}
 .handoff-footer{flex:none;background:white}.handoff-footer .row{border:0}.handoff-footer .primary{margin-top:5px}
+
+#refundControls{border:0;padding:0;margin:12px 0}
+.mov-capture{margin:8px 0}.mov-capture form{display:flex;align-items:flex-end;gap:8px}.mov-capture .field{flex:1;min-width:0;margin:4px 0}.mov-capture form button{margin-bottom:4px}
+.mov-capture [role=status]:empty,#refundResult:empty{display:none}.mov-capture [role=status],#refundResult{margin:7px 0}#refundResult{font-weight:bold;color:var(--green)}
+.handoff-row small{display:block;overflow-wrap:anywhere}.handoff-row .validated{color:#175541}.handoff-row .sku{font-size:.72rem}
+#refundRecover[hidden],#originalLabel[hidden]{display:none}
+#modal[aria-labelledby="deliveryTitle"] #dialogBody{max-height:84vh;max-height:84dvh}
+@media(max-height:580px){#modal[aria-labelledby="deliveryTitle"] #dialogBody{display:block;overflow:auto}.handoff-footer{position:sticky;bottom:0}}
