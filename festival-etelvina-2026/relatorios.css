@@ -1,0 +1,27 @@
+.por-hora table,.bloco-relatorio table { width:100%;border-collapse:collapse;min-width:0 }
+.por-hora th,.por-hora td,.bloco-relatorio th,.bloco-relatorio td { padding:.5rem .4rem;text-align:left;border-bottom:1px solid #d9dedb }
+.por-hora tbody th { font-weight:600 }
+.por-hora td:last-child,.por-hora th:last-child { text-align:right;white-space:nowrap }
+.medida-hora { display:flex;align-items:center;gap:.5rem }
+.trilho-hora { flex:1;min-width:1.5rem }
+.trilho-hora i { display:block;height:0;border-top:.7rem solid #276f5c;border-radius:2px }
+.medida-hora b { min-width:2ch;text-align:right }
+.por-hora td:nth-child(2) { width:48% }
+#relatorio-impresso { display:none }
+@media print {
+ @page { size:A4 portrait;margin:13mm }
+ body:has(#relatorio-impresso) { background:white;color:black;margin:0;padding:0 }
+ body:has(#relatorio-impresso)>:not(#relatorio-impresso) { display:none!important }
+ #relatorio-impresso { display:block;color:#111;font:10pt/1.3 Arial,sans-serif;width:auto }
+ #relatorio-impresso .cabecalho-relatorio { border-bottom:1pt solid #333;padding-bottom:3mm;margin-bottom:3mm }
+ #relatorio-impresso h1 { font-size:20pt;margin:2mm 0 }
+ #relatorio-impresso h2 { font-size:13pt;margin:4mm 0 1.5mm;break-after:avoid }
+ #relatorio-impresso table { font:inherit;width:100%;border-collapse:collapse }
+ #relatorio-impresso th,#relatorio-impresso td { font:inherit;padding:1.1mm 2mm;color:black;white-space:normal;background:none }
+ #relatorio-impresso th { font-weight:bold }
+ #relatorio-impresso thead { display:table-header-group }
+ #relatorio-impresso tr,#relatorio-impresso .por-hora { break-inside:avoid }
+ #relatorio-impresso .pane { box-shadow:none;border:0;margin:0;padding:0;background:white }
+ #relatorio-impresso p { margin:1mm 0;font-size:9pt;color:#333 }
+ #relatorio-impresso .trilho-hora i { border-color:#555 }
+}
