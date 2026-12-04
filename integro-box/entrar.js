@@ -1,9 +1,21 @@
-import {supabase,boxAccess,loginMessage} from './access.js?v=20261104-auth1';
+import {supabase,boxAccess,loginMessage} from './access.js?v=20261204-i18n';
 const $=id=>document.getElementById(id);
 let mode=location.hash.includes('type=recovery')?'reset':new URLSearchParams(location.search).get('cadastro')==='1'?'signup':'login',busy=false;
 const email=()=>{const value=$('authEmail').value.trim();return value.includes('@')?value:value+'@integro.com';};
 const status=t=>$('authStatus').textContent=t;
+const form=$('authForm');
+function clearValidation(){for(const field of form.querySelectorAll('input'))field.setCustomValidity('');}
+form.addEventListener('input',event=>{if(event.target.matches('input'))event.target.setCustomValidity('');});
+form.addEventListener('invalid',event=>{
+ const field=event.target;
+ field.setCustomValidity('');
+ const validity=field.validity;
+ const message=validity.valueMissing?'Preencha este campo.':validity.typeMismatch?'Use um endereço de e-mail válido.':validity.tooShort?'Use pelo menos '+field.minLength+' caracteres.':'';
+ if(message)field.setCustomValidity(window.BoxI18n?.t(message)||message);
+},true);
+window.addEventListener('box-language-change',clearValidation);
 function render(){
+ clearValidation();
  $('authTabs').hidden=mode==='reset';$('authNameLabel').hidden=mode!=='signup';$('authName').required=mode==='signup';$('authEmailLabel').hidden=mode==='reset';$('authEmail').required=mode!=='reset';
  $('authEmail').type=mode==='signup'?'email':'text';$('authPassword').minLength=mode==='login'?6:8;$('authPassword').autocomplete=mode==='login'?'current-password':'new-password';
  $('authHeading').textContent=mode==='signup'?'Uma conta. Todos os mundos.':mode==='reset'?'Escolha sua nova senha.':'Bom ter você por aqui.';

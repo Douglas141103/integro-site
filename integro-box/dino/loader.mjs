@@ -22,7 +22,7 @@ export function installDino(client){
       home.click();const current=sequence;
       for(const id of ['lobby','play','posterView','footer'])document.getElementById(id)?.classList.add('hidden');
       app.hidden=false;
-      const {createGame}=await import('./game.mjs?v=20261112-update1');
+      const {createGame}=await import('./game.mjs?v=20261204-lang');
       if(closed||sequence!==current)return;
       game??=createGame(app,{rpc,storage:window.BoxStorage,exit});game.open();
     }catch{

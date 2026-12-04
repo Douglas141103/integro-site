@@ -1,0 +1,1166 @@
+{
+  "↑ FOLHAS": [
+    "↑ LEAVES",
+    "↑ BLÄTTER"
+  ],
+  "CUME →": [
+    "SUMMIT →",
+    "GIPFEL →"
+  ],
+  "Continuar · fase {0}": [
+    "Continue · Level {0}",
+    "Weiter · Level {0}"
+  ],
+  "Cristal encontrado! {0}/3": [
+    "Crystal found! {0}/3",
+    "Kristall gefunden! {0}/3"
+  ],
+  "robô": [
+    "robot",
+    "Roboter"
+  ],
+  "{0} de 3 estrelas": [
+    "{0} out of 3 stars",
+    "{0} von 3 Sternen"
+  ],
+  "3 estrelas: {0} passos": [
+    "3 stars: {0} steps",
+    "3 Sterne: {0} Schritte"
+  ],
+  "3 estrelas: {0} passos · Seu recorde: {1}": [
+    "3 stars: {0} steps · Your best: {1}",
+    "3 Sterne: {0} Schritte · Dein Rekord: {1}"
+  ],
+  "{0} comandos": [
+    "{0} commands",
+    "{0} Befehle"
+  ],
+  "Construa com lógica: 24 desafios de equilíbrio, pontes, sequências de cores e vento. Encaixe peças, teste a estabilidade e experimente na construção livre.": [
+    "Build with logic in 24 challenges with balancing, bridges, colour patterns and wind. Fit the pieces together, test their stability and experiment in free build mode.",
+    "Löse 24 Bauaufgaben zu Gleichgewicht, Brücken, Farbmustern und Wind. Setze Teile zusammen, teste ihre Stabilität und experimentiere im freien Baumodus."
+  ],
+  "Jogar TOWER": [
+    "Play TOWER",
+    "TOWER spielen"
+  ],
+  "TOWER — construção e lógica": [
+    "TOWER — building and logic",
+    "TOWER – Bauen und Logik"
+  ],
+  "Abrindo sua oficina…": [
+    "Opening your workshop…",
+    "Deine Werkstatt wird geöffnet…"
+  ],
+  "Preparando as peças e as ideias.": [
+    "Getting the pieces and ideas ready.",
+    "Bauteile und Ideen werden vorbereitet."
+  ],
+  "Não foi possível carregar o TOWER. Verifique sua conexão e tente novamente.": [
+    "TOWER could not be loaded. Check your connection and try again.",
+    "TOWER konnte nicht geladen werden. Prüfe deine Verbindung und versuche es erneut."
+  ],
+  "FASE {0} / {1}": [
+    "STAGE {0} / {1}",
+    "LEVEL {0} / {1}"
+  ],
+  "Expedição": [
+    "Expedition",
+    "Expedition"
+  ],
+  "Prepare o pulo · {0}": [
+    "Get ready to jump · {0}",
+    "Mach dich zum Sprung bereit · {0}"
+  ],
+  "{0} à frente · {1} s": [
+    "{0} ahead · {1} s",
+    "{0} voraus · {1} s"
+  ],
+  "cacto": [
+    "cactus",
+    "Kaktus"
+  ],
+  "tronco": [
+    "log",
+    "Baumstamm"
+  ],
+  "rocha": [
+    "rock",
+    "Fels"
+  ],
+  "cristal": [
+    "crystal",
+    "Kristall"
+  ],
+  "meteorito": [
+    "meteorite",
+    "Meteorit"
+  ],
+  "Dunas do Sol": [
+    "Sun Dunes",
+    "Sonnendünen"
+  ],
+  "Bosque das Samambaias": [
+    "Fern Forest",
+    "Farnwald"
+  ],
+  "Cânion Vermelho": [
+    "Red Canyon",
+    "Rote Schlucht"
+  ],
+  "Gruta de Cristal": [
+    "Crystal Cave",
+    "Kristallgrotte"
+  ],
+  "Vulcão de Cinzas": [
+    "Ash Volcano",
+    "Aschevulkan"
+  ],
+  "Vale da Lua": [
+    "Moon Valley",
+    "Mondtal"
+  ],
+  "Dino Expedição": [
+    "Dino Expedition",
+    "Dino-Expedition"
+  ],
+  "Pista do dinossauro. Toque para pular.": [
+    "Dinosaur track. Tap to jump.",
+    "Dinostrecke. Tippe zum Springen."
+  ],
+  "Obstáculos": [
+    "Obstacles",
+    "Hindernisse"
+  ],
+  "Âmbares": [
+    "Amber pieces",
+    "Bernsteine"
+  ],
+  "Ferramentas do Integro Box": [
+    "Integro Box tools",
+    "Integro-Box-Werkzeuge"
+  ],
+  "Dicas: ligadas": [
+    "Hints: on",
+    "Tipps: an"
+  ],
+  "Música ligada. Desligar música": [
+    "Music on. Turn music off",
+    "Musik an. Musik ausschalten"
+  ],
+  "♫ Som": [
+    "♫ Sound",
+    "♫ Ton"
+  ],
+  "Ranking geral": [
+    "Overall leaderboard",
+    "Gesamtrangliste"
+  ],
+  "Música desligada. Ligar música": [
+    "Music off. Turn music on",
+    "Musik aus. Musik einschalten"
+  ],
+  "♫ Mudo": [
+    "♫ Muted",
+    "♫ Stumm"
+  ],
+  "Dicas: desligadas": [
+    "Hints: off",
+    "Tipps: aus"
+  ],
+  "Começar corrida": [
+    "Start race",
+    "Lauf starten"
+  ],
+  "Preparando…": [
+    "Getting ready…",
+    "Wird vorbereitet…"
+  ],
+  "↑ Pular": [
+    "↑ Jump",
+    "↑ Springen"
+  ],
+  "Retomar": [
+    "Resume",
+    "Fortsetzen"
+  ],
+  "Atravesse as seis fases": [
+    "Race through all six stages",
+    "Durchlaufe alle sechs Level"
+  ],
+  "Preparando a pista": [
+    "Preparing the track",
+    "Strecke wird vorbereitet"
+  ],
+  "Expedição completa!": [
+    "Expedition complete!",
+    "Expedition abgeschlossen!"
+  ],
+  "Fim da corrida": [
+    "End of the race",
+    "Lauf beendet"
+  ],
+  "{0} pontos · {1} obstáculos · {2} âmbares": [
+    "{0} points · {1} obstacles · {2} amber pieces",
+    "{0} Punkte · {1} Hindernisse · {2} Bernsteine"
+  ],
+  "âmbares": [
+    "amber pieces",
+    "Bernsteine"
+  ],
+  "Retome quando estiver pronto.": [
+    "Resume when you’re ready.",
+    "Mach weiter, wenn du bereit bist."
+  ],
+  "Toque na pista ou pressione espaço para pular.": [
+    "Tap the track or press Space to jump.",
+    "Tippe auf die Strecke oder drücke die Leertaste, um zu springen."
+  ],
+  "Use espaço, ↑ ou toque na pista para pular. Cada fase dura 40 segundos. Cada obstáculo vale 25 pontos e cada âmbar vale 50.": [
+    "Press Space or ↑, or tap the track to jump. Each stage lasts 40 seconds. Each obstacle is worth 25 points and each piece of amber is worth 50.",
+    "Springe mit der Leertaste, ↑ oder einem Tipp auf die Strecke. Jedes Level dauert 40 Sekunden. Für jedes Hindernis gibt es 25 Punkte, für jeden Bernstein 50."
+  ],
+  "Nova fase · {0}": [
+    "New stage · {0}",
+    "Neues Level · {0}"
+  ],
+  "Resultado confirmado no ranking.": [
+    "Your score is on the leaderboard.",
+    "Dein Ergebnis steht in der Rangliste."
+  ],
+  "Outra corrida já foi iniciada neste perfil.": [
+    "Another race has already started on this profile.",
+    "Mit diesem Profil wurde bereits ein anderer Lauf gestartet."
+  ],
+  "Resultado guardado. O envio será tentado novamente ao abrir o ranking ou começar outra corrida.": [
+    "Score saved. We’ll try submitting it again when you open the leaderboard or start another race.",
+    "Ergebnis gespeichert. Beim nächsten Öffnen der Rangliste oder beim nächsten Lauf versuchen wir erneut, es zu übertragen."
+  ],
+  "Treino offline concluído. Seu recorde ficou salvo neste aparelho.": [
+    "Offline practice complete. Your best score was saved on this device.",
+    "Offline-Training beendet. Dein Rekord wurde auf diesem Gerät gespeichert."
+  ],
+  "Corrida válida para o ranking geral.": [
+    "This race counts towards the overall leaderboard.",
+    "Dieser Lauf zählt für die Gesamtrangliste."
+  ],
+  "Treino offline · pontuação salva apenas neste aparelho.": [
+    "Offline practice · score saved on this device only.",
+    "Offline-Training · Die Punktzahl wird nur auf diesem Gerät gespeichert."
+  ],
+  "Carregando classificação…": [
+    "Loading leaderboard…",
+    "Rangliste wird geladen…"
+  ],
+  "Conclua uma corrida para entrar no ranking.": [
+    "Finish a race to join the leaderboard.",
+    "Beende einen Lauf, um in die Rangliste zu kommen."
+  ],
+  "Fase {0}": [
+    "Stage {0}",
+    "Level {0}"
+  ],
+  "Fase": [
+    "Stage",
+    "Level"
+  ],
+  "{0} pts": [
+    "{0} pts",
+    "{0} Pkt."
+  ],
+  "Não foi possível carregar o ranking. Confira a conexão e abra-o novamente.": [
+    "The leaderboard could not be loaded. Check your connection and open it again.",
+    "Die Rangliste konnte nicht geladen werden. Prüfe deine Verbindung und öffne sie erneut."
+  ],
+  "Conduza o dinossauro por seis fases, salte obstáculos, recolha âmbares e dispute o ranking geral.": [
+    "Guide your dinosaur through six stages, jump over obstacles, collect amber and compete on the overall leaderboard.",
+    "Steuere deinen Dino durch sechs Level, überspringe Hindernisse, sammle Bernstein und kämpfe um einen Platz in der Gesamtrangliste."
+  ],
+  "Jogar Dino Expedição": [
+    "Play Dino Expedition",
+    "Dino-Expedition spielen"
+  ],
+  "Não foi possível abrir a corrida.": [
+    "The race could not be opened.",
+    "Der Lauf konnte nicht geöffnet werden."
+  ],
+  "Não foi possível carregar {0}": [
+    "Could not load {0}",
+    "{0} konnte nicht geladen werden"
+  ],
+  "Vaga-lume": [
+    "Firefly",
+    "Glühwürmchen"
+  ],
+  "{0} ativado!": [
+    "{0} activated!",
+    "{0} aktiviert!"
+  ],
+  "Prepare-se…": [
+    "Get ready…",
+    "Mach dich bereit…"
+  ],
+  "Cobra {0}": [
+    "{0} snake",
+    "Schlange: {0}"
+  ],
+  "Área de construção 3D. Selecione uma peça, toque na grade e confirme. Setas movem a peça; Enter encaixa; R gira; U desfaz; espaço testa.": [
+    "3D building area. Select a piece, tap the grid and confirm. Move it with the arrow keys. Enter places it, R rotates, U undoes and Space tests.",
+    "3D-Baubereich. Wähle ein Teil, tippe ins Raster und bestätige. Mit den Pfeiltasten bewegst du das Teil. Eingabe setzt es ein, R dreht, U macht den letzten Schritt rückgängig und die Leertaste startet den Test."
+  ],
+  "OFICINA DE IDEIAS": [
+    "IDEAS WORKSHOP",
+    "IDEENWERKSTATT"
+  ],
+  "Moedas do TOWER": [
+    "TOWER coins",
+    "TOWER-Münzen"
+  ],
+  "Ver objetivo e dica": [
+    "Show goal and hint",
+    "Ziel und Hinweis anzeigen"
+  ],
+  "Enquadrar construção": [
+    "Fit construction in view",
+    "Bauwerk vollständig anzeigen"
+  ],
+  "Peças disponíveis": [
+    "Available pieces",
+    "Verfügbare Bauteile"
+  ],
+  "Girar peça 90 graus": [
+    "Rotate piece 90 degrees",
+    "Teil um 90 Grad drehen"
+  ],
+  "Girar · R": [
+    "Rotate · R",
+    "Drehen · R"
+  ],
+  "Desfazer última alteração": [
+    "Undo last change",
+    "Letzte Änderung rückgängig machen"
+  ],
+  "Desfazer · U": [
+    "Undo · U",
+    "Rückgängig · U"
+  ],
+  "Remover uma peça": [
+    "Remove a piece",
+    "Teil entfernen"
+  ],
+  "Escolher cor": [
+    "Choose colour",
+    "Farbe wählen"
+  ],
+  "Cor": [
+    "Colour",
+    "Farbe"
+  ],
+  "Confirmar posição da peça": [
+    "Confirm piece position",
+    "Position des Teils bestätigen"
+  ],
+  "Encaixar · Enter": [
+    "Place · Enter",
+    "Einsetzen · Eingabe"
+  ],
+  "Testar": [
+    "Test",
+    "Testen"
+  ],
+  "Escolha uma peça · toque na grade · confirme ✓": [
+    "Choose a piece · tap the grid · confirm ✓",
+    "Teil wählen · ins Raster tippen · bestätigen ✓"
+  ],
+  "Cor {0}": [
+    "Colour: {0}",
+    "Farbe: {0}"
+  ],
+  "FASE {0} / 24": [
+    "LEVEL {0} / 24",
+    "LEVEL {0} / 24"
+  ],
+  "CONSTRUÇÃO LIVRE": [
+    "FREE BUILD",
+    "FREIES BAUEN"
+  ],
+  "Testando a estabilidade…": [
+    "Testing stability…",
+    "Stabilität wird getestet…"
+  ],
+  "· vento ligado": [
+    "· wind on",
+    "· Wind an"
+  ],
+  "{0} m de altura · {1} peças": [
+    "{0} m tall · {1} pieces",
+    "{0} m hoch · {1} Teile"
+  ],
+  "{0} m de altura · {1} peças · vento": [
+    "{0} m tall · {1} pieces · wind",
+    "{0} m hoch · {1} Teile · Wind"
+  ],
+  "· vento": [
+    "· wind",
+    "· Wind"
+  ],
+  "{0} / 80 peças · projeto salvo": [
+    "{0} / 80 pieces · project saved",
+    "{0} / 80 Teile · Projekt gespeichert"
+  ],
+  "Observe os apoios durante o teste": [
+    "Watch the supports during the test",
+    "Beobachte die Stützen beim Test"
+  ],
+  "Toque na peça que deseja remover": [
+    "Tap the piece you want to remove",
+    "Tippe auf das Teil, das du entfernen möchtest"
+  ],
+  "Ajuste a posição ou confirme no ✓": [
+    "Adjust the position or confirm with ✓",
+    "Passe die Position an oder bestätige mit ✓"
+  ],
+  "{0} disponíveis": [
+    "{0} available",
+    "{0} verfügbar"
+  ],
+  "construção livre": [
+    "free build",
+    "freies Bauen"
+  ],
+  "Peça girada. Toque na grade para posicionar.": [
+    "Piece rotated. Tap the grid to position it.",
+    "Teil gedreht. Tippe ins Raster, um es zu platzieren."
+  ],
+  "Conclua a fase anterior para abrir esta.": [
+    "Complete the previous level to unlock this one.",
+    "Schließe das vorherige Level ab, um dieses freizuschalten."
+  ],
+  "Toque em uma casa da grade e confirme no ✓.": [
+    "Tap a grid square and confirm with ✓.",
+    "Tippe auf ein Feld und bestätige mit ✓."
+  ],
+  "TOWER: um robô construtor montando uma torre de blocos coloridos em uma ilha flutuante": [
+    "TOWER: a builder robot stacking colourful blocks into a tower on a floating island",
+    "TOWER: Ein Bauroboter errichtet auf einer schwebenden Insel einen Turm aus bunten Bausteinen"
+  ],
+  "INTEGRO BOX · CONSTRUÇÃO & LÓGICA": [
+    "INTEGRO BOX · BUILDING & LOGIC",
+    "INTEGRO BOX · BAUEN & LOGIK"
+  ],
+  "Grandes ideias.": [
+    "Big ideas.",
+    "Große Ideen."
+  ],
+  "Peça por peça.": [
+    "Piece by piece.",
+    "Stück für Stück."
+  ],
+  "Encaixe, equilibre e descubra sua solução. Uma torre de possibilidades espera por você.": [
+    "Fit pieces together, balance them and find your own solution. A tower of possibilities awaits.",
+    "Setze die Teile zusammen, bring sie ins Gleichgewicht und finde deine eigene Lösung. Ein Turm voller Möglichkeiten wartet auf dich."
+  ],
+  "Progresso por conta neste navegador.": [
+    "Your progress is saved per account in this browser.",
+    "Dein Fortschritt wird für jedes Konto in diesem Browser gespeichert."
+  ],
+  "Continuar construção": [
+    "Continue building",
+    "Weiterbauen"
+  ],
+  "Começar a construir": [
+    "Start building",
+    "Bauen starten"
+  ],
+  "Construção livre": [
+    "Free build",
+    "Freies Bauen"
+  ],
+  "Temas da oficina": [
+    "Workshop themes",
+    "Werkstattdesigns"
+  ],
+  "SUA JORNADA DE CONSTRUÇÃO": [
+    "YOUR BUILDING JOURNEY",
+    "DEINE BAUREISE"
+  ],
+  "Uma ideia de cada vez.": [
+    "One idea at a time.",
+    "Eine Idee nach der anderen."
+  ],
+  "Conclua uma fase para abrir a próxima. Ganhe até três estrelas usando poucas peças.": [
+    "Finish a level to unlock the next. Earn up to three stars by using few pieces.",
+    "Schließe ein Level ab, um das nächste freizuschalten. Mit wenigen Bauteilen verdienst du bis zu drei Sterne."
+  ],
+  "RESPIRA. IMAGINA. CONSTRÓI.": [
+    "BREATHE. IMAGINE. BUILD.",
+    "DURCHATMEN. NACHDENKEN. BAUEN."
+  ],
+  "Sua oficina está salva.": [
+    "Your workshop is saved.",
+    "Deine Werkstatt ist gespeichert."
+  ],
+  "As moedas do TOWER são conquistadas nas fases e usadas apenas nos temas deste jogo.": [
+    "Earn TOWER coins in levels and spend them on themes for this game.",
+    "Verdiene in den Leveln TOWER-Münzen und gib sie für Designs in diesem Spiel aus."
+  ],
+  "Limpar construção": [
+    "Clear construction",
+    "Bauwerk leeren"
+  ],
+  "SEU LABORATÓRIO DE IDEIAS": [
+    "YOUR IDEAS LAB",
+    "DEIN IDEENLABOR"
+  ],
+  "Encaixe. Teste. Descubra.": [
+    "Build. Test. Discover.",
+    "Bauen. Testen. Entdecken."
+  ],
+  "01 · Escolha": [
+    "01 · Choose",
+    "01 · Auswählen"
+  ],
+  "Toque em uma peça na bandeja. Use Girar para mudar sua orientação e a paleta para escolher a cor.": [
+    "Tap a piece in the tray. Use Rotate to change its orientation, and use the palette to choose its colour.",
+    "Tippe in der Ablage auf ein Teil. Mit Drehen änderst du seine Ausrichtung, mit der Palette seine Farbe."
+  ],
+  "02 · Encaixe": [
+    "02 · Place",
+    "02 · Einsetzen"
+  ],
+  "Toque na grade para ver a posição. Confirme no ✓. Você também pode arrastar uma peça da bandeja para a grade.": [
+    "Tap the grid to preview the position. Confirm with ✓. You can also drag a piece from the tray onto the grid.",
+    "Tippe ins Raster, um die Position zu sehen. Bestätige mit ✓. Du kannst ein Teil auch aus der Ablage ins Raster ziehen."
+  ],
+  "03 · Teste": [
+    "03 · Test",
+    "03 · Testen"
+  ],
+  "Toque em Testar. A gravidade entra em ação durante 5 segundos. Nas fases com vento, a torre também recebe rajadas.": [
+    "Tap Test. Gravity acts for 5 seconds. On windy levels, gusts also hit the tower.",
+    "Tippe auf Testen. Die Schwerkraft wirkt 5 Sekunden lang. In Leveln mit Wind treffen zusätzlich Böen auf den Turm."
+  ],
+  "04 · Aprenda": [
+    "04 · Learn",
+    "04 · Lernen"
+  ],
+  "Se cair, volte à montagem. Desfaça ou remova peças e melhore os apoios. Não há perda de moedas por tentar.": [
+    "If it falls, return to the build. Undo or remove pieces to improve the supports. Trying again costs no coins.",
+    "Wenn dein Bauwerk fällt, baue weiter. Nimm Schritte zurück oder entferne Teile, um die Stützen zu verbessern. Ein neuer Versuch kostet keine Münzen."
+  ],
+  "Objetivos:": [
+    "Goals:",
+    "Ziele:"
+  ],
+  "alcance a estrela, cubra os faróis e siga as marcas de cor. Para três estrelas, use até o número ideal de peças indicado na dica.": [
+    "reach the star, cover the beacons and follow the colour markings. For three stars, use no more than the ideal piece count given in the hint.",
+    "Erreiche den Stern, bedecke die Leuchtfeuer und beachte die Farbmarkierungen. Für drei Sterne darfst du höchstens so viele Teile verwenden, wie im Hinweis angegeben sind."
+  ],
+  "Teclado: 1–5 selecionam peças; setas posicionam; Enter encaixa; R gira; U desfaz; Delete remove; espaço testa; Esc pausa. As cores também têm símbolos ● ◆ ▲.": [
+    "Keyboard: 1–5 select pieces, arrows position them, Enter places them, R rotates, U undoes, Delete removes, Space tests and Esc pauses. Colours also have symbols ● ◆ ▲.",
+    "Tastatur: 1–5 wählen Teile aus, die Pfeiltasten bewegen sie, Eingabe setzt sie ein. R dreht, U macht rückgängig, Entf entfernt, die Leertaste testet und Esc pausiert. Jede Farbe hat auch ein Symbol ● ◆ ▲."
+  ],
+  "Voltar à construção": [
+    "Back to building",
+    "Zurück zum Bauen"
+  ],
+  "Uma pista": [
+    "A hint",
+    "Ein Hinweis"
+  ],
+  "DESAFIO {0}": [
+    "CHALLENGE {0}",
+    "AUFGABE {0}"
+  ],
+  "LABORATÓRIO LIVRE": [
+    "FREE BUILD LAB",
+    "FREIES BAULABOR"
+  ],
+  "★★★ · até {0} peças": [
+    "★★★ · up to {0} pieces",
+    "★★★ · bis zu {0} Teile"
+  ],
+  "★★ · até {0} peças": [
+    "★★ · up to {0} pieces",
+    "★★ · bis zu {0} Teile"
+  ],
+  "★ · qualquer solução válida com as peças disponíveis.": [
+    "★ · any valid solution using the available pieces.",
+    "★ · jede gültige Lösung mit den verfügbaren Teilen."
+  ],
+  "Vamos construir": [
+    "Let’s build",
+    "Losbauen"
+  ],
+  "SEU JEITO DE CONSTRUIR": [
+    "BUILD YOUR WAY",
+    "BAUE AUF DEINE ART"
+  ],
+  "Ganhe 15 moedas por cada nova estrela. Seu saldo:": [
+    "Earn 15 coins for each new star. Your balance:",
+    "Für jeden neuen Stern bekommst du 15 Münzen. Dein Guthaben:"
+  ],
+  "Seu tema": [
+    "Your theme",
+    "Dein Design"
+  ],
+  "◈ {0} moedas": [
+    "◈ {0} coins",
+    "◈ {0} Münzen"
+  ],
+  "Em uso": [
+    "In use",
+    "Aktiv"
+  ],
+  "Usar tema": [
+    "Use theme",
+    "Design verwenden"
+  ],
+  "Desbloquear": [
+    "Unlock",
+    "Freischalten"
+  ],
+  "Limpar esta construção?": [
+    "Clear this construction?",
+    "Dieses Bauwerk leeren?"
+  ],
+  "As peças voltam à bandeja. Suas estrelas, moedas e temas continuam salvos.": [
+    "The pieces go back in the tray. Your stars, coins and themes stay saved.",
+    "Die Teile kommen zurück in die Ablage. Deine Sterne, Münzen und Designs bleiben gespeichert."
+  ],
+  "Continuar construindo": [
+    "Keep building",
+    "Weiterbauen"
+  ],
+  "Limpar peças": [
+    "Clear pieces",
+    "Teile entfernen"
+  ],
+  "IDEIA APROVADA": [
+    "IDEA APPROVED",
+    "IDEE BESTANDEN"
+  ],
+  "CADA TENTATIVA ENSINA": [
+    "LEARN FROM EVERY TRY",
+    "LERNE BEI JEDEM VERSUCH"
+  ],
+  "Ficou de pé!": [
+    "It stayed up!",
+    "Es steht!"
+  ],
+  "Vamos ajustar?": [
+    "Ready to make adjustments?",
+    "Möchtest du etwas anpassen?"
+  ],
+  "{0} peças · +{1} moedas": [
+    "{0} pieces · +{1} coins",
+    "{0} Teile · +{1} Münzen"
+  ],
+  "· recompensa desta pontuação já recebida": [
+    "· reward for this score already claimed",
+    "· Belohnung für diese Punktzahl bereits erhalten"
+  ],
+  "Continuar criando": [
+    "Keep creating",
+    "Weiter gestalten"
+  ],
+  "Voltar e melhorar": [
+    "Go back and improve",
+    "Zurück und verbessern"
+  ],
+  "Ver as fases": [
+    "View levels",
+    "Level ansehen"
+  ],
+  "Você concluiu as 24 fases! Agora crie suas próprias torres na oficina livre.": [
+    "You completed all 24 levels! Now build your own towers in the free workshop.",
+    "Du hast alle 24 Level geschafft! Baue jetzt deine eigenen Türme in der freien Werkstatt."
+  ],
+  "Não foi possível abrir a oficina 3D.": [
+    "The 3D workshop could not be opened.",
+    "Die 3D-Werkstatt konnte nicht geöffnet werden."
+  ],
+  "O navegador precisa oferecer WebGL. Feche outras abas e tente novamente.": [
+    "Your browser needs WebGL. Close other tabs and try again.",
+    "Dein Browser muss WebGL unterstützen. Schließe andere Tabs und versuche es erneut."
+  ],
+  "Toque sobre a peça que deseja remover.": [
+    "Tap the piece you want to remove.",
+    "Tippe auf das Teil, das du entfernen möchtest."
+  ],
+  "Encaixe algumas peças antes de testar.": [
+    "Place some pieces before testing.",
+    "Setze vor dem Test ein paar Teile ein."
+  ],
+  "{0}. Reforce a base e tente de novo.": [
+    "{0}. Strengthen the base and try again.",
+    "{0}. Verstärke das Fundament und versuche es erneut."
+  ],
+  "Uma peça perdeu o apoio": [
+    "A piece lost its support",
+    "Ein Teil hat seinen Halt verloren"
+  ],
+  "{0} peças perderam o apoio": [
+    "{0} pieces lost their support",
+    "{0} Teile haben ihren Halt verloren"
+  ],
+  "Sua torre chegou a {0} m. A estrela está em {1} m.": [
+    "Your tower reached {0} m. The star is at {1} m.",
+    "Dein Turm ist {0} m hoch. Der Stern liegt auf {1} m."
+  ],
+  "Falta alcançar um dos faróis. Veja as marcas na grade.": [
+    "One beacon is still out of reach. Check the markings on the grid.",
+    "Ein Leuchtfeuer fehlt noch. Schau dir die Markierungen im Raster an."
+  ],
+  "Uma marca ainda está sem a cor certa. Confira a sequência de baixo para cima.": [
+    "A marking still has the wrong colour. Check the sequence from bottom to top.",
+    "Eine Markierung hat noch die falsche Farbe. Prüfe die Reihenfolge von unten nach oben."
+  ],
+  "Construção aprovada!": [
+    "Construction approved!",
+    "Bauwerk bestanden!"
+  ],
+  "Sua construção ficou estável!": [
+    "Your construction stayed stable!",
+    "Dein Bauwerk ist stabil geblieben!"
+  ],
+  "Azul": [
+    "Blue",
+    "Blau"
+  ],
+  "Amarelo": [
+    "Yellow",
+    "Gelb"
+  ],
+  "Bloco": [
+    "Block",
+    "Block"
+  ],
+  "Viga": [
+    "Beam",
+    "Balken"
+  ],
+  "Ponte": [
+    "Bridge",
+    "Brücke"
+  ],
+  "Coluna": [
+    "Pillar",
+    "Säule"
+  ],
+  "Rampa": [
+    "Ramp",
+    "Rampe"
+  ],
+  "Mundo doce": [
+    "Candy world",
+    "Süßigkeitenwelt"
+  ],
+  "Templo dourado": [
+    "Golden temple",
+    "Goldener Tempel"
+  ],
+  "Primeiros encaixes": [
+    "First pieces",
+    "Die ersten Bauteile"
+  ],
+  "Alcance a estrela com 3 blocos.": [
+    "Reach the star with 3 blocks.",
+    "Erreiche den Stern mit 3 Blöcken."
+  ],
+  "Toque em Bloco, escolha uma casa e confirme no ✓. Empilhe no centro.": [
+    "Tap Block, choose a square and confirm with ✓. Stack the blocks in the centre.",
+    "Tippe auf Block, wähle ein Feld und bestätige mit ✓. Stapele die Blöcke in der Mitte."
+  ],
+  "Pense na vertical": [
+    "Think vertically",
+    "Denk in die Höhe"
+  ],
+  "Chegue a 4 m com apenas 2 peças.": [
+    "Reach 4 m using just 2 pieces.",
+    "Erreiche 4 m mit nur 2 Teilen."
+  ],
+  "Uma coluna vale três blocos de altura.": [
+    "A pillar is three blocks tall.",
+    "Eine Säule ist so hoch wie drei Blöcke."
+  ],
+  "Mude de direção": [
+    "Change direction",
+    "Ändere die Richtung"
+  ],
+  "Gire uma viga e alcance 3 m.": [
+    "Rotate a beam and reach 3 m.",
+    "Drehe einen Balken und erreiche 3 m."
+  ],
+  "A viga começa deitada. O botão Girar muda sua orientação.": [
+    "The beam starts flat. The Rotate button changes its orientation.",
+    "Der Balken liegt anfangs flach. Mit Drehen änderst du seine Ausrichtung."
+  ],
+  "Um passo a mais": [
+    "One step further",
+    "Ein Schritt weiter"
+  ],
+  "Construa até 5 m usando até 3 peças.": [
+    "Build up to 5 m high with at most 3 pieces.",
+    "Baue mit höchstens 3 Teilen bis auf 5 m Höhe."
+  ],
+  "Coloque a coluna na base e os dois blocos no topo.": [
+    "Put the pillar at the base and the two blocks on top.",
+    "Setze die Säule unten und die beiden Blöcke oben darauf."
+  ],
+  "Duas cores": [
+    "Two colours",
+    "Zwei Farben"
+  ],
+  "O padrão continua": [
+    "The pattern continues",
+    "Das Muster geht weiter"
+  ],
+  "Três em três": [
+    "Counting in threes",
+    "Immer zu dritt"
+  ],
+  "Memória das cores": [
+    "Colour memory",
+    "Farbgedächtnis"
+  ],
+  "Cubra os sinais com a sequência de cores indicada.": [
+    "Cover the markers with the indicated colour sequence.",
+    "Bedecke die Markierungen in der angegebenen Farbreihenfolge."
+  ],
+  "As marcas mostram a cor de cada andar. Selecione a cor antes de encaixar.": [
+    "The markings show the colour for each storey. Choose the colour before placing a piece.",
+    "Die Markierungen zeigen die Farbe jeder Etage. Wähle die Farbe aus, bevor du ein Teil einsetzt."
+  ],
+  "A primeira ponte": [
+    "The first bridge",
+    "Die erste Brücke"
+  ],
+  "Sobre o vazio": [
+    "Across the gap",
+    "Über die Lücke"
+  ],
+  "Ponte elevada": [
+    "Raised bridge",
+    "Hochbrücke"
+  ],
+  "Entre duas ilhas": [
+    "Between two islands",
+    "Zwischen zwei Inseln"
+  ],
+  "Ligue as duas ilhas e alcance a estrela central.": [
+    "Connect the two islands and reach the star in the middle.",
+    "Verbinde die beiden Inseln und erreiche den Stern in der Mitte."
+  ],
+  "A ponte longa deve apoiar as duas pontas nas ilhas. Depois construa no centro.": [
+    "Both ends of the long bridge must rest on the islands. Then build in the middle.",
+    "Die lange Brücke muss an beiden Enden auf den Inseln aufliegen. Baue danach in der Mitte weiter."
+  ],
+  "Brisa leve": [
+    "Gentle breeze",
+    "Leichte Brise"
+  ],
+  "Vento nas alturas": [
+    "Wind up high",
+    "Wind in der Höhe"
+  ],
+  "Base larga": [
+    "Wide base",
+    "Breites Fundament"
+  ],
+  "Resista à rajada": [
+    "Withstand the gust",
+    "Der Böe trotzen"
+  ],
+  "Alcance a estrela e resista a 5 segundos de vento.": [
+    "Reach the star and withstand 5 seconds of wind.",
+    "Erreiche den Stern und halte dem Wind 5 Sekunden lang stand."
+  ],
+  "Peças largas na horizontal distribuem o peso e resistem melhor ao vento.": [
+    "Wide horizontal pieces spread the load and withstand wind better.",
+    "Breite, waagerechte Teile verteilen das Gewicht und halten dem Wind besser stand."
+  ],
+  "Dois faróis": [
+    "Two beacons",
+    "Zwei Leuchtfeuer"
+  ],
+  "Apoio duplo": [
+    "Double support",
+    "Doppelte Stütze"
+  ],
+  "Torres irmãs": [
+    "Twin towers",
+    "Zwillingstürme"
+  ],
+  "Ponte dos faróis": [
+    "Beacon bridge",
+    "Brücke der Leuchtfeuer"
+  ],
+  "Acenda os dois faróis mantendo toda a estrutura estável.": [
+    "Light both beacons while keeping the whole structure stable.",
+    "Entzünde beide Leuchtfeuer und halte dabei das gesamte Bauwerk stabil."
+  ],
+  "Construa uma coluna sob cada farol; complete os andares que faltarem.": [
+    "Build a pillar under each beacon, then add the missing storeys.",
+    "Baue unter jedem Leuchtfeuer eine Säule und ergänze die fehlenden Etagen."
+  ],
+  "Engenheiro de cores": [
+    "Colour engineer",
+    "Farbingenieur"
+  ],
+  "Arquiteto das nuvens": [
+    "Cloud architect",
+    "Wolkenarchitekt"
+  ],
+  "Última rajada": [
+    "Last gust",
+    "Letzte Böe"
+  ],
+  "A grande TOWER": [
+    "The great TOWER",
+    "Der große TOWER"
+  ],
+  "Combine a sequência de cores, a altura e a resistência ao vento.": [
+    "Combine the colour sequence, height and wind resistance.",
+    "Achte gleichzeitig auf Farbreihenfolge, Höhe und Windfestigkeit."
+  ],
+  "Empilhe vigas deitadas e siga a cor das marcas, de baixo para cima.": [
+    "Stack beams flat and match the marker colours from bottom to top.",
+    "Stapele die Balken waagerecht und folge den Farbmarkierungen von unten nach oben."
+  ],
+  "Crie, teste e experimente. Sua construção fica salva.": [
+    "Build, test and experiment. Your construction is saved.",
+    "Baue, teste und experimentiere. Dein Bauwerk wird gespeichert."
+  ],
+  "Experimente pontes, rampas e torres. Máximo de 80 peças por projeto.": [
+    "Try bridges, ramps and towers. Each project can have up to 80 pieces.",
+    "Probiere Brücken, Rampen und Türme aus. Jedes Projekt darf bis zu 80 Teile haben."
+  ],
+  "Escolha uma casa da grade.": [
+    "Choose a grid square.",
+    "Wähle ein Feld im Raster."
+  ],
+  "Construa dentro da grade.": [
+    "Build inside the grid.",
+    "Baue innerhalb des Rasters."
+  ],
+  "Limite de 80 peças atingido.": [
+    "You’ve reached the limit of 80 pieces.",
+    "Die Grenze von 80 Teilen ist erreicht."
+  ],
+  "Você já usou todas as peças desse tipo.": [
+    "You’ve used all the pieces of this type.",
+    "Du hast alle Teile dieser Art verbraucht."
+  ],
+  "Já existe uma peça nesse espaço.": [
+    "A piece already occupies that space.",
+    "Dieser Platz ist schon belegt."
+  ],
+  "{0} de 3 vidas": [
+    "{0} of 3 lives",
+    "{0} von 3 Leben"
+  ],
+  "Continuar · evolução {0}": [
+    "Continue · Evolution {0}",
+    "Weiter · Entwicklung {0}"
+  ],
+  "{0}/3 na mochila": [
+    "{0}/3 in backpack",
+    "{0}/3 im Rucksack"
+  ],
+  "◈ {0} · Comprar": [
+    "◈ {0} · Buy",
+    "◈ {0} · Kaufen"
+  ],
+  "✓ Descoberta": [
+    "✓ Discovered",
+    "✓ Entdeckt"
+  ],
+  "Destino: {0}": [
+    "Destination: {0}",
+    "Ziel: {0}"
+  ],
+  "Peixe-borboleta": [
+    "Butterflyfish",
+    "Falterfisch"
+  ],
+  "· +100 moedas": [
+    "· +100 coins",
+    "· +100 Münzen"
+  ],
+  "+{0} XP · +{1} moedas": [
+    "+{0} XP · +{1} coins",
+    "+{0} EP · +{1} Münzen"
+  ],
+  "+8 moedas": [
+    "+8 coins",
+    "+8 Münzen"
+  ],
+  "{0} · +{1} moedas!": [
+    "{0} · +{1} coins!",
+    "{0} · +{1} Münzen!"
+  ],
+  "Carregando {0}…": [
+    "Loading {0}…",
+    "{0} wird geladen…"
+  ],
+  "TRILHA DA FASE": [
+    "STAGE SOUNDTRACK",
+    "LEVELMUSIK"
+  ],
+  "▶ Continuar": [
+    "▶ Continue",
+    "▶ Weiter"
+  ],
+  "↻ Revanche": [
+    "↻ Rematch",
+    "↻ Revanche"
+  ],
+  "PERFEITO!": [
+    "PERFECT!",
+    "PERFEKT!"
+  ],
+  "BOA!": [
+    "NICE!",
+    "GUT!"
+  ],
+  "PREPARE-SE": [
+    "GET READY",
+    "MACH DICH BEREIT"
+  ],
+  "Passo de Areia": [
+    "Sand Step",
+    "Sandschritt"
+  ],
+  "Prepare-se": [
+    "Get ready",
+    "Mach dich bereit"
+  ],
+  "Não foi possível carregar a música. Tente novamente.": [
+    "Could not load the music. Try again.",
+    "Die Musik konnte nicht geladen werden. Versuche es erneut."
+  ],
+  "P&B · {0}": [
+    "B&W · {0}",
+    "S/W · {0}"
+  ],
+  "CHEFE · {0}": [
+    "BOSS · {0}",
+    "BOSS · {0}"
+  ],
+  "Começar · fase {0}": [
+    "Start · Level {0}",
+    "Starten · Level {0}"
+  ],
+  "✓ Equipado · retirar": [
+    "✓ Equipped · remove",
+    "✓ Ausgerüstet · ablegen"
+  ],
+  "3 vidas": [
+    "3 lives",
+    "3 Leben"
+  ],
+  "{0}: {1} segundos": [
+    "{0}: {1} seconds",
+    "{0}: {1} Sekunden"
+  ],
+  "Você ocupa o {0}º lugar como {1} · {2} pontos.": [
+    "You rank #{0} as {1} · {2} points.",
+    "Du belegst Platz {0} als {1} · {2} Punkte."
+  ],
+  "{0}º": [
+    "#{0}",
+    "{0}."
+  ],
+  "{0} (você)": [
+    "{0} (you)",
+    "{0} (du)"
+  ],
+  "GoSnake — aventura 3D": [
+    "GoSnake — 3D adventure",
+    "GoSnake – 3D-Abenteuer"
+  ],
+  "cima": [
+    "up",
+    "oben"
+  ],
+  "direita": [
+    "right",
+    "rechts"
+  ],
+  "baixo": [
+    "down",
+    "unten"
+  ],
+  "esquerda": [
+    "left",
+    "links"
+  ],
+  "passos": [
+    "steps",
+    "Schritte"
+  ],
+  "estrela": [
+    "star",
+    "Stern"
+  ],
+  "pedra": [
+    "stone",
+    "Stein"
+  ],
+  "caminho": [
+    "path",
+    "Weg"
+  ],
+  "estrelas": [
+    "stars",
+    "Sterne"
+  ],
+  "desafios": [
+    "challenges",
+    "Aufgaben"
+  ],
+  "criatividade": [
+    "creativity",
+    "Kreativität"
+  ],
+  "Rota perfeita!": [
+    "Perfect route!",
+    "Perfekte Route!"
+  ],
+  "Você conseguiu!": [
+    "You did it!",
+    "Geschafft!"
+  ],
+  "Não foi possível salvar agora.": [
+    "Could not save right now.",
+    "Speichern gerade nicht möglich."
+  ],
+  "{0} passos · Rota perfeita!": [
+    "{0} steps · Perfect route!",
+    "{0} Schritte · Perfekte Route!"
+  ],
+  "{0} passos · Você conseguiu!": [
+    "{0} steps · You did it!",
+    "{0} Schritte · Geschafft!"
+  ],
+  "J1": [
+    "P1",
+    "S1"
+  ],
+  "J1 · {0}": [
+    "P1 · {0}",
+    "S1 · {0}"
+  ],
+  "J2 · {0}": [
+    "P2 · {0}",
+    "S2 · {0}"
+  ],
+  "{0} notas": [
+    "{0} notes",
+    "{0} Noten"
+  ],
+  "{0}% · {1} combo": [
+    "{0}% · {1} combo",
+    "{0}% · {1}er-Kombo"
+  ]
+}

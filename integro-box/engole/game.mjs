@@ -18,7 +18,40 @@ export function createGame(app,{client,user,exit,storage}){
  function resetInput(){keys.clear();pointer=null;stick={x:0,y:0};$('.eg-stick span').style.transform='';}
  function vector(){let x=0,y=0;if(keys.size){x=Number(keys.has('arrowright')||keys.has('d'))-Number(keys.has('arrowleft')||keys.has('a'));y=Number(keys.has('arrowdown')||keys.has('s'))-Number(keys.has('arrowup')||keys.has('w'));}else({x,y}=stick);const n=Math.max(1,Math.hypot(x,y));return{x:x/n,y:y/n};}
  function stopLoop(){cancelAnimationFrame(raf);clearInterval(timer);resetInput();}
- function scoreboard(){const sorted=[...world.players].sort((a,b)=>b.score-a.score||a.slot-b.slot);$('.eg-rank').replaceChildren(...sorted.map((p,i)=>{const d=document.createElement('div'),n=document.createElement('span'),s=document.createElement('b');n.textContent=(i+1)+'. '+name(p);n.style.color=COLORS[p.slot];s.textContent=p.score;d.append(n,s);return d;}));const me=world.players.find(p=>p.id===user.id);$('.eg-score').textContent=me?.score||0;$('.eg-size').textContent=me?.respawn>0?'Voltando à cidade…':'Tamanho '+Math.round(me?.r||18);const t=Math.max(0,Math.ceil(DURATION-world.time));$('.eg-clock').textContent=Math.floor(t/60)+':'+String(t%60).padStart(2,'0');const guide=growthGuide(world,me);if(guide){$('.eg-growth-label').textContent='Já pode engolir '+guide.available;$('.eg-growth progress').value=Math.round(guide.progress*100);$('.eg-growth-next').textContent=guide.next?'Próximo tamanho: '+guide.next:'Tamanho para todos os objetos!';const alert=me.respawn>0?'Voltando em '+Math.ceil(me.respawn)+'…':me.immune>0?'Proteção · '+Math.ceil(me.immune)+' s':guide.danger?'Cuidado: um buraco maior está perto!':'';if($('.eg-alert').textContent!==alert)$('.eg-alert').textContent=alert;if(me.score>previousScore){$('.eg-gain').textContent='+'+(me.score-previousScore)+' pontos';gainUntil=world.time+1.2;}$('.eg-gain').hidden=world.time>gainUntil;previousScore=me.score;}$('.eg-clock').classList.toggle('urgent',t<=15);}
+ const t=source=>window.BoxI18n?.t(source)??source;
+ function hud(selector,source){
+  const el=$(selector),value=t(String(source));
+  if(!el.hasAttribute('translate'))el.setAttribute('translate','no');
+  if(el.textContent!==value)el.textContent=value;
+ }
+ let lastRanking='';
+ function scoreboard(){
+  const sorted=[...world.players].sort((a,b)=>b.score-a.score||a.slot-b.slot);
+  const signature=JSON.stringify(sorted.map(p=>[p.id,p.score,name(p)]));
+  if(signature!==lastRanking){
+   lastRanking=signature;
+   $('.eg-rank').replaceChildren(...sorted.map((p,i)=>{
+    const row=document.createElement('div'),player=document.createElement('span'),score=document.createElement('b');
+    player.textContent=(i+1)+'. '+t(name(p));player.setAttribute('translate','no');player.style.color=COLORS[p.slot];score.textContent=p.score;
+    row.append(player,score);return row;
+   }));
+  }
+  const me=world.players.find(p=>p.id===user.id);
+  hud('.eg-score',me?.score||0);
+  hud('.eg-size',me?.respawn>0?'Voltando à cidade…':'Tamanho '+Math.round(me?.r||18));
+  const remaining=Math.max(0,Math.ceil(DURATION-world.time));
+  hud('.eg-clock',Math.floor(remaining/60)+':'+String(remaining%60).padStart(2,'0'));
+  const guide=growthGuide(world,me);
+  if(guide){
+   hud('.eg-growth-label','Já pode engolir '+guide.available);
+   $('.eg-growth progress').value=Math.round(guide.progress*100);
+   hud('.eg-growth-next',guide.next?'Próximo tamanho: '+guide.next:'Tamanho para todos os objetos!');
+   hud('.eg-alert',me.respawn>0?'Voltando em '+Math.ceil(me.respawn)+'…':me.immune>0?'Proteção · '+Math.ceil(me.immune)+' s':guide.danger?'Cuidado: um buraco maior está perto!':'');
+   if(me.score>previousScore){hud('.eg-gain','+'+(me.score-previousScore)+' pontos');gainUntil=world.time+1.2;}
+   $('.eg-gain').hidden=world.time>gainUntil;previousScore=me.score;
+  }
+  $('.eg-clock').classList.toggle('urgent',remaining<=15);
+ }
  function frame(t){if(!visible||!world)return;const dt=Math.min(.05,(t-last)/1000||.016);last=t;if(mode==='play'){if(!online){world.input(user.id,vector());world.step(dt);if(world.done)finish();}else if(!rooms.isHost&&t-lastSend>100){rooms.send('input',vector());lastSend=t;}if(online&&!rooms.isHost&&Date.now()-lastState>12000){fail(Error('connection_lost'));return;}}draw.paint(world,user.id,dt);scoreboard();raf=requestAnimationFrame(frame);}
  function loop(){draw.resize();cancelAnimationFrame(raf);last=performance.now();raf=requestAnimationFrame(frame);canvas.focus({preventScroll:true});}
  function solo(){previousScore=0;gainUntil=0;void rooms.leave();online=false;activeRoom=null;ending=false;world=new Match(Math.floor(Math.random()*2147483646),[{id:user.id,slot:0},...Array.from({length:5},(_,i)=>({id:'bot-'+i,slot:i+1,bot:true}))]);overlay.hidden=true;say();state('play');loop();}

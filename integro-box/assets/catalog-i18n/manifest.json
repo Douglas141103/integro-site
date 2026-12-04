@@ -68,5 +68,125 @@
       "src": "./assets/catalog-i18n/memoria-em-ingles-de.svg",
       "title": "Englisch-Memory"
     }
+  },
+  "descubra": {
+    "en": {
+      "src": "./assets/catalog-i18n/descubra-en.svg",
+      "title": "Find Out!"
+    },
+    "de": {
+      "src": "./assets/catalog-i18n/descubra-de.svg",
+      "title": "Finde es heraus!"
+    }
+  },
+  "engole-engole": {
+    "en": {
+      "src": "./assets/catalog-i18n/engole-engole-en.svg",
+      "title": "Gobble Gobble"
+    },
+    "de": {
+      "src": "./assets/catalog-i18n/engole-engole-de.svg",
+      "title": "Happs Happs"
+    }
+  },
+  "xadrez": {
+    "en": {
+      "src": "./assets/catalog-i18n/xadrez-en.svg",
+      "title": "Chess · Dueling Kingdoms"
+    },
+    "de": {
+      "src": "./assets/catalog-i18n/xadrez-de.svg",
+      "title": "Schach · Duell der Königreiche"
+    }
+  },
+  "damas-duelo": {
+    "en": {
+      "src": "./assets/catalog-i18n/damas-duelo-en.svg",
+      "title": "3D Checkers · Duel of the Queens"
+    },
+    "de": {
+      "src": "./assets/catalog-i18n/damas-duelo-de.svg",
+      "title": "Dame 3D · Duell der Königinnen"
+    }
+  },
+  "turbo-3d": {
+    "en": {
+      "src": "./assets/catalog-i18n/turbo-3d-en.svg",
+      "title": "Turbo 3D · Grand Prix"
+    },
+    "de": {
+      "src": "./assets/catalog-i18n/turbo-3d-de.svg",
+      "title": "Turbo 3D · Grand Prix"
+    }
+  },
+  "dino-expedicao": {
+    "en": {
+      "src": "./assets/catalog-i18n/dino-expedicao-en.svg",
+      "title": "Dino Expedition"
+    },
+    "de": {
+      "src": "./assets/catalog-i18n/dino-expedicao-de.svg",
+      "title": "Dino-Expedition"
+    }
+  },
+  "cristais-mundo": {
+    "en": {
+      "src": "./assets/catalog-i18n/cristais-mundo-en.svg",
+      "title": "Crystal Adventure · Around the World"
+    },
+    "de": {
+      "src": "./assets/catalog-i18n/cristais-mundo-de.svg",
+      "title": "Kristallabenteuer · Rund um die Welt"
+    }
+  },
+  "dino-cartaz": {
+    "en": {
+      "src": "./assets/catalog-i18n/dino-cartaz-en.svg",
+      "title": "Dino Expedition"
+    },
+    "de": {
+      "src": "./assets/catalog-i18n/dino-cartaz-de.svg",
+      "title": "Dino-Expedition"
+    }
+  },
+  "gosnake-arena": {
+    "en": {
+      "src": "./assets/catalog-i18n/gosnake-arena-en.svg",
+      "title": "GoSnake"
+    },
+    "de": {
+      "src": "./assets/catalog-i18n/gosnake-arena-de.svg",
+      "title": "GoSnake"
+    }
+  },
+  "market-sign": {
+    "en": {
+      "src": "./assets/catalog-i18n/market-sign-en.svg",
+      "title": "Integro Supermarket"
+    },
+    "de": {
+      "src": "./assets/catalog-i18n/market-sign-de.svg",
+      "title": "Integro Supermarkt"
+    }
+  },
+  "bairro-preview": {
+    "en": {
+      "src": "./assets/catalog-i18n/bairro-preview-en.svg",
+      "title": "My Neighborhood"
+    },
+    "de": {
+      "src": "./assets/catalog-i18n/bairro-preview-de.svg",
+      "title": "Meine Nachbarschaft"
+    }
+  },
+  "craft-preview": {
+    "en": {
+      "src": "./assets/catalog-i18n/craft-preview-en.svg",
+      "title": "IntegroCraft"
+    },
+    "de": {
+      "src": "./assets/catalog-i18n/craft-preview-de.svg",
+      "title": "IntegroCraft"
+    }
   }
 }

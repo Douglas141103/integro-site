@@ -1,0 +1,2458 @@
+{
+  "! Perseguidor · {0} m": [
+    "! Pursuer · {0} m",
+    "! Verfolger · {0} m"
+  ],
+  "(E) para obter carne, sem sangue. A carne vai à mochila; asse com madeira na fornalha e selecione a carne assada + Usar para comer. Toque em Usar para alimentar, acolher, tirar leite ou tosquiar. Abra Minhas criaturas para transportar ao curral; alimente dois adultos da mesma espécie para ter filhotes.": [
+    "(E) to get meat without blood. It goes in your backpack. Cook it in the furnace with wood, then select the cooked meat and Use to eat. Tap Use to feed, shelter, milk or shear animals. Open My creatures to take them to the pen. Feed two adults of the same species for offspring.",
+    "(E), um Fleisch ohne Blutdarstellung zu erhalten. Es kommt in deinen Rucksack. Gare es im Ofen mit Holz, wähle das gegarte Fleisch und tippe zum Essen auf Benutzen. Mit Benutzen kannst du Tiere füttern, aufnehmen, melken oder scheren. Unter Meine Kreaturen bringst du sie ins Gehege. Füttere zwei erwachsene Tiere derselben Art, um Nachwuchs zu bekommen."
+  ],
+  "+ arrancadas": [
+    "+ dashes",
+    "+ Sprints"
+  ],
+  "+10 fusões · 10 IntGems": [
+    "+10 fusions · 10 IntGems",
+    "+10 Fusionen · 10 IntGems"
+  ],
+  "+24 ninhos": [
+    "+24 nests",
+    "+24 Nester"
+  ],
+  "+{0} carne crua na mochila. Asse na fornalha para comer!": [
+    "+{0} raw meat in your backpack. Cook it in the furnace to eat it!",
+    "+{0} rohes Fleisch im Rucksack. Gare es im Ofen, damit du es essen kannst!"
+  ],
+  "+{0} de velocidade permanente por nível": [
+    "+{0} permanent speed per level",
+    "+{0} dauerhaftes Tempo pro Stufe"
+  ],
+  "+{0} · {1} · Faixa {2} · {3}{4}": [
+    "+{0} · {1} · Tier {2} · {3}{4}",
+    "+{0} · {1} · Stufe {2} · {3}{4}"
+  ],
+  ", com a aparência da primeira e produção total das duas +25%. Cada fusão usa 1 carga.": [
+    ", keeping the first creature's appearance and producing their combined output plus 25%. Each fusion uses 1 charge.",
+    ". Das Aussehen der ersten Kreatur bleibt erhalten. Der Ertrag entspricht der Summe beider Erträge plus 25 %. Jede Fusion verbraucht 1 Ladung."
+  ],
+  ". A criatura aparece num chão livre perto de você e espera ali. Para formar um casal, solte duas adultas da mesma espécie próximas e alimente as duas.": [
+    ". The creature appears on clear ground near you and waits there. To form a pair, release two adults of the same species close together and feed them both.",
+    ". Die Kreatur erscheint auf einem freien Feld in deiner Nähe und wartet dort. Lass für ein Paar zwei ausgewachsene Tiere derselben Art nebeneinander frei und füttere beide."
+  ],
+  ". Abrir opções de velocidade": [
+    ". Open speed options",
+    ". Tempooptionen öffnen"
+  ],
+  ". O passe só desconta tempo enquanto você treina. Pausas e saídas preservam o restante.": [
+    ". Pass time only runs down while you train. Pausing or leaving saves the remaining time.",
+    ". Der Pass läuft nur während des Trainings. Wenn du pausierst oder das Spiel verlässt, bleibt die Restzeit erhalten."
+  ],
+  ". Para onde quer ir?": [
+    ". Where would you like to go?",
+    ". Wohin möchtest du fahren?"
+  ],
+  "1 a menos de 5 milhões": [
+    "1 to under 5 million",
+    "1 bis unter 5 Millionen"
+  ],
+  "10 milhões ou mais": [
+    "10 million or more",
+    "10 Millionen oder mehr"
+  ],
+  "100 mil a menos de 1 milhão": [
+    "100 thousand to under 1 million",
+    "100.000 bis unter 1 Million"
+  ],
+  "2 pares de patins": [
+    "2 pairs of skates",
+    "2 Paar Schlittschuhe"
+  ],
+  "2026 INVERNO": [
+    "WINTER 2026",
+    "WINTER 2026"
+  ],
+  "21 pistas · evento de inverno": [
+    "21 tracks · winter event",
+    "21 Strecken · Winterevent"
+  ],
+  "3 cristais por 1 mesa de encantamentos": [
+    "3 crystals for 1 enchanting table",
+    "3 Kristalle für 1 Zaubertisch"
+  ],
+  "3 minas terrestres": [
+    "3 landmines",
+    "3 Bodenminen"
+  ],
+  "3 · Ortografia": [
+    "3 · Spelling",
+    "3 · Rechtschreibung"
+  ],
+  "30% dos impostos novos abastecem o fundo; 70% saem de circulação. O repasse depende da arrecadação. Valores não distribuídos ficam reservados.": [
+    "30% of new taxes go into the fund and 70% leave circulation. Payments depend on revenue. Undistributed funds stay in reserve.",
+    "30 % der neuen Steuern fließen in den Fonds. 70 % werden aus dem Verkehr gezogen. Die Auszahlungen hängen von den Einnahmen ab. Nicht ausgezahlte Beträge bleiben im Fonds."
+  ],
+  "3… 2… 1… Prepare-se para correr até a porta!": [
+    "3… 2… 1… Get ready to sprint to the door!",
+    "3… 2… 1… Mach dich bereit, zum Tor zu sprinten!"
+  ],
+  "4 lãs por 12 cercas": [
+    "4 wool for 12 fences",
+    "4 Wolle für 12 Zäune"
+  ],
+  "5 OVOS · INVERNO 2026": [
+    "5 EGGS · WINTER 2026",
+    "5 EIER · WINTER 2026"
+  ],
+  "5 a menos de 10 milhões": [
+    "5 to under 10 million",
+    "5 bis unter 10 Millionen"
+  ],
+  "6 barras de ferro por 1 picareta de ferro": [
+    "6 iron bars for 1 iron pickaxe",
+    "6 Eisenbarren für 1 Eisenspitzhacke"
+  ],
+  "6 cenouras por 1 capivara": [
+    "6 carrots for 1 capybara",
+    "6 Karotten für 1 Capybara"
+  ],
+  "8 pedras por 8 tijolos": [
+    "8 stone for 8 bricks",
+    "8 Steine für 8 Ziegel"
+  ],
+  "8 trigos por 1 ovelha": [
+    "8 wheat for 1 sheep",
+    "8 Weizen für 1 Schaf"
+  ],
+  "A LAVA CRESCE: ESPERE A ABERTURA": [
+    "THE LAVA IS RISING: WAIT FOR AN OPENING",
+    "DIE LAVA STEIGT: WARTE AUF EINE LÜCKE"
+  ],
+  "A PISTA DA FÊNIX GELADA CONTINUA": [
+    "THE FROST PHOENIX TRACK STAYS OPEN",
+    "DIE EISPHÖNIX-STRECKE BLEIBT OFFEN"
+  ],
+  "A cada 10 pontos, você ganha 1 integro.": [
+    "Every 10 points earn you 1 Integro.",
+    "Für je 10 Punkte erhältst du 1 Integro."
+  ],
+  "A fênix está preparando uma nevasca! A pista inteira vai congelar.": [
+    "The phoenix is summoning a blizzard! The whole track is about to freeze.",
+    "Der Phönix ruft einen Schneesturm herbei! Gleich friert die ganze Strecke ein."
+  ],
+  "A fênix gelada alcançou sua mochila!": [
+    "The Frost Phoenix caught up with your jetpack!",
+    "Der Eisphönix hat dich trotz Jetpack eingeholt!"
+  ],
+  "A fênix gelada despertou.": [
+    "The Frost Phoenix has awakened.",
+    "Der Eisphönix ist erwacht."
+  ],
+  "A fênix persegue até quem voa de mochila a jato. Após o aviso, ela congela toda a pista por 10 segundos: o chão escorrega e sua velocidade cai 70%.": [
+    "The phoenix can even chase you while you fly with a jetpack. After a warning, it freezes the entire track for 10 seconds. The ground becomes slippery and your speed drops by 70%.",
+    "Der Phönix verfolgt dich sogar im Flug mit dem Jetpack. Nach einer Warnung friert die ganze Strecke für 10 Sekunden ein. Der Boden wird rutschig und dein Tempo sinkt um 70 %."
+  ],
+  "A mesa de encantamentos melhora suas picaretas. Explore as montanhas e encontre cristais!": [
+    "The enchanting table improves your pickaxes. Explore the mountains and find crystals!",
+    "Am Zaubertisch verbesserst du deine Spitzhacken. Erkunde die Berge und finde Kristalle!"
+  ],
+  "A montanha está crescendo! Contorne pelo espaço livre.": [
+    "The mountain is growing! Go around it on the clear side.",
+    "Der Berg wächst! Laufe auf der freien Seite um ihn herum."
+  ],
+  "A máquina aparece atrás do curral na primeira compra. Compra pela carteira de IntGems, com o perfil conectado.": [
+    "The machine appears behind the pen after your first purchase. Sign in to pay with your IntGem wallet.",
+    "Nach dem ersten Kauf erscheint die Maschine hinter dem Gehege. Melde dich an, um mit deiner IntGem-Geldbörse zu bezahlen."
+  ],
+  "A pista tem três ovos com as mesmas raridades, mutações e regras de renovação das outras pistas.": [
+    "The three eggs on this track follow the same rarity, mutation and respawn rules as eggs on other tracks.",
+    "Für die drei Eier auf dieser Strecke gelten dieselben Regeln für Seltenheit, Mutationen und erneutes Erscheinen wie auf den anderen Strecken."
+  ],
+  "A porta desapareceu!": [
+    "The door disappeared!",
+    "Das Tor ist verschwunden!"
+  ],
+  "A porta e o guardião estão sendo sugados! Prepare-se para voltar pela pista.": [
+    "The door and the guardian are being pulled under! Get ready to head back along the track.",
+    "Das Tor und der Wächter werden hinabgezogen! Mach dich bereit, die Strecke zurückzulaufen."
+  ],
+  "A porta está na lateral direita": [
+    "The door is on the right",
+    "Das Tor liegt auf der rechten Seite"
+  ],
+  "A porta está na lateral esquerda": [
+    "The door is on the left",
+    "Das Tor liegt auf der linken Seite"
+  ],
+  "A porta está na lateral {0}": [
+    "The door is on the {0} side",
+    "Das Tor liegt auf der Seite {0}"
+  ],
+  "A primeira colheita": [
+    "The first harvest",
+    "Die erste Ernte"
+  ],
+  "A sala inicial fica na entrada. Você pode girar os móveis.": [
+    "The first room is at the entrance. You can rotate its furniture.",
+    "Der erste Raum liegt am Eingang. Du kannst seine Möbel drehen."
+  ],
+  "A saída apareceu na lateral! O guardião está saindo da lava.": [
+    "The exit appeared on the side! The guardian is rising from the lava.",
+    "Der Ausgang ist an der Seite aufgetaucht! Der Wächter steigt aus der Lava."
+  ],
+  "A saída mudou de lugar!": [
+    "The exit has moved!",
+    "Der Ausgang ist jetzt woanders!"
+  ],
+  "A viagem é gratuita. Ao chegar, siga pela plataforma até os ninhos.": [
+    "The ride is free. When you arrive, follow the platform to the nests.",
+    "Die Fahrt ist kostenlos. Folge nach der Ankunft der Plattform zu den Nestern."
+  ],
+  "AREIA · VELOCIDADE −55%": [
+    "SAND · SPEED −55%",
+    "SAND · TEMPO −55 %"
+  ],
+  "Abaixo de 100 mil": [
+    "Below 100 thousand",
+    "Unter 100.000"
+  ],
+  "Abrir Minhas criaturas": [
+    "Open My creatures",
+    "Meine Kreaturen öffnen"
+  ],
+  "Abrir chat, {0} mensagens não lidas": [
+    "Open chat, {0} unread messages",
+    "Chat öffnen, {0} ungelesene Nachrichten"
+  ],
+  "Abrir meu presente grátis": [
+    "Open my free gift",
+    "Mein kostenloses Geschenk öffnen"
+  ],
+  "Abrir presente de inverno": [
+    "Open winter gift",
+    "Wintergeschenk öffnen"
+  ],
+  "Acelerar incubação": [
+    "Speed up incubation",
+    "Brutzeit verkürzen"
+  ],
+  "Acenda a oficina": [
+    "Light up the workshop",
+    "Feuer für die Werkstatt"
+  ],
+  "Acolha uma criatura encontrada e traga 4 tábuas para o curral.": [
+    "Take in a creature you find and bring 4 planks for the pen.",
+    "Nimm ein Tier auf, das du findest, und bringe 4 Bretter für das Gehege."
+  ],
+  "Acolher para transportar": [
+    "Take in for transport",
+    "Zum Transport aufnehmen"
+  ],
+  "Acolher:": [
+    "Shelter:",
+    "Aufnehmen:"
+  ],
+  "Acompanhar você": [
+    "Follow you",
+    "Dir folgen"
+  ],
+  "Aguarde a animação…": [
+    "Wait for the animation…",
+    "Warte, bis die Animation endet…"
+  ],
+  "Aguarde a sincronização e volte à base antes desta operação.": [
+    "Wait for syncing to finish and return to base first.",
+    "Warte, bis die Synchronisierung abgeschlossen ist, und kehre zur Basis zurück."
+  ],
+  "Aguarde…": [
+    "Please wait…",
+    "Bitte warten…"
+  ],
+  "Ainda temos 1 vida!": [
+    "We still have 1 life!",
+    "Wir haben noch 1 Leben!"
+  ],
+  "Ainda temos {0} vidas!": [
+    "We still have {0} lives!",
+    "Wir haben noch {0} Leben!"
+  ],
+  "Alimentar{0}": [
+    "Feed{0}",
+    "Füttern{0}"
+  ],
+  "Alimente com trigo ou cenoura para ganhar sua confiança.": [
+    "Feed it wheat or a carrot to earn its trust.",
+    "Füttere es mit Weizen oder einer Karotte, um sein Vertrauen zu gewinnen."
+  ],
+  "Alimente dois adultos da mesma espécie, a menos de 6 blocos um do outro. O filhote chega em 30 segundos e cresce em 4 minutos.": [
+    "Feed two adults of the same species less than 6 blocks apart. The baby arrives in 30 seconds and grows up in 4 minutes.",
+    "Füttere zwei erwachsene Tiere derselben Art, die weniger als 6 Blöcke voneinander entfernt sind. Nach 30 Sekunden kommt das Jungtier. Nach 4 Minuten ist es ausgewachsen."
+  ],
+  "Alimente primeiro para ganhar a confiança da criatura.": [
+    "Feed the creature first to earn its trust.",
+    "Füttere die Kreatur zuerst, um ihr Vertrauen zu gewinnen."
+  ],
+  "Alimente primeiro para ganhar confiança.": [
+    "Feed it first to earn its trust.",
+    "Füttere sie zuerst, um ihr Vertrauen zu gewinnen."
+  ],
+  "Alimente uma criatura para ganhar sua confiança. Depois você pode acolhê-la e soltá-la no seu curral.": [
+    "Feed a creature to earn its trust. Then you can take it in and release it in your pen.",
+    "Füttere eine Kreatur, um ihr Vertrauen zu gewinnen. Dann kannst du sie aufnehmen und in deinem Gehege freilassen."
+  ],
+  "Alongando…": [
+    "Stretching…",
+    "Dehnt sich…"
+  ],
+  "Andares disponíveis": [
+    "Available floors",
+    "Verfügbare Etagen"
+  ],
+  "Anéis orbitais, antenas e estrelas em cada andar.": [
+    "Orbital rings, antennas and stars on every floor.",
+    "Umlaufringe, Antennen und Sterne auf jeder Etage."
+  ],
+  "Aproxime-se da criatura.": [
+    "Get closer to the creature.",
+    "Geh näher an die Kreatur heran."
+  ],
+  "Aproxime-se da máquina no curral para fazer a fusão.": [
+    "Approach the machine in the pen to fuse the creatures.",
+    "Geh zur Maschine im Gehege, um die Kreaturen zu fusionieren."
+  ],
+  "Aproxime-se desta esteira": [
+    "Approach this treadmill",
+    "Geh zu diesem Laufband"
+  ],
+  "Arcos luminosos, painéis e cristais futuristas.": [
+    "Glowing arches, panels and futuristic crystals.",
+    "Leuchtbögen, Paneele und futuristische Kristalle."
+  ],
+  "Areia caindo! Velocidade reduzida em 55%. Desvie pela lateral livre.": [
+    "Falling sand! Speed reduced by 55%. Dodge to the clear side.",
+    "Sand fällt herab! Dein Tempo sinkt um 55 %. Weiche zur freien Seite aus."
+  ],
+  "As duas viram uma só": [
+    "The two become one",
+    "Die beiden verschmelzen"
+  ],
+  "As hortas são de todos! Plante, colha e traga trigo para a vila.": [
+    "The gardens are for everyone! Plant, harvest and bring wheat to the village.",
+    "Die Gärten gehören allen! Pflanze, ernte und bringe Weizen ins Dorf."
+  ],
+  "As novas criaturas estão salvas neste aparelho. A sincronização delas aguarda a atualização do servidor para {0} pistas.": [
+    "Your new creatures are saved on this device. They will sync when the server supports {0} tracks.",
+    "Deine neuen Kreaturen sind auf diesem Gerät gespeichert. Sie werden synchronisiert, sobald der Server {0} Strecken unterstützt."
+  ],
+  "As {0} pistas estão disponíveis na aventura solo. As salas online aguardam a atualização do servidor e permitem até a pista {1}.": [
+    "All {0} tracks are available in solo mode. Until the server is updated, online rooms support tracks up to {1}.",
+    "Im Einzelspielermodus sind alle {0} Strecken verfügbar. Bis zur Serveraktualisierung sind in Online-Räumen Strecken bis Nummer {1} spielbar."
+  ],
+  "Ativo / ciclo": [
+    "Active / cycle",
+    "Aktiv je Zyklus"
+  ],
+  "Atualize a página e tente novamente.": [
+    "Refresh the page and try again.",
+    "Lade die Seite neu und versuche es erneut."
+  ],
+  "Atualize o jogo para preservar sua casa, andares, designs, fusões e ovos do Céu e do Subsolo.": [
+    "Update the game to keep your house, floors, designs, fusions and eggs from the Sky and Underground.",
+    "Aktualisiere das Spiel, um dein Haus, deine Etagen, Designs, Fusionen und Eier aus dem Himmel und der Unterwelt zu behalten."
+  ],
+  "Até 10": [
+    "Up to 10",
+    "Bis zu 10"
+  ],
+  "Até 100": [
+    "Up to 100",
+    "Bis zu 100"
+  ],
+  "Até 150": [
+    "Up to 150",
+    "Bis zu 150"
+  ],
+  "Até 30": [
+    "Up to 30",
+    "Bis zu 30"
+  ],
+  "Até 300": [
+    "Up to 300",
+    "Bis zu 300"
+  ],
+  "Até 50": [
+    "Up to 50",
+    "Bis zu 50"
+  ],
+  "Até 500": [
+    "Up to 500",
+    "Bis zu 500"
+  ],
+  "Até 60": [
+    "Up to 60",
+    "Bis zu 60"
+  ],
+  "Aviso da administração": [
+    "Message from the administrators",
+    "Mitteilung der Spielleitung"
+  ],
+  "BARRA MAIOR · {0}s": [
+    "WIDER PADDLE · {0}s",
+    "BREITERER SCHLÄGER · {0}s"
+  ],
+  "Bambus, lanternas e detalhes de jardim oriental.": [
+    "Bamboo, lanterns and East Asian garden details.",
+    "Bambus, Laternen und ostasiatische Gartenelemente."
+  ],
+  "Bancada, pia e mesa de madeira.": [
+    "A worktop, sink and wooden table.",
+    "Arbeitsplatte, Spüle und Holztisch."
+  ],
+  "Baú aberto! +{0} integros.": [
+    "Chest opened! +{0} Integros.",
+    "Truhe geöffnet! +{0} Integros."
+  ],
+  "BÔNUS · 240 m": [
+    "BONUS · 240 m",
+    "BONUS · 240 m"
+  ],
+  "BÔNUS · PISTA DE CABEÇA PARA BAIXO": [
+    "BONUS · UPSIDE-DOWN TRACK",
+    "BONUS · KOPFÜBER-STRECKE"
+  ],
+  "BÔNUS · Porta do Céu · 288 m no teto": [
+    "BONUS · Sky Gate · 288 m on the ceiling",
+    "BONUS · Himmelstor · 288 m an der Decke"
+  ],
+  "BÔNUS · {0}%": [
+    "BONUS · {0}%",
+    "BONUS · {0} %"
+  ],
+  "CAIS · BARCO": [
+    "DOCK · BOAT",
+    "ANLEGER · BOOT"
+  ],
+  "COMPRA ÚNICA · TODOS OS ANDARES": [
+    "ONE-TIME PURCHASE · ALL FLOORS",
+    "EINMALIGER KAUF · ALLE ETAGEN"
+  ],
+  "CONQUISTAS · INTEGROS": [
+    "ACHIEVEMENTS · INTEGROS",
+    "ERFOLGE · INTEGROS"
+  ],
+  "CONSTRUÇÃO POR MÓDULOS": [
+    "MODULAR BUILDING",
+    "MODULBAU"
+  ],
+  "CORRA!": [
+    "RUN!",
+    "LAUF!"
+  ],
+  "CORRA! Leve o ovo até a porta lateral!": [
+    "RUN! Take the egg to the side door!",
+    "LAUF! Bring das Ei zum Seitentor!"
+  ],
+  "CURRAL · {0} m": [
+    "PEN · {0} m",
+    "GEHEGE · {0} m"
+  ],
+  "Cada andar adicional tem 24 ninhos, acesso por elevador e plataforma para caminhar. A compra é permanente.": [
+    "Each additional floor has 24 nests, lift access and a platform you can walk on. Your purchase is permanent.",
+    "Jede weitere Etage bietet 24 Nester, einen Aufzug und eine begehbare Plattform. Der Kauf gilt dauerhaft."
+  ],
+  "Cada par vale uma tentativa.": [
+    "Each pair lasts for one attempt.",
+    "Jedes Paar gilt für einen Versuch."
+  ],
+  "Caio · ferreiro": [
+    "Caio · blacksmith",
+    "Caio · Schmied"
+  ],
+  "Cama e tapete para seu cantinho.": [
+    "A bed and rug for your own cosy corner.",
+    "Ein Bett und ein Teppich für deine gemütliche Ecke."
+  ],
+  "Carteira, sala e chat": [
+    "Wallet, room and chat",
+    "Geldbörse, Raum und Chat"
+  ],
+  "Castelo dos Ninhos": [
+    "Nest Castle",
+    "Nesterburg"
+  ],
+  "Categorias da loja": [
+    "Shop categories",
+    "Ladenkategorien"
+  ],
+  "Chamas": [
+    "Flames",
+    "Flammen"
+  ],
+  "Chegada! {0} s": [
+    "Finish! {0} s",
+    "Im Ziel! {0} s"
+  ],
+  "Chegue mais perto para acolher a criatura.": [
+    "Get closer to take the creature in.",
+    "Geh näher heran, um die Kreatur aufzunehmen."
+  ],
+  "Circuito {0}. Conecte fios à porta, luminária ou pistão.": [
+    "Circuit {0}. Connect wires to the door, lamp or piston.",
+    "Schaltung {0}. Verbinde die Kabel mit der Tür, der Lampe oder dem Kolben."
+  ],
+  "Colheita pronta: +3 {0} e +2 sementes!": [
+    "Harvest ready: +3 {0} and +2 seeds!",
+    "Ernte bereit: +3 {0} und +2 Samen!"
+  ],
+  "Colunas de doce, pirulitos e cobertura de confeitaria.": [
+    "Candy pillars, lollipops and icing.",
+    "Zuckersäulen, Lutscher und Zuckerguss."
+  ],
+  "Com 5 minutos de jogo ativo no ciclo, seu peso e limite são 5 vezes maiores que os de quem não atingiu esse tempo na mesma faixa. Pausa e tela oculta não contam. É preciso ter entregue ao menos um ovo e jogado nas últimas 24 horas.": [
+    "With 5 minutes of active play per cycle, your weighting and limit are 5 times higher than for less active players in the same tier. Pauses and time with the screen hidden do not count. You must have delivered at least one egg and played within the last 24 hours.",
+    "Mit 5 Minuten aktiver Spielzeit pro Zyklus sind deine Gewichtung und dein Limit fünfmal so hoch wie bei weniger aktiven Spielern derselben Stufe. Pausen und Zeit im Hintergrund zählen nicht. Du musst mindestens ein Ei abgegeben und in den letzten 24 Stunden gespielt haben."
+  ],
+  "Comendo…": [
+    "Eating…",
+    "Isst…"
+  ],
+  "Começar a cortar": [
+    "Start slicing",
+    "Mit dem Schneiden beginnen"
+  ],
+  "Começar treino": [
+    "Start training",
+    "Training starten"
+  ],
+  "Companheiro pronto! {0}": [
+    "Companion ready! {0}",
+    "Begleiter bereit! {0}"
+  ],
+  "Compra": [
+    "Purchase",
+    "Kauf"
+  ],
+  "Comprando…": [
+    "Buying…",
+    "Kauf läuft…"
+  ],
+  "Comprar 1 par · 7 IntGem": [
+    "Buy 1 pair · 7 IntGem",
+    "1 Paar kaufen · 7 IntGem"
+  ],
+  "Comprar máquina +": [
+    "Buy machine +",
+    "Maschine kaufen +"
+  ],
+  "Comprar por {0}": [
+    "Buy for {0}",
+    "Für {0} kaufen"
+  ],
+  "Comprar por {0} IntGem": [
+    "Buy for {0} IntGem",
+    "Für {0} IntGem kaufen"
+  ],
+  "Comprar próximo nível · {0} integros": [
+    "Buy next level · {0} Integros",
+    "Nächste Stufe kaufen · {0} Integros"
+  ],
+  "Compre mais 10 fusões por 10 IntGems.": [
+    "Buy 10 more fusions for 10 IntGems.",
+    "Kaufe 10 weitere Fusionen für 10 IntGems."
+  ],
+  "Conclua a troca antes de usar os patins.": [
+    "Finish the trade before using skates.",
+    "Schließe den Handel ab, bevor du Schlittschuhe benutzt."
+  ],
+  "Conecte o perfil para abrir o presente e usar os patins.": [
+    "Sign in to open the gift and use your skates.",
+    "Melde dich an, um das Geschenk zu öffnen und Schlittschuhe zu benutzen."
+  ],
+  "Conecte seu perfil para consultar os repasses.": [
+    "Sign in to view your payments.",
+    "Melde dich an, um deine Auszahlungen einzusehen."
+  ],
+  "Conecte seu perfil para usar IntGems.": [
+    "Sign in to use IntGems.",
+    "Melde dich an, um IntGems zu verwenden."
+  ],
+  "Conecte à casa": [
+    "Connect to the house",
+    "An das Haus anschließen"
+  ],
+  "Confira os materiais e aproxime-se do aldeão.": [
+    "Check your materials and approach the villager.",
+    "Prüfe deine Materialien und geh zum Dorfbewohner."
+  ],
+  "Confirmando operação…": [
+    "Confirming transaction…",
+    "Transaktion wird bestätigt…"
+  ],
+  "Confirmar por {0}": [
+    "Confirm for {0}",
+    "Für {0} bestätigen"
+  ],
+  "Confirmar por {0} IntGem": [
+    "Confirm for {0} IntGem",
+    "Für {0} IntGem bestätigen"
+  ],
+  "Conquista: {0} · +{1} integros": [
+    "Achievement: {0} · +{1} Integros",
+    "Erfolg: {0} · +{1} Integros"
+  ],
+  "Construa o {0}º primeiro": [
+    "Build floor {0} first",
+    "Baue zuerst Etage {0}"
+  ],
+  "Construa por módulos": [
+    "Build with modules",
+    "Mit Modulen bauen"
+  ],
+  "Construído": [
+    "Built",
+    "Gebaut"
+  ],
+  "Continuar treino": [
+    "Continue training",
+    "Training fortsetzen"
+  ],
+  "Controle de movimento liberado no nível 80. Seu treino é preservado.": [
+    "Movement control unlocks at level 80. You keep your training progress.",
+    "Die Temposteuerung wird auf Stufe 80 freigeschaltet. Dein Trainingsfortschritt bleibt erhalten."
+  ],
+  "Conversão": [
+    "Conversion",
+    "Umtausch"
+  ],
+  "Corrida em {0}…": [
+    "Race starts in {0}…",
+    "Rennstart in {0}…"
+  ],
+  "Corrida no teto": [
+    "Ceiling run",
+    "Deckenlauf"
+  ],
+  "Corte, combine, conquiste": [
+    "Slice, combo and conquer",
+    "Schneiden, kombinieren, gewinnen"
+  ],
+  "Cozinha de palha": [
+    "Straw kitchen",
+    "Küche aus Stroh"
+  ],
+  "Cozinhando…": [
+    "Cooking…",
+    "Kocht…"
+  ],
+  "Crescendo: {0}%. Aguarde a colheita.": [
+    "Growing: {0}%. Wait until it is ready to harvest.",
+    "Wachstum: {0} %. Warte, bis du ernten kannst."
+  ],
+  "Criatura acolhida! Abra Minhas criaturas para soltá-la no curral.": [
+    "Creature taken in! Open My creatures to release it in the pen.",
+    "Kreatur aufgenommen! Öffne Meine Kreaturen, um sie im Gehege freizulassen."
+  ],
+  "Criatura que ficará": [
+    "Creature to keep",
+    "Diese Kreatur bleibt"
+  ],
+  "Criatura que será incorporada": [
+    "Creature to merge into it",
+    "Diese Kreatur verschmilzt mit ihr"
+  ],
+  "Criatura solta perto de você! Ela ficará esperando aqui.": [
+    "Creature released near you! It will wait here.",
+    "Die Kreatur ist jetzt in deiner Nähe frei! Sie wartet hier."
+  ],
+  "Curral cheio · vender criatura": [
+    "Pen full · sell a creature",
+    "Gehege voll · Kreatur verkaufen"
+  ],
+  "Curral decorado: {0}": [
+    "Pen decorated: {0}",
+    "Gehege dekoriert: {0}"
+  ],
+  "Céu": [
+    "Sky",
+    "Himmel"
+  ],
+  "Deixe o filhote crescer primeiro.": [
+    "Let the young animal grow up first.",
+    "Lass das Jungtier erst erwachsen werden."
+  ],
+  "Designs de currais": [
+    "Pen designs",
+    "Gehegedesigns"
+  ],
+  "Devolução concluída: {0} par de patins, disponível no seu inventário.": [
+    "Refund complete: {0} pair of skates is in your inventory.",
+    "Rückgabe abgeschlossen: {0} Paar Schlittschuhe ist jetzt in deinem Inventar."
+  ],
+  "Disponível para compras: {0}": [
+    "Available to spend: {0}",
+    "Für Einkäufe verfügbar: {0}"
+  ],
+  "Dormindo…": [
+    "Sleeping…",
+    "Schläft…"
+  ],
+  "Dragão Quente": [
+    "Fire Dragon",
+    "Feuerdrache"
+  ],
+  "Dragão Quente! As pistas vão se abrir. Desvie pelas laterais ou pule as fendas de lava!": [
+    "Fire Dragon! The tracks are about to split. Dodge to the side or jump over the lava fissures!",
+    "Feuerdrache! Die Strecken brechen gleich auf. Weiche zur Seite aus oder überspringe die Lavaspalten!"
+  ],
+  "Dragão Quente! Fendas de lava para todos na sala. Desvie pelas laterais ou pule!": [
+    "Fire Dragon! Lava fissures on every track in the room. Dodge to the side or jump!",
+    "Feuerdrache! Auf allen Strecken im Raum öffnen sich Lavaspalten. Weiche zur Seite aus oder spring!"
+  ],
+  "EGITO · Entre na pirâmide, suba a espiral e desvie da areia. A múmia guarda os ovos no alto!": [
+    "EGYPT · Enter the pyramid, climb the spiral and dodge the sand. The mummy guards the eggs at the top!",
+    "ÄGYPTEN · Betritt die Pyramide, laufe die Spirale hinauf und weiche dem Sand aus. Oben bewacht die Mumie die Eier!"
+  ],
+  "EGITO · SUBA A ESPIRAL": [
+    "EGYPT · CLIMB THE SPIRAL",
+    "ÄGYPTEN · DIE SPIRALE HINAUF"
+  ],
+  "ELEVADOR": [
+    "LIFT",
+    "AUFZUG"
+  ],
+  "ENTRE · ESCOLHA O ANDAR": [
+    "STEP INSIDE · CHOOSE A FLOOR",
+    "EINSTEIGEN · ETAGE WÄHLEN"
+  ],
+  "ENTRE · SUBA · FUJA DA MÚMIA": [
+    "ENTER · CLIMB · ESCAPE THE MUMMY",
+    "HINEIN · HINAUF · FLIEH VOR DER MUMIE"
+  ],
+  "ESCOLHA SEU ANDAR": [
+    "CHOOSE YOUR FLOOR",
+    "ETAGE WÄHLEN"
+  ],
+  "Edição Inverno 2026": [
+    "Winter 2026 Edition",
+    "Winteredition 2026"
+  ],
+  "Egito": [
+    "Egypt",
+    "Ägypten"
+  ],
+  "Ela confia em você! Acolha para transportar ao seu curral.": [
+    "It trusts you! Take it in to bring it to your pen.",
+    "Es vertraut dir! Nimm es auf, um es in dein Gehege zu bringen."
+  ],
+  "Ela vai acompanhar você. Evite obstáculos e passagens estreitas.": [
+    "It will follow you. Avoid obstacles and narrow passages.",
+    "Sie folgt dir jetzt. Meide Hindernisse und enge Durchgänge."
+  ],
+  "Ela vai esperar aqui. Alimente um casal para ter filhotes.": [
+    "It will wait here. Feed a pair for offspring.",
+    "Sie wartet hier. Füttere ein Paar, um Nachwuchs zu bekommen."
+  ],
+  "Elevador do curral": [
+    "Pen lift",
+    "Gehegeaufzug"
+  ],
+  "Elevador → {0}º andar": [
+    "Lift → floor {0}",
+    "Aufzug → Etage {0}"
+  ],
+  "Empurrar Explorador {0} (F)": [
+    "Push Explorer {0} (F)",
+    "Entdecker {0} schubsen (F)"
+  ],
+  "Empurrão recarregando: {0} segundos": [
+    "Push recharging: {0} seconds",
+    "Schub lädt auf: {0} Sekunden"
+  ],
+  "Encontrar a fruta {0}": [
+    "Find the fruit {0}",
+    "Die Frucht {0} finden"
+  ],
+  "Encontre a fruta {0}": [
+    "Find the fruit {0}",
+    "Finde die Frucht {0}"
+  ],
+  "Entrar na Pirâmide do Egito": [
+    "Enter the Egyptian Pyramid",
+    "Die ägyptische Pyramide betreten"
+  ],
+  "Entrar na Porta do Céu": [
+    "Enter the Sky Gate",
+    "Durch das Himmelstor gehen"
+  ],
+  "Entrar na Porta do Subsolo": [
+    "Enter the Underground Gate",
+    "Durch das Tor zur Unterwelt gehen"
+  ],
+  "Entre no elevador ao lado direito do curral. Os botões aparecem automaticamente: escolha um andar construído e aguarde a chegada à plataforma.": [
+    "Step into the lift on the right of the pen. The buttons appear automatically. Choose a floor you have built and wait until the lift reaches the platform.",
+    "Steige rechts am Gehege in den Aufzug. Die Tasten erscheinen automatisch. Wähle eine gebaute Etage und warte, bis der Aufzug die Plattform erreicht."
+  ],
+  "Entrega: {0}": [
+    "Gives: {0}",
+    "Gibt ab: {0}"
+  ],
+  "Entregar e concluir": [
+    "Deliver and finish",
+    "Abgeben und abschließen"
+  ],
+  "Escolha a criatura que ficará e outra para incorporar.": [
+    "Choose the creature to keep and another to fuse into it.",
+    "Wähle die Kreatur, die bleibt, und eine zweite, die mit ihr verschmilzt."
+  ],
+  "Escolha como cuidar desta criatura.": [
+    "Choose how to care for this creature.",
+    "Wähle, wie du die Kreatur versorgen möchtest."
+  ],
+  "Escolha duas criaturas diferentes e abaixo do limite de fusão.": [
+    "Choose two different creatures below their fusion limit.",
+    "Wähle zwei verschiedene Kreaturen, die ihr Fusionslimit noch nicht erreicht haben."
+  ],
+  "Escolha seu modo": [
+    "Choose your mode",
+    "Wähle deinen Modus"
+  ],
+  "Escolha um módulo e toque em um espaço + para comprar e construir.": [
+    "Choose a module and tap a + space to buy and build it.",
+    "Wähle ein Modul und tippe auf ein Plusfeld, um es zu kaufen und zu bauen."
+  ],
+  "Escolher andar": [
+    "Choose floor",
+    "Etage wählen"
+  ],
+  "Escorregando…": [
+    "Sliding…",
+    "Rutscht…"
+  ],
+  "Espaço aberto com bancos e plantas.": [
+    "Open space with benches and plants.",
+    "Offener Bereich mit Bänken und Pflanzen."
+  ],
+  "Espaço livre": [
+    "Empty space",
+    "Freies Feld"
+  ],
+  "Esperar aqui": [
+    "Wait here",
+    "Hier warten"
+  ],
+  "Espiral e cascatas de areia": [
+    "Spiral and sandfalls",
+    "Spirale und Sandkaskaden"
+  ],
+  "Essa criatura atingiu o limite de fusão.": [
+    "This creature has reached its fusion limit.",
+    "Diese Kreatur hat ihr Fusionslimit erreicht."
+  ],
+  "Essa criatura já saiu do abrigo.": [
+    "This creature has already left the shelter.",
+    "Diese Kreatur hat den Unterstand schon verlassen."
+  ],
+  "Esta criatura já foi acolhida ou se afastou.": [
+    "This creature has already been taken in or moved away.",
+    "Diese Kreatur wurde bereits aufgenommen oder hat sich entfernt."
+  ],
+  "Estação Neon": [
+    "Neon Station",
+    "Neonstation"
+  ],
+  "Este par de patins foi utilizado. Os outros continuam na mochila.": [
+    "This pair of skates has been used. Your other pairs are still in your backpack.",
+    "Dieses Paar Schlittschuhe ist verbraucht. Die übrigen Paare bleiben im Rucksack."
+  ],
+  "Esteira {0}": [
+    "{0} treadmill",
+    "Laufband {0}"
+  ],
+  "Esteira {0} · {1}": [
+    "{0} treadmill · {1}",
+    "Laufband {0} · {1}"
+  ],
+  "Esteira {0} · {1}×{2}": [
+    "{0} treadmill · {1}×{2}",
+    "Laufband {0} · {1}×{2}"
+  ],
+  "Esteira {0}: evolução {1}×. Cada nível dá +0,45 de velocidade.": [
+    "{0} treadmill: {1}× progress. Each level gives +0.45 speed.",
+    "Laufband {0}: {1}× Fortschritt. Jede Stufe bringt +0,45 Tempo."
+  ],
+  "Esteiras": [
+    "Treadmills",
+    "Laufbänder"
+  ],
+  "Evento encerrado · ovos normais": [
+    "Event over · regular eggs",
+    "Event vorbei · normale Eier"
+  ],
+  "Explorador {0} · {1} s": [
+    "Explorer {0} · {1} s",
+    "Entdecker {0} · {1} s"
+  ],
+  "Explorar {0} e encontrar o baú": [
+    "Explore {0} and find the chest",
+    "Erkunde {0} und finde die Truhe"
+  ],
+  "Explore 192 × 192 blocos de terreno, colete materiais e construa o que imaginar. Visite a Vila Integro e as novas vilas das Palmeiras e dos Cristais, com aldeões, missões, hortas e oficinas! Prepare a terra, plante, crie filhotes e pilote barcos e carrinhos.": [
+    "Explore a 192 × 192 block world, gather materials and build whatever you imagine. Visit Integro Village and the new Palm and Crystal villages, with villagers, quests, gardens and workshops! Till the soil, plant crops, raise young animals and ride boats and carts.",
+    "Erkunde eine Welt aus 192 × 192 Blöcken, sammle Materialien und baue, was du dir vorstellst. Besuche das Integro-Dorf sowie das neue Palmen- und Kristalldorf mit ihren Bewohnern, Aufgaben, Gärten und Werkstätten! Bearbeite den Boden, pflanze und züchte Tiere. Boote und Wagen bringen dich voran."
+  ],
+  "FIM DO EVENTO · INVERNO 2026": [
+    "EVENT ENDS · WINTER 2026",
+    "EVENTENDE · WINTER 2026"
+  ],
+  "Faixa atual: {0}": [
+    "Current tier: {0}",
+    "Aktuelle Stufe: {0}"
+  ],
+  "Faltam {0}": [
+    "{0} to go",
+    "Noch {0}"
+  ],
+  "Fendas de lava do Dragão Quente": [
+    "Fire Dragon lava fissures",
+    "Lavaspalten des Feuerdrachen"
+  ],
+  "Fim do evento: {0}": [
+    "Event ends: {0}",
+    "Eventende: {0}"
+  ],
+  "Fundir agora · 1 uso": [
+    "Fuse now · 1 use",
+    "Jetzt fusionieren · 1 Ladung"
+  ],
+  "Fundo solidário · a cada 6 minutos": [
+    "Solidarity fund · every 6 minutes",
+    "Solidaritätsfonds · alle 6 Minuten"
+  ],
+  "Fundo solidário: +{0} Integros.": [
+    "Solidarity fund: +{0} Integros.",
+    "Solidaritätsfonds: +{0} Integros."
+  ],
+  "Fusão": [
+    "Fusion",
+    "Fusion"
+  ],
+  "Fusão concluída! A criatura produz a soma das duas +25%.": [
+    "Fusion complete! The creature produces the combined output of both creatures plus 25%.",
+    "Fusion abgeschlossen! Die Kreatur erzeugt den Gesamtertrag beider Kreaturen plus 25 %."
+  ],
+  "Fusão concluída: produção total das duas +25%.": [
+    "Fusion complete: the two creatures' combined output plus 25%.",
+    "Fusion abgeschlossen: Gesamtertrag beider Kreaturen plus 25 %."
+  ],
+  "Fusão {0} ·": [
+    "Fusion {0} ·",
+    "Fusion {0} ·"
+  ],
+  "FÊNIX GELADA": [
+    "FROST PHOENIX",
+    "EISPHÖNIX"
+  ],
+  "Fênix Gelada": [
+    "Frost Phoenix",
+    "Eisphönix"
+  ],
+  "Fênix Gelada · pista permanente": [
+    "Frost Phoenix · permanent track",
+    "Eisphönix · dauerhafte Strecke"
+  ],
+  "GRANDE PEDREGULHO": [
+    "GREAT BOULDER",
+    "RIESENFELS"
+  ],
+  "GUARDA-ROUPA": [
+    "WARDROBE",
+    "KLEIDERSCHRANK"
+  ],
+  "GUARDIÃO CELESTIAL": [
+    "CELESTIAL GUARDIAN",
+    "HIMMELSWÄCHTER"
+  ],
+  "GUARDIÃO DE MAGMA": [
+    "MAGMA GUARDIAN",
+    "MAGMAWÄCHTER"
+  ],
+  "Galática": [
+    "Galactic",
+    "Galaktisch"
+  ],
+  "Ganhe": [
+    "Earn",
+    "Du erhältst"
+  ],
+  "Ganhou confiança! Você pode acolher esta criatura.": [
+    "You've earned its trust! You can take this creature in.",
+    "Du hast ihr Vertrauen gewonnen! Jetzt kannst du die Kreatur aufnehmen."
+  ],
+  "Girar móveis ↻": [
+    "Rotate furniture ↻",
+    "Möbel drehen ↻"
+  ],
+  "Girar para a direita": [
+    "Rotate right",
+    "Nach rechts drehen"
+  ],
+  "Girar para a esquerda": [
+    "Rotate left",
+    "Nach links drehen"
+  ],
+  "Grande Pedregulho": [
+    "Great Boulder",
+    "Riesenfels"
+  ],
+  "Grande Pedregulho! As pedrinhas vão crescer até virar montanhas. Desvie pelas laterais!": [
+    "Great Boulder! The pebbles are about to grow into mountains. Dodge to the side!",
+    "Riesenfels! Die Kiesel wachsen gleich zu Bergen heran. Weiche zur Seite aus!"
+  ],
+  "Grande Pedregulho! Pedrinhas estão virando montanhas em todas as pistas. Desvie!": [
+    "Great Boulder! Pebbles are turning into mountains on every track. Dodge them!",
+    "Riesenfels! Auf allen Strecken wachsen Kiesel zu Bergen heran. Weiche ihnen aus!"
+  ],
+  "Gratuita": [
+    "Free",
+    "Kostenlos"
+  ],
+  "Grátis": [
+    "Free",
+    "Kostenlos"
+  ],
+  "Guardião Celestial": [
+    "Celestial Guardian",
+    "Himmelswächter"
+  ],
+  "Guardião de Magma": [
+    "Magma Guardian",
+    "Magmawächter"
+  ],
+  "Horta, curral e moradores que ajudam a cuidar das criaturas.": [
+    "A garden, a pen and villagers who help care for the creatures.",
+    "Ein Garten, ein Gehege und Dorfbewohner, die bei der Tierpflege helfen."
+  ],
+  "INCUBAÇÃO 2×": [
+    "INCUBATION 2×",
+    "BRUTTEMPO 2×"
+  ],
+  "INVERNO": [
+    "WINTER",
+    "WINTER"
+  ],
+  "INVERNO 2026": [
+    "WINTER 2026",
+    "WINTER 2026"
+  ],
+  "Iara · exploradora": [
+    "Iara · explorer",
+    "Iara · Entdeckerin"
+  ],
+  "Imposto de renda {0}: −{1} Integros": [
+    "Income tax {0}: −{1} Integros",
+    "Einkommensteuer {0}: −{1} Integros"
+  ],
+  "Inicial · grátis": [
+    "Starter · free",
+    "Startmodul · kostenlos"
+  ],
+  "IntGem: {0}. Abrir carteira": [
+    "IntGem: {0}. Open wallet",
+    "IntGem: {0}. Geldbörse öffnen"
+  ],
+  "Integros insuficientes para esta esteira.": [
+    "Not enough Integros for this treadmill.",
+    "Zu wenig Integros für dieses Laufband."
+  ],
+  "Inverno": [
+    "Winter",
+    "Winter"
+  ],
+  "Inverno 2026": [
+    "Winter 2026",
+    "Winter 2026"
+  ],
+  "Inverno 2026! Enfrente a Fênix Gelada na pista 21. Pegue o ovo e descubra no curral quanto vale. Abra seu presente com 3 minas e 2 pares de patins!": [
+    "Winter 2026! Face the Frost Phoenix on track 21. Grab the egg and discover its value at the pen. Open your gift with 3 mines and 2 pairs of skates!",
+    "Winter 2026! Stelle dich auf Strecke 21 dem Eisphönix. Schnapp dir das Ei und finde im Gehege heraus, wie viel es wert ist. In deinem Geschenk stecken 3 Minen und 2 Paar Schlittschuhe!"
+  ],
+  "Ir à casa": [
+    "Go to the house",
+    "Zum Haus"
+  ],
+  "LOJA · MELHORIAS": [
+    "SHOP · UPGRADES",
+    "LADEN · VERBESSERUNGEN"
+  ],
+  "LOJA · {0} INTEGROS": [
+    "SHOP · {0} INTEGROS",
+    "LADEN · {0} INTEGROS"
+  ],
+  "Lagos de lava do Subsolo": [
+    "Underground lava lakes",
+    "Lavaseen der Unterwelt"
+  ],
+  "Lendo…": [
+    "Reading…",
+    "Liest…"
+  ],
+  "Leve o ovo até a saída lateral": [
+    "Take the egg to the side exit",
+    "Bring das Ei zum Seitenausgang"
+  ],
+  "Livre": [
+    "Free",
+    "Frei"
+  ],
+  "Loja do Pegue o Ovo": [
+    "Catch the Egg shop",
+    "Schnapp das Ei – Laden"
+  ],
+  "MINHA CASA · MONTAR": [
+    "MY HOUSE · BUILD",
+    "MEIN HAUS · BAUEN"
+  ],
+  "MUNDO {0} DE {1}": [
+    "WORLD {0} OF {1}",
+    "WELT {0} VON {1}"
+  ],
+  "Madeira, flores e ninhos em um jardim campestre.": [
+    "Wood, flowers and nests in a country garden.",
+    "Holz, Blumen und Nester in einem Bauerngarten."
+  ],
+  "Mais": [
+    "More",
+    "Mehr"
+  ],
+  "Mais espaço para seus ninhos": [
+    "More room for your nests",
+    "Mehr Platz für deine Nester"
+  ],
+  "Mais: poderes, carteira, chat, salas e ranking": [
+    "More: powers, wallet, chat, rooms and rankings",
+    "Mehr: Kräfte, Geldbörse, Chat, Räume und Rangliste"
+  ],
+  "Mais: poderes, carteira, chat, salas e ranking · novas mensagens": [
+    "More: powers, wallet, chat, rooms and rankings · new messages",
+    "Mehr: Kräfte, Geldbörse, Chat, Räume und Rangliste · neue Nachrichten"
+  ],
+  "Mais: poderes, carteira, chat, salas e ranking{0}": [
+    "More: powers, wallet, chat, rooms and rankings{0}",
+    "Mehr: Kräfte, Geldbörse, Chat, Räume und Rangliste{0}"
+  ],
+  "Mara · agricultora": [
+    "Mara · farmer",
+    "Mara · Bäuerin"
+  ],
+  "Minha casa": [
+    "My house",
+    "Mein Haus"
+  ],
+  "Minhas criaturas": [
+    "My creatures",
+    "Meine Kreaturen"
+  ],
+  "Missão concluída! Recompensa na mochila.": [
+    "Quest complete! Your reward is in your backpack.",
+    "Aufgabe abgeschlossen! Die Belohnung ist in deinem Rucksack."
+  ],
+  "Mistério revelado no curral: este ovo vale {0} Integros!": [
+    "Mystery solved at the pen: this egg is worth {0} Integros!",
+    "Das Rätsel ist gelöst: Dieses Ei ist {0} Integros wert!"
+  ],
+  "Mochila a jato · {0}": [
+    "Jetpack · {0}",
+    "Jetpack · {0}"
+  ],
+  "Modelo 3D. Arraste ou use as setas para girar.": [
+    "3D model. Drag or use the arrows to rotate.",
+    "3D-Modell. Ziehe es oder drehe es mit den Pfeiltasten."
+  ],
+  "Montanhas do Grande Pedregulho": [
+    "Great Boulder's mountains",
+    "Berge des Riesenfelsens"
+  ],
+  "Montar minha casa": [
+    "Build my house",
+    "Mein Haus bauen"
+  ],
+  "Monte sua casa": [
+    "Build your house",
+    "Baue dein Haus"
+  ],
+  "Mover aqui": [
+    "Move here",
+    "Hierhin verschieben"
+  ],
+  "Mover {0} vezes mais devagar": [
+    "Move at 1/{0} of normal speed",
+    "Mit 1/{0} des normalen Tempos bewegen"
+  ],
+  "MÁQUINA DE FUSÃO": [
+    "FUSION MACHINE",
+    "FUSIONSMASCHINE"
+  ],
+  "MÚMIA DO FARAÓ": [
+    "PHARAOH'S MUMMY",
+    "MUMIE DES PHARAOS"
+  ],
+  "Máquina de fusão": [
+    "Fusion machine",
+    "Fusionsmaschine"
+  ],
+  "Máquina pronta! Mais 10 fusões disponíveis.": [
+    "Machine ready! 10 more fusions available.",
+    "Maschine bereit! 10 weitere Fusionen verfügbar."
+  ],
+  "Módulo comprado": [
+    "Purchased module",
+    "Gekauftes Modul"
+  ],
+  "Módulo reposicionado!": [
+    "Module moved!",
+    "Modul verschoben!"
+  ],
+  "Módulos de palha": [
+    "Straw modules",
+    "Strohmodule"
+  ],
+  "Móveis girados!": [
+    "Furniture rotated!",
+    "Möbel gedreht!"
+  ],
+  "Múmia do Faraó": [
+    "Pharaoh's Mummy",
+    "Mumie des Pharaos"
+  ],
+  "Música do jogo": [
+    "Game music",
+    "Spielmusik"
+  ],
+  "NORMAL · GRÁTIS": [
+    "STANDARD · FREE",
+    "STANDARD · KOSTENLOS"
+  ],
+  "NV {0}": [
+    "LV {0}",
+    "ST {0}"
+  ],
+  "Na mochila:": [
+    "In your backpack:",
+    "Im Rucksack:"
+  ],
+  "Na mochila: {0} pares": [
+    "In your backpack: {0} pairs",
+    "Im Rucksack: {0} Paar"
+  ],
+  "Nasceu um filhote de {0}!": [
+    "A baby {0} was born!",
+    "Nachwuchs bei {0}!"
+  ],
+  "Navegando até {0}.": [
+    "Sailing to {0}.",
+    "Unterwegs nach {0}."
+  ],
+  "Nenhuma criatura no abrigo. Mire em um animal, toque em Usar, alimente e escolha Acolher.": [
+    "No creatures in your shelter. Aim at an animal, tap Use, feed it and choose Take in.",
+    "Dein Unterstand ist leer. Ziele auf ein Tier, tippe auf Benutzen, füttere es und wähle Aufnehmen."
+  ],
+  "Nevasca da Fênix Gelada": [
+    "Frost Phoenix blizzard",
+    "Schneesturm des Eisphönix"
+  ],
+  "Nina · cuidadora": [
+    "Nina · caretaker",
+    "Nina · Tierpflegerin"
+  ],
+  "No atalho {0}": [
+    "In shortcut slot {0}",
+    "Auf Schnellzugriffsplatz {0}"
+  ],
+  "No gelo, a redução de velocidade passa de 70% para 25%. Um par é consumido ao ativar e termina ao voltar à base, ser capturado ou sair da partida.": [
+    "Skates reduce the slowdown on ice from 70% to 25%. Activating them uses one pair. The effect ends when you return to base, get caught or leave the game.",
+    "Mit Schlittschuhen bremst Eis dich um 25 % statt um 70 %. Beim Aktivieren verbrauchst du ein Paar. Die Wirkung endet bei der Rückkehr zur Basis, beim Einfangen oder beim Verlassen der Partie."
+  ],
+  "Normal, Ouro e Galática": [
+    "Standard, Gold and Galactic",
+    "Standard, Gold und Galaktisch"
+  ],
+  "NÍVEL {0}": [
+    "LEVEL {0}",
+    "STUFE {0}"
+  ],
+  "Não foi possível ativar os patins neste momento.": [
+    "Skates could not be activated just now.",
+    "Die Schlittschuhe konnten gerade nicht aktiviert werden."
+  ],
+  "Não foi possível carregar a música do jogo.": [
+    "The game music could not be loaded.",
+    "Die Spielmusik konnte nicht geladen werden."
+  ],
+  "Não foi possível carregar {0}": [
+    "Could not load {0}",
+    "{0} konnte nicht geladen werden"
+  ],
+  "Não foi possível confirmar a operação. Atualize sua carteira.": [
+    "The transaction could not be confirmed. Refresh your wallet.",
+    "Die Transaktion konnte nicht bestätigt werden. Aktualisiere deine Geldbörse."
+  ],
+  "Não foi possível construir. Confira o saldo e mantenha os módulos conectados.": [
+    "Could not build. Check your balance and keep your modules connected.",
+    "Bauen fehlgeschlagen. Prüfe dein Guthaben und achte darauf, dass deine Module verbunden bleiben."
+  ],
+  "Não foi possível salvar seu progresso antes desta operação. Tente novamente.": [
+    "Your progress could not be saved. Please try again.",
+    "Dein Fortschritt konnte nicht gespeichert werden. Versuche es erneut."
+  ],
+  "Não há espaço para mais criaturas neste mundo.": [
+    "There is no room for more creatures in this world.",
+    "In dieser Welt ist kein Platz mehr für weitere Kreaturen."
+  ],
+  "Nível {0}! Vida e energia recuperadas.": [
+    "Level {0}! Health and energy restored.",
+    "Stufe {0}! Gesundheit und Energie aufgefüllt."
+  ],
+  "O Pegue o Ovo inclui personagens virtuais automatizados no ranking e na contagem de participantes online. A gestão acompanha os jogos acessados, as salas e os tempos de uso desta conta. O chat envia cada mensagem à API de moderação antes de publicá-la. A gestão pode consultar o histórico dos últimos 7 dias; não gravamos teclas ou imagens.": [
+    "Catch the Egg includes automated virtual players in the rankings and online player count. Administrators can see which games and rooms this account uses and for how long. Each chat message is sent to the moderation API before publication. Administrators can review the last 7 days of chat history. We do not record keystrokes or images.",
+    "Bei Schnapp das Ei zählen computergesteuerte Figuren in der Rangliste und bei der Zahl der Spieler, die online sind, mit. Die Verwaltung kann sehen, welche Spiele und Räume dieses Konto nutzt und wie lange. Jede Chatnachricht wird vor der Veröffentlichung zur Prüfung an die Moderations-API gesendet. Die Verwaltung kann den Chatverlauf der letzten 7 Tage einsehen. Tastatureingaben und Bilder werden nicht aufgezeichnet."
+  ],
+  "O evento de inverno terminou. A pista da Fênix Gelada continua disponível.": [
+    "The winter event has ended. The Frost Phoenix track is still available.",
+    "Das Winterevent ist vorbei. Die Eisphönix-Strecke bleibt verfügbar."
+  ],
+  "O evento terminou! As 22 pistas continuam, e a Fênix Gelada agora tem ovos normais.": [
+    "The event has ended! All 22 tracks remain, and the Frost Phoenix now has regular eggs.",
+    "Das Event ist vorbei! Alle 22 Strecken bleiben erhalten und der Eisphönix hat jetzt normale Eier."
+  ],
+  "O evento terminou. Atualize a página para jogar com os ovos normais.": [
+    "The event is over. Refresh the page to play with regular eggs.",
+    "Das Event ist vorbei. Lade die Seite neu, um mit normalen Eiern zu spielen."
+  ],
+  "O evento terminou. Os itens já recebidos continuam na mochila.": [
+    "The event has ended. Items you already received stay in your backpack.",
+    "Das Event ist vorbei. Bereits erhaltene Gegenstände bleiben im Rucksack."
+  ],
+  "O guardião está afundando no chão": [
+    "The guardian is sinking into the ground",
+    "Der Wächter versinkt im Boden"
+  ],
+  "O guardião voltou!": [
+    "The guardian is back!",
+    "Der Wächter ist zurück!"
+  ],
+  "O patrimônio considera saldo, criaturas, melhorias, itens comprados e capacidade de renda do curral. Vale o maior patrimônio registrado: gastar ou transferir bens não reduz artificialmente sua faixa. Limites diários ativos por faixa: 10.000, 6.000, 3.000 e 1.000 Integros. Sem os 5 minutos no ciclo, o limite diário é um quinto desses valores.": [
+    "Wealth includes your balance, creatures, upgrades, purchased items and the pen's earning power. Your highest recorded wealth determines your tier, so spending or transferring assets does not lower it. Daily active limits by tier are 10,000, 6,000, 3,000 and 1,000 Integros. With less than 5 minutes in the cycle, the daily limit is one fifth of these amounts.",
+    "Zum Vermögen zählen Guthaben, Kreaturen, Verbesserungen, gekaufte Gegenstände und die Ertragskraft des Geheges. Es gilt der höchste erfasste Wert: Ausgaben oder Übertragungen senken deine Stufe nicht. Die täglichen Limits bei aktiver Teilnahme betragen je nach Stufe 10.000, 6.000, 3.000 oder 1.000 Integros. Bei weniger als 5 Minuten im Zyklus gilt ein Fünftel davon."
+  ],
+  "O progresso ficará disponível só nesta sessão.": [
+    "Progress will only be available for this session.",
+    "Dein Fortschritt bleibt nur für diese Sitzung erhalten."
+  ],
+  "OVO · {0} m · {1} moedas": [
+    "EGG · {0} m · {1} coins",
+    "EI · {0} m · {1} Münzen"
+  ],
+  "OVOS DA MÚMIA": [
+    "MUMMY'S EGGS",
+    "EIER DER MUMIE"
+  ],
+  "OVOS DO GUARDIÃO DE MAGMA": [
+    "MAGMA GUARDIAN'S EGGS",
+    "EIER DES MAGMAWÄCHTERS"
+  ],
+  "Oficina, fornalha, biblioteca de encantamentos e trocas de minerais.": [
+    "Workshop, furnace, enchantment library and mineral trades.",
+    "Werkstatt, Ofen, Verzauberungsbibliothek und Mineralienhandel."
+  ],
+  "Os patins não podem ser usados durante uma corrida online.": [
+    "Skates cannot be used during an online race.",
+    "Bei einem Online-Rennen kannst du keine Schlittschuhe benutzen."
+  ],
+  "Os {0} mundos se conectam na mesma pista. Siga em frente para explorar. Cada ovo mostra seu treino recomendado e quantos níveis faltam. A referência considera seus tênis, luvas e veículo: correr com o ovo 10% mais rápido que o dono, sem disparar. Desvie dos obstáculos.": [
+    "All {0} worlds share one continuous track. Keep going to explore. Each egg shows the recommended training and how many more levels you need. With your shoes, gloves and vehicle, aim to carry the egg 10% faster than its owner without sprinting. Dodge the obstacles.",
+    "Alle {0} Welten liegen auf einer durchgehenden Strecke. Laufe weiter, um sie zu erkunden. Jedes Ei zeigt den empfohlenen Trainingsstand und die noch fehlenden Stufen. Mit Schuhen, Handschuhen und Fahrzeug sollst du mit dem Ei ohne Sprint 10 % schneller sein als sein Besitzer. Weiche den Hindernissen aus."
+  ],
+  "Ouro": [
+    "Gold",
+    "Gold"
+  ],
+  "Ovo celestial": [
+    "Celestial egg",
+    "Himmelsei"
+  ],
+  "Ovo {0} · {1}": [
+    "Egg {0} · {1}",
+    "Ei {0} · {1}"
+  ],
+  "Ovos da múmia": [
+    "Mummy's eggs",
+    "Eier der Mumie"
+  ],
+  "Ovos de Magma": [
+    "Magma eggs",
+    "Magma-Eier"
+  ],
+  "PAUSADO": [
+    "PAUSED",
+    "PAUSIERT"
+  ],
+  "PIRÂMIDE DO FARAÓ": [
+    "PHARAOH'S PYRAMID",
+    "PYRAMIDE DES PHARAOS"
+  ],
+  "PISTA 21 · PERMANENTE": [
+    "TRACK 21 · PERMANENT",
+    "STRECKE 21 · DAUERHAFT"
+  ],
+  "PORTA DA PIRÂMIDE": [
+    "PYRAMID DOOR",
+    "PYRAMIDENTOR"
+  ],
+  "PORTA DO CÉU": [
+    "SKY GATE",
+    "HIMMELSTOR"
+  ],
+  "PORTA DO SUBSOLO": [
+    "UNDERGROUND GATE",
+    "TOR ZUR UNTERWELT"
+  ],
+  "PORTAL DO DESERTO": [
+    "DESERT PORTAL",
+    "WÜSTENPORTAL"
+  ],
+  "PRIMEIRO EVENTO · PISTA 21": [
+    "FIRST EVENT · TRACK 21",
+    "ERSTES EVENT · STRECKE 21"
+  ],
+  "Pagar e treinar": [
+    "Pay and train",
+    "Bezahlen und trainieren"
+  ],
+  "Palmeiras, telhado de palha e flores tropicais.": [
+    "Palm trees, thatched roofs and tropical flowers.",
+    "Palmen, Strohdächer und tropische Blumen."
+  ],
+  "Parabéns!": [
+    "Congratulations!",
+    "Glückwunsch!"
+  ],
+  "Participação ativa": [
+    "Active participation",
+    "Aktive Teilnahme"
+  ],
+  "Participação neste ciclo: {0} / 300 segundos.": [
+    "Participation this cycle: {0} / 300 seconds.",
+    "Teilnahme in diesem Zyklus: {0} / 300 Sekunden."
+  ],
+  "Participação reduzida": [
+    "Reduced participation",
+    "Geringe Teilnahme"
+  ],
+  "Patins ativados. No gelo, a redução cai de 70% para 25%.": [
+    "Skates active. Ice now slows you by 25% instead of 70%.",
+    "Schlittschuhe aktiv. Auf Eis sinkt dein Tempo jetzt um 25 % statt um 70 %."
+  ],
+  "Patins ativados: redução de 25% no gelo, até voltar à base.": [
+    "Skates active: ice slows you by 25% until you return to base.",
+    "Schlittschuhe aktiv: Bis zur Rückkehr zur Basis bremst Eis dich um 25 %."
+  ],
+  "Patins ativos": [
+    "Skates active",
+    "Schlittschuhe aktiv"
+  ],
+  "Patins ativos até voltar à base ou ser capturado.": [
+    "Skates stay active until you return to base or get caught.",
+    "Die Schlittschuhe bleiben bis zur Rückkehr zur Basis oder bis zum Einfangen aktiv."
+  ],
+  "Patins ativos · uma tentativa": [
+    "Skates active · one attempt",
+    "Schlittschuhe aktiv · ein Versuch"
+  ],
+  "Patins de neve": [
+    "Ice skates",
+    "Schlittschuhe"
+  ],
+  "Patrimônio de referência": [
+    "Reference wealth",
+    "Maßgebliches Vermögen"
+  ],
+  "Pausado": [
+    "Paused",
+    "Pausiert"
+  ],
+  "Pedalando…": [
+    "Cycling…",
+    "Fährt Rad…"
+  ],
+  "Pedras Flamejantes": [
+    "Flaming Stones",
+    "Flammensteine"
+  ],
+  "Pedregulho": [
+    "Boulder",
+    "Felsbrocken"
+  ],
+  "Pegue o ovo e descubra no curral quanto vale.": [
+    "Grab the egg and discover its value back at the pen.",
+    "Schnapp dir das Ei und finde im Gehege heraus, wie viel es wert ist."
+  ],
+  "Pegue trigo ou cenoura na mochila para alimentar.": [
+    "Get wheat or a carrot from your backpack to feed it.",
+    "Nimm Weizen oder eine Karotte aus dem Rucksack, um sie zu füttern."
+  ],
+  "Pegue um balde vazio na mochila.": [
+    "Get an empty bucket from your backpack.",
+    "Hol einen leeren Eimer aus dem Rucksack."
+  ],
+  "Pegue um machado na mochila para tosquiar.": [
+    "Get an axe from your backpack for shearing.",
+    "Hol zum Scheren eine Axt aus dem Rucksack."
+  ],
+  "Período {0} · −{1}": [
+    "Period {0} · −{1}",
+    "Zeitraum {0} · −{1}"
+  ],
+  "Pirâmide do Egito": [
+    "Egyptian Pyramid",
+    "Ägyptische Pyramide"
+  ],
+  "Pista congelada! Patins: velocidade reduzida em 25%.": [
+    "Frozen track! With skates, speed drops by 25%.",
+    "Vereiste Strecke! Mit Schlittschuhen sinkt dein Tempo um 25 %."
+  ],
+  "Pista congelada! Velocidade reduzida em 70%. Use patins.": [
+    "Frozen track! Speed drops by 70%. Use skates.",
+    "Vereiste Strecke! Dein Tempo sinkt um 70 %. Benutze Schlittschuhe."
+  ],
+  "Poderes e atalhos": [
+    "Powers and shortcuts",
+    "Kräfte und Schnellzugriff"
+  ],
+  "Porta de saída": [
+    "Exit door",
+    "Ausgangstor"
+  ],
+  "Porta do Céu": [
+    "Sky Gate",
+    "Himmelstor"
+  ],
+  "Porta do Céu! Corra pelo teto, pegue o ovo e volte à porta para sair.": [
+    "Sky Gate! Run on the ceiling, grab the egg and return to the door to leave.",
+    "Himmelstor! Laufe an der Decke, schnapp dir das Ei und kehre zum Tor zurück, um hinauszugelangen."
+  ],
+  "Porta do Subsolo": [
+    "Underground Gate",
+    "Tor zur Unterwelt"
+  ],
+  "Porta do Subsolo! A lava cresce e encolhe até as bordas. Espere a abertura e pegue um ovo do Guardião de Magma no final da pista.": [
+    "Underground Gate! The lava rises and retreats at the edges. Wait for an opening, then collect a Magma Guardian egg at the end of the track.",
+    "Tor zur Unterwelt! Die Lava breitet sich bis zu den Rändern aus und zieht sich wieder zurück. Warte auf eine Lücke und hole am Streckenende ein Ei des Magmawächters."
+  ],
+  "Porta lateral": [
+    "Side door",
+    "Seitentor"
+  ],
+  "Portal no deserto": [
+    "Desert portal",
+    "Wüstenportal"
+  ],
+  "Portas conectam os cômodos automaticamente. Toque em um módulo construído para mover ou girar seus móveis. Compras são permanentes.": [
+    "Doors connect the rooms automatically. Tap a built module to move it or rotate its furniture. Purchases are permanent.",
+    "Türen verbinden die Räume automatisch. Tippe auf ein gebautes Modul, um es zu verschieben oder seine Möbel zu drehen. Gekaufte Module bleiben dir erhalten."
+  ],
+  "Preparando · {0} s": [
+    "Preparing · {0} s",
+    "In Arbeit · {0} s"
+  ],
+  "Prepare-se para fugir até a porta": [
+    "Get ready to run to the door",
+    "Mach dich bereit, zum Tor zu rennen"
+  ],
+  "Prepare-se…": [
+    "Get ready…",
+    "Mach dich bereit…"
+  ],
+  "Presente recebido ✓": [
+    "Gift received ✓",
+    "Geschenk erhalten ✓"
+  ],
+  "Presente recebido: 3 minas e 2 pares de patins!": [
+    "Gift received: 3 mines and 2 pairs of skates!",
+    "Geschenk erhalten: 3 Minen und 2 Paar Schlittschuhe!"
+  ],
+  "Preço proporcional à produção atual do curral.": [
+    "The price depends on your pen's current output.",
+    "Der Preis richtet sich nach dem aktuellen Ertrag deines Geheges."
+  ],
+  "Preços em Integros atualizados por progressão. Fundo solidário a cada 6 minutos: consulte Faixas e extrato no menu.": [
+    "Integro prices scale with progress. The solidarity fund pays out every 6 minutes. See tiers and statements in the menu.",
+    "Die Preise in Integros richten sich nach dem Fortschritt. Der Solidaritätsfonds zahlt alle 6 Minuten aus. Stufen und Abrechnungen findest du im Menü."
+  ],
+  "Produção sem boost temporário. {0} será incorporado e sairá do curral.": [
+    "Output without temporary boosts. {0} will be merged and will leave the pen.",
+    "Ertrag ohne vorübergehende Boni. {0} verschmilzt mit der anderen Kreatur und verlässt das Gehege."
+  ],
+  "Próxima apuração em {0}": [
+    "Next assessment in {0}",
+    "Nächste Berechnung in {0}"
+  ],
+  "Próximo ciclo: {0}.": [
+    "Next cycle: {0}.",
+    "Nächster Zyklus: {0}."
+  ],
+  "Próximo cômodo: {0}": [
+    "Next room: {0}",
+    "Nächster Raum: {0}"
+  ],
+  "Quanto mais raro, maior a incubação. Incubadora: −{0}% no tempo. O contador pausa neste painel; volte ao jogo para continuar. {1}": [
+    "Rarer eggs take longer to hatch. Incubator: −{0}% time. The timer pauses in this panel. Return to the game to continue. {1}",
+    "Seltenere Eier brauchen länger zum Schlüpfen. Brutmaschine: −{0} % Brutzeit. In diesem Menü pausiert der Timer. Kehre zum Spiel zurück, damit er weiterläuft. {1}"
+  ],
+  "Quarto de palha": [
+    "Straw bedroom",
+    "Schlafzimmer aus Stroh"
+  ],
+  "Ranking único com jogadores e personagens virtuais automatizados. Mais Integros primeiro. Em caso de empate, vence quem tem mais IntGem. Empate nos dois saldos mantém a mesma colocação.": [
+    "Players and automated virtual characters share a leaderboard. The most Integros wins. IntGem breaks ties. Equal balances in both currencies share a rank.",
+    "Spieler und computergesteuerte Figuren teilen sich eine Rangliste. Wer die meisten Integros besitzt, liegt vorn. Bei Gleichstand entscheidet das IntGem-Guthaben. Sind beide Guthaben gleich, wird der Platz geteilt."
+  ],
+  "Recebe: {0}": [
+    "Receives: {0}",
+    "Erhält: {0}"
+  ],
+  "Recebido: {0} Integros · Aguardando sincronização: {1}.": [
+    "Received: {0} Integros · Awaiting sync: {1}.",
+    "Erhalten: {0} Integros · Synchronisierung ausstehend: {1}."
+  ],
+  "Recompensa: {0} + {1} XP.": [
+    "Reward: {0} + {1} XP.",
+    "Belohnung: {0} + {1} EP."
+  ],
+  "Recorde · {0}": [
+    "High score · {0}",
+    "Bestwert · {0}"
+  ],
+  "Reduz o tempo de todos os ovos em 20% por nível, até 60%.": [
+    "Reduces incubation time for all eggs by 20% per level, up to 60%.",
+    "Verkürzt die Brutzeit aller Eier pro Stufe um 20 %, bis zu 60 %."
+  ],
+  "Reduzir velocidade de movimento": [
+    "Reduce movement speed",
+    "Bewegungstempo senken"
+  ],
+  "Redução pausada durante treino, voo e corrida online.": [
+    "Speed reduction pauses during training, flight and online races.",
+    "Die Temporeduzierung pausiert beim Training, im Flug und bei Online-Rennen."
+  ],
+  "Refúgio Tropical": [
+    "Tropical Retreat",
+    "Tropisches Refugium"
+  ],
+  "Regando…": [
+    "Watering…",
+    "Gießt…"
+  ],
+  "Reservado para imposto: {0}": [
+    "Reserved for tax: {0}",
+    "Für Steuern reserviert: {0}"
+  ],
+  "Restaurar velocidade conquistada": [
+    "Restore earned speed",
+    "Erreichtes Tempo wiederherstellen"
+  ],
+  "Ritmo {0}. Abrir opções de velocidade": [
+    "Pace {0}. Open speed options",
+    "Tempo {0}. Tempooptionen öffnen"
+  ],
+  "Rumo a {0}": [
+    "Heading to {0}",
+    "Kurs auf {0}"
+  ],
+  "SALAS · CORRIDA · VISITAS · TROCAS": [
+    "ROOMS · RACING · VISITS · TRADES",
+    "RÄUME · RENNEN · BESUCHE · HANDEL"
+  ],
+  "SAÍDA DO SUBSOLO": [
+    "UNDERGROUND EXIT",
+    "AUSGANG AUS DER UNTERWELT"
+  ],
+  "SAÍDA · LEVE SEU OVO": [
+    "EXIT · TAKE YOUR EGG",
+    "AUSGANG · NIMM DEIN EI MIT"
+  ],
+  "SAÍDA · VOLTE COM O OVO": [
+    "EXIT · RETURN WITH THE EGG",
+    "AUSGANG · KEHRE MIT DEM EI ZURÜCK"
+  ],
+  "SEU CURRAL · {0}/{1} ANDARES": [
+    "YOUR PEN · {0}/{1} FLOORS",
+    "DEIN GEHEGE · {0}/{1} ETAGEN"
+  ],
+  "SUBSOLO · Desvie da lava até a saída": [
+    "UNDERGROUND · Dodge the lava on the way out",
+    "UNTERWELT · Weiche auf dem Weg zum Ausgang der Lava aus"
+  ],
+  "SUPERBOLA · {0}s": [
+    "SUPER BALL · {0}s",
+    "SUPERBALL · {0}s"
+  ],
+  "SUPERFÍCIE": [
+    "SURFACE",
+    "OBERFLÄCHE"
+  ],
+  "Sair com o ovo": [
+    "Leave with the egg",
+    "Mit dem Ei hinausgehen"
+  ],
+  "Sair com o ovo da múmia": [
+    "Leave with the mummy's egg",
+    "Mit dem Ei der Mumie hinausgehen"
+  ],
+  "Sair da fase bônus": [
+    "Leave the bonus stage",
+    "Bonuslevel verlassen"
+  ],
+  "Sair do painel": [
+    "Close panel",
+    "Menü schließen"
+  ],
+  "Sala de palha": [
+    "Straw living room",
+    "Wohnzimmer aus Stroh"
+  ],
+  "Sala · Explorador {0}": [
+    "Room · Explorer {0}",
+    "Raum · Entdecker {0}"
+  ],
+  "Saldo após este ajuste: {0} Integros.": [
+    "Balance after adjustment: {0} Integros.",
+    "Guthaben nach der Anpassung: {0} Integros."
+  ],
+  "Saldo insuficiente: são necessários 10 IntGems.": [
+    "Insufficient funds: 10 IntGems required.",
+    "Zu wenig Guthaben: Du brauchst 10 IntGems."
+  ],
+  "Santuário da Fênix Gelada": [
+    "Frost Phoenix Sanctuary",
+    "Heiligtum des Eisphönix"
+  ],
+  "Segredos da montanha": [
+    "Mountain secrets",
+    "Geheimnisse des Berges"
+  ],
+  "Sem 5 min / ciclo": [
+    "Under 5 min / cycle",
+    "Unter 5 Min. je Zyklus"
+  ],
+  "Sem custo": [
+    "Free of charge",
+    "Kostenlos"
+  ],
+  "Sem repasse": [
+    "No payment",
+    "Keine Auszahlung"
+  ],
+  "Sentinela vencida! {0}/3.": [
+    "Sentinel defeated! {0}/3.",
+    "Wache besiegt! {0}/3."
+  ],
+  "Seu abrigo de transporte está cheio. Solte uma criatura antes.": [
+    "Your transport shelter is full. Release a creature first.",
+    "Dein Transportunterstand ist voll. Lass zuerst eine Kreatur frei."
+  ],
+  "Seu curral tem um andar. Construa os próximos no menu do curral para usar o elevador.": [
+    "Your pen has one floor. Build additional floors in the pen menu to use the lift.",
+    "Dein Gehege hat eine Etage. Baue im Gehegemenü weitere Etagen, um den Aufzug zu nutzen."
+  ],
+  "Seu passe de 5 minutos acabou. Renove para continuar nesta esteira.": [
+    "Your 5-minute pass has expired. Renew it to keep using this treadmill.",
+    "Dein 5-Minuten-Pass ist abgelaufen. Verlängere ihn, um auf diesem Laufband weiterzutrainieren."
+  ],
+  "Seu patrimônio está acima das faixas de auxílio": [
+    "Your wealth exceeds all support tiers",
+    "Dein Vermögen liegt über allen Förderstufen"
+  ],
+  "Seu prêmio já está no inventário de veículos.": [
+    "Your prize is already in your vehicle inventory.",
+    "Dein Gewinn liegt bereits in deinem Fahrzeuginventar."
+  ],
+  "Seus patins acabaram. Compre outro par na loja.": [
+    "You have run out of skates. Buy another pair in the shop.",
+    "Du hast keine Schlittschuhe mehr. Kaufe ein neues Paar im Laden."
+  ],
+  "Soltar aqui": [
+    "Release here",
+    "Hier freilassen"
+  ],
+  "Sua casa fica logo à frente. Entre pela porta!": [
+    "Your house is straight ahead. Come in through the door!",
+    "Dein Haus liegt gleich vor dir. Geh durch die Tür hinein!"
+  ],
+  "Sua faixa: {0}": [
+    "Your tier: {0}",
+    "Deine Stufe: {0}"
+  ],
+  "Sua primeira casa é um presente!": [
+    "Your first house is a gift!",
+    "Dein erstes Haus ist ein Geschenk!"
+  ],
+  "Subsolo": [
+    "Underground",
+    "Unterwelt"
+  ],
+  "Surgindo do chão…": [
+    "Rising from the ground…",
+    "Steigt aus dem Boden auf…"
+  ],
+  "Terreno da casa": [
+    "House plot",
+    "Hausgrundstück"
+  ],
+  "Tesouro marcado · {0} m": [
+    "Marked treasure · {0} m",
+    "Markierter Schatz · {0} m"
+  ],
+  "Tirar leite · balde vazio": [
+    "Milk · empty bucket",
+    "Melken · leerer Eimer"
+  ],
+  "Todos os itens, veículos e consumíveis": [
+    "All items, vehicles and consumables",
+    "Alle Gegenstände, Fahrzeuge und Verbrauchsartikel"
+  ],
+  "Toque em um espaço livre para mover este módulo, sem custo.": [
+    "Tap an empty space to move this module there for free.",
+    "Tippe auf ein freies Feld, um dieses Modul kostenlos dorthin zu verschieben."
+  ],
+  "Torres, ameias e bandeiras para um curral real.": [
+    "Towers, battlements and flags for a royal pen.",
+    "Türme, Zinnen und Fahnen für ein königliches Gehege."
+  ],
+  "Tosquiar · machado": [
+    "Shear · axe",
+    "Scheren · Axt"
+  ],
+  "Traga 2 cristais para os estudos da aldeã.": [
+    "Bring 2 crystals for the villager's research.",
+    "Bringe der Dorfbewohnerin 2 Kristalle für ihre Forschung."
+  ],
+  "Traga 6 carvões para o ferreiro.": [
+    "Bring 6 coal to the blacksmith.",
+    "Bringe dem Schmied 6 Kohle."
+  ],
+  "Traga 8 trigos para abastecer a vila.": [
+    "Bring 8 wheat to supply the village.",
+    "Bringe 8 Weizen ins Dorf."
+  ],
+  "Travessia concluída! Você voltou à superfície.": [
+    "Crossing complete! You are back on the surface.",
+    "Geschafft! Du bist wieder an der Oberfläche."
+  ],
+  "Treino de velocidade": [
+    "Speed training",
+    "Tempotraining"
+  ],
+  "Treino pausado. O tempo restante fica guardado.": [
+    "Training paused. Your remaining time is saved.",
+    "Training pausiert. Deine Restzeit bleibt erhalten."
+  ],
+  "Troca com Explorador {0}": [
+    "Trade with Explorer {0}",
+    "Mit Entdecker {0} handeln"
+  ],
+  "Um lar para as criaturas": [
+    "A home for creatures",
+    "Ein Zuhause für die Tiere"
+  ],
+  "Um novo cômodo para ampliar sua casa.": [
+    "An extra room for your house.",
+    "Ein zusätzlicher Raum für dein Haus."
+  ],
+  "Um par de patins comprado por 7 IntGem.": [
+    "One pair of skates bought for 7 IntGem.",
+    "Ein Paar Schlittschuhe für 7 IntGem gekauft."
+  ],
+  "Um presente de inverno grátis para cada conta. Os itens não usados ficam na sua mochila.": [
+    "One free winter gift for each account. Unused items stay in your backpack.",
+    "Pro Konto gibt es ein kostenloses Wintergeschenk. Unbenutzte Gegenstände bleiben im Rucksack."
+  ],
+  "Uma carga por decolagem, com até 45 segundos de voo. Use o direcional para sobrevoar obstáculos e guardiões, mesmo carregando um ovo. Cuidado: a Fênix Gelada também voa e pode alcançar você.": [
+    "One charge per take-off, with up to 45 seconds of flight. Steer to fly over obstacles and guardians, even while carrying an egg. Watch out: the Frost Phoenix can fly too and may catch you.",
+    "Eine Ladung pro Start für bis zu 45 Sekunden Flugzeit. Fliege mit der Steuerung über Hindernisse und Wächter, auch wenn du ein Ei trägst. Achtung: Der Eisphönix kann ebenfalls fliegen und dich einholen."
+  ],
+  "Uma casa de palha com um cômodo. Amplie encaixando módulos vizinhos, até 9 no terreno.": [
+    "A one-room straw house. Expand it by connecting adjacent modules, up to 9 per plot.",
+    "Ein Strohhaus mit einem Raum. Baue bis zu 9 Module auf deinem Grundstück aneinander."
+  ],
+  "Uma das criaturas já não está disponível.": [
+    "One of the creatures is no longer available.",
+    "Eine der Kreaturen ist nicht mehr verfügbar."
+  ],
+  "Usar 1 par agora": [
+    "Use 1 pair now",
+    "Jetzt 1 Paar benutzen"
+  ],
+  "Usar máquina de fusão": [
+    "Use fusion machine",
+    "Fusionsmaschine benutzen"
+  ],
+  "Usar patins de neve · {0} pares": [
+    "Use ice skates · {0} pairs",
+    "Schlittschuhe benutzen · {0} Paar"
+  ],
+  "Use as fornalhas da oficina. Carvão, ferro e cristais viram ferramentas para explorar.": [
+    "Use the workshop furnaces. Turn coal, iron and crystals into tools for exploring.",
+    "Nutze die Öfen der Werkstatt. Aus Kohle, Eisen und Kristallen entstehen Werkzeuge für deine Erkundungen."
+  ],
+  "Use nas salas online.": [
+    "Use them in online rooms.",
+    "Für Online-Räume."
+  ],
+  "Use uma picareta {0}": [
+    "Use a {0} pickaxe",
+    "Benutze eine Spitzhacke: {0}"
+  ],
+  "VOLTE AO MUNDO NORMAL": [
+    "RETURN TO THE NORMAL WORLD",
+    "ZURÜCK IN DIE NORMALE WELT"
+  ],
+  "Valor já creditado no seu saldo. A cada 6 minutos, 30% dos impostos novos abastecem o fundo. Sua faixa e participação definem o repasse.": [
+    "The payment has been credited to your balance. Every 6 minutes, 30% of newly collected taxes go into the fund. Your tier and participation determine your payment.",
+    "Die Zahlung wurde deinem Guthaben gutgeschrieben. Alle 6 Minuten fließen 30 % der neuen Steuereinnahmen in den Fonds. Deine Stufe und Teilnahme bestimmen die Auszahlung."
+  ],
+  "Vamos até {0}.": [
+    "Let's go to {0}.",
+    "Auf geht’s zu {0}."
+  ],
+  "Varanda": [
+    "Veranda",
+    "Veranda"
+  ],
+  "Varanda de palha": [
+    "Straw veranda",
+    "Veranda aus Stroh"
+  ],
+  "Velocidade dividida por {0}": [
+    "Speed divided by {0}",
+    "Tempo geteilt durch {0}"
+  ],
+  "Velocidade normal": [
+    "Normal speed",
+    "Normales Tempo"
+  ],
+  "Vencer três sentinelas · {0}/3": [
+    "Defeat three sentinels · {0}/3",
+    "Drei Wachen besiegen · {0}/3"
+  ],
+  "Ver designs de currais": [
+    "View pen designs",
+    "Gehegedesigns ansehen"
+  ],
+  "Ver presente de inverno": [
+    "View winter gift",
+    "Wintergeschenk ansehen"
+  ],
+  "Ver {0} em 3D": [
+    "View {0} in 3D",
+    "{0} in 3D ansehen"
+  ],
+  "Vila das Palmeiras": [
+    "Palm Village",
+    "Palmendorf"
+  ],
+  "Vila dos Cristais": [
+    "Crystal Village",
+    "Kristalldorf"
+  ],
+  "Você caiu na fenda! O ovo foi perdido. Voltando à área segura.": [
+    "You fell into the fissure! Your egg was lost. Returning to the safe zone.",
+    "Du bist in die Spalte gefallen! Dein Ei ist verloren. Zurück zum sicheren Bereich."
+  ],
+  "Você chegou a {0}!": [
+    "You reached {0}!",
+    "Ziel erreicht: {0}!"
+  ],
+  "Você continua com o ovo na mão. Venda uma criatura para liberar espaço e depois volte a guardar o ovo.": [
+    "You are still carrying the egg. Sell a creature to free up space, then return to store the egg.",
+    "Du trägst das Ei noch. Verkaufe eine Kreatur, um Platz zu schaffen, und bring das Ei dann zurück."
+  ],
+  "Você empurrou {0}!": [
+    "You pushed {0}!",
+    "Du hast {0} geschubst!"
+  ],
+  "Você escapou da múmia! Leve o ovo ao curral.": [
+    "You escaped the mummy! Take the egg back to the pen.",
+    "Du bist der Mumie entkommen! Bring das Ei ins Gehege."
+  ],
+  "Você está no": [
+    "You are on",
+    "Du bist auf"
+  ],
+  "Você não tem pares de patins disponíveis.": [
+    "You have no pairs of skates available.",
+    "Du hast keine Schlittschuhe verfügbar."
+  ],
+  "Você precisa de 7 IntGem disponíveis.": [
+    "You need 7 available IntGem.",
+    "Du brauchst 7 verfügbare IntGem."
+  ],
+  "Você precisa de pelo menos duas criaturas no curral.": [
+    "You need at least two creatures in the pen.",
+    "Du brauchst mindestens zwei Kreaturen im Gehege."
+  ],
+  "Você recebeu do fundo solidário": [
+    "You received a payment from the solidarity fund",
+    "Du hast eine Zahlung aus dem Solidaritätsfonds erhalten"
+  ],
+  "Você saiu com o ovo de Magma! Leve-o até o curral.": [
+    "You escaped with the Magma egg! Take it to the pen.",
+    "Du bist mit dem Magma-Ei entkommen! Bring es ins Gehege."
+  ],
+  "Você saiu com o ovo! Agora leve-o até o curral.": [
+    "You got out with the egg! Now take it to the pen.",
+    "Du hast das Ei hinausgebracht! Bring es jetzt ins Gehege."
+  ],
+  "Você tocou na lava! O ovo volta ao ninho e você surge no mundo normal.": [
+    "You touched the lava! The egg returns to its nest and you reappear in the normal world.",
+    "Du hast die Lava berührt! Das Ei kehrt ins Nest zurück und du erscheinst wieder in der normalen Welt."
+  ],
+  "Você voltou ao percurso principal.": [
+    "You returned to the main track.",
+    "Du bist zurück auf der Hauptstrecke."
+  ],
+  "Você voltou à superfície.": [
+    "You returned to the surface.",
+    "Du bist zurück an der Oberfläche."
+  ],
+  "Você voltou às Dunas Douradas.": [
+    "You returned to the Golden Dunes.",
+    "Du bist zurück in den Goldenen Dünen."
+  ],
+  "Voltando à área segura": [
+    "Returning to the safe zone",
+    "Zurück zum sicheren Bereich"
+  ],
+  "Voltar a construir": [
+    "Back to building",
+    "Weiterbauen"
+  ],
+  "Voltar até Lia · {0} integros": [
+    "Return to Lia · {0} Integros",
+    "Zurück zu Lia · {0} Integros"
+  ],
+  "Voltar à superfície": [
+    "Return to the surface",
+    "Zur Oberfläche zurückkehren"
+  ],
+  "Voltar às Dunas": [
+    "Return to the Dunes",
+    "Zurück zu den Dünen"
+  ],
+  "Volte ao percurso e leve ao curral": [
+    "Return to the track and take it to the pen",
+    "Zurück auf die Strecke und ab ins Gehege"
+  ],
+  "Volte pela pista": [
+    "Go back along the track",
+    "Lauf die Strecke zurück"
+  ],
+  "Volte pela pista! A porta da superfície vai reaparecer em uma lateral.": [
+    "Head back along the track! The surface door will reappear on one side.",
+    "Lauf die Strecke zurück! Das Tor zur Oberfläche erscheint an einer Seite wieder."
+  ],
+  "Volte à base, guarde o ovo e abra a loja para comprar.": [
+    "Return to base, store the egg and open the shop to buy.",
+    "Kehre zur Basis zurück, lege das Ei ab und öffne zum Einkaufen den Laden."
+  ],
+  "Volte à sua base, sem ovo, para construir. Termine o treino, a corrida ou o voo antes.": [
+    "Return to your base without an egg to build. Finish training, racing or flying first.",
+    "Kehre zum Bauen ohne Ei zur Basis zurück. Beende zuerst dein Training, dein Rennen oder deinen Flug."
+  ],
+  "Voos disponíveis:": [
+    "Flights available:",
+    "Verfügbare Flüge:"
+  ],
+  "Vá ao ninho {0} · {1} s": [
+    "Go to nest {0} · {1} s",
+    "Geh zu Nest {0} · {1} s"
+  ],
+  "Vá até seu curral e toque em": [
+    "Go to your pen and tap",
+    "Geh zu deinem Gehege und tippe auf"
+  ],
+  "Vá para um chão seco e livre, com espaço ao seu redor.": [
+    "Find a clear, dry spot with space around you.",
+    "Suche eine trockene, freie Stelle mit genug Platz um dich herum."
+  ],
+  "XXXXX · Pegue o ovo e descubra no curral quanto vale.": [
+    "XXXXX · Grab the egg and discover its value at the pen.",
+    "XXXXX · Schnapp dir das Ei und finde seinen Wert im Gehege heraus."
+  ],
+  "dividido por {0}": [
+    "divided by {0}",
+    "geteilt durch {0}"
+  ],
+  "faltam {0}": [
+    "{0} to go",
+    "Noch {0}"
+  ],
+  "mire numa criatura e toque em Usar. Alimente para ganhar confiança; depois acolha e solte perto do seu curral. Ela pode esperar ou acompanhar você.": [
+    "aim at a creature and tap Use. Feed it to gain its trust, then take it in and release it near your pen. It can wait or follow you.",
+    "Ziele auf eine Kreatur und tippe auf Benutzen. Füttere sie, um ihr Vertrauen zu gewinnen. Dann kannst du sie aufnehmen und bei deinem Gehege freilassen. Sie kann dort warten oder dir folgen."
+  ],
+  "o Explorador {0}": [
+    "Explorer {0}",
+    "Entdecker {0}"
+  ],
+  "s de jogo ativo.": [
+    "s of active play.",
+    "s aktiver Spielzeit."
+  ],
+  "{0} +{1}% de velocidade. Pule e dispare enquanto pilota. Bônus pausado nas corridas online.": [
+    "{0} +{1}% speed. Jump and dash while driving. Bonus paused in online races.",
+    "{0} +{1} % Tempo. Springe und sprinte während der Fahrt. Der Bonus pausiert bei Online-Rennen."
+  ],
+  "{0} Cosmético permanente.": [
+    "{0} Permanent cosmetic item.",
+    "{0} Dauerhafter Dekoartikel."
+  ],
+  "{0} Ganhou confiança! Você pode acolher esta criatura.": [
+    "{0} You've earned its trust! You can take this creature in.",
+    "{0} Du hast ihr Vertrauen gewonnen! Jetzt kannst du die Kreatur aufnehmen."
+  ],
+  "{0} INTEGROS · 5 MIN": [
+    "{0} INTEGROS · 5 MIN",
+    "{0} INTEGROS · 5 MIN"
+  ],
+  "{0} ITENS NO JOGO · INTEGROS E INTGEM": [
+    "{0} IN-GAME ITEMS · INTEGROS AND INTGEM",
+    "{0} SPIELGEGENSTÄNDE · INTEGROS UND INTGEM"
+  ],
+  "{0} Integros por 5 minutos de treino": [
+    "{0} Integros for 5 minutes of training",
+    "{0} Integros für 5 Minuten Training"
+  ],
+  "{0} Não há dinheiro real.": [
+    "{0} No real money is used.",
+    "{0} Es wird kein echtes Geld verwendet."
+  ],
+  "{0} Os integros são moedas do jogo.": [
+    "{0} Integros are in-game coins.",
+    "{0} Integros sind Spielmünzen."
+  ],
+  "{0} Seu retorno foi marcado aqui.": [
+    "{0} Your respawn point is set here.",
+    "{0} Dein neuer Startpunkt ist hier."
+  ],
+  "{0} blocos restantes": [
+    "{0} blocks left",
+    "Noch {0} Blöcke"
+  ],
+  "{0} comprado e equipado!": [
+    "{0} bought and equipped!",
+    "{0} gekauft und ausgerüstet!"
+  ],
+  "{0} comprado!": [
+    "{0} bought!",
+    "{0} gekauft!"
+  ],
+  "{0} concluída. Progresso e carteira sincronizados.": [
+    "{0} complete. Progress and wallet synced.",
+    "{0} abgeschlossen. Fortschritt und Geldbörse wurden synchronisiert."
+  ],
+  "{0} construída!": [
+    "{0} built!",
+    "{0} gebaut!"
+  ],
+  "{0} de 6 pares · {1} tentativas": [
+    "{0} of 6 pairs · {1} attempts",
+    "{0} von 6 Paaren · {1} Versuche"
+  ],
+  "{0} de passe restante": [
+    "{0} left on your pass",
+    "{0} Restzeit auf deinem Pass"
+  ],
+  "{0} encontrada! Use Poder e Habilidade.": [
+    "Found {0}! Use Power and Ability.",
+    "{0} gefunden! Benutze Kraft und Fähigkeit."
+  ],
+  "{0} equipada.": [
+    "{0} equipped.",
+    "{0} ausgerüstet."
+  ],
+  "{0} equipado!": [
+    "{0} equipped!",
+    "{0} ausgerüstet!"
+  ],
+  "{0} ficará no curral": [
+    "{0} will stay in the pen",
+    "{0} bleibt im Gehege"
+  ],
+  "{0} fusões disponíveis": [
+    "{0} fusions available",
+    "{0} Fusionen verfügbar"
+  ],
+  "{0} fusões disponíveis. Aproxime-se da máquina atrás do curral para usar.": [
+    "{0} fusions available. Approach the machine behind the pen to use it.",
+    "{0} Fusionen verfügbar. Geh zur Maschine hinter dem Gehege, um sie zu benutzen."
+  ],
+  "{0} gastou. Fabrique outra na bancada.": [
+    "{0} wore out. Craft another at the workbench.",
+    "{0} ist abgenutzt. Stelle an der Werkbank Ersatz her."
+  ],
+  "{0} guardado.": [
+    "{0} stored.",
+    "{0} verstaut."
+  ],
+  "{0} integros": [
+    "{0} Integros",
+    "{0} Integros"
+  ],
+  "{0} integros ◆": [
+    "{0} Integros ◆",
+    "{0} Integros ◆"
+  ],
+  "{0} integros. Leve ao curral!": [
+    "{0} Integros. Take it to the pen!",
+    "{0} Integros. Bring es ins Gehege!"
+  ],
+  "{0} mundos": [
+    "{0} worlds",
+    "{0} Welten"
+  ],
+  "{0} nasceu! Vale {1} integros ({2}).": [
+    "{0} hatched! Worth {1} Integros ({2}).",
+    "{0} ist geschlüpft! Wert: {1} Integros ({2})."
+  ],
+  "{0} nasceu! Vale {1} moedas ({2}).": [
+    "{0} hatched! Worth {1} coins ({2}).",
+    "{0} ist geschlüpft! Wert: {1} Münzen ({2})."
+  ],
+  "{0} no atalho do HUD.": [
+    "{0} in the HUD shortcut slot.",
+    "{0} im Schnellzugriff."
+  ],
+  "{0} pontos · Recorde: {1}": [
+    "{0} points · High score: {1}",
+    "{0} Punkte · Bestwert: {1}"
+  ],
+  "{0} pontos. Que partida!": [
+    "{0} points. What a game!",
+    "{0} Punkte. Was für eine Partie!"
+  ],
+  "{0} pronto para voar!": [
+    "{0} ready to fly!",
+    "{0} ist startklar!"
+  ],
+  "{0} segundos para ganhar 0,45 de velocidade": [
+    "{0} seconds to gain 0.45 speed",
+    "{0} Sekunden für 0,45 mehr Tempo"
+  ],
+  "{0} sementes · {1}": [
+    "{0} seeds · {1}",
+    "{0} Samen · {1}"
+  ],
+  "{0} terminou.": [
+    "{0} has ended.",
+    "{0} ist beendet."
+  ],
+  "{0} usos nesta fase": [
+    "{0} uses this stage",
+    "{0} Einsätze in diesem Level"
+  ],
+  "{0} vidas": [
+    "{0} lives",
+    "{0} Leben"
+  ],
+  "{0} {1} fusões · {2} IntGems": [
+    "{0} {1} fusions · {2} IntGems",
+    "{0} {1} Fusionen · {2} IntGems"
+  ],
+  "{0} · Balde vazio para recolher a fonte": [
+    "{0} · Use an empty bucket to collect the source",
+    "{0} · Mit einem leeren Eimer die Quelle aufnehmen"
+  ],
+  "{0} · Usar para trocar": [
+    "{0} · Use to trade",
+    "{0} · Benutzen zum Handeln"
+  ],
+  "{0} · trilha em repetição": [
+    "{0} · track on repeat",
+    "{0} · Musik in Dauerschleife"
+  ],
+  "{0} · {1} de {2} níveis · {3}": [
+    "{0} · {1} of {2} levels · {3}",
+    "{0} · {1} von {2} Stufen · {3}"
+  ],
+  "{0} × {1} blocos · vilas, criaturas e aventuras": [
+    "{0} × {1} blocks · villages, creatures and adventures",
+    "{0} × {1} Blöcke · Dörfer, Kreaturen und Abenteuer"
+  ],
+  "{0}! Pule ou desvie da área marcada.": [
+    "{0}! Jump or dodge the marked area.",
+    "{0}! Springe über die markierte Fläche oder weiche ihr aus."
+  ],
+  "{0}, coluna {1}, fileira {2}": [
+    "{0}, column {1}, row {2}",
+    "{0}, Spalte {1}, Reihe {2}"
+  ],
+  "{0}. {1}. Abrir detalhes da missão": [
+    "{0}. {1}. Open quest details",
+    "{0}. {1}. Missionsdetails öffnen"
+  ],
+  "{0}: +{1} integros!": [
+    "{0}: +{1} Integros!",
+    "{0}: +{1} Integros!"
+  ],
+  "{0}: +{1} moedas!": [
+    "{0}: +{1} coins!",
+    "{0}: +{1} Münzen!"
+  ],
+  "{0}: +{1} pontos! {2}": [
+    "{0}: +{1} points! {2}",
+    "{0}: +{1} Punkte! {2}"
+  ],
+  "{0}{1} · Usar: cuidar · Caçar: carne": [
+    "{0}{1} · Use: care · Hunt: meat",
+    "{0}{1} · Benutzen: versorgen · Jagen: Fleisch"
+  ],
+  "{0}º ANDAR · 24 NINHOS": [
+    "FLOOR {0} · 24 NESTS",
+    "ETAGE {0} · 24 NESTER"
+  ],
+  "{0}º andar": [
+    "Floor {0}",
+    "Etage {0}"
+  ],
+  "{0}º andar construído! +24 ninhos. Use o elevador lateral para escolher o andar.": [
+    "Floor {0} built! +24 nests. Use the side lift to choose a floor.",
+    "Etage {0} gebaut! +24 Nester. Wähle eine Etage mit dem Aufzug an der Seite."
+  ],
+  "{0}º andar · você está aqui": [
+    "Floor {0} · you are here",
+    "Etage {0} · du bist hier"
+  ],
+  "{0}º andar · {1} Integros/min": [
+    "Floor {0} · {1} Integros/min",
+    "Etage {0} · {1} Integros/min"
+  ],
+  "{0}º andar: você chegou! Saia pela plataforma para visitar os ninhos.": [
+    "Floor {0}: you have arrived! Step onto the platform to visit the nests.",
+    "Etage {0}: Du bist angekommen! Geh über die Plattform zu den Nestern."
+  ],
+  "{0}× de evolução · {1} até o próximo nível": [
+    "{0}× progress · {1} until the next level",
+    "{0}× Fortschritt · {1} bis zur nächsten Stufe"
+  ],
+  "· +{0}% velocidade": [
+    "· +{0}% speed",
+    "· +{0} % Tempo"
+  ],
+  "· 2× ativo": [
+    "· 2× active",
+    "· 2× aktiv"
+  ],
+  "· Faixa": [
+    "· Tier",
+    "· Stufe"
+  ],
+  "· Reservado": [
+    "· Reserved",
+    "· Reserviert"
+  ],
+  "· Usar": [
+    "· Use",
+    "· Benutzen"
+  ],
+  "· aguarde {0} s": [
+    "· wait {0} s",
+    "· noch {0} s warten"
+  ],
+  "· com incubadora": [
+    "· with incubator",
+    "· mit Brutmaschine"
+  ],
+  "· filhote": [
+    "· young",
+    "· Jungtier"
+  ],
+  "· novas mensagens": [
+    "· new messages",
+    "· neue Nachrichten"
+  ],
+  "· virtual": [
+    "· virtual",
+    "· virtuell"
+  ],
+  "· você está aqui": [
+    "· you are here",
+    "· du bist hier"
+  ],
+  "· {0} cargas": [
+    "· {0} charges",
+    "· {0} Ladungen"
+  ],
+  "· {0} s de passe restantes": [
+    "· {0} s left on pass",
+    "· noch {0} s auf dem Pass"
+  ],
+  "↑ Entrada pela base": [
+    "↑ Entrance from the base",
+    "↑ Eingang von der Basis"
+  ],
+  "↑ VOLTANDO À SUPERFÍCIE": [
+    "↑ RETURNING TO THE SURFACE",
+    "↑ ZURÜCK AN DIE OBERFLÄCHE"
+  ],
+  "↓ SAÍDA COM O OVO": [
+    "↓ EXIT WITH THE EGG",
+    "↓ MIT DEM EI HINAUS"
+  ],
+  "−1 vida": [
+    "−1 life",
+    "−1 Leben"
+  ],
+  "−{0} Integros": [
+    "−{0} Integros",
+    "−{0} Integros"
+  ],
+  "∞ CRIATIVO": [
+    "∞ CREATIVE",
+    "∞ KREATIV"
+  ],
+  "◷ Incubação: {0}{1}": [
+    "◷ Incubation: {0}{1}",
+    "◷ Brutzeit: {0}{1}"
+  ],
+  "◷ {0} de jogo ativo{1}": [
+    "◷ {0} of active play{1}",
+    "◷ {0} aktive Spielzeit{1}"
+  ],
+  "✦ BÔNUS · CORRA PELO TETO": [
+    "✦ BONUS · RUN ON THE CEILING",
+    "✦ BONUS · LAUF AN DER DECKE"
+  ],
+  "❄ Fim do evento · {0}": [
+    "❄ Event ends · {0}",
+    "❄ Eventende · {0}"
+  ],
+  "❄ Gelo −25% · patins": [
+    "❄ Ice −25% · skates",
+    "❄ Eis −25 % · Schlittschuhe"
+  ],
+  "❄ Gelo −70%": [
+    "❄ Ice −70%",
+    "❄ Eis −70 %"
+  ],
+  "❄ Patins ativos": [
+    "❄ Skates active",
+    "❄ Schlittschuhe aktiv"
+  ],
+  "💎 7 IntGem · uso único": [
+    "💎 7 IntGem · single use",
+    "💎 7 IntGem · einmal verwendbar"
+  ],
+  "🔥 SUBSOLO · NÃO TOQUE NA LAVA": [
+    "🔥 UNDERGROUND · AVOID THE LAVA",
+    "🔥 UNTERWELT · BERÜHRE NICHT DIE LAVA"
+  ]
+}

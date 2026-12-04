@@ -31544,7 +31544,7 @@ Pr\xF3xima fase: ` + (QQ[M.level + 1] || ""),
       S = new EM(),
       i = {};
     for (let [cA, aA] of Object.entries(qY)) {
-      let DA = S.load(aA);
+      let DA = S.load(cA === "market" && window.BoxI18n ? window.BoxI18n.cover("market-sign", aA) : aA);
       ((DA.colorSpace = Eg),
         (i[cA] = new rg({
           map: DA,

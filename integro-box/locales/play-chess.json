@@ -1,0 +1,586 @@
+{
+  "Dois reinos, 32 personagens e duelos cheios de personalidade. Jogue xadrez 3D contra o computador ou com alguém ao seu lado.": [
+    "Two kingdoms, 32 characters and duels full of personality. Play 3D chess against the computer or someone beside you.",
+    "Zwei Königreiche, 32 Figuren und Duelle voller Persönlichkeit. Spiele 3D-Schach gegen den Computer oder zu zweit an einem Gerät."
+  ],
+  "Reinos em Duelo · Xadrez 3D": [
+    "Dueling Kingdoms · 3D Chess",
+    "Duell der Königreiche · 3D-Schach"
+  ],
+  "REINOS": [
+    "DUELING",
+    "DUELL DER"
+  ],
+  "EM DUELO": [
+    "KINGDOMS",
+    "KÖNIGREICHE"
+  ],
+  "Partida": [
+    "Match",
+    "Partie"
+  ],
+  "Reino Violeta": [
+    "Violet Kingdom",
+    "Violettes Königreich"
+  ],
+  "Computador · Explorador": [
+    "Computer · Explorer",
+    "Computer · Entdecker"
+  ],
+  "PRETAS": [
+    "BLACK",
+    "SCHWARZ"
+  ],
+  "Tabuleiro de xadrez 3D. Toque em uma peça e depois em uma casa iluminada.": [
+    "3D chessboard. Tap a piece and then a highlighted square.",
+    "3D-Schachbrett. Tippe auf eine Figur und dann auf ein beleuchtetes Feld."
+  ],
+  "Preparando os reinos…": [
+    "Preparing the kingdoms…",
+    "Die Königreiche werden vorbereitet…"
+  ],
+  "CAPTURA ESPECIAL": [
+    "SPECIAL CAPTURE",
+    "BESONDERER SCHLAGZUG"
+  ],
+  "Desfazer lance": [
+    "Undo move",
+    "Zug zurücknehmen"
+  ],
+  "Desfazer": [
+    "Undo",
+    "Zurück"
+  ],
+  "Pedir dica": [
+    "Get a hint",
+    "Tipp anfordern"
+  ],
+  "Girar o tabuleiro": [
+    "Rotate the board",
+    "Brett drehen"
+  ],
+  "Girar": [
+    "Rotate",
+    "Drehen"
+  ],
+  "Alternar visão superior": [
+    "Toggle overhead view",
+    "Draufsicht umschalten"
+  ],
+  "Vista": [
+    "View",
+    "Ansicht"
+  ],
+  "Ampliar": [
+    "Expand",
+    "Vollbild"
+  ],
+  "Enquadrar todo o tabuleiro": [
+    "Fit the whole board on screen",
+    "Ganzes Brett anzeigen"
+  ],
+  "Ajustar": [
+    "Fit",
+    "Einpassen"
+  ],
+  "Reino Solar": [
+    "Solar Kingdom",
+    "Sonnenkönigreich"
+  ],
+  "Você · Peças brancas": [
+    "You · White pieces",
+    "Du · Weiße Figuren"
+  ],
+  "Sua vez": [
+    "Your turn",
+    "Du bist am Zug"
+  ],
+  "Escolha uma peça. As casas iluminadas mostram seus movimentos.": [
+    "Choose a piece. Highlighted squares show where it can move.",
+    "Wähle eine Figur. Die beleuchteten Felder zeigen ihre möglichen Züge."
+  ],
+  "Tabuleiro acessível": [
+    "Accessible chessboard",
+    "Barrierefreies Schachbrett"
+  ],
+  "Tabuleiro em botões": [
+    "Chessboard with buttons",
+    "Schachbrett mit Schaltflächen"
+  ],
+  "A partida": [
+    "The match",
+    "Die Partie"
+  ],
+  "SEM RELÓGIO": [
+    "NO CLOCK",
+    "OHNE UHR"
+  ],
+  "♟ Computador": [
+    "♟ Computer",
+    "♟ Computer"
+  ],
+  "♟♟ 2 jogadores": [
+    "♟♟ 2 players",
+    "♟♟ 2 Spieler"
+  ],
+  "Aprendiz": [
+    "Apprentice",
+    "Lehrling"
+  ],
+  "Estrategista": [
+    "Strategist",
+    "Stratege"
+  ],
+  "Duelos animados": [
+    "Animated duels",
+    "Animierte Duelle"
+  ],
+  "Nova partida": [
+    "New match",
+    "Neue Partie"
+  ],
+  "↶ Desfazer": [
+    "↶ Undo",
+    "↶ Zurücknehmen"
+  ],
+  "✦ Dica": [
+    "✦ Hint",
+    "✦ Tipp"
+  ],
+  "AS BRANCAS COMEÇAM": [
+    "WHITE MOVES FIRST",
+    "WEISS BEGINNT"
+  ],
+  "Seu reino espera por você.": [
+    "Your kingdom awaits.",
+    "Dein Königreich wartet auf dich."
+  ],
+  "O próximo grande lance é seu.": [
+    "The next great move is yours.",
+    "Dein nächster Zug kann Großes bewirken."
+  ],
+  "Últimos lances": [
+    "Recent moves",
+    "Letzte Züge"
+  ],
+  "Toda aventura começa": [
+    "Every adventure begins",
+    "Jedes Abenteuer beginnt"
+  ],
+  "com um primeiro passo.": [
+    "with a first step.",
+    "mit dem ersten Schritt."
+  ],
+  "PEÇAS CAPTURADAS": [
+    "CAPTURED PIECES",
+    "GESCHLAGENE FIGUREN"
+  ],
+  "Conheça os duelos": [
+    "Discover the duels",
+    "Duelle entdecken"
+  ],
+  "Cada personagem tem seu golpe.": [
+    "Every character has a special move.",
+    "Jede Figur hat ihren eigenen Spezialangriff."
+  ],
+  "Configurações da partida": [
+    "Match settings",
+    "Partieeinstellungen"
+  ],
+  "Fechar configurações": [
+    "Close settings",
+    "Einstellungen schließen"
+  ],
+  "BEM-VINDO AOS REINOS": [
+    "WELCOME TO THE KINGDOMS",
+    "WILLKOMMEN IN DEN KÖNIGREICHEN"
+  ],
+  "O tabuleiro ganhou vida.": [
+    "The board has come to life.",
+    "Das Schachbrett erwacht zum Leben."
+  ],
+  "Toque em uma peça do seu reino e depois em uma casa iluminada. Um círculo marca um movimento; um anel marca uma captura.": [
+    "Tap one of your pieces, then a highlighted square. A dot marks a move and a ring marks a capture.",
+    "Tippe auf eine eigene Figur und dann auf ein beleuchtetes Feld. Ein Punkt kennzeichnet einen Zug, ein Ring einen Schlagzug."
+  ],
+  "♔ Proteja seu rei": [
+    "♔ Protect your king",
+    "♔ Schütze deinen König"
+  ],
+  "Vence quem deixa o rei rival sem saída: o xeque-mate. O rei nunca é capturado.": [
+    "Win by leaving the opposing king with no escape from check: checkmate. The king is never captured.",
+    "Du gewinnst, wenn der gegnerische König dem Schach nicht entkommen kann: schachmatt. Der König wird nie geschlagen."
+  ],
+  "✦ Duelos cartoon": [
+    "✦ Cartoon duels",
+    "✦ Cartoon-Duelle"
+  ],
+  "Cada captura tem uma animação diferente. O resultado é o mesmo do xadrez tradicional.": [
+    "Each capture has a different animation. The outcome follows standard chess rules.",
+    "Jeder Schlagzug hat eine eigene Animation. Es gelten die normalen Schachregeln."
+  ],
+  "↻ Sua melhor visão": [
+    "↻ Find your best angle",
+    "↻ Deine beste Perspektive"
+  ],
+  "Arraste para girar, use dois dedos para aproximar ou toque em ▦ para olhar de cima.": [
+    "Drag to rotate, pinch with two fingers to zoom, or tap ▦ for an overhead view.",
+    "Ziehe zum Drehen, zoome mit zwei Fingern oder tippe auf ▦ für die Draufsicht."
+  ],
+  "♟ Todas as regras": [
+    "♟ All the rules",
+    "♟ Alle Regeln"
+  ],
+  "Roque, en passant, promoção, xeque, afogamento e empates. Sem limite de tempo.": [
+    "Castling, en passant, promotion, check, stalemate and draws. No time limit.",
+    "Rochade, en passant, Umwandlung, Schach, Patt und Remis. Ohne Zeitlimit."
+  ],
+  "Sua partida é salva neste navegador. No modo 2 jogadores, vocês se alternam no mesmo aparelho. O tabuleiro acessível permite jogar com Tab e Enter.": [
+    "Your match is saved in this browser. In two-player mode you take turns on one device. Use Tab and Enter to play on the accessible board.",
+    "Deine Partie wird in diesem Browser gespeichert. Zu zweit spielt ihr abwechselnd am selben Gerät. Auf dem barrierefreien Brett kannst du mit Tab und der Eingabetaste spielen."
+  ],
+  "UM NOVO COMEÇO": [
+    "A FRESH START",
+    "EIN NEUER ANFANG"
+  ],
+  "Preparar os reinos?": [
+    "Prepare the kingdoms?",
+    "Königreiche vorbereiten?"
+  ],
+  "A partida atual será encerrada e o tabuleiro voltará à posição inicial.": [
+    "Your current match will end and the board will return to its starting position.",
+    "Die laufende Partie endet und das Brett wird auf die Anfangsstellung zurückgesetzt."
+  ],
+  "Começar nova partida": [
+    "Start new match",
+    "Neue Partie starten"
+  ],
+  "PROMOÇÃO!": [
+    "PROMOTION!",
+    "UMWANDLUNG!"
+  ],
+  "Seu peão virou uma lenda.": [
+    "Your pawn has become a legend.",
+    "Dein Bauer ist zur Legende geworden."
+  ],
+  "Escolha em qual peça ele vai se transformar.": [
+    "Choose the piece it will become.",
+    "Wähle die Figur für die Umwandlung."
+  ],
+  "Jogar outra vez": [
+    "Play again",
+    "Noch einmal spielen"
+  ],
+  "Ver o tabuleiro": [
+    "View the board",
+    "Brett ansehen"
+  ],
+  "O ELENCO DO SEU REINO": [
+    "THE CHARACTERS OF YOUR KINGDOM",
+    "DIE FIGUREN DEINES KÖNIGREICHS"
+  ],
+  "Escolha seu pequeno herói.": [
+    "Choose your little hero.",
+    "Wähle deinen kleinen Helden."
+  ],
+  "Veja o golpe especial sem alterar sua partida.": [
+    "Watch its special attack without changing your match.",
+    "Sieh dir den Spezialangriff an, ohne deine Partie zu verändern."
+  ],
+  "Ative o JavaScript para jogar Reinos em Duelo.": [
+    "Enable JavaScript to play Dueling Kingdoms.",
+    "Aktiviere JavaScript, um Duell der Königreiche zu spielen."
+  ],
+  "Não foi possível salvar neste navegador. A partida continua normalmente.": [
+    "This browser couldn't save the match. You can keep playing.",
+    "Dieser Browser konnte die Partie nicht speichern. Du kannst weiterspielen."
+  ],
+  "Jogador 2 · Peças pretas": [
+    "Player 2 · Black pieces",
+    "Spieler 2 · Schwarze Figuren"
+  ],
+  "Jogador 1 · Peças brancas": [
+    "Player 1 · White pieces",
+    "Spieler 1 · Weiße Figuren"
+  ],
+  "Partida encerrada": [
+    "Match finished",
+    "Partie beendet"
+  ],
+  "Duelo em andamento": [
+    "Duel in progress",
+    "Duell läuft"
+  ],
+  "Pensando…": [
+    "Thinking…",
+    "Denkt nach…"
+  ],
+  "Vez do Solar": [
+    "Solar Kingdom's turn",
+    "Das Sonnenkönigreich ist am Zug"
+  ],
+  "Vez do Violeta": [
+    "Violet Kingdom's turn",
+    "Das violette Königreich ist am Zug"
+  ],
+  "UMA BATALHA PARA LEMBRAR": [
+    "A BATTLE TO REMEMBER",
+    "EINE UNVERGESSLICHE SCHLACHT"
+  ],
+  "ATENÇÃO AO SEU REI": [
+    "WATCH YOUR KING",
+    "ACHTUNG AUF DEINEN KÖNIG"
+  ],
+  "ESTUDANDO O TABULEIRO": [
+    "STUDYING THE BOARD",
+    "DAS BRETT WIRD ANALYSIERT"
+  ],
+  "TURNO DO REINO SOLAR": [
+    "SOLAR KINGDOM'S TURN",
+    "DAS SONNENKÖNIGREICH IST AM ZUG"
+  ],
+  "TURNO DO REINO VIOLETA": [
+    "VIOLET KINGDOM'S TURN",
+    "DAS VIOLETTE KÖNIGREICH IST AM ZUG"
+  ],
+  "Seu rei está em xeque!": [
+    "Your king is in check!",
+    "Dein König steht im Schach!"
+  ],
+  "Planejando o próximo lance…": [
+    "Planning the next move…",
+    "Der nächste Zug wird geplant…"
+  ],
+  "{0} movimentos possíveis.": [
+    "Legal moves: {0}.",
+    "Mögliche Züge: {0}."
+  ],
+  "Qual será sua estratégia?": [
+    "What's your strategy?",
+    "Wie lautet deine Strategie?"
+  ],
+  "O rival está pensando.": [
+    "Your opponent is thinking.",
+    "Dein Gegner denkt nach."
+  ],
+  "Mova o rei, bloqueie o ataque ou capture a ameaça.": [
+    "Move the king, block the attack or capture the attacking piece.",
+    "Ziehe den König, blocke den Angriff oder schlage die angreifende Figur."
+  ],
+  "Toque em uma casa marcada para jogar.": [
+    "Tap a marked square to move.",
+    "Tippe auf ein markiertes Feld, um zu ziehen."
+  ],
+  "Cada pequeno passo pode mudar a partida.": [
+    "Every small step can change the match.",
+    "Jeder kleine Schritt kann die Partie verändern."
+  ],
+  "Aguarde o fim do duelo.": [
+    "Wait for the duel to finish.",
+    "Warte, bis das Duell endet."
+  ],
+  "Partida encerrada. Comece uma nova aventura quando quiser.": [
+    "Match finished. Start a new adventure whenever you like.",
+    "Partie beendet. Du kannst jederzeit ein neues Abenteuer beginnen."
+  ],
+  "O computador está calculando.": [
+    "The computer is calculating.",
+    "Der Computer berechnet seinen Zug."
+  ],
+  "{0} em {1}: escolha uma casa iluminada.": [
+    "{0} on {1}: select a highlighted square.",
+    "{0} auf {1}: Wähle ein beleuchtetes Feld."
+  ],
+  "Desativar música e efeitos": [
+    "Turn off music and effects",
+    "Musik und Effekte ausschalten"
+  ],
+  "Ativar música e efeitos": [
+    "Turn on music and effects",
+    "Musik und Effekte einschalten"
+  ],
+  "Essa peça não tem movimentos disponíveis agora.": [
+    "This piece has no legal moves right now.",
+    "Diese Figur hat gerade keinen legalen Zug."
+  ],
+  "Esse movimento não é permitido.": [
+    "That move is not allowed.",
+    "Dieser Zug ist nicht erlaubt."
+  ],
+  "Xeque! O rei precisa de proteção.": [
+    "Check! Protect the king.",
+    "Schach! Schütze den König."
+  ],
+  "O computador não pôde calcular. Tente desfazer e jogar novamente.": [
+    "The computer couldn't calculate a move. Undo and try again.",
+    "Der Computer konnte keinen Zug berechnen. Nimm den Zug zurück und versuche es noch einmal."
+  ],
+  "Os reinos estão prontos. As brancas começam!": [
+    "The kingdoms are ready. White moves first!",
+    "Die Königreiche sind bereit. Weiß beginnt!"
+  ],
+  "Lance desfeito. Pode escolher outro caminho.": [
+    "Move undone. You can choose another move.",
+    "Zug zurückgenommen. Du kannst jetzt anders ziehen."
+  ],
+  "Uma ideia: {0} de {1} para {2}.": [
+    "Try moving your {0} from {1} to {2}.",
+    "Ein Vorschlag: Ziehe die Figur {0} von {1} nach {2}."
+  ],
+  "Não foi possível calcular uma dica agora.": [
+    "Couldn't calculate a hint just now.",
+    "Derzeit konnte kein Tipp berechnet werden."
+  ],
+  "Tela cheia indisponível neste navegador. Gire o aparelho para ampliar.": [
+    "Full screen isn't available in this browser. Rotate your device for a larger view.",
+    "Vollbild ist in diesem Browser nicht verfügbar. Drehe dein Gerät für eine größere Ansicht."
+  ],
+  "Ocultar tabuleiro acessível": [
+    "Hide accessible chessboard",
+    "Barrierefreies Schachbrett ausblenden"
+  ],
+  "O 3D não está disponível neste navegador.": [
+    "3D is unavailable in this browser.",
+    "3D ist in diesem Browser nicht verfügbar."
+  ],
+  "Você pode jogar no tabuleiro acessível abaixo.": [
+    "You can play on the accessible board below.",
+    "Du kannst auf dem barrierefreien Brett unten spielen."
+  ],
+  "Peão": [
+    "Pawn",
+    "Bauer"
+  ],
+  "Cavalo": [
+    "Knight",
+    "Springer"
+  ],
+  "Bispo": [
+    "Bishop",
+    "Läufer"
+  ],
+  "Rainha": [
+    "Queen",
+    "Dame"
+  ],
+  "Rei": [
+    "King",
+    "König"
+  ],
+  "Hora da marretada!": [
+    "Hammer time!",
+    "Zeit für den Hammer!"
+  ],
+  "Um pequeno soldado. Uma grande marreta.": [
+    "A little soldier. A mighty hammer.",
+    "Ein kleiner Soldat. Ein mächtiger Hammer."
+  ],
+  "Salto de batalha!": [
+    "Battle leap!",
+    "Kampfsprung!"
+  ],
+  "Um salto heroico e um coice nada discreto.": [
+    "A heroic leap and a mighty kick.",
+    "Ein heldenhafter Sprung und ein kräftiger Tritt."
+  ],
+  "Abracadabra!": [
+    "Abracadabra!",
+    "Abrakadabra!"
+  ],
+  "O cajado transforma o rival em uma nuvem de estrelas.": [
+    "The staff turns the rival into a cloud of stars.",
+    "Der Stab verwandelt den Gegner in eine Sternenwolke."
+  ],
+  "Fogo de confete!": [
+    "Confetti cannon!",
+    "Konfettikanone!"
+  ],
+  "Prepare o canhão: vem uma bolada por aí.": [
+    "Ready the cannon: a cannonball is coming your way.",
+    "Mach die Kanone bereit: Gleich fliegt die Kugel."
+  ],
+  "Vendaval real!": [
+    "Royal whirlwind!",
+    "Königlicher Wirbelwind!"
+  ],
+  "Uma pirueta e o adversário sai voando.": [
+    "A single spin sends the opponent flying.",
+    "Eine Pirouette schleudert den Gegner durch die Luft."
+  ],
+  "Pelo meu reino!": [
+    "For my kingdom!",
+    "Für mein Königreich!"
+  ],
+  "O rei bate o cetro e faz o chão tremer.": [
+    "The king strikes his sceptre and shakes the ground.",
+    "Der König stößt sein Zepter auf und lässt den Boden beben."
+  ],
+  "Vitória do Reino Violeta!": [
+    "Victory for the Violet Kingdom!",
+    "Sieg für das violette Königreich!"
+  ],
+  "Vitória do Reino Solar!": [
+    "Victory for the Solar Kingdom!",
+    "Sieg für das Sonnenkönigreich!"
+  ],
+  "Xeque-mate! O rei não tem mais nenhuma saída.": [
+    "Checkmate! The king has no escape.",
+    "Schachmatt! Der König kann nicht entkommen."
+  ],
+  "Empate por afogamento": [
+    "Draw by stalemate",
+    "Remis durch Patt"
+  ],
+  "O jogador da vez não tem lances legais, mas seu rei não está em xeque.": [
+    "The player to move has no legal moves, but their king is not in check.",
+    "Wer am Zug ist, hat keinen legalen Zug, aber der König steht nicht im Schach."
+  ],
+  "Empate por repetição": [
+    "Draw by repetition",
+    "Remis durch Stellungswiederholung"
+  ],
+  "A mesma posição apareceu três vezes.": [
+    "The same position appeared three times.",
+    "Dieselbe Stellung ist dreimal aufgetreten."
+  ],
+  "Empate por material": [
+    "Draw by insufficient material",
+    "Remis wegen unzureichenden Materials"
+  ],
+  "Não há peças suficientes para dar xeque-mate.": [
+    "There are not enough pieces left for checkmate.",
+    "Es sind zu wenige Figuren übrig, um mattzusetzen."
+  ],
+  "A paz venceu!": [
+    "Peace prevails!",
+    "Der Frieden siegt!"
+  ],
+  "Empate pela regra dos 50 lances.": [
+    "Draw under the fifty-move rule.",
+    "Remis nach der 50-Züge-Regel."
+  ],
+  "Peças cartoon em 3D, seis animações de captura e todas as regras do xadrez. Jogue contra o computador em três dificuldades ou com outra pessoa no mesmo aparelho.": [
+    "Cartoon pieces in 3D, six capture animations and all the rules of chess. Play against the computer at three difficulty levels or with another person on the same device.",
+    "3D-Cartoonfiguren, sechs Schlaganimationen und alle Schachregeln. Spiele in drei Schwierigkeitsstufen gegen den Computer oder zu zweit am selben Gerät."
+  ],
+  "Jogar Xadrez": [
+    "Play Chess",
+    "Schach spielen"
+  ],
+  "Xadrez 3D · Reinos em Duelo": [
+    "3D Chess · Dueling Kingdoms",
+    "3D-Schach · Duell der Königreiche"
+  ],
+  "Computador · {0}": [
+    "Computer · {0}",
+    "Computer · {0}"
+  ],
+  "Xeque · Solar": [
+    "Check · Solar",
+    "Schach · Sonnenreich"
+  ],
+  "Xeque · Violeta": [
+    "Check · Violet",
+    "Schach · Violettes Reich"
+  ]
+}

@@ -1,0 +1,278 @@
+{
+  "Esta sala já tem 8 jogadores.": [
+    "This room already has 8 players.",
+    "Dieser Raum hat bereits 8 Spieler."
+  ],
+  "Espere pelo menos mais uma pessoa entrar.": [
+    "Wait for at least one more person to join.",
+    "Warte, bis mindestens eine weitere Person beitritt."
+  ],
+  "A partida já começou. Peça um novo convite para a próxima rodada.": [
+    "The match has started. Ask for a new invitation for the next round.",
+    "Die Partie läuft bereits. Bitte um eine neue Einladung für die nächste Runde."
+  ],
+  "Sala encerrada ou código inválido.": [
+    "Room closed or invalid code.",
+    "Der Raum ist geschlossen oder der Code ist ungültig."
+  ],
+  "O anfitrião encerrou a sala.": [
+    "The host closed the room.",
+    "Der Gastgeber hat den Raum geschlossen."
+  ],
+  "Você criou muitas salas. Tente novamente mais tarde.": [
+    "You've created too many rooms. Try again later.",
+    "Du hast zu viele Räume erstellt. Versuche es später noch einmal."
+  ],
+  "Entre novamente com uma conta com acesso ao Integro Box.": [
+    "Sign in again with an account that has access to Integro Box.",
+    "Melde dich erneut mit einem Konto an, das Zugriff auf Integro Box hat."
+  ],
+  "Somente o anfitrião pode iniciar.": [
+    "Only the host can start.",
+    "Nur der Gastgeber kann starten."
+  ],
+  "A conexão com a sala caiu. Entre novamente.": [
+    "The connection to the room was lost. Join again.",
+    "Die Verbindung zum Raum wurde unterbrochen. Tritt erneut bei."
+  ],
+  "Não foi possível conectar a sala. Tente novamente.": [
+    "Couldn't connect to the room. Try again.",
+    "Die Verbindung zum Raum ist fehlgeschlagen. Versuche es erneut."
+  ],
+  "A conexão demorou demais. Tente novamente.": [
+    "The connection timed out. Try again.",
+    "Die Verbindung hat zu lange gedauert. Versuche es erneut."
+  ],
+  "Não foi possível conectar. Verifique a internet e tente novamente.": [
+    "Couldn't connect. Check your internet connection and try again.",
+    "Verbindung fehlgeschlagen. Prüfe deine Internetverbindung und versuche es erneut."
+  ],
+  "ENGOLE ENGOLE": [
+    "GOBBLE GOBBLE",
+    "HAPPS HAPPS"
+  ],
+  "Engole Engole: um buraco divertido engolindo uma cidade": [
+    "Gobble Gobble: a playful hole swallowing a city",
+    "Happs Happs: ein lustiges Loch verschlingt eine Stadt"
+  ],
+  "UMA CIDADE. UMA FOME ENORME.": [
+    "ONE CITY. ONE HUGE APPETITE.",
+    "EINE STADT. EIN RIESIGER HUNGER."
+  ],
+  "Pequeno no início.": [
+    "Start small.",
+    "Fang klein an."
+  ],
+  "Gigante no final.": [
+    "Finish huge.",
+    "Werde riesengroß."
+  ],
+  "Comece pelos cones e lixeiras. Cresça para engolir carros, prédios e até os outros jogadores!": [
+    "Start with cones and bins. Grow big enough to swallow cars, buildings and even other players!",
+    "Beginne mit Leitkegeln und Mülltonnen. Wachse, bis du Autos, Gebäude und sogar andere Spieler verschlingen kannst!"
+  ],
+  "2 minutos por partida": [
+    "2-minute matches",
+    "2 Minuten pro Partie"
+  ],
+  "Até 8 pessoas": [
+    "Up to 8 people",
+    "Bis zu 8 Personen"
+  ],
+  "Criar sala": [
+    "Create room",
+    "Raum erstellen"
+  ],
+  "Tem um convite? Digite o código da sala": [
+    "Got an invitation? Enter the room code",
+    "Eine Einladung bekommen? Gib den Raumcode ein"
+  ],
+  "Código de 12 letras/números": [
+    "12 letters or digits",
+    "12 Buchstaben oder Ziffern"
+  ],
+  "Use WASD, as setas ou arraste na cidade.": [
+    "Use WASD, the arrow keys, or drag across the city.",
+    "Nutze WASD oder die Pfeiltasten oder ziehe über die Stadt."
+  ],
+  "Arraste o dedo para movimentar o buraco.": [
+    "Drag your finger to move the hole.",
+    "Ziehe mit dem Finger, um das Loch zu bewegen."
+  ],
+  "Solo tem 5 adversários controlados pelo jogo. Nas salas, todos são pessoas convidadas.": [
+    "Solo mode has 5 computer opponents. Rooms are for invited players.",
+    "Im Solomodus spielst du gegen fünf Computergegner. In einem Raum spielen nur eingeladene Personen."
+  ],
+  "SALA POR CONVITE": [
+    "INVITE-ONLY ROOM",
+    "PRIVATER RAUM"
+  ],
+  "Chame sua turma": [
+    "Invite your friends",
+    "Lade deine Freunde ein"
+  ],
+  "Compartilhe este código com quem tem acesso ao Integro Box.": [
+    "Share this code with people who have access to Integro Box.",
+    "Teile diesen Code mit Personen, die Zugriff auf Integro Box haben."
+  ],
+  "Iniciar partida": [
+    "Start match",
+    "Partie starten"
+  ],
+  "De 2 a 8 jogadores. O anfitrião inicia a rodada e mantém esta tela aberta. Ao sair, a sala é encerrada. Convites expiram em 30 minutos.": [
+    "For 2 to 8 players. The host starts the round and keeps this screen open. The room closes when the host leaves. Invitations expire after 30 minutes.",
+    "Für 2 bis 8 Spieler. Der Gastgeber startet die Runde und lässt diese Ansicht geöffnet. Verlässt er sie, wird der Raum geschlossen. Einladungen verfallen nach 30 Minuten."
+  ],
+  "Cidade do Engole Engole. Mova com as setas, WASD ou arraste.": [
+    "The city in Gobble Gobble. Move with arrow keys, WASD, or by dragging.",
+    "Die Stadt in Happs Happs. Bewege dich mit den Pfeiltasten, WASD oder durch Ziehen."
+  ],
+  "Tamanho {0}": [
+    "Size {0}",
+    "Größe {0}"
+  ],
+  "Placar da partida": [
+    "Match scoreboard",
+    "Punktestand der Partie"
+  ],
+  "Crescimento até o próximo tipo de objeto": [
+    "Growth until the next object type",
+    "Wachstum bis zur nächsten Objektart"
+  ],
+  "Siga o alvo amarelo · arraste ou use WASD": [
+    "Follow the yellow target · drag or use WASD",
+    "Folge dem gelben Ziel · ziehen oder WASD nutzen"
+  ],
+  "Voltando à cidade…": [
+    "Returning to the city…",
+    "Zurück in die Stadt…"
+  ],
+  "Já pode engolir {0}": [
+    "You can now swallow {0}",
+    "Das kannst du jetzt verschlingen: {0}"
+  ],
+  "Próximo tamanho: {0}": [
+    "Next up: {0}",
+    "Als Nächstes: {0}"
+  ],
+  "Tamanho para todos os objetos!": [
+    "Big enough for every object!",
+    "Groß genug für alle Objekte!"
+  ],
+  "Voltando em {0}…": [
+    "Returning in {0}…",
+    "Zurück in {0}…"
+  ],
+  "Proteção · {0} s": [
+    "Protection · {0} s",
+    "Schutz · {0} s"
+  ],
+  "Cuidado: um buraco maior está perto!": [
+    "Watch out: a bigger hole is nearby!",
+    "Vorsicht: Ein größeres Loch ist in der Nähe!"
+  ],
+  "{0}/8 jogadores • {1}": [
+    "{0}/8 players • {1}",
+    "{0}/8 Spieler • {1}"
+  ],
+  "Você é o anfitrião.": [
+    "You're the host.",
+    "Du bist der Gastgeber."
+  ],
+  "Aguardando o anfitrião iniciar.": [
+    "Waiting for the host to start.",
+    "Warten, bis der Gastgeber startet."
+  ],
+  "• Anfitrião": [
+    "• Host",
+    "• Gastgeber"
+  ],
+  "Vaga disponível": [
+    "Open spot",
+    "Freier Platz"
+  ],
+  "A cidade está servida!": [
+    "The city is served!",
+    "Die Stadt ist serviert!"
+  ],
+  "Você engoliu a vitória!": [
+    "You swallowed your way to victory!",
+    "Du hast dich zum Sieg gefressen!"
+  ],
+  "Cidade devorada!": [
+    "City devoured!",
+    "Stadt verschlungen!"
+  ],
+  "{0}º lugar • {1} pontos": [
+    "Position {0} • {1} points",
+    "Platz {0} • {1} Punkte"
+  ],
+  "Voltar e criar outra sala": [
+    "Return and create another room",
+    "Zurück und neuen Raum erstellen"
+  ],
+  "Conectando à sala…": [
+    "Connecting to the room…",
+    "Verbindung zum Raum wird hergestellt…"
+  ],
+  "Pausa para respirar": [
+    "Time for a breather",
+    "Zeit zum Durchatmen"
+  ],
+  "A cidade espera por você.": [
+    "The city is waiting for you.",
+    "Die Stadt wartet auf dich."
+  ],
+  "Código copiado!": [
+    "Code copied!",
+    "Code kopiert!"
+  ],
+  "Selecione o código acima e copie para compartilhar.": [
+    "Select and copy the code above to share it.",
+    "Markiere und kopiere den Code oben, um ihn zu teilen."
+  ],
+  "Digite os 12 caracteres do convite.": [
+    "Enter all 12 characters of the invitation code.",
+    "Gib alle 12 Zeichen des Einladungscodes ein."
+  ],
+  "Engula a cidade e cresça! Jogue solo ou em salas para até 8 pessoas.": [
+    "Swallow the city and grow! Play solo or in rooms with up to 8 players.",
+    "Verschlinge die Stadt und wachse! Spiele allein oder in Räumen für bis zu 8 Personen."
+  ],
+  "Jogar Engole Engole": [
+    "Play Gobble Gobble",
+    "Happs Happs spielen"
+  ],
+  "Não foi possível abrir o jogo.": [
+    "Couldn't open the game.",
+    "Das Spiel konnte nicht geöffnet werden."
+  ],
+  "cones": [
+    "traffic cones",
+    "Leitkegel"
+  ],
+  "lixeiras": [
+    "bins",
+    "Mülltonnen"
+  ],
+  "árvores": [
+    "trees",
+    "Bäume"
+  ],
+  "carros": [
+    "cars",
+    "Autos"
+  ],
+  "casas": [
+    "houses",
+    "Häuser"
+  ],
+  "prédios": [
+    "buildings",
+    "Gebäude"
+  ],
+  "torres": [
+    "towers",
+    "Türme"
+  ]
+}

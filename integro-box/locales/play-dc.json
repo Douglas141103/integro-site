@@ -1,0 +1,858 @@
+{
+  "Rosa": [
+    "Pink",
+    "Rosa"
+  ],
+  "Verde": [
+    "Green",
+    "Grün"
+  ],
+  "O infiltrado foi descoberto!": [
+    "The infiltrator was discovered!",
+    "Der Eindringling wurde enttarnt!"
+  ],
+  "Todos os sistemas essenciais estão prontos!": [
+    "All essential systems are ready!",
+    "Alle wichtigen Systeme sind bereit!"
+  ],
+  "O infiltrado dominou a nave.": [
+    "The infiltrator took over the ship.",
+    "Der Eindringling hat das Schiff übernommen."
+  ],
+  "O reator não foi reparado a tempo.": [
+    "The reactor wasn't repaired in time.",
+    "Der Reaktor wurde nicht rechtzeitig repariert."
+  ],
+  "O tempo da missão terminou.": [
+    "Mission time ran out.",
+    "Die Missionszeit ist abgelaufen."
+  ],
+  "Tripulante desativado encontrado. Reunião de emergência!": [
+    "Disabled crew member found. Emergency meeting!",
+    "Ein ausgeschaltetes Crewmitglied wurde gefunden. Notfallsitzung!"
+  ],
+  "Reunião na Central Integro. Compare as pistas antes de votar.": [
+    "Meeting at Integro Central. Compare your clues before voting.",
+    "Besprechung in der Integro-Zentrale. Vergleicht vor der Abstimmung eure Hinweise."
+  ],
+  "{0} foi enviado à cápsula de segurança.": [
+    "{0} was sent to the escape pod.",
+    "{0} wurde zur Rettungskapsel geschickt."
+  ],
+  "Votação empatada ou pulada. Ninguém saiu.": [
+    "Tied or skipped vote. Nobody left.",
+    "Gleichstand oder Enthaltung. Niemand muss gehen."
+  ],
+  "{0} restabeleceu a energia do reator.": [
+    "{0} restored power to the reactor.",
+    "{0} hat den Reaktor wieder mit Strom versorgt."
+  ],
+  "Alerta: sabotagem! Vá ao REATOR e estabilize a energia.": [
+    "Sabotage alert! Go to the REACTOR and stabilise its power.",
+    "Sabotagealarm! Geh zum REAKTOR und stabilisiere die Energieversorgung."
+  ],
+  "Sensor de emergência acionado em {0}.": [
+    "Emergency sensor triggered at {0}.",
+    "Notfallsensor ausgelöst: {0}."
+  ],
+  "um corredor": [
+    "a corridor",
+    "ein Korridor"
+  ],
+  "Missão iniciada. Observe os trajetos e complete as tarefas.": [
+    "Mission started. Watch the crew's movements and complete your tasks.",
+    "Mission gestartet. Beobachte die Wege der Crew und erfülle deine Aufgaben."
+  ],
+  "Eu vi {0} desativar alguém no {1}.": [
+    "I saw {0} disable someone. Location: {1}.",
+    "Ich habe gesehen, wie {0} jemanden ausgeschaltet hat. Ort: {1}."
+  ],
+  "Cruzei com {0} no {1}. Só vi a passagem.": [
+    "I crossed paths with {0}. Location: {1}. I just saw them pass.",
+    "Ich bin {0} begegnet. Ort: {1}. Ich habe nur gesehen, wie die Person vorbeiging."
+  ],
+  "Eu estava no {0}. Alguém consegue confirmar?": [
+    "My location was {0}. Can anyone confirm?",
+    "Mein Standort war {0}. Kann das jemand bestätigen?"
+  ],
+  "Ainda tenho pouca informação. Vou esperar outra pista.": [
+    "I don't have much information yet. I'll wait for another clue.",
+    "Ich weiß noch zu wenig. Ich warte auf einen weiteren Hinweis."
+  ],
+  "Ex.: Verde, você viu o Rosa no reator?": [
+    "E.g. Green, did you see Pink at the reactor?",
+    "Zum Beispiel: Grün, hast du Rosa beim Reaktor gesehen?"
+  ],
+  "Sua fala na reunião": [
+    "Your statement at the meeting",
+    "Deine Aussage bei der Besprechung"
+  ],
+  "Falar": [
+    "Speak",
+    "Sprechen"
+  ],
+  "Passar à votação": [
+    "Proceed to the vote",
+    "Zur Abstimmung"
+  ],
+  "A tripulação está pensando…": [
+    "The crew is thinking…",
+    "Die Crew denkt nach…"
+  ],
+  "Depoimentos encerrados. Escolha seu voto.": [
+    "Statements are closed. Cast your vote.",
+    "Die Befragung ist beendet. Gib deine Stimme ab."
+  ],
+  "A tripulação está pronta para votar.": [
+    "The crew is ready to vote.",
+    "Die Crew ist bereit zur Abstimmung."
+  ],
+  "Conversa local · a conexão com a IA está indisponível.": [
+    "Local discussion · the AI connection is unavailable.",
+    "Lokale Diskussion · die KI-Verbindung ist nicht verfügbar."
+  ],
+  "Sua vez. Você pode perguntar, acusar, se defender ou passar à votação.": [
+    "Your turn. Ask a question, accuse someone, defend yourself or go to the vote.",
+    "Du bist dran. Stelle eine Frage, beschuldige jemanden, verteidige dich oder gehe zur Abstimmung."
+  ],
+  "DESCUBRA!": [
+    "FIND OUT!",
+    "FINDE ES HERAUS!"
+  ],
+  "NAVE INTEGRO": [
+    "INTEGRO SPACESHIP",
+    "INTEGRO-RAUMSCHIFF"
+  ],
+  "Ativar ou desativar sons": [
+    "Toggle sound effects",
+    "Ton ein- oder ausschalten"
+  ],
+  "Som: ligado": [
+    "Sound: on",
+    "Ton: an"
+  ],
+  "Som: desligado": [
+    "Sound: off",
+    "Ton: aus"
+  ],
+  "Sair desta partida e voltar ao catálogo?": [
+    "Leave this match and go back to the catalog?",
+    "Diese Partie verlassen und zum Katalog zurückkehren?"
+  ],
+  "Sair da nave?": [
+    "Leave the ship?",
+    "Schiff verlassen?"
+  ],
+  "A partida individual será encerrada. Se você criou a sala online, ela será encerrada para todos.": [
+    "Your solo game will end. If you created the online room, it will close for everyone.",
+    "Deine Solopartie endet. Wenn du den Online-Raum erstellt hast, wird er für alle geschlossen."
+  ],
+  "Sair para o catálogo": [
+    "Exit to catalog",
+    "Zurück zum Katalog"
+  ],
+  "Você não está mais nesta sala.": [
+    "You're no longer in this room.",
+    "Du bist nicht mehr in diesem Raum."
+  ],
+  "Esta sala foi encerrada ou expirou.": [
+    "This room was closed or has expired.",
+    "Der Raum wurde geschlossen oder ist abgelaufen."
+  ],
+  "Esta sala está cheia.": [
+    "This room is full.",
+    "Dieser Raum ist voll."
+  ],
+  "A partida já começou. Entre em outra sala.": [
+    "The match has already started. Join another room.",
+    "Die Partie hat bereits begonnen. Wähle einen anderen Raum."
+  ],
+  "Somente quem criou a sala pode iniciar.": [
+    "Only the room creator can start.",
+    "Nur wer den Raum erstellt hat, kann starten."
+  ],
+  "Aguarde um instante e tente novamente.": [
+    "Wait a moment and try again.",
+    "Warte kurz und versuche es erneut."
+  ],
+  "Essa sala usa o mapa anterior. Crie uma nova sala para andar pela nave.": [
+    "This room uses the old map. Create a new room to walk around the ship.",
+    "Dieser Raum nutzt die alte Karte. Erstelle einen neuen Raum, um dich frei auf dem Schiff zu bewegen."
+  ],
+  "Aproxime-se do objeto e tente novamente.": [
+    "Move closer to the object and try again.",
+    "Geh näher an das Objekt und versuche es erneut."
+  ],
+  "Não foi possível realizar a ação.": [
+    "Couldn't perform that action.",
+    "Die Aktion ist fehlgeschlagen."
+  ],
+  "Descubra! — astronautas cartoon na nave Integro": [
+    "Find Out! — cartoon astronauts aboard the Integro spaceship",
+    "Finde es heraus! — Cartoon-Astronauten an Bord des Integro-Raumschiffs"
+  ],
+  "MISTÉRIO A BORDO": [
+    "MYSTERY ON BOARD",
+    "RÄTSEL AN BORD"
+  ],
+  "Alguém está sabotando a nave.": [
+    "Someone is sabotaging the ship.",
+    "Jemand sabotiert das Schiff."
+  ],
+  "Observe a tripulação, conserte os sistemas e descubra o infiltrado. Ou seja você o segredo a bordo.": [
+    "Watch the crew, repair the systems and find the infiltrator. Or become the crew's secret enemy yourself.",
+    "Beobachte die Crew, repariere die Systeme und finde den Eindringling. Oder werde selbst zum heimlichen Gegner der Crew."
+  ],
+  "Tripulante": [
+    "Crew member",
+    "Crewmitglied"
+  ],
+  "Infiltrado": [
+    "Infiltrator",
+    "Eindringling"
+  ],
+  "▶ Jogar sozinho": [
+    "▶ Play solo",
+    "▶ Allein spielen"
+  ],
+  "◎ Salas online": [
+    "◎ Online rooms",
+    "◎ Online-Räume"
+  ],
+  "1 jogador + 5 bots · Online: até 6 pessoas, com bots nas vagas livres": [
+    "1 player + 5 bots · Online: up to 6 people, with bots in empty spots",
+    "1 Spieler + 5 Bots · Online: bis zu 6 Personen, freie Plätze werden mit Bots besetzt"
+  ],
+  "Ande livremente: arraste o joystick no celular ou segure WASD/setas no computador. Atravesse as portas e os corredores. O botão Mapa mostra sua posição.": [
+    "Move freely: drag the joystick on mobile or hold WASD or the arrow keys on a computer. Walk through doors and corridors. The Map button shows your location.",
+    "Bewege dich frei: Ziehe am Handy den Joystick oder halte am Computer WASD bzw. die Pfeiltasten gedrückt. Geh durch Türen und Korridore. Unter „Karte“ siehst du deinen Standort."
+  ],
+  "TRIPULANTE: aproxime-se dos terminais iluminados e toque em Usar (ou E) para concluir tarefas. Se o reator for sabotado, vá até ele e repare em 45 segundos. Encontrou um tripulante desativado? Reporte!": [
+    "CREW: approach lit terminals and tap Use (or press E) to complete tasks. If the reactor is sabotaged, repair it within 45 seconds. Found a disabled crew member? Report them!",
+    "CREW: Geh zu den leuchtenden Terminals und tippe auf „Benutzen“ oder drücke E, um Aufgaben zu erledigen. Wird der Reaktor sabotiert, repariere ihn innerhalb von 45 Sekunden. Hast du ein ausgeschaltetes Crewmitglied gefunden? Melde es!"
+  ],
+  "INFILTRADO: misture-se à tripulação, sabote o reator e aproxime-se de outros tripulantes para desativá-los. Respeite o intervalo entre ações.": [
+    "INFILTRATOR: blend in with the crew, sabotage the reactor and approach crew members to disable them. Wait for each action to recharge.",
+    "EINDRINGLING: Mische dich unter die Crew, sabotiere den Reaktor und nähere dich Crewmitgliedern, um sie auszuschalten. Beachte die Wartezeit zwischen Aktionen."
+  ],
+  "REUNIÕES: leia as pistas e vote. Empate ou “Pular” não retira ninguém. Cada tripulante pode pedir uma reunião na Central. Quem é eliminado vira fantasma e pode explorar a nave, sem votar ou interferir.": [
+    "MEETINGS: read the clues and vote. Ties or skipped votes eject nobody. Each crew member can call a meeting at Central. Eliminated players become ghosts and can explore the ship, but cannot vote or interfere.",
+    "BESPRECHUNGEN: Lies die Hinweise und stimme ab. Bei Gleichstand oder Enthaltung muss niemand gehen. Jedes Crewmitglied kann in der Zentrale eine Besprechung einberufen. Ausgeschiedene erkunden als Geister das Schiff. Sie dürfen weder abstimmen noch eingreifen."
+  ],
+  "Você é TRIPULANTE": [
+    "You're a CREW MEMBER",
+    "Du bist ein CREWMITGLIED"
+  ],
+  "Você é o INFILTRADO": [
+    "You're the INFILTRATOR",
+    "Du bist der EINDRINGLING"
+  ],
+  "Complete as tarefas e descubra quem está sabotando a nave.": [
+    "Complete your tasks and find out who's sabotaging the ship.",
+    "Erledige deine Aufgaben und finde heraus, wer das Schiff sabotiert."
+  ],
+  "Mantenha seu papel em segredo. Sabote a nave e evite ser descoberto.": [
+    "Keep your role secret. Sabotage the ship and avoid getting caught.",
+    "Halte deine Rolle geheim. Sabotiere das Schiff, ohne entdeckt zu werden."
+  ],
+  "Entrar na nave": [
+    "Board the ship",
+    "An Bord gehen"
+  ],
+  "MISSÃO EM EQUIPE": [
+    "TEAM MISSION",
+    "TEAMMISSION"
+  ],
+  "Salas da nave Integro": [
+    "Integro spaceship rooms",
+    "Räume des Integro-Raumschiffs"
+  ],
+  "Entre com sua conta da família. Até 6 pessoas; as vagas livres recebem bots quando o comandante inicia.": [
+    "Sign in with your family account. Up to 6 people can play. Bots fill empty spots when the captain starts.",
+    "Melde dich mit deinem Familienkonto an. Bis zu 6 Personen können mitspielen. Beim Start werden freie Plätze mit Bots besetzt."
+  ],
+  "+ Criar sala pública": [
+    "+ Create public room",
+    "+ Öffentlichen Raum erstellen"
+  ],
+  "+ Criar sala por convite": [
+    "+ Create invite-only room",
+    "+ Privaten Raum erstellen"
+  ],
+  "Confira as 8 letras e números do convite.": [
+    "Check the 8 letters and digits in the invitation code.",
+    "Prüfe die 8 Buchstaben und Ziffern des Einladungscodes."
+  ],
+  "Nave {0} · {1}/6": [
+    "Ship {0} · {1}/6",
+    "Schiff {0} · {1}/6"
+  ],
+  "Nenhuma sala aberta. Crie a primeira!": [
+    "No open rooms. Create the first one!",
+    "Es gibt noch keinen offenen Raum. Erstelle den ersten!"
+  ],
+  "← Voltar": [
+    "← Back",
+    "← Zurück"
+  ],
+  "Conectando à nave…": [
+    "Connecting to the ship…",
+    "Verbindung zum Schiff wird hergestellt…"
+  ],
+  "Sala conectada.": [
+    "Connected to the room.",
+    "Mit dem Raum verbunden."
+  ],
+  "PREPARANDO O LANÇAMENTO": [
+    "PREPARING FOR LAUNCH",
+    "STARTVORBEREITUNG"
+  ],
+  "Tripulação reunida": [
+    "Crew assembled",
+    "Crew versammelt"
+  ],
+  "Sala pública · outras famílias podem entrar.": [
+    "Public room · other families can join.",
+    "Öffentlicher Raum · andere Familien können beitreten."
+  ],
+  "Convite: D-{0}": [
+    "Invitation: D-{0}",
+    "Einladung: D-{0}"
+  ],
+  "Bot — vaga disponível": [
+    "Bot — spot available",
+    "Bot — freier Platz"
+  ],
+  "Conectado": [
+    "Connected",
+    "Verbunden"
+  ],
+  "As vagas livres serão preenchidas por bots. O papel de cada pessoa é sorteado em segredo.": [
+    "Bots will fill any empty spots. Each person's role is assigned in secret.",
+    "Bots besetzen freie Plätze. Die Rolle jeder Person wird geheim ausgelost."
+  ],
+  "Copiar convite": [
+    "Copy invitation",
+    "Einladung kopieren"
+  ],
+  "Convite copiado.": [
+    "Invitation copied.",
+    "Einladung kopiert."
+  ],
+  "Código da sala: D-{0}": [
+    "Room code: D-{0}",
+    "Raumcode: D-{0}"
+  ],
+  "Aguardando o comandante iniciar…": [
+    "Waiting for the captain to start…",
+    "Warten, bis der Kapitän startet…"
+  ],
+  "Online · {0} pessoas": [
+    "Online · {0} people",
+    "Online · {0} Personen"
+  ],
+  "Tentando reconectar…": [
+    "Trying to reconnect…",
+    "Verbindung wird wiederhergestellt…"
+  ],
+  "Crie uma nova sala para usar a nave com movimento livre.": [
+    "Create a new room to move freely around the ship.",
+    "Erstelle einen neuen Raum, um dich frei auf dem Schiff zu bewegen."
+  ],
+  "Essa ação ainda não está disponível.": [
+    "That action isn't available yet.",
+    "Diese Aktion ist noch nicht verfügbar."
+  ],
+  "Sistemas": [
+    "Systems",
+    "Systeme"
+  ],
+  "Nave Integro. Mova com o joystick ou WASD e setas; E para usar.": [
+    "Integro spaceship. Move with the joystick, WASD or arrow keys. Press E to use.",
+    "Integro-Raumschiff. Bewege dich mit Joystick, WASD oder Pfeiltasten. Drücke E zum Benutzen."
+  ],
+  "Arraste o joystick · WASD / setas · E para usar": [
+    "Drag joystick · WASD / arrows · E to use",
+    "Joystick ziehen · WASD / Pfeile · E zum Benutzen"
+  ],
+  "Joystick de movimento": [
+    "Movement joystick",
+    "Bewegungsjoystick"
+  ],
+  "Mapa da nave": [
+    "Ship map",
+    "Schiffskarte"
+  ],
+  "Sua posição está marcada. Caminhe pelos corredores para alcançar os terminais amarelos.": [
+    "Your position is marked. Follow the corridors to reach the yellow terminals.",
+    "Dein Standort ist markiert. Folge den Korridoren zu den gelben Terminals."
+  ],
+  "Voltar à nave": [
+    "Back to ship",
+    "Zurück zum Schiff"
+  ],
+  "Diário de pistas": [
+    "Clue log",
+    "Hinweisprotokoll"
+  ],
+  "Observe os trajetos da tripulação.": [
+    "Watch where the crew goes.",
+    "Beobachte die Wege der Crew."
+  ],
+  "FANTASMA": [
+    "GHOST",
+    "GEIST"
+  ],
+  "TRIPULANTE": [
+    "CREW MEMBER",
+    "CREWMITGLIED"
+  ],
+  "INFILTRADO": [
+    "INFILTRATOR",
+    "EINDRINGLING"
+  ],
+  "Corredor da nave": [
+    "Ship corridor",
+    "Schiffskorridor"
+  ],
+  "Fantasma: explore a nave e atravesse paredes. Sem tarefas ou votos.": [
+    "Ghost: explore the ship and pass through walls. No tasks or votes.",
+    "Geist: Erkunde das Schiff und gehe durch Wände. Keine Aufgaben oder Abstimmungen."
+  ],
+  "Terminal ao alcance": [
+    "Terminal in range",
+    "Terminal in Reichweite"
+  ],
+  "Atravesse o corredor": [
+    "Cross the corridor",
+    "Durchquere den Korridor"
+  ],
+  "Aproxime-se dos terminais iluminados": [
+    "Approach a lit terminal",
+    "Geh zu einem leuchtenden Terminal"
+  ],
+  "⚡ Reparar reator": [
+    "⚡ Repair reactor",
+    "⚡ Reaktor reparieren"
+  ],
+  "✓ Tarefa concluída": [
+    "✓ Task complete",
+    "✓ Aufgabe erledigt"
+  ],
+  "✦ Usar terminal": [
+    "✦ Use terminal",
+    "✦ Terminal benutzen"
+  ],
+  "Reunião já utilizada": [
+    "Meeting already used",
+    "Besprechung bereits genutzt"
+  ],
+  "◎ Convocar reunião": [
+    "◎ Call meeting",
+    "◎ Besprechung einberufen"
+  ],
+  "! Reportar tripulante": [
+    "! Report crew member",
+    "! Crewmitglied melden"
+  ],
+  "Sabotar em {0}s": [
+    "Sabotage in {0}s",
+    "Sabotage in {0} s"
+  ],
+  "⚡ Sabotar reator": [
+    "⚡ Sabotage reactor",
+    "⚡ Reaktor sabotieren"
+  ],
+  "Desativar {0}": [
+    "Disable {0}",
+    "{0} ausschalten"
+  ],
+  "✦ Usar": [
+    "✦ Use",
+    "✦ Benutzen"
+  ],
+  "Quem está sabotando a nave?": [
+    "Who's sabotaging the ship?",
+    "Wer sabotiert das Schiff?"
+  ],
+  "Pular votação": [
+    "Skip vote",
+    "Abstimmung überspringen"
+  ],
+  "Selecione alguém para votar": [
+    "Choose someone to vote for",
+    "Wähle jemanden für deine Stimme"
+  ],
+  "Discussão da tripulação": [
+    "Crew discussion",
+    "Diskussion der Crew"
+  ],
+  "Votação · {0} segundos · {1}/{2} votos": [
+    "Vote · {0} seconds · {1}/{2} votes",
+    "Abstimmung · {0} Sekunden · {1}/{2} Stimmen"
+  ],
+  "{0} voto(s)": [
+    "Votes: {0}",
+    "Stimmen: {0}"
+  ],
+  "Registrando…": [
+    "Registering…",
+    "Wird registriert…"
+  ],
+  "Confirmar: pular votação": [
+    "Confirm: skip vote",
+    "Bestätigen: Abstimmung überspringen"
+  ],
+  "Confirmar voto em {0}": [
+    "Confirm vote for {0}",
+    "Stimme für {0} bestätigen"
+  ],
+  "Toque em um tripulante para indicar. Depois confirme seu voto.": [
+    "Tap a crew member to select them. Then confirm your vote.",
+    "Tippe auf ein Crewmitglied und bestätige dann deine Stimme."
+  ],
+  "Você indicou: pular votação.": [
+    "Your choice: skip vote.",
+    "Deine Wahl: Abstimmung überspringen."
+  ],
+  "Você indicou: {0}.": [
+    "Your choice: {0}.",
+    "Deine Wahl: {0}."
+  ],
+  "Fantasmas acompanham a votação, mas não votam.": [
+    "Ghosts can watch the vote but cannot vote.",
+    "Geister können die Abstimmung verfolgen, haben aber kein Stimmrecht."
+  ],
+  "Voto registrado. Aguardando a apuração…": [
+    "Vote recorded. Waiting for the count…",
+    "Stimme erfasst. Die Auszählung läuft…"
+  ],
+  "Você pode mudar a indicação antes de confirmar.": [
+    "You can change your choice before confirming.",
+    "Du kannst deine Wahl vor der Bestätigung ändern."
+  ],
+  "Resultado da votação": [
+    "Voting result",
+    "Abstimmungsergebnis"
+  ],
+  "Como a tripulação votou": [
+    "How the crew voted",
+    "So hat die Crew abgestimmt"
+  ],
+  "Pulou": [
+    "Skipped",
+    "Enthalten"
+  ],
+  "{0} saiu da tripulação e agora é fantasma.": [
+    "{0} left the crew and is now a ghost.",
+    "{0} ist aus der Crew ausgeschieden und ist jetzt ein Geist."
+  ],
+  "Empate ou votação pulada: ninguém saiu.": [
+    "Tied or skipped vote: nobody left.",
+    "Gleichstand oder Enthaltung: Niemand muss gehen."
+  ],
+  "Ver fim da missão": [
+    "View mission result",
+    "Missionsergebnis ansehen"
+  ],
+  "Continuar na nave": [
+    "Continue aboard the ship",
+    "Auf dem Schiff weiterspielen"
+  ],
+  "Missão vencida!": [
+    "Mission won!",
+    "Mission gewonnen!"
+  ],
+  "Fim da missão": [
+    "Mission over",
+    "Mission beendet"
+  ],
+  "O infiltrado era {0}.": [
+    "The infiltrator was {0}.",
+    "Der Eindringling war {0}."
+  ],
+  "Voltar às salas": [
+    "Back to rooms",
+    "Zurück zur Raumauswahl"
+  ],
+  "Estabilizar o reator": [
+    "Stabilise the reactor",
+    "Reaktor stabilisieren"
+  ],
+  "Energia restabelecida!": [
+    "Power restored!",
+    "Energieversorgung wiederhergestellt!"
+  ],
+  "Tarefa concluída!": [
+    "Task complete!",
+    "Aufgabe erledigt!"
+  ],
+  "Não foi possível concluir.": [
+    "Couldn't complete the task.",
+    "Die Aufgabe konnte nicht abgeschlossen werden."
+  ],
+  "Sistema pronto! Sincronizando…": [
+    "System ready! Synchronising…",
+    "System bereit! Synchronisierung läuft…"
+  ],
+  "Calibre a rota: visite os pontos de 1 a 6 na ordem.": [
+    "Calibrate the route: visit points 1 to 6 in order.",
+    "Kalibriere die Route: Besuche die Punkte 1 bis 6 der Reihe nach."
+  ],
+  "Próximo ponto: {0}": [
+    "Next point: {0}",
+    "Nächster Punkt: {0}"
+  ],
+  "{0} de 6 pontos": [
+    "{0} of 6 points",
+    "{0} von 6 Punkten"
+  ],
+  "Comece pelo ponto 1.": [
+    "Start at point 1.",
+    "Beginne bei Punkt 1."
+  ],
+  "Separe as amostras: selecione um símbolo à esquerda e o par à direita.": [
+    "Sort the samples: select a symbol on the left and its match on the right.",
+    "Sortiere die Proben: Wähle links ein Symbol und rechts das passende Gegenstück."
+  ],
+  "● Círculo": [
+    "● Circle",
+    "● Kreis"
+  ],
+  "▲ Triângulo": [
+    "▲ Triangle",
+    "▲ Dreieck"
+  ],
+  "■ Quadrado": [
+    "■ Square",
+    "■ Quadrat"
+  ],
+  "◆ Losango": [
+    "◆ Diamond",
+    "◆ Raute"
+  ],
+  "Agora encontre {0}.": [
+    "Now find {0}.",
+    "Finde jetzt {0}."
+  ],
+  "Selecione o mesmo símbolo nos dois lados.": [
+    "Select the same symbol on both sides.",
+    "Wähle auf beiden Seiten das gleiche Symbol."
+  ],
+  "{0} de 4 pares": [
+    "{0} of 4 pairs",
+    "{0} von 4 Paaren"
+  ],
+  "Encontre os quatro pares.": [
+    "Find all four pairs.",
+    "Finde alle vier Paare."
+  ],
+  "Equilibre a energia: ajuste os três controles até as metas indicadas e confirme.": [
+    "Balance the power: adjust all three controls to the targets shown and confirm.",
+    "Gleiche die Energie aus: Stelle alle drei Regler auf die angezeigten Zielwerte und bestätige."
+  ],
+  "Circuito {0} · meta {1}%": [
+    "Circuit {0} · target {1}%",
+    "Stromkreis {0} · Zielwert {1} %"
+  ],
+  "Estabilizar energia": [
+    "Stabilise power",
+    "Energie stabilisieren"
+  ],
+  "Ajuste cada circuito ao valor da meta.": [
+    "Adjust each circuit to its target value.",
+    "Stelle jeden Stromkreis auf seinen Zielwert."
+  ],
+  "Abra os canais: gire os três canos para ligar a água às plantas.": [
+    "Open the channels: rotate the three pipes to bring water to the plants.",
+    "Öffne die Kanäle: Drehe die drei Rohre so, dass das Wasser zu den Pflanzen fließt."
+  ],
+  "Cano {0}: vertical": [
+    "Pipe {0}: vertical",
+    "Rohr {0}: senkrecht"
+  ],
+  "Cano {0}: horizontal": [
+    "Pipe {0}: horizontal",
+    "Rohr {0}: waagerecht"
+  ],
+  "💧 → canais → 🌱": [
+    "💧 → channels → 🌱",
+    "💧 → Kanäle → 🌱"
+  ],
+  "Testar irrigação": [
+    "Test irrigation",
+    "Bewässerung testen"
+  ],
+  "Todos os canos devem apontar da água para as plantas: na horizontal.": [
+    "All pipes must point from the water to the plants: horizontally.",
+    "Alle Rohre müssen vom Wasser zu den Pflanzen führen: waagerecht."
+  ],
+  "Ajuste o scanner: pare o marcador dentro da faixa verde três vezes.": [
+    "Adjust the scanner: stop the marker inside the green zone three times.",
+    "Justiere den Scanner: Stoppe die Markierung dreimal im grünen Bereich."
+  ],
+  "Scanner: faixa verde entre 35 e 65 por cento": [
+    "Scanner: green zone from 35 to 65 percent",
+    "Scanner: grüner Bereich zwischen 35 und 65 Prozent"
+  ],
+  "Parar scanner": [
+    "Stop scanner",
+    "Scanner stoppen"
+  ],
+  "{0} de 3 leituras corretas": [
+    "{0} of 3 successful scans",
+    "{0} von 3 erfolgreichen Messungen"
+  ],
+  "Fora da faixa. Espere o marcador chegar ao centro e tente novamente.": [
+    "Outside the zone. Wait until the marker reaches the centre and try again.",
+    "Außerhalb des Bereichs. Warte, bis die Markierung die Mitte erreicht, und versuche es erneut."
+  ],
+  "Parar scanner · na faixa verde": [
+    "Stop scanner · in green zone",
+    "Scanner stoppen · im grünen Bereich"
+  ],
+  "Parar scanner · fora da faixa": [
+    "Stop scanner · outside zone",
+    "Scanner stoppen · außerhalb des Bereichs"
+  ],
+  "Organize as cargas: toque nas caixas da mais leve para a mais pesada.": [
+    "Sort the cargo: tap the crates from lightest to heaviest.",
+    "Sortiere die Fracht: Tippe die Kisten von der leichtesten bis zur schwersten an."
+  ],
+  "Procure a menor carga que ainda está disponível.": [
+    "Find the lightest remaining crate.",
+    "Finde die leichteste verbleibende Kiste."
+  ],
+  "{0} de 5 cargas": [
+    "{0} of 5 loads",
+    "{0} von 5 Ladungen"
+  ],
+  "Ponte de comando": [
+    "Bridge",
+    "Kommandobrücke"
+  ],
+  "COMANDO": [
+    "BRIDGE",
+    "BRÜCKE"
+  ],
+  "Calibrar a rota": [
+    "Calibrate route",
+    "Route kalibrieren"
+  ],
+  "Laboratório": [
+    "Laboratory",
+    "Labor"
+  ],
+  "LABORATÓRIO": [
+    "LABORATORY",
+    "LABOR"
+  ],
+  "Separar amostras": [
+    "Sort samples",
+    "Proben sortieren"
+  ],
+  "Reator": [
+    "Reactor",
+    "Reaktor"
+  ],
+  "REATOR": [
+    "REACTOR",
+    "REAKTOR"
+  ],
+  "Jardim orbital": [
+    "Orbital garden",
+    "Orbitalgarten"
+  ],
+  "JARDIM ORBITAL": [
+    "ORBITAL GARDEN",
+    "ORBITALGARTEN"
+  ],
+  "Ativar irrigação": [
+    "Activate irrigation",
+    "Bewässerung aktivieren"
+  ],
+  "Enfermaria": [
+    "Infirmary",
+    "Krankenstation"
+  ],
+  "ENFERMARIA": [
+    "INFIRMARY",
+    "KRANKENSTATION"
+  ],
+  "Ajustar scanner": [
+    "Adjust scanner",
+    "Scanner justieren"
+  ],
+  "Depósito": [
+    "Cargo hold",
+    "Frachtraum"
+  ],
+  "DEPÓSITO": [
+    "CARGO HOLD",
+    "FRACHTRAUM"
+  ],
+  "Ordenar cargas": [
+    "Sort cargo",
+    "Fracht sortieren"
+  ],
+  "Central Integro": [
+    "Integro Central",
+    "Integro-Zentrale"
+  ],
+  "CENTRAL INTEGRO": [
+    "INTEGRO CENTRAL",
+    "INTEGRO-ZENTRALE"
+  ],
+  "Convocar reunião": [
+    "Call meeting",
+    "Besprechung einberufen"
+  ],
+  "← LABORATÓRIO": [
+    "← LABORATORY",
+    "← LABOR"
+  ],
+  "REATOR →": [
+    "REACTOR →",
+    "REAKTOR →"
+  ],
+  "← JARDIM": [
+    "← GARDEN",
+    "← GARTEN"
+  ],
+  "ENFERMARIA →": [
+    "INFIRMARY →",
+    "KRANKENSTATION →"
+  ],
+  "VOCÊ · FANTASMA": [
+    "YOU · GHOST",
+    "DU · GEIST"
+  ],
+  "Explore a nave Integro em 2D cartoon. Complete tarefas, investigue sabotagens e descubra o infiltrado! Jogue sozinho contra bots ou em salas online para até seis pessoas.": [
+    "Explore the Integro spaceship in 2D cartoon style. Complete tasks, investigate sabotage and find the infiltrator. Play solo with bots or online in rooms for up to six people.",
+    "Erkunde das Integro-Raumschiff im 2D-Cartoonstil. Erledige Aufgaben, untersuche Sabotage und finde den Eindringling. Spiele allein mit Bots oder online in Räumen für bis zu sechs Personen."
+  ],
+  "Jogar Descubra!": [
+    "Play Find Out!",
+    "Finde es heraus! spielen"
+  ],
+  "Descubra! — nave Integro": [
+    "Find Out! — Integro spaceship",
+    "Finde es heraus! — Integro-Raumschiff"
+  ],
+  "Preparando a nave Integro…": [
+    "Preparing the Integro spaceship…",
+    "Das Integro-Raumschiff wird vorbereitet…"
+  ],
+  "Não foi possível conectar à nave. Confira a internet e entre novamente, se necessário.": [
+    "Couldn't connect to the ship. Check your internet connection and sign in again if needed.",
+    "Keine Verbindung zum Schiff. Prüfe deine Internetverbindung und melde dich bei Bedarf erneut an."
+  ],
+  "Sensor: {0} ou {1} passou perto de {2}.": [
+    "Sensor: {0} or {1} passed near {2}.",
+    "Sensor: {0} oder {1} war in der Nähe von {2}."
+  ],
+  "corredor": [
+    "corridor",
+    "Korridor"
+  ]
+}

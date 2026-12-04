@@ -17,3 +17,8 @@ html:not([lang=pt-BR]) .egg-menu-grid button{min-width:0;overflow-wrap:anywhere}
 @media print{.box-language-quick,.box-language-settings,.box-language-dialog{display:none!important}}
 html[lang=en-GB] .fruit-bottom #fruitJump:after{content:'JUMP'}
 html[lang=de-DE] .fruit-bottom #fruitJump:after{content:'SPRINGEN'}
+
+.box-language-quick{display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;width:auto;min-width:44px;flex:0 0 auto;padding:0 9px;font:700 14px/1.2 system-ui}
+
+html[lang=de-DE] #eggApp .egg-compact-hud .egg-quick-tray #eggRanking:after{content:'Rangliste'}
+html[lang=en-GB] #eggApp .egg-compact-hud .egg-quick-tray #eggRanking:after{content:'Leaderboard'}

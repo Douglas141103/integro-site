@@ -1,6 +1,6 @@
-import {loadBoxStudents} from './player-profile.js?v=20261016-intgem1';
+import {loadBoxStudents} from './player-profile.js?v=20261204-i18n';
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
-import {loginMessage,temporary,unavailable} from './login-errors.mjs';
+import {loginMessage,temporary,unavailable} from './login-errors.mjs?v=20261204-i18n';
 export {loginMessage};
 const config=window.INTEGRO_SUPABASE;
 export const supabase=window.BoxSupabase||(window.BoxSupabase=createClient(config.url,config.anonKey));

@@ -1,0 +1,506 @@
+{
+  "Campos do Orvalho": [
+    "Dew Fields",
+    "Taufelder"
+  ],
+  "Moinhos do Vento": [
+    "Windmills",
+    "Windmühlen"
+  ],
+  "Cavernas Prisma": [
+    "Prism Caves",
+    "Prismenhöhlen"
+  ],
+  "Baía das Engrenagens": [
+    "Gear Bay",
+    "Zahnradbucht"
+  ],
+  "Forjas do Sol": [
+    "Sun Forges",
+    "Sonnenschmieden"
+  ],
+  "Cidadela do Véu": [
+    "Citadel of the Veil",
+    "Zitadelle des Schleiers"
+  ],
+  "A primeira gota": [
+    "The first drop",
+    "Der erste Tropfen"
+  ],
+  "O despertar da Nascente": [
+    "The spring awakens",
+    "Die Quelle erwacht"
+  ],
+  "Blue! O Véu apagou os faróis. Siga as sementes de luz: elas mostram o caminho.": [
+    "Blue! The Veil put out the beacons. Follow the light seeds. They show the way.",
+    "Blue! Der Schleier hat die Leuchtfeuer gelöscht. Folge den Lichtsamen. Sie zeigen dir den Weg."
+  ],
+  "Você encontrou a marca da Nascente! Seu Pulso Azul pode fazer as pontes florescerem.": [
+    "You found the mark of the Spring! Your Blue Pulse can make bridges bloom.",
+    "Du hast das Zeichen der Quelle gefunden! Dein Blauer Puls lässt Brücken erblühen."
+  ],
+  "← → para andar · Pular: toque curto ou segure": [
+    "← → to move · Tap or hold Jump",
+    "← → zum Laufen · Springen antippen oder halten"
+  ],
+  "Segure Pular para alcançar o degrau mais alto.": [
+    "Hold Jump to reach the higher step.",
+    "Halte Springen gedrückt, um die höhere Stufe zu erreichen."
+  ],
+  "Olhe o pouso. Você pode voltar a subir se cair aqui.": [
+    "Watch your landing. If you fall here, you can climb back up.",
+    "Achte auf die Landung. Wenn du hier fällst, kannst du wieder hinaufklettern."
+  ],
+  "Salte sobre o Saltim para libertá-lo do Véu.": [
+    "Jump on the Saltim to free it from the Veil.",
+    "Spring auf den Saltim, um ihn vom Schleier zu befreien."
+  ],
+  "Há uma semente lá em cima. Explore!": [
+    "There’s a seed up there. Go exploring!",
+    "Dort oben ist ein Samen. Schau dich um!"
+  ],
+  "Pontes que florescem": [
+    "Bridges in bloom",
+    "Blühende Brücken"
+  ],
+  "A trilha de raízes luminosas": [
+    "The glowing root trail",
+    "Der Pfad der leuchtenden Wurzeln"
+  ],
+  "Chegue perto da espiral e use Pulso. A ponte fica acesa por quatro segundos. Você pode ativar de novo!": [
+    "Approach the spiral and use Pulse. The bridge stays lit for four seconds. You can activate it again!",
+    "Geh zur Spirale und setze den Puls ein. Die Brücke leuchtet vier Sekunden. Du kannst sie erneut aktivieren!"
+  ],
+  "As raízes despertaram! O moinho está logo adiante. Leve a luz até o jardim suspenso.": [
+    "The roots have awakened! The mill is just ahead. Bring the light to the hanging garden.",
+    "Die Wurzeln sind erwacht! Die Mühle liegt vor dir. Bring das Licht in den hängenden Garten."
+  ],
+  "Espiral perto? Use Pulso ✧ para acender a ponte.": [
+    "Near a spiral? Use Pulse ✧ to light the bridge.",
+    "Eine Spirale in der Nähe? Aktiviere die Brücke mit Puls ✧."
+  ],
+  "A ponte pisca antes de apagar. Pare na ilha para descansar.": [
+    "The bridge flashes before going dark. Rest on the island.",
+    "Die Brücke blinkt, bevor sie erlischt. Ruhe dich auf der Insel aus."
+  ],
+  "Seu Pulso também atordoa os pequenos guardiões.": [
+    "Your Pulse also stuns small guardians.",
+    "Dein Puls betäubt auch kleine Wächter."
+  ],
+  "Uma ilha segura entre as duas pontes.": [
+    "A safe island between the two bridges.",
+    "Eine sichere Insel zwischen den Brücken."
+  ],
+  "O moinho adormecido": [
+    "The sleeping mill",
+    "Die schlafende Mühle"
+  ],
+  "O jardim sobre as nuvens": [
+    "The garden above the clouds",
+    "Der Garten über den Wolken"
+  ],
+  "As plataformas do moinho ainda se movem. Espere a aproximação, suba e siga o jardim!": [
+    "The mill platforms still move. Wait for one to approach, hop on and follow the garden path!",
+    "Die Plattformen der Mühle bewegen sich noch. Warte, bis eine näher kommt, spring auf und folge dem Gartenweg!"
+  ],
+  "Bront está preso ao Véu! Espere a rolagem terminar e use o Pulso na raiz luminosa.": [
+    "Bront is trapped in the Veil! Wait until he stops rolling, then use Pulse on the glowing root.",
+    "Bront steckt im Schleier fest! Warte, bis er nicht mehr rollt, und triff die leuchtende Wurzel mit dem Puls."
+  ],
+  "A plataforma vem até você. Espere, pule e acompanhe.": [
+    "The platform is coming. Wait, jump on and ride it.",
+    "Die Plattform kommt zu dir. Warte, spring auf und fahr mit."
+  ],
+  "Segure ↓ Agachar para passar sob a raiz.": [
+    "Hold ↓ to crouch under the root.",
+    "Halte ↓ gedrückt, um unter der Wurzel zu kriechen."
+  ],
+  "Suba no elevador quando ele estiver baixo.": [
+    "Step onto the lift when it is low.",
+    "Steig auf den Aufzug, wenn er unten ist."
+  ],
+  "Espere a plataforma chegar à borda.": [
+    "Wait for the platform to reach the edge.",
+    "Warte, bis die Plattform den Rand erreicht."
+  ],
+  "Acenda a ponte e use o degrau para alcançar o jardim.": [
+    "Light the bridge, then use the step to reach the garden.",
+    "Aktiviere die Brücke und spring über die Stufe zum Garten."
+  ],
+  "Bront, o tatu de musgo": [
+    "Bront the moss armadillo",
+    "Bront, das Moosgürteltier"
+  ],
+  "O primeiro farol": [
+    "The first beacon",
+    "Das erste Leuchtfeuer"
+  ],
+  "Bront não é mau: o Véu o confundiu. Pule a rolagem. Quando ele descansar, aproxime-se e use Pulso!": [
+    "Bront isn’t evil. The Veil confused him. Jump over him as he rolls. When he rests, get close and use Pulse!",
+    "Bront ist gut. Der Schleier hat ihn verwirrt. Spring über ihn, wenn er rollt. Sobald er ruht, geh nah heran und nutze den Puls!"
+  ],
+  "A luz voltou… Obrigado, Blue! O vento está soprando outra vez. O primeiro farol de Lúmina está aceso.": [
+    "The light is back… Thank you, Blue! The wind is blowing again. Lúmina’s first beacon is lit.",
+    "Das Licht ist zurück … Danke, Blue! Der Wind weht wieder. Lúminas erstes Leuchtfeuer brennt."
+  ],
+  "Blue World. Setas ou A e D para andar; Espaço para pular; X para Pulso; seta para baixo para agachar. Escape pausa.": [
+    "Blue World. Move with the arrow keys or A and D. Space jumps, X pulses and Down crouches. Escape pauses.",
+    "Blue World. Pfeiltasten oder A und D zum Laufen, Leertaste zum Springen, X für den Puls, Pfeil nach unten zum Ducken. Escape pausiert."
+  ],
+  "CAMPOS DO ORVALHO": [
+    "DEW FIELDS",
+    "TAUFELDER"
+  ],
+  "BRONT · GUARDIÃO DO ORVALHO": [
+    "BRONT · GUARDIAN OF THE DEW",
+    "BRONT · WÄCHTER DES TAUS"
+  ],
+  "Controles do jogo": [
+    "Game controls",
+    "Spielsteuerung"
+  ],
+  "Andar para a esquerda": [
+    "Move left",
+    "Nach links gehen"
+  ],
+  "Segurar para agachar": [
+    "Hold to crouch",
+    "Zum Ducken gedrückt halten"
+  ],
+  "Agachar": [
+    "Crouch",
+    "Ducken"
+  ],
+  "Andar para a direita": [
+    "Move right",
+    "Nach rechts gehen"
+  ],
+  "Pulso Azul": [
+    "Blue Pulse",
+    "Blauer Puls"
+  ],
+  "Pulso": [
+    "Pulse",
+    "Puls"
+  ],
+  "Pular; segure para saltar mais alto": [
+    "Jump; hold to jump higher",
+    "Springen; für höhere Sprünge gedrückt halten"
+  ],
+  "{0} de {1} corações": [
+    "{0} of {1} hearts",
+    "{0} von {1} Herzen"
+  ],
+  "Prepare o salto": [
+    "Get ready to jump",
+    "Mach dich sprungbereit"
+  ],
+  "Atenção: ele vai rolar!": [
+    "Watch out! He’s about to roll!",
+    "Vorsicht! Gleich rollt er los!"
+  ],
+  "Pule sobre Bront!": [
+    "Jump over Bront!",
+    "Spring über Bront!"
+  ],
+  "Aproxime-se e use Pulso!": [
+    "Get close and use Pulse!",
+    "Geh näher und nutze den Puls!"
+  ],
+  "Raiz libertada!": [
+    "Root freed!",
+    "Wurzel befreit!"
+  ],
+  "Farol restaurado!": [
+    "Beacon restored!",
+    "Leuchtfeuer entzündet!"
+  ],
+  "{0} de 3 raízes libertadas": [
+    "{0} of 3 roots freed",
+    "{0} von 3 Wurzeln befreit"
+  ],
+  "✧ Use Pulso": [
+    "✧ Use Pulse",
+    "✧ Puls einsetzen"
+  ],
+  "! Vai rolar": [
+    "! About to roll",
+    "! Gleich rollt er"
+  ],
+  "✓ Livre": [
+    "✓ Free",
+    "✓ Befreit"
+  ],
+  "Música e sons": [
+    "Music and sounds",
+    "Musik und Geräusche"
+  ],
+  "Modo assistido": [
+    "Assist mode",
+    "Hilfsmodus"
+  ],
+  "Reduzir movimento": [
+    "Reduce motion",
+    "Bewegung reduzieren"
+  ],
+  "Continuar aventura": [
+    "Continue adventure",
+    "Abenteuer fortsetzen"
+  ],
+  "Mapa do Orvalho": [
+    "Dew Fields map",
+    "Karte der Taufelder"
+  ],
+  "UMA AVENTURA NO ARQUIPÉLAGO DE LÚMINA": [
+    "AN ADVENTURE IN THE LÚMINA ARCHIPELAGO",
+    "EIN ABENTEUER AUF DEN LÚMINA-INSELN"
+  ],
+  "Uma pequena gota.": [
+    "One little drop.",
+    "Ein kleiner Tropfen."
+  ],
+  "Um mundo para reacender.": [
+    "A world of lights to rekindle.",
+    "Eine Welt, die wieder leuchten soll."
+  ],
+  "Explore jardins suspensos, desperte pontes de luz e ajude Blue a libertar o primeiro farol.": [
+    "Explore hanging gardens, awaken bridges of light and help Blue free the first beacon.",
+    "Erkunde hängende Gärten, erwecke Lichtbrücken und hilf Blue, das erste Leuchtfeuer zu befreien."
+  ],
+  "CAPÍTULO 01": [
+    "CHAPTER 01",
+    "KAPITEL 01"
+  ],
+  "4 FASES": [
+    "4 LEVELS",
+    "4 LEVEL"
+  ],
+  "9 SEMENTES-LUZ": [
+    "9 LIGHT SEEDS",
+    "9 LICHTSAMEN"
+  ],
+  "Blue e o jardim dos Campos do Orvalho": [
+    "Blue in the Dew Fields garden",
+    "Blue im Garten der Taufelder"
+  ],
+  "O PRIMEIRO FAROL ESPERA POR VOCÊ": [
+    "THE FIRST BEACON IS WAITING FOR YOU",
+    "DAS ERSTE LEUCHTFEUER WARTET AUF DICH"
+  ],
+  "Continuar aventura →": [
+    "Continue adventure →",
+    "Abenteuer fortsetzen →"
+  ],
+  "Explorar novamente →": [
+    "Explore again →",
+    "Erneut erkunden →"
+  ],
+  "Começar aventura →": [
+    "Start adventure →",
+    "Abenteuer beginnen →"
+  ],
+  "Ver o mapa": [
+    "View map",
+    "Karte ansehen"
+  ],
+  "Ajustes": [
+    "Settings",
+    "Einstellungen"
+  ],
+  "SEU CAMINHO EM LÚMINA": [
+    "YOUR PATH THROUGH LÚMINA",
+    "DEIN WEG DURCH LÚMINA"
+  ],
+  "Três caminhos. Um guardião. O começo de uma grande aventura.": [
+    "Three paths. One guardian. A great adventure begins.",
+    "Drei Pfade. Ein Wächter. Ein großes Abenteuer beginnt."
+  ],
+  "{0}/9 sementes encontradas": [
+    "{0}/9 seeds found",
+    "{0}/9 Samen gefunden"
+  ],
+  "Faróis: {3}/1 neste capítulo": [
+    "Beacons: {3}/1 in this chapter",
+    "Leuchtfeuer: {3}/1 in diesem Kapitel"
+  ],
+  "A primeira versão inclui os Campos do Orvalho. Os outros cinco mundos fazem parte da expansão planejada.": [
+    "The first release includes the Dew Fields. Five more worlds are planned for an expansion.",
+    "Diese Version enthält die Taufelder. Fünf weitere Welten sind für eine Erweiterung geplant."
+  ],
+  "Farol restaurado": [
+    "Beacon restored",
+    "Leuchtfeuer entzündet"
+  ],
+  "Guardião do Orvalho": [
+    "Guardian of the Dew",
+    "Wächter des Taus"
+  ],
+  "{0}/3 sementes-luz": [
+    "{0}/3 light seeds",
+    "{0}/3 Lichtsamen"
+  ],
+  "Conclua o caminho anterior": [
+    "Complete the previous path",
+    "Schließe den vorherigen Pfad ab"
+  ],
+  "PODE RESPIRAR. BLUE ESPERA.": [
+    "TAKE A BREATH. BLUE WILL WAIT.",
+    "ATME DURCH. BLUE WARTET."
+  ],
+  "Aventura pausada": [
+    "Adventure paused",
+    "Abenteuer pausiert"
+  ],
+  "Voltar ao checkpoint": [
+    "Return to checkpoint",
+    "Zurück zum Kontrollpunkt"
+  ],
+  "Seu progresso está salvo nesta conta e neste navegador.": [
+    "Your progress is saved for this account in this browser.",
+    "Dein Fortschritt ist für dieses Konto in diesem Browser gespeichert."
+  ],
+  "O navegador não permitiu salvar. O progresso permanece nesta sessão.": [
+    "This browser could not save your progress. It will last for this session.",
+    "Der Browser konnte deinen Fortschritt nicht speichern. Er bleibt für diese Sitzung erhalten."
+  ],
+  "UM PASSO DE CADA VEZ": [
+    "ONE STEP AT A TIME",
+    "SCHRITT FÜR SCHRITT"
+  ],
+  "Siga a luz.": [
+    "Follow the light.",
+    "Folge dem Licht."
+  ],
+  "01 · Mover e saltar": [
+    "01 · Move and jump",
+    "01 · Laufen und springen"
+  ],
+  "Use ← → ou A e D. Toque em Pular / Espaço para um salto curto; segure para alcançar mais alto.": [
+    "Use ← → or A and D. Tap Jump or Space for a short jump. Hold for a higher jump.",
+    "Nutze ← → oder A und D. Tippe auf Springen oder die Leertaste für einen kurzen Sprung. Halte sie für höhere Sprünge gedrückt."
+  ],
+  "02 · Pulso Azul": [
+    "02 · Blue Pulse",
+    "02 · Blauer Puls"
+  ],
+  "Use ✧ / X perto das espirais. As pontes duram quatro segundos. O Pulso também atordoa os Saltins.": [
+    "Use ✧ or X near spirals. Bridges last four seconds. Pulse also stuns Saltims.",
+    "Setze ✧ oder X bei Spiralen ein. Die Brücken halten vier Sekunden. Der Puls betäubt auch Saltims."
+  ],
+  "03 · Explorar": [
+    "03 · Explore",
+    "03 · Erkunden"
+  ],
+  "Encontre três sementes em cada travessia. Pule sobre os Saltins para libertá-los. Segure ↓ / S para agachar.": [
+    "Find three seeds on each crossing. Jump on Saltims to free them. Hold ↓ or S to crouch.",
+    "Finde auf jeder Strecke drei Samen. Spring auf Saltims, um sie zu befreien. Halte ↓ oder S zum Ducken."
+  ],
+  "04 · Recomeçar": [
+    "04 · Try again",
+    "04 · Neu versuchen"
+  ],
+  "As bandeiras guardam seu ponto de retorno. Ao cair ou perder os corações, você volta com a saúde restaurada.": [
+    "Flags mark checkpoints. If you fall or lose all your hearts, you return with full health.",
+    "Fahnen markieren Kontrollpunkte. Wenn du fällst oder alle Herzen verlierst, kehrst du mit vollen Herzen zurück."
+  ],
+  "Bront fica vulnerável depois de rolar: chegue perto da raiz luminosa e use Pulso. Acerte em três rodadas.": [
+    "Bront is vulnerable after rolling. Get close and pulse the glowing root. Hit it in three rounds.",
+    "Bront ist nach dem Rollen verwundbar. Geh nah heran und triff die leuchtende Wurzel in drei Runden mit dem Puls."
+  ],
+  "DO SEU JEITO": [
+    "YOUR WAY TO PLAY",
+    "SO SPIELST DU"
+  ],
+  "Uma aventura confortável.": [
+    "Make yourself comfortable.",
+    "Spiel so, wie es dir gefällt."
+  ],
+  "Modo assistido: cinco corações, pontes mais duradouras e mais tempo para alcançar Bront. {1}": [
+    "Assist mode gives you five hearts, longer-lasting bridges and more time to reach Bront. {1}",
+    "Der Hilfsmodus gibt dir fünf Herzen, länger haltbare Brücken und mehr Zeit, Bront zu erreichen. {1}"
+  ],
+  "Vamos lá →": [
+    "Let’s go →",
+    "Los geht’s →"
+  ],
+  "Pule a rolagem · Pulso na raiz exposta": [
+    "Jump over Bront · Pulse the exposed root",
+    "Überspringe Bront · Nutze den Puls an der freiliegenden Wurzel"
+  ],
+  "← → Andar · Pular / Espaço · ✧ / X Pulso · ↓ Agachar": [
+    "← → Move · Jump / Space · ✧ / X Pulse · ↓ Crouch",
+    "← → Laufen · Springen / Leertaste · ✧ / X Puls · ↓ Ducken"
+  ],
+  "O PRIMEIRO FAROL ESTÁ ACESO": [
+    "THE FIRST BEACON IS LIT",
+    "DAS ERSTE LEUCHTFEUER BRENNT"
+  ],
+  "UM NOVO CAMINHO GANHOU VIDA": [
+    "A NEW PATH HAS COME TO LIFE",
+    "EIN NEUER PFAD ERWACHT"
+  ],
+  "Você reacendeu o Orvalho!": [
+    "You rekindled the Dew Fields!",
+    "Du hast die Taufelder zum Leuchten gebracht!"
+  ],
+  "A luz encontrou seu caminho.": [
+    "The light has found its way.",
+    "Das Licht hat seinen Weg gefunden."
+  ],
+  "CAPÍTULO 01 CONCLUÍDO": [
+    "CHAPTER 01 COMPLETE",
+    "KAPITEL 01 ABGESCHLOSSEN"
+  ],
+  "{0} de 3 sementes encontradas": [
+    "{0} of 3 seeds found",
+    "{0} von 3 Samen gefunden"
+  ],
+  "Jogar esta fase novamente": [
+    "Play this level again",
+    "Dieses Level erneut spielen"
+  ],
+  "Continue explorando para encontrar as nove sementes. A aventura nos outros mundos será uma próxima expansão.": [
+    "Keep exploring to find all nine seeds. More worlds are planned for a future expansion.",
+    "Erkunde die Welt weiter und finde alle neun Samen. Weitere Welten sind für eine spätere Erweiterung geplant."
+  ],
+  "O CENÁRIO NÃO ABRIU": [
+    "THE SCENE COULD NOT LOAD",
+    "DIE SPIELWELT KONNTE NICHT GELADEN WERDEN"
+  ],
+  "Blue World precisa de WebGL 2. Tente o modo leve ou volte ao catálogo.": [
+    "Blue World needs WebGL 2. Try low graphics or return to the catalogue.",
+    "Blue World benötigt WebGL 2. Probiere die reduzierte Grafik oder gehe zurück zum Katalog."
+  ],
+  "Tentar modo leve": [
+    "Try low graphics",
+    "Reduzierte Grafik testen"
+  ],
+  "Blue World: cenário indisponível": [
+    "Blue World: scene unavailable",
+    "Blue World: Spielwelt nicht verfügbar"
+  ],
+  "Uma semente-luz encontrada!": [
+    "You found a light seed!",
+    "Du hast einen Lichtsamen gefunden!"
+  ],
+  "Ponto de retorno guardado · corações restaurados": [
+    "Checkpoint saved · Hearts restored",
+    "Kontrollpunkt gespeichert · Herzen aufgefüllt"
+  ],
+  "Ponte acesa! Atravesse até a próxima ilha.": [
+    "Bridge lit! Cross to the next island.",
+    "Brücke aktiviert! Überquere sie zur nächsten Insel."
+  ],
+  "Uma nova tentativa. Blue voltou ao ponto de retorno.": [
+    "Try again. Blue is back at the checkpoint.",
+    "Neuer Versuch. Blue ist wieder am Kontrollpunkt."
+  ],
+  "{0} de 3 raízes libertadas!": [
+    "{0} of 3 roots freed!",
+    "{0} von 3 Wurzeln befreit!"
+  ],
+  "Você pode continuar sem tela cheia.": [
+    "You can keep playing without fullscreen.",
+    "Du kannst auch ohne Vollbild weiterspielen."
+  ]
+}

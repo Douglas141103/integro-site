@@ -1,7 +1,16 @@
 const storage=(()=>{try{return window.parent!==window&&window.parent.BoxStorage||localStorage;}catch{return localStorage;}})();
-import {Chess,names,icons,attacks,resultText} from './chess-core.js';
+import {Chess,names as namesPt,icons,attacks,resultText} from './chess-core.js';
 import {BoardScene} from './scene.js';
 import {ThemeMusic} from './theme-music.js';
+await window.BoxI18n?.ready;
+const lang=window.BoxI18n?.language;
+const names=lang==='de'?{p:'Bauer',n:'Springer',b:'Läufer',r:'Turm',q:'Dame',k:'König'}:
+ lang==='en'?{p:'Pawn',n:'Knight',b:'Bishop',r:'Rook',q:'Queen',k:'King'}:namesPt;
+function squareLabel(square,piece,allowed){
+ if(lang==='de')return square+': '+(piece?names[piece.type]+(piece.color==='w'?' (weiß)':' (schwarz)'):'leer')+(allowed?', mögliches Zielfeld':'');
+ if(lang==='en')return square+': '+(piece?(piece.color==='w'?'white ':'black ')+names[piece.type]:'empty')+(allowed?', legal destination':'');
+ return square+': '+(piece?names[piece.type]+(piece.color==='w'?' branco':' preto'):'vazia')+(allowed?', destino permitido':'');
+}
 const $=id=>document.getElementById(id),key='reinos-duelo-v1';
 let game=new Chess(),mode='ai',level='normal',animated=!matchMedia('(prefers-reduced-motion: reduce)').matches,sound=true,busy=false,thinking=false,selected=null,legal=[],pendingMode=null,pendingPromotion=null,worker=null,workerResolve=null,revision=0,toastTimer=null,scene=null;
 try{const data=JSON.parse(storage.getItem(key)||'null');if(data){if(data.pgn)game.loadPgn(data.pgn);mode=data.mode==='local'?'local':'ai';level=['easy','normal','hard'].includes(data.level)?data.level:'normal';animated=data.animated!==false;sound=data.sound!==false;}}catch{game=new Chess();}
@@ -43,7 +52,7 @@ function render(){
  $('quickUndo').disabled=$('undoBtn').disabled;$('quickHint').disabled=$('hintBtn').disabled;
  document.body.classList.toggle('is-busy',busy);renderAccessible();
 }
-function renderAccessible(){if($('accessibleBoard').hidden)return;const focus=document.activeElement?.dataset?.square;$('accessibleBoard').replaceChildren();for(let rank=8;rank>=1;rank--)for(let f=0;f<8;f++){const sq='abcdefgh'[f]+rank,p=game.get(sq),b=document.createElement('button');b.className=(f+rank)%2?'dark':'light';b.classList.toggle('legal',legal.some(m=>m.to===sq)||selected===sq);b.textContent=p?icons[p.type]:'·';b.dataset.square=sq;b.setAttribute('aria-label',`${sq}: ${p?`${names[p.type]} ${p.color==='w'?'branco':'preto'}`:'vazia'}${legal.some(m=>m.to===sq)?', destino permitido':''}`);b.onclick=()=>onSquare(sq);b.disabled=busy||thinking;$('accessibleBoard').append(b);}if(focus)$('accessibleBoard').querySelector(`[data-square="${focus}"]`)?.focus();}
+function renderAccessible(){if($('accessibleBoard').hidden)return;const focus=document.activeElement?.dataset?.square;$('accessibleBoard').replaceChildren();for(let rank=8;rank>=1;rank--)for(let f=0;f<8;f++){const sq='abcdefgh'[f]+rank,p=game.get(sq),b=document.createElement('button');b.className=(f+rank)%2?'dark':'light';b.classList.toggle('legal',legal.some(m=>m.to===sq)||selected===sq);b.textContent=p?icons[p.type]:'·';b.dataset.square=sq;b.setAttribute('aria-label',squareLabel(sq,p,legal.some(m=>m.to===sq)));b.onclick=()=>onSquare(sq);b.disabled=busy||thinking;$('accessibleBoard').append(b);}if(focus)$('accessibleBoard').querySelector(`[data-square="${focus}"]`)?.focus();}
 async function onSquare(sq){
  if(busy||thinking||pendingPromotion||game.isGameOver()||!isHumanTurn())return;
  const moves=legal.filter(m=>m.to===sq);

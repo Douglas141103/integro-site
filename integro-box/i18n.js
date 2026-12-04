@@ -1,22 +1,33 @@
 /* Local, reviewed translations. No player text is sent to a translation service. */
 (() => {
   'use strict';
-  const VERSION = '20261103-original1';
+  const VERSION = '20261204-i18n';
   const STORAGE_KEY = 'integro-box-language-v1';
   const LANGUAGES = {
     pt: { locale: 'pt-BR', label: 'Português', flag: '🇧🇷' },
     en: { locale: 'en-GB', label: 'English', flag: '🇬🇧' },
     de: { locale: 'de-DE', label: 'Deutsch', flag: '🇩🇪' }
   };
-  const COVER_IDS = new Set(['pegue-o-ovo','meu-bairro','rua-das-descobertas','torre-da-matematica','ponte-das-palavras','rota-do-robo','memoria-em-ingles']);
-  const ATTRS = ['aria-label','aria-description','title','placeholder','alt'];
+  const COVER_IDS = new Set(['pegue-o-ovo','meu-bairro','rua-das-descobertas','torre-da-matematica','ponte-das-palavras','rota-do-robo','memoria-em-ingles','cristais-mundo','turbo-3d','damas-duelo','xadrez','engole-engole','dino-expedicao','descubra','dino-cartaz','gosnake-arena','market-sign','bairro-preview','craft-preview']);
+  const ATTRS = ['aria-label','aria-description','aria-valuetext','title','placeholder','alt'];
   const IGNORE = 'script,style,code,pre,[contenteditable="true"],[translate="no"],[data-i18n-ignore],#boxUserName,#boxStudentSelect option:not([value=""]),.letter-bank,.slots,.memory';
   const textSources = new WeakMap(), attrSources = new WeakMap(), imageSources = new WeakMap();
   const cache = new Map(), dictionaries = new Map();
-  let language = 'pt', requested = 'pt', dictionary = {}, templates = [], phrasePattern = null, uppercase = new Map();
+  let language = 'pt', dictionary = {}, templates = [], phrasePattern = null, uppercase = new Map();
   let observer, scheduled = false, working = false, dialog, trigger, revision = 0;
   const pending = new Set();
-  try { const stored = localStorage.getItem(STORAGE_KEY); if (LANGUAGES[stored]) requested = stored; } catch {}
+  let parentLanguage;
+  try {
+    if (window.parent !== window && window.parent.location.origin === location.origin) parentLanguage = window.parent.BoxI18n;
+  } catch { /* Direct links and cross-origin hosts use the device preference. */ }
+  function deviceLanguage() {
+    try {
+      const stored = localStorage.getItem(STORAGE_KEY);
+      if (Object.hasOwn(LANGUAGES,stored)) return stored;
+    } catch {}
+    const preferences = navigator.languages?.length ? navigator.languages : [navigator.language];
+    return preferences.map(tag => String(tag).toLowerCase().split('-')[0]).find(code => Object.hasOwn(LANGUAGES,code)) || 'pt';
+  }
   const normal = value => String(value).replace(/\s+/g, ' ').trim();
   const escapeRE = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   function protectedElement(el) {
@@ -50,12 +61,14 @@
   }
   function translate(value, depth = 0) {
     const original = String(value ?? '');
+    if (parentLanguage && parentLanguage.language === language) return parentLanguage.t(original);
     if (language === 'pt' || !original.trim()) return original;
     const source = normal(original);
     if (!/\p{L}/u.test(source)) return numbers(original);
     let result = depth === 0 ? cache.get(source) : undefined;
     if (result === undefined) {
       result = Object.hasOwn(dictionary,source) ? dictionary[source] : undefined;
+      if (result === undefined && source === source.toUpperCase() && uppercase.has(source)) result = uppercase.get(source);
       if (result === undefined && depth < 2) {
         for (const template of templates) {
           const match = template.re.exec(source);
@@ -65,13 +78,9 @@
           break;
         }
       }
-      if (result === undefined && phrasePattern) result = source.replace(phrasePattern, phrase => dictionary[phrase]);
+      if (result === undefined && phrasePattern) result = numbers(source).replace(phrasePattern, phrase => dictionary[phrase]);
       if (result === undefined) result = source;
-      // Canvas signs use uppercase headings, while source dictionaries may use title case.
-      if (result === source && /\p{L}/u.test(source) && source === source.toUpperCase()) {
-        if (uppercase.has(source)) result = uppercase.get(source);
-      }
-      result = numbers(result);
+
       if (cache.size > 5000) cache.clear();
       if(depth===0)cache.set(source,result);
     }
@@ -87,7 +96,8 @@
   function attributes(el) {
     let states = attrSources.get(el);
     if (!states) { states = {}; attrSources.set(el,states); }
-    for (const key of ATTRS) {
+    const keys = el.matches('meta[name="description"]') ? ['content'] : ATTRS;
+    for (const key of keys) {
       if (!el.hasAttribute(key)) continue;
       const current = el.getAttribute(key);
       let state = states[key];
@@ -97,18 +107,36 @@
       states[key] = state;
     }
   }
-  function cover(img) {
-    let state = imageSources.get(img);
-    const current = img.getAttribute('src') || '';
+  const specialArt = {
+    'assets/robot-route.svg': 'rota-do-robo',
+    'assets/gosnake-cover.webp': 'gosnake-arena',
+    'assets/bairro-preview.jpg': 'bairro-preview',
+    'assets/craft-preview.jpg': 'craft-preview',
+    'assets/f4bf87a9b673e938.png': 'market-sign',
+    'dino/capa-v1.webp': 'dino-expedicao',
+    'engole/capa-v1.webp': 'engole-engole',
+    'dino/cartaz-v1.webp': 'dino-cartaz'
+  };
+  function coverAsset(id, original) {
+    return language !== 'pt' && COVER_IDS.has(id)
+      ? '/integro-box/assets/catalog-i18n/' + id + '-' + language + '.svg?v=' + VERSION
+      : original;
+  }
+  function cover(element, attr) {
+    const current = element.getAttribute(attr) || '';
+    let state = imageSources.get(element);
     if (!state || current !== state.rendered) {
-      const match = current.match(/(?:catalog-v1\/|assets\/)([a-z-]+)\.(?:webp|svg)(?:\?.*)?$/);
-      const id = /assets\/robot-route\.svg/.test(current) ? 'rota-do-robo' : match?.[1];
-      if (!COVER_IDS.has(id)) return;
+      const path = current.split(/[?#]/, 1)[0];
+      const match = path.match(/(?:^|\/)assets\/catalog-v1\/([a-z0-9-]+)\.(?:webp|svg)$/);
+      const special = Object.keys(specialArt).find(file => path === file || path.endsWith('/' + file));
+      const id = specialArt[special] || element.dataset.boxCover || match?.[1];
+      if (!COVER_IDS.has(id)) { imageSources.delete(element); return; }
       state = { original: current, id, rendered: current };
     }
-    const desired = language === 'pt' ? state.original : '/integro-box/assets/catalog-i18n/' + state.id + '-' + language + '.svg?v=' + VERSION;
-    if (current !== desired) img.setAttribute('src',desired);
-    state.rendered = desired; imageSources.set(img,state);
+    const desired = coverAsset(state.id, state.original);
+    if (current !== desired) element.setAttribute(attr, desired);
+    state.rendered = desired;
+    imageSources.set(element, state);
   }
   function visit(root) {
     if (!root?.isConnected) return;
@@ -119,12 +147,13 @@
     // Translating an implicit option value must never change the application's selected value.
     if (el.tagName === 'OPTION' && !el.hasAttribute('value')) el.setAttribute('value',el.value);
     if (!protectedElement(el)) attributes(el);
-    if (el.tagName === 'IMG') cover(el);
+    if (el.tagName === 'IMG') cover(el, 'src');
+    else if (el.tagName === 'A' && /dino(?:-cartaz|\/cartaz)/.test(el.getAttribute('href') || '')) cover(el, 'href');
     if (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT') return;
     for (const child of el.childNodes) visit(child);
   }
   function observe() {
-    observer.observe(document.documentElement,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:[...ATTRS,'src']});
+    observer.observe(document.documentElement,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:[...ATTRS,'src','href','content']});
   }
   function flush() {
     scheduled = false;
@@ -166,7 +195,9 @@
   }
   function updateControls() {
     for (const button of document.querySelectorAll('.box-language-quick')) {
-      button.textContent = LANGUAGES[language].flag;
+      const label = button.closest('.ig-site-head,.box-top') ? LANGUAGES[language].label : language.toUpperCase();
+      const visible = '🌐 ' + label;
+      if (button.textContent !== visible) button.textContent = visible;
       button.title = translate('Idioma') + ': ' + LANGUAGES[language].label;
       button.setAttribute('aria-label',button.title);
     }
@@ -191,7 +222,7 @@
       const name=document.createElement('strong');name.textContent=item.label;
       const check=document.createElement('span');check.textContent=code===language?'✓':'→';check.setAttribute('aria-hidden','true');b.append(flag,name,check);
       b.onclick=async()=>{
-        if(code===language){dialog.close();return;}
+        if(code===language){try { localStorage.setItem(STORAGE_KEY,code); } catch {} dialog.close();return;}
         dialog.querySelectorAll('button').forEach(x=>x.disabled=true);info.textContent=translate('Aplicando idioma…');
         try {
           await setLanguage(code);
@@ -208,11 +239,11 @@
     if(location.pathname.endsWith('/jogar.html')){const note=document.createElement('p');note.className='box-language-note';note.textContent=translate('Ao trocar o idioma, você volta ao catálogo. Seu progresso salvo é mantido.');dialog.append(note);}
     dialog.showModal();
   }
-  async function setLanguage(code) {
-    if (!LANGUAGES[code]) throw new Error('Unsupported language');
+  async function setLanguage(code, persist = true) {
+    if (!Object.hasOwn(LANGUAGES,code)) throw new Error('Unsupported language');
     const ticket = ++revision;
     let data = {};
-    if (code !== 'pt') {
+    if (code !== 'pt' && (!parentLanguage || parentLanguage.language !== code)) {
       if (!dictionaries.has(code)) {
         const response = await fetch('/integro-box/locales/' + code + '.json?v=' + VERSION, { credentials: 'same-origin' });
         if (!response.ok) throw new Error('Translation unavailable');
@@ -224,7 +255,7 @@
     }
     if (ticket !== revision) return;
     language = code; compile(data);
-    try { localStorage.setItem(STORAGE_KEY,code); } catch {}
+    if (persist) { try { localStorage.setItem(STORAGE_KEY,code); } catch {} }
     document.documentElement.lang = LANGUAGES[code].locale;
     document.documentElement.dataset.boxLanguage = code;
     enqueue(document.documentElement); flush();
@@ -238,7 +269,7 @@
       if (typeof original==='function') proto[method]=function(text,...args){return original.call(this,translate(text),...args);};
     }
   }
-  const api = { t:translate, setLanguage, open:openDialog, refresh:()=>enqueue(document.documentElement), get language(){return language;}, get locale(){return LANGUAGES[language].locale;}, number:(value,options)=>Number(value).toLocaleString(LANGUAGES[language].locale,options), cover:(id,fallback)=>language!=='pt'&&COVER_IDS.has(id)?'/integro-box/assets/catalog-i18n/'+id+'-'+language+'.svg?v='+VERSION:fallback };
+  const api = { t:translate, setLanguage, open:openDialog, refresh:()=>enqueue(document.documentElement), get language(){return language;}, get locale(){return LANGUAGES[language].locale;}, number:(value,options)=>Number(value).toLocaleString(LANGUAGES[language].locale,options), cover:coverAsset };
   window.BoxI18n = api;
   observer = new MutationObserver(records=>{
     for(const record of records){
@@ -247,5 +278,12 @@
     }
   });
   observe();
-  api.ready = setLanguage(requested).catch(()=>{language='pt';compile({});document.documentElement.lang='pt-BR';enqueue(document.documentElement);});
+  if (parentLanguage) {
+    const sync = () => setLanguage(parentLanguage.language,false);
+    window.parent.addEventListener('box-language-change',sync);
+    window.addEventListener('pagehide',event => {
+      if (!event.persisted) window.parent.removeEventListener('box-language-change',sync);
+    });
+    api.ready = sync();
+  } else api.ready = setLanguage(deviceLanguage(),false).catch(()=>{language='pt';compile({});document.documentElement.lang='pt-BR';enqueue(document.documentElement);});
 })();

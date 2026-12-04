@@ -283,13 +283,20 @@ const sound = new Sound();
 
 const introCtx=ui.introCanvas.getContext('2d');introCtx.imageSmoothingEnabled=false;
 const INTRO_FONT={
+  'Ä':['01010','00000','01110','10001','11111','10001','10001'],
+  '5':['11111','10000','11110','00001','00001','10001','01110'],
   A:['01110','10001','10001','11111','10001','10001','10001'],B:['11110','10001','10001','11110','10001','10001','11110'],C:['01111','10000','10000','10000','10000','10000','01111'],D:['11110','10001','10001','10001','10001','10001','11110'],E:['11111','10000','10000','11110','10000','10000','11111'],F:['11111','10000','10000','11110','10000','10000','10000'],G:['01111','10000','10000','10111','10001','10001','01111'],H:['10001','10001','10001','11111','10001','10001','10001'],I:['11111','00100','00100','00100','00100','00100','11111'],J:['00111','00010','00010','00010','10010','10010','01100'],K:['10001','10010','10100','11000','10100','10010','10001'],L:['10000','10000','10000','10000','10000','10000','11111'],M:['10001','11011','10101','10101','10001','10001','10001'],N:['10001','11001','10101','10011','10001','10001','10001'],O:['01110','10001','10001','10001','10001','10001','01110'],P:['11110','10001','10001','11110','10000','10000','10000'],Q:['01110','10001','10001','10001','10101','10010','01101'],R:['11110','10001','10001','11110','10100','10010','10001'],S:['01111','10000','10000','01110','00001','00001','11110'],T:['11111','00100','00100','00100','00100','00100','00100'],U:['10001','10001','10001','10001','10001','10001','01110'],V:['10001','10001','10001','10001','10001','01010','00100'],W:['10001','10001','10001','10101','10101','10101','01010'],X:['10001','10001','01010','00100','01010','10001','10001'],Y:['10001','10001','01010','00100','00100','00100','00100'],Z:['11111','00001','00010','00100','01000','10000','11111'],
   '0':['01110','10001','10011','10101','11001','10001','01110'],'1':['00100','01100','00100','00100','00100','00100','01110'],'2':['01110','10001','00001','00010','00100','01000','11111'],'3':['11110','00001','00001','01110','00001','00001','11110'],':':['00000','00100','00100','00000','00100','00100','00000'],'-':['00000','00000','00000','11111','00000','00000','00000'],'·':['00000','00000','00000','00100','00000','00000','00000'],' ':['00000','00000','00000','00000','00000','00000','00000']
 };
-function cleanIntroText(text){return text.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase();}
+function cleanIntroText(text){
+  return Array.from(text.toUpperCase(), ch => INTRO_FONT[ch] ? ch : ch.normalize('NFD').replace(/[\u0300-\u036f]/g,'')).join('');
+}
 function introTextWidth(text,scale){return Math.max(0,cleanIntroText(text).length*6*scale-scale);}
 function drawIntroText(text,x,y,scale,color,alpha=1,center=true,shadow=true){
-  const value=cleanIntroText(text),width=introTextWidth(value,scale),start=center?Math.round(x-width/2):x;introCtx.save();introCtx.globalAlpha=alpha;
+  const translated = window.BoxI18n?.t(text) ?? text;
+  const value = cleanIntroText(translated);
+  scale = Math.min(scale, Math.floor((W - 40) / Math.max(1,value.length * 6)));
+  const width=introTextWidth(value,scale),start=center?Math.round(x-width/2):x;introCtx.save();introCtx.globalAlpha=alpha;
   const pass=(ox,oy,fill)=>{introCtx.fillStyle=fill;let cx=start;for(const ch of value){const glyph=INTRO_FONT[ch]||INTRO_FONT[' '];for(let row=0;row<7;row++)for(let col=0;col<5;col++)if(glyph[row][col]==='1')introCtx.fillRect(cx+col*scale+ox,y+row*scale+oy,scale,scale);cx+=6*scale;}};
   if(shadow)pass(scale,scale,'rgba(1,5,18,.85)');pass(0,0,color);introCtx.restore();return width;
 }
@@ -2565,7 +2572,7 @@ $('restartBtn').onclick=()=>startLevel(state.levelIndex); $('retryBtn').onclick=
 $('exitBtn').onclick=showLevels; $('levelsBtn').onclick=showLevels;
 $('nextBtn').onclick=()=>startLevel(state.levelIndex+1);
 $('soundBtn').onclick=()=>{ state.audio=!state.audio; ui.soundBtn.textContent=state.audio?'Desligar som':'Ligar som'; persist(); if(!state.audio) sound.stopMusic(); else if(state.screen==='playing') sound.startMusic(state.level.theme.music, true); };
-$('resetBtn').onclick=()=>{ if(confirm('Apagar todo o progresso salvo?')){ save={unlocked:1,best:{},fragments:{},audio:state.audio}; persist(); renderLevelGrid(); } };
+$('resetBtn').onclick=()=>{ if(confirm(window.BoxI18n?.t('Apagar todo o progresso salvo?') ?? 'Apagar todo o progresso salvo?')){ save={unlocked:1,best:{},fragments:{},audio:state.audio}; persist(); renderLevelGrid(); } };
 $('fullBtn').onclick=toggleFullscreen; $('topFullBtn').onclick=toggleFullscreen;
 
 $('nextStop').onclick=()=>startLevel(currentMapDestination());

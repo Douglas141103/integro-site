@@ -1,0 +1,990 @@
+{
+  "Turbo 3D — Grande Prêmio das 12 Fases": [
+    "Turbo 3D — 12-Race Grand Prix",
+    "Turbo 3D – Grand Prix mit 12 Rennen"
+  ],
+  "Mapa da cidade": [
+    "City map",
+    "Stadtplan"
+  ],
+  "Mapa com os marcadores das missões": [
+    "Map with mission markers",
+    "Karte mit Missionsmarkierungen"
+  ],
+  "▲ Seu carro ◆ Missão ● Local": [
+    "▲ Your car ◆ Mission ● Location",
+    "▲ Dein Auto ◆ Mission ● Ort"
+  ],
+  "Iniciar missão": [
+    "Start mission",
+    "Mission starten"
+  ],
+  "Locais": [
+    "Locations",
+    "Orte"
+  ],
+  "Entrar ou sair do carro (F)": [
+    "Get in or out of your car (F)",
+    "Ein- oder aussteigen (F)"
+  ],
+  "Sair do carro": [
+    "Get out",
+    "Aussteigen"
+  ],
+  "Interior": [
+    "Indoors",
+    "Innenraum"
+  ],
+  "Correr": [
+    "Run",
+    "Laufen"
+  ],
+  "Toque no chão ou use as setas para andar e pegar moedas.": [
+    "Tap the ground or use the arrows to walk and pick up coins.",
+    "Tippe auf den Boden oder laufe mit den Pfeiltasten, um Münzen einzusammeln."
+  ],
+  "FASE 01": [
+    "STAGE 01",
+    "ETAPPE 01"
+  ],
+  "Costa Solar": [
+    "Sun Coast",
+    "Sonnenküste"
+  ],
+  "Volta 1/2": [
+    "Lap 1/2",
+    "Runde 1/2"
+  ],
+  "Moeda": [
+    "Coin",
+    "Münze"
+  ],
+  "Trocar Câmera (C)": [
+    "Switch camera (C)",
+    "Kamera wechseln (C)"
+  ],
+  "Som (M)": [
+    "Sound (M)",
+    "Ton (M)"
+  ],
+  "Som: ON": [
+    "Sound: ON",
+    "Ton: EIN"
+  ],
+  "Controles na Tela": [
+    "On-screen controls",
+    "Bildschirmsteuerung"
+  ],
+  "TURBO ATIVADO!": [
+    "TURBO ACTIVATED!",
+    "TURBO AKTIV!"
+  ],
+  "Nitro (Espaço)": [
+    "Nitro (Space)",
+    "Nitro (Leertaste)"
+  ],
+  "Acelerar": [
+    "Accelerate",
+    "Gas geben"
+  ],
+  "Virar": [
+    "Steer",
+    "Lenken"
+  ],
+  "Frear": [
+    "Brake",
+    "Bremsen"
+  ],
+  "Espaço": [
+    "Space",
+    "Leertaste"
+  ],
+  "FREAR": [
+    "BRAKE",
+    "BREMSE"
+  ],
+  "ACEL.": [
+    "GAS",
+    "GAS"
+  ],
+  "Corrida Pausada": [
+    "Race paused",
+    "Rennen pausiert"
+  ],
+  "Fase 1 — Costa Solar": [
+    "Stage 1 — Sun Coast",
+    "Etappe 1 – Sonnenküste"
+  ],
+  "Continuar Corrida": [
+    "Resume race",
+    "Rennen fortsetzen"
+  ],
+  "Reiniciar Fase": [
+    "Restart stage",
+    "Etappe neu starten"
+  ],
+  "Garagem": [
+    "Garage",
+    "Garage"
+  ],
+  "Escolher Outra Fase": [
+    "Select another stage",
+    "Andere Etappe wählen"
+  ],
+  "Voltar ao Menu Principal": [
+    "Back to main menu",
+    "Zurück zum Hauptmenü"
+  ],
+  "Pódio": [
+    "Podium",
+    "Podium"
+  ],
+  "Vitória!": [
+    "Victory!",
+    "Sieg!"
+  ],
+  "1º Lugar no Pódio!": [
+    "First place!",
+    "Erster Platz!"
+  ],
+  "Moedas Ganhas": [
+    "Coins earned",
+    "Verdiente Münzen"
+  ],
+  "Próxima Fase →": [
+    "Next stage →",
+    "Nächste Etappe →"
+  ],
+  "Correr Novamente": [
+    "Race again",
+    "Erneut fahren"
+  ],
+  "12 Fases": [
+    "12 stages",
+    "12 Etappen"
+  ],
+  "Menu principal": [
+    "Main menu",
+    "Hauptmenü"
+  ],
+  "Grande Prêmio 12 Fases": [
+    "12-Stage Grand Prix",
+    "Grand Prix mit 12 Etappen"
+  ],
+  "Abrir garagem": [
+    "Open garage",
+    "Garage öffnen"
+  ],
+  "0/12 Fases": [
+    "0/12 stages",
+    "0/12 Etappen"
+  ],
+  "Grande Prêmio": [
+    "Grand Prix",
+    "Grand Prix"
+  ],
+  "Próxima corrida": [
+    "Next race",
+    "Nächstes Rennen"
+  ],
+  "Correr agora": [
+    "Race now",
+    "Rennen starten"
+  ],
+  "Escolher pista": [
+    "Select track",
+    "Strecke wählen"
+  ],
+  "Mundo aberto": [
+    "Open world",
+    "Offene Welt"
+  ],
+  "← Voltar ao Integro Box": [
+    "← Back to Integro Box",
+    "← Zurück zur Integro Box"
+  ],
+  "← Voltar ao Menu": [
+    "← Back to menu",
+    "← Zurück zum Menü"
+  ],
+  "Seleção de Circuitos (12 Fases)": [
+    "Track selection (12 stages)",
+    "Streckenauswahl (12 Etappen)"
+  ],
+  "Todas as 12 fases estão liberadas. Colete moedas e chegue no pódio para evoluir seu carro!": [
+    "All 12 stages are open. Collect coins and reach the podium to upgrade your car!",
+    "Alle 12 Etappen sind frei. Sammle Münzen und erreiche das Podium, um dein Auto zu verbessern!"
+  ],
+  "Todas (12)": [
+    "All (12)",
+    "Alle (12)"
+  ],
+  "1–4 Clássicas": [
+    "1–4 Classics",
+    "1–4 Klassisch"
+  ],
+  "5–8 Extremas": [
+    "5–8 Extreme",
+    "5–8 Extrem"
+  ],
+  "9–12 Épicas": [
+    "9–12 Epic",
+    "9–12 Episch"
+  ],
+  "Recompensas e obstáculos": [
+    "Rewards and obstacles",
+    "Belohnungen und Hindernisse"
+  ],
+  "Moeda Turbo": [
+    "Turbo coin",
+    "Turbomünze"
+  ],
+  "+10 moedas para comprar acessórios": [
+    "+10 coins for accessories",
+    "+10 Münzen für Zubehör"
+  ],
+  "Caixa Bônus": [
+    "Bonus box",
+    "Bonusbox"
+  ],
+  "Caixa Misteriosa": [
+    "Mystery box",
+    "Überraschungskiste"
+  ],
+  "+50 moedas instantâneas na pista": [
+    "+50 coins instantly on the track",
+    "Sofort +50 Münzen auf der Strecke"
+  ],
+  "Cilindro Nitro": [
+    "Nitro canister",
+    "Nitroflasche"
+  ],
+  "Recarrega +40% de turbo e acelera": [
+    "Refills turbo by 40% and boosts speed",
+    "Füllt den Turbo um 40 % auf und beschleunigt"
+  ],
+  "Barreira": [
+    "Barrier",
+    "Barriere"
+  ],
+  "Barreira de Pista": [
+    "Track barrier",
+    "Streckenbarriere"
+  ],
+  "Desvie ou quebre com Escudo!": [
+    "Dodge it or break through with a shield!",
+    "Weiche aus oder durchbrich sie mit dem Schild!"
+  ],
+  "← Menu principal": [
+    "← Main menu",
+    "← Hauptmenü"
+  ],
+  "Escolha do carro": [
+    "Car selection",
+    "Fahrzeugauswahl"
+  ],
+  "Vista 3D do carro": [
+    "3D view of your car",
+    "3D-Ansicht deines Autos"
+  ],
+  "Arraste para girar": [
+    "Drag to rotate",
+    "Zum Drehen ziehen"
+  ],
+  "Carro selecionado": [
+    "Selected car",
+    "Gewähltes Auto"
+  ],
+  "Escolher carro": [
+    "Select car",
+    "Auto wählen"
+  ],
+  "Ir para a corrida →": [
+    "Go to race →",
+    "Zum Rennen →"
+  ],
+  "Peças & Upgrades 3D": [
+    "3D parts and upgrades",
+    "3D-Teile und Upgrades"
+  ],
+  "Velocidade +0% • Nitro +0%": [
+    "Speed +0% • Nitro +0%",
+    "Tempo +0 % • Nitro +0 %"
+  ],
+  "Ilustração da Fase": [
+    "Stage illustration",
+    "Streckenbild"
+  ],
+  "FASE 01 • FÁCIL": [
+    "STAGE 01 • EASY",
+    "ETAPPE 01 • LEICHT"
+  ],
+  "Voltas": [
+    "Laps",
+    "Runden"
+  ],
+  "Fácil": [
+    "Easy",
+    "Leicht"
+  ],
+  "LARGAR AGORA!": [
+    "START RACE!",
+    "RENNEN STARTEN!"
+  ],
+  "Fúria Rubra": [
+    "Crimson Fury",
+    "Rote Furie"
+  ],
+  "Relâmpago Ciano": [
+    "Cyan Lightning",
+    "Türkisblitz"
+  ],
+  "Trovão Dourado": [
+    "Golden Thunder",
+    "Goldener Donner"
+  ],
+  "Pulso Neon": [
+    "Neon Pulse",
+    "Neonpuls"
+  ],
+  "Flecha Verde": [
+    "Green Arrow",
+    "Grüner Pfeil"
+  ],
+  "Aerofólio GT Carbono": [
+    "GT carbon spoiler",
+    "GT-Carbonspoiler"
+  ],
+  "+12% Velocidade Máxima": [
+    "+12% top speed",
+    "+12 % Höchstgeschwindigkeit"
+  ],
+  "Asa traseira dupla de fibra de carbono montada no carro 3D para máxima pressão aerodinâmica.": [
+    "A double carbon-fibre rear wing for maximum downforce on your 3D car.",
+    "Ein doppelter Carbon-Heckflügel sorgt bei deinem 3D-Auto für maximalen Anpressdruck."
+  ],
+  "Escapamento Duplo Turbo": [
+    "Twin turbo exhaust",
+    "Doppelter Turboauspuff"
+  ],
+  "+25% Potência & Recarga Nitro": [
+    "+25% nitro power and recharge",
+    "+25 % Nitroleistung und Aufladung"
+  ],
+  "Propulsores duplos cromados com chamas azuis e magenta que turbinam o nitro.": [
+    "Twin chrome exhausts with blue and magenta flames boost your nitro.",
+    "Zwei verchromte Auspuffrohre mit blauen und pinken Flammen verstärken dein Nitro."
+  ],
+  "+18% Controle nas Curvas": [
+    "+18% cornering control",
+    "+18 % Kurvenkontrolle"
+  ],
+  "Iluminação neon pulsante sob o chassi que melhora a aderência em curvas fechadas.": [
+    "Pulsing neon lighting under the chassis improves grip in tight corners.",
+    "Pulsierendes Neonlicht unter dem Fahrgestell verbessert die Haftung in engen Kurven."
+  ],
+  "Rodas Esportivas Douradas": [
+    "Golden sports wheels",
+    "Goldene Sporträder"
+  ],
+  "+18% Aceleração": [
+    "+18% acceleration",
+    "+18 % Beschleunigung"
+  ],
+  "Aros esportivos dourados ultraleves nas 4 rodas para arrancadas explosivas.": [
+    "Four ultralight gold sports rims for explosive starts.",
+    "Vier ultraleichte goldene Sportfelgen für blitzschnelle Starts."
+  ],
+  "Ímã de Moedas Holográfico": [
+    "Holographic coin magnet",
+    "Holografischer Münzmagnet"
+  ],
+  "Atrai Moedas na Pista": [
+    "Attracts coins on the track",
+    "Zieht Münzen auf der Strecke an"
+  ],
+  "Anel magnético no teto do carro que puxa automaticamente moedas próximas.": [
+    "A magnetic ring on your roof automatically pulls in nearby coins.",
+    "Ein magnetischer Ring auf dem Dach zieht Münzen in der Nähe automatisch an."
+  ],
+  "Escudo de Plasma": [
+    "Plasma shield",
+    "Plasmaschild"
+  ],
+  "Quebra Barreiras (+15 Moedas)": [
+    "Breaks barriers (+15 coins)",
+    "Durchbricht Barrieren (+15 Münzen)"
+  ],
+  "Campo de energia ao redor do carro que destrói barreiras sem perder velocidade!": [
+    "An energy field around your car destroys barriers without slowing down!",
+    "Ein Energiefeld um dein Auto zerstört Barrieren, ohne dich abzubremsen!"
+  ],
+  "Rodovia litorânea ensolarada com curvas suaves à beira do mar turquesa e palmeiras ilustradas.": [
+    "A sunny coastal highway with gentle curves beside turquoise seas and palm trees.",
+    "Eine sonnige Küstenstraße mit sanften Kurven, türkisblauem Meer und Palmen."
+  ],
+  "Deserto Rubro": [
+    "Crimson Desert",
+    "Rote Wüste"
+  ],
+  "Cânions de rocha vermelha sob o pôr do sol escaldante, com retas rápidas e curvas abertas.": [
+    "Red rock canyons beneath a blazing sunset, with fast straights and sweeping bends.",
+    "Rote Felsschluchten unter glühendem Abendhimmel mit schnellen Geraden und weiten Kurven."
+  ],
+  "Floresta Amazônica": [
+    "Amazon Rainforest",
+    "Amazonas-Regenwald"
+  ],
+  "Médio-Leve": [
+    "Easy–medium",
+    "Leicht bis mittel"
+  ],
+  "Circuito sinuoso no coração da mata tropical, cercado por árvores gigantes e névoa esmeralda.": [
+    "A winding rainforest circuit surrounded by giant trees and emerald mist.",
+    "Ein kurviger Regenwaldkurs zwischen riesigen Bäumen und smaragdgrünem Nebel."
+  ],
+  "Metrópole Neon": [
+    "Neon Metropolis",
+    "Neonmetropole"
+  ],
+  "Avenida noturna futurista sob arcos luminosos ciano e magenta entre torres cyberpunk.": [
+    "A futuristic night drive under cyan and magenta light arches between cyberpunk towers.",
+    "Eine futuristische Nachtfahrt unter türkis-pinken Lichtbögen zwischen Cyberpunk-Türmen."
+  ],
+  "Alpes Nevados": [
+    "Snowy Alps",
+    "Verschneite Alpen"
+  ],
+  "Médio": [
+    "Medium",
+    "Mittel"
+  ],
+  "Passagem montanhosa gelada com pinheiros cobertos de neve e subidas panorâmicas.": [
+    "An icy mountain pass with snow-covered pines and panoramic climbs.",
+    "Ein eisiger Gebirgspass mit verschneiten Kiefern und aussichtsreichen Steigungen."
+  ],
+  "Vulcão de Magma": [
+    "Magma Volcano",
+    "Magmavulkan"
+  ],
+  "Estrada de obsidiana cruzando rios de lava incandescente e rochas vulcânicas em chamas.": [
+    "An obsidian road crosses glowing lava rivers and flaming volcanic rocks.",
+    "Eine Obsidianstraße überquert glühende Lavaströme zwischen brennenden Felsen."
+  ],
+  "Outono Dourado": [
+    "Golden Autumn",
+    "Goldener Herbst"
+  ],
+  "Médio-Alto": [
+    "A Japanese mountain road lined with red maples and torii gates at dusk.",
+    "Eine japanische Bergstraße mit rotem Ahorn und Torii-Toren in der Abenddämmerung."
+  ],
+  "Túnel Submarino": [
+    "Underwater Tunnel",
+    "Unterwassertunnel"
+  ],
+  "Túnel de vidro transparente no fundo do oceano, cercado por arcos brilhantes e vida marinha.": [
+    "A glass tunnel on the ocean floor surrounded by glowing arches and marine life.",
+    "Ein gläserner Tunnel am Meeresboden, umgeben von leuchtenden Bögen und Meerestieren."
+  ],
+  "Ruínas Antigas": [
+    "Ancient Ruins",
+    "Antike Ruinen"
+  ],
+  "Difícil": [
+    "Hard",
+    "Schwer"
+  ],
+  "Templos dourados milenares, obeliscos com tochas flamejantes e curvas técnicas sob o crepúsculo.": [
+    "Ancient golden temples, torchlit obelisks and technical turns at twilight.",
+    "Uralte goldene Tempel, im Fackelschein leuchtende Obelisken und anspruchsvolle Kurven im Zwielicht."
+  ],
+  "Cidade nas Nuvens": [
+    "City in the Clouds",
+    "Wolkenstadt"
+  ],
+  "Autoestrada suspensa acima de um mar de nuvens douradas, torres futuristas e rampas elevadas.": [
+    "A suspended motorway above golden clouds, futuristic towers and elevated ramps.",
+    "Eine schwebende Autobahn über goldenen Wolken, futuristischen Türmen und hohen Rampen."
+  ],
+  "Base Lunar": [
+    "Lunar Base",
+    "Mondbasis"
+  ],
+  "Muito Difícil": [
+    "Very hard",
+    "Sehr schwer"
+  ],
+  "Pista energética sobre a superfície lunar com domos futuristas e a Terra brilhando no horizonte.": [
+    "An energy track on the Moon, with futuristic domes and Earth shining on the horizon.",
+    "Eine Energiestrecke auf dem Mond mit futuristischen Kuppeln und der leuchtenden Erde am Horizont."
+  ],
+  "Circuito Estelar": [
+    "Stellar Circuit",
+    "Sternenkurs"
+  ],
+  "A grande final cósmica! Pista luminosa arco-íris suspensa entre nebulosas, estrelas e portais.": [
+    "The cosmic grand finale! A glowing rainbow track suspended among nebulae, stars and portals.",
+    "Das kosmische Finale! Eine leuchtende Regenbogenstrecke schwebt zwischen Nebeln, Sternen und Portalen."
+  ],
+  "{0}/12 Fases": [
+    "{0}/12 stages",
+    "{0}/12 Etappen"
+  ],
+  "{0} acessórios": [
+    "{0} accessories",
+    "{0} Zubehörteile"
+  ],
+  "{0} acessório": [
+    "{0} accessory",
+    "{0} Zubehörteil"
+  ],
+  "Som: OFF": [
+    "Sound: OFF",
+    "Ton: AUS"
+  ],
+  "Vel. +{0}% • Acel. +{1}% • Nitro +{2}% • Curva +{3}%": [
+    "Speed +{0}% • Accel. +{1}% • Nitro +{2}% • Handling +{3}%",
+    "Tempo +{0} % • Beschl. +{1} % • Nitro +{2} % • Lenkung +{3} %"
+  ],
+  "Equipado ✓ (Clique p/ Remover)": [
+    "Equipped ✓ (Click to remove)",
+    "Montiert ✓ (Zum Entfernen klicken)"
+  ],
+  "Equipar no Carro": [
+    "Equip on car",
+    "Am Auto montieren"
+  ],
+  "Comprar por {2} Moedas": [
+    "Buy for {2} coins",
+    "Für {2} Münzen kaufen"
+  ],
+  "ADQUIRIDO": [
+    "PURCHASED",
+    "GEKAUFT"
+  ],
+  "{0} MOEDAS": [
+    "{0} COINS",
+    "{0} MÜNZEN"
+  ],
+  "{0} removido do carro.": [
+    "{0} removed from car.",
+    "{0} vom Auto entfernt."
+  ],
+  "{0} equipado no seu carro 3D!": [
+    "{0} fitted to your 3D car!",
+    "{0} an deinem 3D-Auto montiert!"
+  ],
+  "Faltam {0} moedas! Corra nas pistas para coletar mais.": [
+    "You need {0} more coins! Race to collect more.",
+    "Dir fehlen {0} Münzen! Fahre Rennen, um weitere zu sammeln."
+  ],
+  "Parabéns! {0} comprado e equipado no seu carro 3D!": [
+    "Congratulations! You bought {0} and fitted it to your 3D car!",
+    "Glückwunsch! Du hast {0} gekauft und an deinem 3D-Auto montiert!"
+  ],
+  "FASE {2}": [
+    "STAGE {2}",
+    "ETAPPE {2}"
+  ],
+  "{6} voltas": [
+    "{6} laps",
+    "{6} Runden"
+  ],
+  "Sem recorde": [
+    "No record yet",
+    "Noch kein Rekord"
+  ],
+  "FASE {0} DE 12 • {1}": [
+    "STAGE {0} OF 12 • {1}",
+    "ETAPPE {0} VON 12 • {1}"
+  ],
+  "Prévia do carro": [
+    "Car preview",
+    "Fahrzeugvorschau"
+  ],
+  "Vista 3D de {0}. Arraste ou use as setas para girar.": [
+    "3D view of {0}. Drag or use the arrows to rotate.",
+    "3D-Ansicht von {0}. Zum Drehen ziehen oder die Pfeiltasten nutzen."
+  ],
+  "Praça das Águas": [
+    "Fountain Square",
+    "Brunnenplatz"
+  ],
+  "Praça dos Ipês": [
+    "Ipê Square",
+    "Ipê-Platz"
+  ],
+  "Mirante do Farol": [
+    "Lighthouse Lookout",
+    "Leuchtturmaussicht"
+  ],
+  "Feira da Orla": [
+    "Waterfront Market",
+    "Ufermarkt"
+  ],
+  "Viaduto da Enseada": [
+    "Cove Viaduct",
+    "Buchtviadukt"
+  ],
+  "Roteiro das praças": [
+    "Square tour",
+    "Plätzetour"
+  ],
+  "Visite a fonte na Praça das Águas.": [
+    "Visit the fountain in Fountain Square.",
+    "Besuche den Brunnen am Brunnenplatz."
+  ],
+  "Chegue à Praça dos Ipês.": [
+    "Reach Ipê Square.",
+    "Erreiche den Ipê-Platz."
+  ],
+  "Entrega no porto": [
+    "Harbour delivery",
+    "Hafenlieferung"
+  ],
+  "Entre no Mercado da Praça para retirar a encomenda.": [
+    "Enter the market on the square to collect the parcel.",
+    "Hol das Paket im Markt am Platz ab."
+  ],
+  "Entre no Armazém do Porto para fazer a entrega.": [
+    "Enter the harbour warehouse to make the delivery.",
+    "Bring die Lieferung ins Hafenlager."
+  ],
+  "Travessia da Enseada": [
+    "Crossing the cove",
+    "Über die Bucht"
+  ],
+  "Chegue à rampa oeste do viaduto.": [
+    "Reach the viaduct’s west ramp.",
+    "Fahre zur Westrampe des Viadukts."
+  ],
+  "Alto do viaduto": [
+    "Top of the viaduct",
+    "Oben auf dem Viadukt"
+  ],
+  "Suba pela rampa e atravesse o centro do viaduto.": [
+    "Go up the ramp and cross the middle of the viaduct.",
+    "Fahre die Rampe hinauf und über die Mitte des Viadukts."
+  ],
+  "Saída leste": [
+    "East exit",
+    "Ostausfahrt"
+  ],
+  "Desça pela rampa leste.": [
+    "Go down the east ramp.",
+    "Fahre die Ostrampe hinunter."
+  ],
+  "Termine o passeio no Mirante do Farol.": [
+    "Finish the tour at Lighthouse Lookout.",
+    "Beende die Tour am Leuchtturmaussichtspunkt."
+  ],
+  "concluída! +": [
+    "complete! +",
+    "abgeschlossen! +"
+  ],
+  "Missão concluída · +": [
+    "Mission complete · +",
+    "Mission abgeschlossen · +"
+  ],
+  "Minha garagem": [
+    "My garage",
+    "Meine Garage"
+  ],
+  "Mercado da Praça": [
+    "Square Market",
+    "Markt am Platz"
+  ],
+  "Biblioteca Municipal": [
+    "City Library",
+    "Stadtbibliothek"
+  ],
+  "Galeria da Enseada": [
+    "Cove Gallery",
+    "Buchtgalerie"
+  ],
+  "Armazém do Porto": [
+    "Harbour Warehouse",
+    "Hafenlager"
+  ],
+  "Entrar no carro": [
+    "Get in the car",
+    "Einsteigen"
+  ],
+  "Localizar carro": [
+    "Locate car",
+    "Auto finden"
+  ],
+  "Entrar ·": [
+    "Enter ·",
+    "Betreten ·"
+  ],
+  "Seu carro": [
+    "Your car",
+    "Dein Auto"
+  ],
+  "Voltar à cidade →": [
+    "Back to the city →",
+    "Zurück in die Stadt →"
+  ],
+  "← Voltar à cidade": [
+    "← Back to the city",
+    "← Zurück in die Stadt"
+  ],
+  "Andar": [
+    "Walk",
+    "Gehen"
+  ],
+  "Siga a indicação até o carro": [
+    "Follow the marker to your car",
+    "Folge der Markierung zu deinem Auto"
+  ],
+  "Pare o carro para sair": [
+    "Stop the car to get out",
+    "Halte zum Aussteigen an"
+  ],
+  "Estacione com espaço junto à porta": [
+    "Park with room beside the door",
+    "Lass beim Parken Platz neben der Tür"
+  ],
+  "Setas para andar · Arraste a tela para olhar": [
+    "Arrows to walk · Drag to look around",
+    "Pfeile zum Gehen · Ziehen zum Umsehen"
+  ],
+  "WASD ou setas para andar · F para entrar no carro": [
+    "WASD or arrows to walk · F to get in the car",
+    "WASD oder Pfeile zum Gehen · F zum Einsteigen"
+  ],
+  "MUNDO ABERTO": [
+    "OPEN WORLD",
+    "OFFENE WELT"
+  ],
+  "Cidade Costeira": [
+    "Coastal City",
+    "Küstenstadt"
+  ],
+  "Passeio livre": [
+    "Free drive",
+    "Freie Fahrt"
+  ],
+  "Pare e toque em Sair do carro para explorar a pé": [
+    "Stop and tap Get out to explore on foot",
+    "Halte an und tippe auf Aussteigen, um zu Fuß weiterzugehen"
+  ],
+  "Escudo de plasma!": [
+    "Plasma shield!",
+    "Plasmaschild!"
+  ],
+  "Porto da Enseada": [
+    "Cove Harbour",
+    "Buchthafen"
+  ],
+  "Área do cais": [
+    "Dock area",
+    "Kaigelände"
+  ],
+  "Porto • Av. central a leste": [
+    "Harbour • Central Avenue to the east",
+    "Hafen • Hauptstraße im Osten"
+  ],
+  "Reiniciar passeio": [
+    "Restart drive",
+    "Ausfahrt neu starten"
+  ],
+  "Reiniciar fase": [
+    "Restart stage",
+    "Etappe neu starten"
+  ],
+  "FASE {0} DE 12": [
+    "STAGE {0} OF 12",
+    "ETAPPE {0} VON 12"
+  ],
+  "Fase {0} — {1}": [
+    "Stage {0} — {1}",
+    "Etappe {0} – {1}"
+  ],
+  "Volta 1/{0}": [
+    "Lap 1/{0}",
+    "Runde 1/{0}"
+  ],
+  "CAMPEÃO DA FASE!": [
+    "STAGE CHAMPION!",
+    "ETAPPENSIEG!"
+  ],
+  "PÓDIO CONQUISTADO!": [
+    "PODIUM FINISH!",
+    "PODIUMSPLATZ!"
+  ],
+  "CORRIDA CONCLUÍDA": [
+    "RACE COMPLETE",
+    "RENNEN BEENDET"
+  ],
+  "{0}º Lugar — {1}": [
+    "Position {0} — {1}",
+    "Platz {0} – {1}"
+  ],
+  "Próxima Fase ({0}) →": [
+    "Next stage ({0}) →",
+    "Nächste Etappe ({0}) →"
+  ],
+  "Jogar Novamente Fase 01 →": [
+    "Replay stage 01 →",
+    "Etappe 01 erneut fahren →"
+  ],
+  "JÁ!": [
+    "GO!",
+    "LOS!"
+  ],
+  "DERRAPAGEM!": [
+    "SKID!",
+    "SCHLEUDERN!"
+  ],
+  "ÚLTIMA VOLTA!": [
+    "FINAL LAP!",
+    "LETZTE RUNDE!"
+  ],
+  "VOLTA {0} / {1}": [
+    "LAP {0} / {1}",
+    "RUNDE {0} / {1}"
+  ],
+  "CAIXA BÔNUS! +50 MOEDAS": [
+    "BONUS BOX! +50 COINS",
+    "BONUSBOX! +50 MÜNZEN"
+  ],
+  "CILINDRO NITRO! +40% TURBO": [
+    "NITRO CANISTER! +40% TURBO",
+    "NITROFLASCHE! +40 % TURBO"
+  ],
+  "ESCUDO DE PLASMA! +15 MOEDAS": [
+    "PLASMA SHIELD! +15 COINS",
+    "PLASMASCHILD! +15 MÜNZEN"
+  ],
+  "Volta {0}/{1}": [
+    "Lap {0}/{1}",
+    "Runde {0}/{1}"
+  ],
+  "Câmera: Perseguição": [
+    "Camera: Chase",
+    "Kamera: Verfolgung"
+  ],
+  "Câmera: Panorâmica": [
+    "Camera: Panoramic",
+    "Kamera: Panorama"
+  ],
+  "Câmera: Capô": [
+    "Camera: Bonnet",
+    "Kamera: Motorhaube"
+  ],
+  "Ao ar livre": [
+    "Outdoors",
+    "Im Freien"
+  ],
+  "Oficina": [
+    "Workshop",
+    "Werkstatt"
+  ],
+  "PORTO": [
+    "HARBOUR",
+    "HAFEN"
+  ],
+  "Mirante": [
+    "Lookout",
+    "Aussichtspunkt"
+  ],
+  "Viaduto": [
+    "Viaduct",
+    "Viadukt"
+  ],
+  "Marcar {1}": [
+    "Mark {1}",
+    "{1} markieren"
+  ],
+  "· Em curso": [
+    "· In progress",
+    "· Läuft"
+  ],
+  "Concluída ·": [
+    "Completed ·",
+    "Abgeschlossen ·"
+  ],
+  "moedas recebidas": [
+    "coins received",
+    "Münzen erhalten"
+  ],
+  "Recompensa:": [
+    "Reward:",
+    "Belohnung:"
+  ],
+  "Seguir objetivo": [
+    "Track objective",
+    "Ziel verfolgen"
+  ],
+  "Retomar missão": [
+    "Resume mission",
+    "Mission fortsetzen"
+  ],
+  "Turbo 3D · Grande Prêmio": [
+    "Turbo 3D · Grand Prix",
+    "Turbo 3D · Grand Prix"
+  ],
+  "Dispute 12 corridas ou explore a Cidade Costeira. Desça do carro e descubra a pé as ruas, os moradores e as missões da cidade.": [
+    "Race on 12 tracks or explore Coastal City. Step out of the car and discover the streets, residents and missions on foot.",
+    "Fahre 12 Rennen oder erkunde die Küstenstadt. Steig aus und entdecke zu Fuß die Straßen, die Bewohner und die Missionen."
+  ],
+  "Jogar Turbo": [
+    "Play Turbo",
+    "Turbo spielen"
+  ],
+  "Explore a cidade · Freie até parar e segure para dar ré": [
+    "Explore the city · Brake to a stop, then hold to reverse",
+    "Erkunde die Stadt · Bremse bis zum Stillstand und halte die Bremse zum Rückwärtsfahren"
+  ],
+  "Dispute 12 corridas ou explore a Cidade Costeira. Atravesse o viaduto, visite as praças e encontre missões no mapa.": [
+    "Race on 12 tracks or explore Coastal City. Cross the viaduct, visit the squares and find missions on the map.",
+    "Fahre 12 Rennen oder erkunde die Küstenstadt. Überquere den Viadukt, besuche die Plätze und finde Missionen auf der Karte."
+  ],
+  "1º": [
+    "1st",
+    "1."
+  ],
+  "2º": [
+    "2nd",
+    "2."
+  ],
+  "3º": [
+    "3rd",
+    "3."
+  ],
+  "4º": [
+    "4th",
+    "4."
+  ],
+  "5º": [
+    "5th",
+    "5."
+  ],
+  "6º": [
+    "6th",
+    "6."
+  ],
+  "{0} de {1} coletadas": [
+    "{0} of {1} collected",
+    "{0} von {1} gesammelt"
+  ],
+  "{0} concluída! +{1} moedas": [
+    "{0} complete! +{1} coins",
+    "{0} abgeschlossen! +{1} Münzen"
+  ],
+  "Missão concluída · +{0} moedas": [
+    "Mission complete · +{0} coins",
+    "Mission abgeschlossen · +{0} Münzen"
+  ],
+  "Concluída · {0} moedas recebidas": [
+    "Completed · {0} coins received",
+    "Abgeschlossen · {0} Münzen erhalten"
+  ],
+  "Recompensa: {0} moedas.": [
+    "Reward: {0} coins.",
+    "Belohnung: {0} Münzen."
+  ]
+}

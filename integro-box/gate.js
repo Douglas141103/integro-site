@@ -1,4 +1,4 @@
-import {supabase,requireFamily} from './access.js?v=20261104-auth1';
+import {supabase,requireFamily} from './access.js?v=20261204-i18n';
 // Old game links must enter through the catalog before any game installer runs.
 const gameAnchors=new Set(['#interdance','#interdace','#gosnake','#interball','#fruitbox','#egggame','#fuitcort','#integrocraft','#blueworld','#blue-world','#shark','#tower','#descubra']);
 if(gameAnchors.has(location.hash))history.replaceState(history.state,'',location.pathname+location.search);
@@ -43,7 +43,7 @@ try {
   window.BoxStorage.canPreviewCrystalStages = user.id === '17f975c7-065e-41ca-a959-47d916d77f78';
   supabase.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'||(session&&session.user.id!==user.id)||(!session&&event!=='INITIAL_SESSION'))lock();});
   phase('Preparando os seus mundos…');
-  const {mountPlayerProfile}=await import('./player-profile.js?v=20261016-intgem1');
+  const {mountPlayerProfile}=await import('./player-profile.js?v=20261204-i18n');
   mountPlayerProfile(user);
   const {startPresence}=await import('./presence.js?v=20261031-catalogbots1');
   if(!unloaded)startPresence(user);
@@ -55,7 +55,7 @@ try {
   phase('Montando as aventuras 3D…');
   await script('./egg.js?v=20261118-ovo-guardioes16');
   await script('./fruit.js?v=20261016-fruit-compact1');
-  await script('./worlds.js?v=20261119-fuitcort-musica1');
+  await script('./worlds.js?v=20261204-i18n');
   phase('Conectando amigos e salas…');
   await import('./multiplayer.js?v=20261103-original1');
   if(!unloaded)await import('./chat.js?v=20261016-intgem1');
@@ -69,16 +69,16 @@ try {
   if(!unloaded){const {installRush}=await import('./rush.js?v=20261016-eggshop1');installRush();}
   if(!unloaded){const {installShark}=await import('./shark-loader.js?v=20261021-economy1');installShark();}
   if(!unloaded){const {installTower}=await import('./tower-loader.js?v=20261022-tower2');installTower();}
-  if(!unloaded){const {installDino}=await import('./dino/loader.mjs?v=20261112-update1');installDino(supabase);}
-  if(!unloaded){const {installEngole}=await import('./engole/loader.mjs?v=20261112-update1');installEngole(supabase,user);}
+  if(!unloaded){const {installDino}=await import('./dino/loader.mjs?v=20261204-i18n');installDino(supabase);}
+  if(!unloaded){const {installEngole}=await import('./engole/loader.mjs?v=20261204-i18n');installEngole(supabase,user);}
   if(!unloaded){const {startUsage}=await import('./usage.js?v=20261105-engole1');startUsage();}
-  if(!unloaded){const {installDescubra}=await import('./descubra-loader.js?v=20261119-jury2');installDescubra();}
-  if(!unloaded)await script('./xadrez-loader.js?v=20261115-chess-theme1');
-  if(!unloaded)await script('./cristais/loader.js?v=20261121-cristais-coleta1');
+  if(!unloaded){const {installDescubra}=await import('./descubra-loader.js?v=20261204-i18n');installDescubra();}
+  if(!unloaded)await script('./xadrez-loader.js?v=20261204-i18n');
+  if(!unloaded)await script('./cristais/loader.js?v=20261204-i18n');
   if(!unloaded)await script('./damas/v1/loader.js');
   if(!unloaded)await script('./turbo/v2/loader.js');
   phase('Organizando seu catálogo…');
-  if(!unloaded)await script('./catalog.js?v=20261127-turbo2');
+  if(!unloaded)await script('./catalog.js?v=20261204-i18n');
   if(!unloaded){gate.setAttribute('aria-busy','false');document.body.classList.remove('box-locked');gate.hidden=true;const {startIntGem}=await import('./intgem.js?v=20261118-ovo-loja-artes1');await startIntGem({user});void window.BoxMultiplayer?.resumeDeparture();}
   document.getElementById('boxLogout').onclick=async()=>{await window.BoxEggCloud?.flush();await window.BoxUsage?.stop();
  window.BoxMultiplayer?.disconnect();await supabase.auth.signOut();lock();};

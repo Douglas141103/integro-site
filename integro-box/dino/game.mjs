@@ -130,13 +130,28 @@ export function createGame(app,{rpc,storage,exit}) {
       if(current!==epoch||!visible||ranking.hidden)return;
       board.replaceChildren();
       if(data.me){best=Math.max(best,data.me.score);safeWrite(storage,'dino-best',best);paint();}
-      const own=document.createElement('p');own.textContent=data.me?'Você ocupa o '+data.me.position+'º lugar como '+data.me.name+' · '+fmt(data.me.score)+' pontos.':'Conclua uma corrida para entrar no ranking.';board.append(own);
+      // Localise the sentence before inserting the player's name as plain text.
+      const t=source=>window.BoxI18n?.t(source)??source;
+      const ownedText=(element,source,values)=>{
+        element.setAttribute('translate','no');
+        element.textContent=t(source).replace(/\{(\d+)\}/g,(_,i)=>String(values[i]));
+      };
+      const own=document.createElement('p');
+      if(data.me){
+        const score=window.BoxI18n?.number(data.me.score)??fmt(data.me.score);
+        ownedText(own,'Você ocupa o {0}º lugar como {1} · {2} pontos.',[data.me.position,data.me.name,score]);
+      }else own.textContent='Conclua uma corrida para entrar no ranking.';
+      board.append(own);
       const list=document.createElement('ol');list.className='dino-leaders';board.append(list);
       for(const player of data.leaders){
         const row=document.createElement('li');
-        for(const value of [player.position+'º',player.mine?player.name+' (você)':player.name,'Fase '+player.stage,fmt(player.score)+' pts']){
-          const cell=document.createElement('span');cell.textContent=value;row.append(cell);
-        }
+        const position=document.createElement('span'),name=document.createElement('span');
+        const stage=document.createElement('span'),score=document.createElement('span');
+        ownedText(position,'{0}º',[player.position]);
+        name.setAttribute('translate','no');
+        if(player.mine)ownedText(name,'{0} (você)',[player.name]);else name.textContent=player.name;
+        stage.textContent='Fase '+player.stage;score.textContent=fmt(player.score)+' pts';
+        row.append(position,name,stage,score);
         if(player.mine)row.classList.add('mine');list.append(row);
       }
     }catch{if(current===epoch&&visible)board.textContent='Não foi possível carregar o ranking. Confira a conexão e abra-o novamente.';}

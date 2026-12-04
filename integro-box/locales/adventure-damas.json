@@ -1,0 +1,270 @@
+{
+  "Damas 3D — Duelo das Rainhas": [
+    "3D Checkers — Duel of the Queens",
+    "Dame 3D – Duell der Königinnen"
+  ],
+  "Damas 3D": [
+    "3D Checkers",
+    "Dame 3D"
+  ],
+  "Campos de Cerejeira": [
+    "Cherry Blossom Fields",
+    "Kirschblütenfelder"
+  ],
+  "Vez das Brancas": [
+    "White to move",
+    "Weiß ist am Zug"
+  ],
+  "Captura!": [
+    "Capture!",
+    "Schlagen!"
+  ],
+  "Peças Brancas restantes": [
+    "White pieces remaining",
+    "Verbleibende weiße Steine"
+  ],
+  "Brancas": [
+    "White",
+    "Weiß"
+  ],
+  "Peças Pretas restantes": [
+    "Black pieces remaining",
+    "Verbleibende schwarze Steine"
+  ],
+  "Pretas": [
+    "Black",
+    "Schwarz"
+  ],
+  "Alternar modo de jogo": [
+    "Switch game mode",
+    "Spielmodus wechseln"
+  ],
+  "vs IA": [
+    "vs AI",
+    "gegen KI"
+  ],
+  "Alternar ângulo da câmera": [
+    "Switch camera angle",
+    "Kamerawinkel ändern"
+  ],
+  "🎥 Câmera": [
+    "🎥 Camera",
+    "🎥 Kamera"
+  ],
+  "Ver regras e controles": [
+    "View rules and controls",
+    "Regeln und Steuerung anzeigen"
+  ],
+  "Reiniciar partida": [
+    "Restart match",
+    "Partie neu starten"
+  ],
+  "↻ Novo": [
+    "↻ New",
+    "↻ Neu"
+  ],
+  "A Dama desperta!": [
+    "The queen awakens!",
+    "Die Königin erwacht!"
+  ],
+  "Clique na peça para mover • Arraste para girar a câmera • Scroll para zoom": [
+    "Select a piece to move • Drag to rotate the camera • Scroll to zoom",
+    "Stein zum Ziehen auswählen • Ziehen zum Drehen • Scrollen zum Zoomen"
+  ],
+  "♛ Regras & Controles": [
+    "♛ Rules & Controls",
+    "♛ Regeln und Steuerung"
+  ],
+  "Movimento:": [
+    "Movement:",
+    "Ziehen:"
+  ],
+  "Pedras andam 1 casa na diagonal para frente. Rainhas (Damas) deslizam várias casas em qualquer diagonal livre.": [
+    "Pieces move one square diagonally forwards. Crowned pieces can slide any distance along an open diagonal.",
+    "Steine ziehen ein Feld diagonal vorwärts. Damen können auf einer freien Diagonale beliebig weit ziehen."
+  ],
+  "Captura Cinematográfica:": [
+    "Cinematic captures:",
+    "Schlagen mit Animation:"
+  ],
+  "A captura é obrigatória (para frente ou para trás). Ao capturar, uma": [
+    "Captures are compulsory, forwards or backwards. When you capture, a",
+    "Schlagen ist Pflicht, vorwärts wie rückwärts. Beim Schlagen steigt eine"
+  ],
+  "Dama Guerreira": [
+    "warrior queen",
+    "Kriegerkönigin"
+  ],
+  "emerge de dentro da peça e destrói a adversária em pedaços!": [
+    "rises from your piece and shatters the opponent!",
+    "aus deinem Stein und zerschmettert den gegnerischen Stein!"
+  ],
+  "Ascensão da Rainha:": [
+    "Crowning a queen:",
+    "Krönung:"
+  ],
+  "Ao alcançar a última fileira, a Dama sai de dentro da peça, recebe a": [
+    "On reaching the last row, the queen emerges from the piece and receives the",
+    "Auf der letzten Reihe erhebt sich die Königin aus dem Stein, erhält die"
+  ],
+  "Coroa Real": [
+    "royal crown",
+    "Königskrone"
+  ],
+  "em um feixe de luz e transforma a peça em Rainha.": [
+    "in a beam of light, turning the piece into a queen.",
+    "in einem Lichtstrahl und verwandelt den Stein in eine Dame."
+  ],
+  "Câmera 3D:": [
+    "3D camera:",
+    "3D-Kamera:"
+  ],
+  "Arraste com o mouse ou dedo para girar o tabuleiro, use a roda do mouse para aproximar ou clique em": [
+    "Drag with your mouse or finger to rotate the board, scroll to zoom, or click",
+    "Ziehe mit Maus oder Finger, um das Brett zu drehen. Zoome mit dem Mausrad oder klicke auf"
+  ],
+  "para alternar ângulos.": [
+    "to switch views.",
+    ", um die Ansicht zu wechseln."
+  ],
+  "Entendi, vamos jogar!": [
+    "Got it, let's play!",
+    "Verstanden, los geht’s!"
+  ],
+  "Vitória das Brancas!": [
+    "White wins!",
+    "Weiß gewinnt!"
+  ],
+  "Todas as peças inimigas foram destruídas.": [
+    "All opposing pieces were destroyed.",
+    "Alle gegnerischen Steine wurden geschlagen."
+  ],
+  "Turnos": [
+    "Turns",
+    "Züge"
+  ],
+  "Capturas": [
+    "Captures",
+    "Geschlagene Steine"
+  ],
+  "Rainhas": [
+    "Queens",
+    "Damen"
+  ],
+  "Jogar Novamente": [
+    "Play again",
+    "Noch einmal spielen"
+  ],
+  "Desativar música de fundo": [
+    "Mute background music",
+    "Hintergrundmusik ausschalten"
+  ],
+  "Ativar música de fundo": [
+    "Enable background music",
+    "Hintergrundmusik einschalten"
+  ],
+  "Vale das Cerejeiras": [
+    "Cherry Blossom Valley",
+    "Kirschblütental"
+  ],
+  "Riacho de Sakura": [
+    "Sakura Brook",
+    "Sakura-Bach"
+  ],
+  "Lanternas de Pedra": [
+    "Stone Lanterns",
+    "Steinlaternen"
+  ],
+  "Lago do Pôr do Sol": [
+    "Sunset Lake",
+    "Abendrotsee"
+  ],
+  "Topo — Jardim de Pedra": [
+    "Overhead — Rock Garden",
+    "Draufsicht – Steingarten"
+  ],
+  "A Dama Branca emerge e destrói!": [
+    "The white queen rises and strikes!",
+    "Die weiße Königin erhebt sich und schlägt zu!"
+  ],
+  "A Dama Negra emerge e destrói!": [
+    "The black queen rises and strikes!",
+    "Die schwarze Königin erhebt sich und schlägt zu!"
+  ],
+  "A Dama Branca ascende a Rainha!": [
+    "White is crowned!",
+    "Weiß erhält eine Dame!"
+  ],
+  "A Dama Negra ascende a Rainha!": [
+    "Black is crowned!",
+    "Schwarz erhält eine Dame!"
+  ],
+  "Captura em cadeia disponível!": [
+    "Another capture is available!",
+    "Du kannst weiterschlagen!"
+  ],
+  "Vitória da IA (Pretas)!": [
+    "The AI wins as Black!",
+    "Die KI gewinnt mit Schwarz!"
+  ],
+  "Vitória das Pretas!": [
+    "Black wins!",
+    "Schwarz gewinnt!"
+  ],
+  "Suas Damas dominaram o tabuleiro!": [
+    "Your queens ruled the board!",
+    "Deine Damen haben das Brett beherrscht!"
+  ],
+  "As Damas Negras conquistaram a partida.": [
+    "The black queens won the match.",
+    "Die schwarzen Damen haben die Partie gewonnen."
+  ],
+  "IA Pensando...": [
+    "AI thinking…",
+    "KI überlegt …"
+  ],
+  "Vez das Pretas": [
+    "Black to move",
+    "Schwarz ist am Zug"
+  ],
+  "Captura obrigatória! Escolha uma peça destacada em vermelho.": [
+    "You must capture! Choose a piece highlighted in red.",
+    "Du musst schlagen! Wähle einen rot markierten Stein."
+  ],
+  "2 Jogadores": [
+    "2 players",
+    "2 Spieler"
+  ],
+  "Modo: 1 Jogador vs IA": [
+    "Mode: 1 player vs AI",
+    "Modus: 1 Spieler gegen KI"
+  ],
+  "Modo: 2 Jogadores Local": [
+    "Mode: 2 local players",
+    "Modus: 2 Spieler am selben Gerät"
+  ],
+  "Damas · Duelo das Rainhas": [
+    "Checkers · Duel of the Queens",
+    "Dame · Duell der Königinnen"
+  ],
+  "Capture na diagonal, coroe suas peças e desafie o computador ou outra pessoa no mesmo aparelho.": [
+    "Capture diagonally, crown your pieces and challenge the computer or another player on the same device.",
+    "Schlage diagonal, lass deine Steine krönen und fordere den Computer oder einen zweiten Spieler am selben Gerät heraus."
+  ],
+  "Jogar Damas": [
+    "Play checkers",
+    "Dame spielen"
+  ],
+  "Ativar/Desativar música de fundo": [
+    "Toggle background music",
+    "Hintergrundmusik ein- oder ausschalten"
+  ],
+  "Ativar/Desativar efeitos sonoros": [
+    "Toggle sound effects",
+    "Soundeffekte ein- oder ausschalten"
+  ],
+  "Câmera: {0}": [
+    "Camera: {0}",
+    "Kamera: {0}"
+  ]
+}

@@ -80,3 +80,33 @@ test('translated word puzzles remain solvable and memory pairs retain both learn
   assert.match(w.document.querySelector('#feedback [translate=no]').textContent,lang==='de'?/Katze/:/gato/);dom.window.close();
  }
 });
+
+test('first visit follows the browser language, and a saved choice takes priority',async()=>{
+ const fresh=new JSDOM('<h1>Idioma</h1>',{url:'https://example.com/integro-box/',runScripts:'outside-only',pretendToBeVisual:true});
+ const page=fresh.window;
+ Object.defineProperty(page.navigator,'languages',{value:['fr-FR','de-AT']});
+ page.fetch=async()=>({ok:true,json:async()=>dictionaries.de});page.eval(runtime);
+ await page.BoxI18n.ready;
+ assert.equal(page.document.documentElement.lang,'de-DE');
+ assert.equal(page.document.querySelector('h1').textContent,'Sprache');
+ assert.equal(page.localStorage.getItem('integro-box-language-v1'),null);
+ await page.BoxI18n.setLanguage('pt');
+ assert.equal(page.localStorage.getItem('integro-box-language-v1'),'pt');
+ fresh.window.close();
+});
+
+test('embedded games inherit the catalog language immediately and follow manual changes',async()=>{
+ const dom=setup('<iframe src="/integro-box/xadrez/"></iframe>','de'),parent=dom.window;
+ await parent.BoxI18n.ready;
+ const child=parent.document.querySelector('iframe').contentWindow;
+ child.document.write('<html><body><button>Fechar</button></body></html>');child.document.close();
+ child.fetch=()=>{throw new Error('The parent already loaded these translations');};
+ child.eval(runtime);await child.BoxI18n.ready;
+ assert.equal(child.document.documentElement.lang,'de-DE');
+ assert.equal(child.document.querySelector('button').textContent,parent.BoxI18n.t('Fechar'));
+ await parent.BoxI18n.setLanguage('en');
+ assert.equal(child.document.querySelector('button').textContent,'Close');
+ await parent.BoxI18n.setLanguage('pt');
+ assert.equal(child.document.querySelector('button').textContent,'Fechar');
+ parent.close();
+});
