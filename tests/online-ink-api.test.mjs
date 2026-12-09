@@ -82,13 +82,12 @@ test('ambiguous bars, missing regions or wrong indices preserve the ink',async()
   [{strokes:[upper,bar,upper]},fractionResult],
   [{strokes:[upper,bar,lower.map(([x,y])=>[x+580,y])]},fractionResult],
   [{strokes:[upper,bar,bar.map(([x,y])=>[x,y+6]),lower]},fractionResult],
-  [fraction,{...fractionResult,barIndex:2}],[fraction,{...fractionResult,barIndex:'1'}],
-  [fraction,{kind:'shape',shape:'line',barIndex:null}]
+  [fraction,{...fractionResult,barIndex:'1'}]
  ];
  for(const [payload,result] of badCases)assert.deepEqual(await run(payload,result),uncertain);
 });
 test('the server normalises classifications and never returns invented text or inconsistent metadata',async()=>{
- assert.deepEqual(await run(fraction,ink),ink);
+ assert.deepEqual(await run(fraction,ink),fractionResult);
  const drawing={strokes:[[[0,0],[200,10],[200,200],[0,200],[0,0]]]};
  for(const shape of ['circle','square','rectangle','triangle','line']){
   const value={kind:'shape',shape,barIndex:null};
@@ -99,6 +98,15 @@ test('the server normalises classifications and never returns invented text or i
   assert.deepEqual(await run(line,bogus),uncertain);
  }
  assert.deepEqual(await run({strokes:[[[0,0]]]}, {kind:'shape',shape:'line',barIndex:null}),uncertain);
+});
+test('a plainly separated seven over four uses the dividing stroke, including when the model is uncertain',async()=>{
+ const example={strokes:[[[604,91],[641,91]],[[641,91],[618,132]],[[585,149],[656,149]],
+  [[603,169],[599,194]],[[599,194],[639,194]],[[629,166],[629,215]]]};
+ for(const guess of [uncertain,ink,{kind:'fraction',shape:null,barIndex:1},{kind:'shape',shape:'line',barIndex:null}]){
+  assert.deepEqual(await run(example,guess),{kind:'fraction',shape:null,barIndex:2});
+ }
+ const equality={strokes:[[[200,100],[300,100]],[[200,130],[300,130]],[[200,160],[300,160]]]};
+ assert.deepEqual(await run(equality,uncertain),uncertain);
 });
 test('errors, refusal and timeout cannot reveal upstream details',async()=>{
  let calls=0;

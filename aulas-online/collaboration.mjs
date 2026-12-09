@@ -192,6 +192,9 @@ export function mountCollaboration(root,room,recognize){
  const self={id:room.self.member_id,name:room.self.name,isTeacher:room.self.isTeacher};
  let model,stroke=null,pending=[],lastPoint=null,lastFlush=0,chatRevision='',drawing=false,disposed=false;
  let ink,mathBoard,paperImage=null;
+ const canDraft=()=>self.isTeacher&&!room.closed&&$('board-tool').value==='ink-ai';
+ const canDraw=()=>canDraft()||(model.ready&&(self.isTeacher||model.state.allowed));
+ const updateCanvasAccess=()=>{const writable=canDraw();canvas.setAttribute('aria-disabled',String(!writable));canvas.style.cursor=writable?'crosshair':'not-allowed';};
  const error=message=>{$('collab-status').textContent=message;};
  const send=action=>{try{return model.submit(action)!==false;}catch(e){error(e.message);return false;}};
  const paint=state=>{
@@ -226,10 +229,10 @@ export function mountCollaboration(root,room,recognize){
    if(event?.action.type==='chat'&&event.author!==self.id){
     root.dispatchEvent(new root.ownerDocument.defaultView.Event('room-chat-received',{bubbles:true}));
    }
-   const allowed=ready&&(self.isTeacher||state.allowed);canvas.setAttribute('aria-disabled',String(!allowed));canvas.style.cursor=allowed?'crosshair':'not-allowed';
+   const allowed=ready&&(self.isTeacher||state.allowed);updateCanvasAccess();
    ink?.update();mathBoard?.setWritable(allowed);
    $('board-permission').checked=state.allowed;$('board-undo').disabled=!allowed;$('chat-send').disabled=!ready;$('chat-message').disabled=!ready;
-   $('collab-status').textContent=!ready?'Conectando chat e quadro ao professor...':allowed?'Chat conectado. Você pode escrever no quadro.':'Chat conectado. Aguarde o professor liberar o desenho no quadro.';
+   $('collab-status').textContent=!ready?(self.isTeacher?'Reconectando o quadro. Você pode preparar o rascunho em Ajeitar escrita e compartilhá-lo quando a conexão voltar.':'Conectando chat e quadro ao professor...'):allowed?'Chat conectado. Você pode escrever no quadro.':'Chat conectado. Aguarde o professor liberar o desenho no quadro.';
    const signature=state.chat.map(m=>m.id).join(',');
    if(chatRevision!==signature){
     chatRevision=signature;const log=$('chat-messages');const nearBottom=log.scrollHeight-log.scrollTop-log.clientHeight<70;
@@ -243,10 +246,10 @@ export function mountCollaboration(root,room,recognize){
  const tool=$('board-tool'),textLabel=$('board-text').closest('label');
  const tidyOption=tool.querySelector('option[value="ink-ai"]');
  if(tidyOption){tidyOption.hidden=!self.isTeacher;tool.value=self.isTeacher?'ink-ai':'pen';}
- const showTextInput=()=>{textLabel.hidden=tool.value!=='text';};
+ const showTextInput=()=>{textLabel.hidden=tool.value!=='text';updateCanvasAccess();};
  tool.addEventListener('change',showTextInput);showTextInput();
  mathBoard=mountMathBoard(root,{submit:send});
- ink=mountInkTools({host:$('board-ink-tools'),canvas,tool:$('board-tool'),canWrite:()=>model.ready&&(self.isTeacher||model.state.allowed),color:()=>$('board-color').value,width:()=>Number($('board-width').value),publish:send,recognize});
+ ink=mountInkTools({host:$('board-ink-tools'),canvas,tool:$('board-tool'),canWrite:canDraw,color:()=>$('board-color').value,width:()=>Number($('board-width').value),publish:send,recognize});
  const off=room.onData({open:person=>model.open(person),message:(person,msg)=>model.receive(person,msg),close:person=>model.closed(person)});
  $('board-teacher').hidden=!self.isTeacher;$('board-clear').hidden=!self.isTeacher;
  $('chat-form').onsubmit=event=>{event.preventDefault();const input=$('chat-message');if(send({type:'chat',text:input.value.trim()}))input.value='';};

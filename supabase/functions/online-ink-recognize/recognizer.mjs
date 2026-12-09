@@ -61,6 +61,26 @@ function fractionBars(strokes){
  return candidates;
 }
 
+// A digit may have its own horizontal stroke (7 and 4 both do). Only the
+// fraction bar spans two separate groups with a clear gap on either side.
+function isolatedFractionBar(strokes,candidates){
+ const boxes=strokes.map(bounds);
+ const matches=candidates.filter(index=>{
+  const bar=boxes[index],w=bar.width,gap=w*.025;
+  const top=[],bottom=[];
+  for(const [i,b] of boxes.entries()){
+   if(i===index)continue;
+   if(b.x0<bar.x0-w*.17||b.x1>bar.x1+w*.17)return false;
+   if(b.y1<bar.y0-gap)top.push(b);
+   else if(b.y0>bar.y1+gap)bottom.push(b);
+   else return false;
+  }
+  return [top,bottom].every(group=>group.length&&group.some(b=>b.height>w*.13)&&
+   group.every(b=>Math.max(Math.abs(b.y1-bar.y0),Math.abs(b.y0-bar.y1))<=w*1.9));
+ });
+ return matches.length===1?matches[0]:null;
+}
+
 // PNG grayscale at one bit per pixel. The only inputs to this encoder are validated pen coordinates.
 const crcTable=Uint32Array.from({length:256},(_,index)=>{
  let n=index;
@@ -135,6 +155,12 @@ const systemMessage=[
 function normalize(result,strokes,bars){
  if(!result||typeof result!=='object'||Array.isArray(result)||Object.keys(result).length!==3||
     !Object.hasOwn(result,'barIndex')||!Object.hasOwn(result,'shape')||!classes.includes(result.kind))return uncertain();
+ const specificBar=isolatedFractionBar(strokes,bars);
+ if(specificBar!==null&&(
+  (result.kind==='fraction'&&result.shape===null&&Number.isInteger(result.barIndex))||
+  (result.barIndex===null&&((result.kind==='shape'&&shapes.includes(result.shape))||
+   (['ink','uncertain'].includes(result.kind)&&result.shape===null)))
+ ))return {kind:'fraction',shape:null,barIndex:specificBar};
  if(result.kind==='fraction'){
   if(result.shape!==null||bars.length!==1||result.barIndex!==bars[0])return uncertain();
   return {kind:'fraction',shape:null,barIndex:bars[0]};

@@ -72,3 +72,24 @@ test('a handwritten fraction preserves its layout on the student board and the a
   assert.match(student.get('live-activities').textContent,/Quanto é 2 \+ 2/);
  }finally{student.close();teacher.close();}
 });
+
+test('a second teacher device can draft and recognize while the shared board reconnects',async()=>{
+ const dom=new JSDOM(html,{pretendToBeVisual:true}),win=dom.window,doc=win.document;
+ const canvas=doc.getElementById('board-canvas');
+ win.HTMLCanvasElement.prototype.getContext=()=>new Proxy({},{get:()=>()=>{}});
+ canvas.getBoundingClientRect=()=>({left:0,top:0,width:canvas.width,height:canvas.height});
+ let calls=0;
+ const room={self:{member_id:'device-2',isTeacher:true,coordinator_id:'device-1'},peers:new Map(),onData:()=>()=>{},sendData:()=>false};
+ const close=mountCollaboration(doc.getElementById('collaboration'),room,async()=>{calls++;return {kind:'ink',barIndex:null,shape:null};});
+ try{
+  assert.equal(room.collaboration.ready,false);assert.equal(canvas.getAttribute('aria-disabled'),'false');
+  for(const [type,y] of [['pointerdown',80],['pointermove',91],['pointerup',105]]){
+   const event=new win.MouseEvent(type,{button:0,clientX:90,clientY:y});
+   Object.defineProperties(event,{isPrimary:{value:true},pointerId:{value:1}});canvas.dispatchEvent(event);
+  }
+  doc.querySelector('[data-ai="finish"]').click();await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(calls,1);doc.querySelector('[data-ai="apply"]').click();
+  assert.equal(room.collaboration.state.board.length,0);
+  assert.equal(doc.querySelector('[data-ai="original"]').disabled,false);
+ }finally{close();win.close();}
+});
