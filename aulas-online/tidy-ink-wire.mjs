@@ -62,6 +62,7 @@ export function paintTidyInk(ctx,a,width,height){
  ctx.stroke();
 }
 export function boardPointCount(action){
+ if(action.type==='text'&&action.card)return action.card.title.length+action.card.lead.length+action.card.answer.length+action.card.steps.reduce((sum,s)=>sum+s.length,0);
  if(action.type==='draw')return action.points.length;
  if(action.type==='tidy-ink')return action.strokes.reduce((sum,stroke)=>sum+stroke.length,0);
  return 0;

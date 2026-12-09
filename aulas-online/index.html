@@ -6,7 +6,7 @@
 <link rel="stylesheet" href="./math-board.css?v=20261209-quadro1">
 <link rel="stylesheet" href="./board-document.css?v=20261209-quadro1">
 <link rel="stylesheet" href="./live-activities.css?v=20261209-quadro1">
-<link rel="stylesheet" href="./board-studio.css?v=20261209-retrato2"></head>
+<link rel="stylesheet" href="./board-studio.css?v=20261209-box1"></head>
 <body>
 <a class="skip-link" href="#main-content">Ir para o conteúdo</a>
 <header><a class="brand" href="/portal-familia/dashboard.html"><img src="/logo-whatsapp.png" alt=""><span>INTEGRO<small>Aulas online</small></span></a><nav aria-label="Portal"><a id="back" href="/portal-familia/dashboard.html">Voltar ao portal</a><span id="user"></span></nav></header>
@@ -81,7 +81,9 @@
     <button type="button" id="board-clear-cancel" class="secondary">Cancelar</button>
    </div>
    </details></div>
-   <div class="board-desk"><canvas id="board-canvas" width="768" height="1024" aria-label="Folha em retrato para desenhar e escrever com mouse, caneta ou toque"></canvas></div>
+   <div class="board-desk"><div class="board-zoom" role="group" aria-label="Zoom da folha"><button type="button" id="board-minus" aria-label="Reduzir zoom">−</button><output id="board-scale" aria-label="Zoom atual">100%</output><button type="button" id="board-plus" aria-label="Ampliar zoom">+</button><button type="button" id="board-fit">Ajustar</button><button type="button" id="board-pan" aria-pressed="false" title="Arraste para mover e use dois dedos para ampliar">Mover folha</button></div>
+    <div id="board-viewport" tabindex="0" role="region" aria-label="Visualização da folha"><div id="board-page"><canvas id="board-canvas" width="768" height="1024" aria-label="Folha em retrato para desenhar e escrever com mouse, caneta ou toque"></canvas></div></div>
+    <details class="board-card-reader" id="board-card-reader" hidden><summary>Ler boxes do quadro</summary><div></div></details></div>
    </div>
   </section>
   <section id="chat-panel" class="chat-panel" aria-labelledby="chat-title"><h3 id="chat-title">Chat da aula</h3><p class="muted">Mensagens para todos os participantes.</p>
@@ -109,4 +111,4 @@
 <details id="page-guide" class="notebook-reference" hidden><summary>Enunciados e critérios de correção</summary><label>Referência desta aula<textarea id="page-guide-text" maxlength="8000" rows="5" placeholder="Inclua as questões, o gabarito e os critérios que a IA deve considerar."></textarea></label><button type="button" id="page-guide-save">Salvar referência</button></details>
 <section class="notebook-results" aria-labelledby="page-results-title"><div class="section-title"><h3 id="page-results-title">Correções das páginas</h3><button id="page-refresh" type="button" class="secondary">Atualizar</button></div><p id="page-notice" role="status"></p><div id="page-results"></div></section>
 <details class="notebook-archive" id="notebook-archive"><summary>Arquivos e devolutivas do professor</summary><div id="submissions"></div></details></section>
-</main><footer>Instituto Integro · Acompanhamento próximo, mesmo a distância.</footer><script src="/portal/config.js"></script><script src="./config.js?v=20261022-layout4"></script><script type="module" src="./app.js?v=20261209-retrato1"></script></body></html>
+</main><footer>Instituto Integro · Acompanhamento próximo, mesmo a distância.</footer><script src="/portal/config.js"></script><script src="./config.js?v=20261022-layout4"></script><script type="module" src="./app.js?v=20261209-box1"></script></body></html>

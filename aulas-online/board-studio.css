@@ -64,3 +64,31 @@
   .board-desk { padding:7px; }
 }
 @media (max-width:680px) { .room-stage[data-panel="board"] #collaboration { order:-1; } }
+
+.board-desk { align-content:start; row-gap:8px; }
+#board-viewport { width:100%; max-width:620px; aspect-ratio:3/4; min-width:0; min-height:0; overflow:auto; align-self:start; overscroll-behavior:contain; background:white; box-shadow:0 2px 12px #23443321; }
+#board-page { width:100%; }
+#board-panel #board-page .ink-board-surface { width:100%; max-width:none; box-shadow:none; border-radius:0; }
+#board-panel #board-viewport.board-moving, #board-panel #board-viewport.board-moving canvas { touch-action:none; cursor:grab!important; }
+#board-panel #board-viewport.board-moving:active { cursor:grabbing!important; }
+.board-zoom { display:flex; align-items:center; flex-wrap:wrap; justify-content:center; gap:2px; padding:2px; border:1px solid #c6d5cb; border-radius:9px; background:#fff; max-width:100%; }
+#board-panel .board-zoom button { min-height:44px; min-width:36px; padding:5px 7px; border:0; border-radius:6px; background:transparent; color:#184631; font:600 .8rem system-ui; }
+#board-panel .board-zoom button:hover, #board-panel #board-pan[aria-pressed=true] { background:#deeee2; }
+#board-scale { font:600 .76rem system-ui; font-variant-numeric:tabular-nums; }
+#board-panel .board-card-editor { min-width:0; margin-top:10px; padding:10px; background:#eff5f1; border:1px solid #c2d7c8; border-radius:8px; }
+.board-card-editor label { display:grid; gap:4px; font-size:.84rem; font-weight:600; }
+.board-card-editor textarea { width:100%; min-height:68px; resize:vertical; font:1rem system-ui; }
+.board-card-editor input[type=file] { min-width:0; width:100%; font-size:.8rem; }
+.card-symbols,.card-editor-actions { display:flex; flex-wrap:wrap; gap:4px; margin:7px 0; }
+#board-panel .card-symbols button { flex:1; min-width:32px; min-height:38px; padding:4px; }
+#board-panel .board-card-editor button { min-height:44px; font-size:.83rem; }
+.board-card-editor summary,.board-card-reader summary { padding:10px 0; min-height:44px; cursor:pointer; font-weight:600; }
+.board-card-editor canvas { display:block; width:100%; height:auto; border:1px solid #a7bcae; border-radius:5px; background:white; touch-action:none; }
+.board-card-editor img { display:block; max-height:140px; max-width:100%; object-fit:contain; }
+.board-card-editor h4,.board-card-reader h4 { margin:8px 0 4px; }
+.card-message,.card-preview p,.board-card-reader p { margin:.45rem 0; line-height:1.45; font-size:.88rem; overflow-wrap:anywhere; }
+.card-message:empty { display:none; }
+.card-preview,.board-card-reader article { border-left:3px solid #60916d; background:white; padding:4px 10px; }
+.board-card-reader { width:100%; max-width:620px; padding:0 10px; background:#fafcfb; border-radius:6px; }
+.board-card-reader article { margin-bottom:8px; }
+@container(min-width:650px) { #board-viewport,.board-card-reader { max-width:min(100%,clamp(310px,53svh,620px)); } }

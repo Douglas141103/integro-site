@@ -1,24 +1,25 @@
 import {validateInkPayload,recognizeInk,InkRecognitionError} from './recognizer.mjs';
+import {cardInput,generateCard} from './board-card.mjs';
 
 const origins=new Set(['https://www.institutointegro.com.br','https://institutointegro.com.br']);
 const ids=['lesson_id','member_id','client_id','request_id'];
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const byteLimit=64*1024;
 
-async function readEnvelope(req){
+async function readEnvelope(req,limit){
  if(!req.body)return null;
  const reader=req.body.getReader(),decoder=new TextDecoder();let size=0,text='';
  try{
   while(true){
    const {value,done}=await reader.read();if(done)break;
    size+=value.byteLength;
-   if(size>byteLimit){await reader.cancel();throw new RangeError();}
+   if(size>limit){await reader.cancel();throw new RangeError();}
    text+=decoder.decode(value,{stream:true});
   }
   return JSON.parse(text+decoder.decode());
  }finally{reader.releaseLock();}
 }
-export function createInkHandler({env,fetcher=fetch,recognize=recognizeInk}){
+export function createInkHandler({env,fetcher=fetch,recognize=recognizeInk,generate=generateCard}){
  return async function handle(req){
   const origin=req.headers.get('origin');
   const headers={'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','Vary':'Origin'};
@@ -35,7 +36,9 @@ export function createInkHandler({env,fetcher=fetch,recognize=recognizeInk}){
   const auth=req.headers.get('authorization')||'';
   if(!/^Bearer [^\s,]+$/i.test(auth))return error(401,'Entre novamente no portal.');
   if(req.headers.get('content-type')?.split(';')[0].trim().toLowerCase()!=='application/json')return error(415,'Envie os traços em JSON.');
-  if(Number(req.headers.get('content-length'))>byteLimit)return error(413,'Selecione um trecho menor do quadro.');
+  const isCard=new URL(req.url).searchParams.get('task')==='board-card';
+  const limitBytes=isCard?320*1024:byteLimit;
+  if(Number(req.headers.get('content-length'))>limitBytes)return error(413,'Selecione um trecho menor do quadro.');
   const base=env('SUPABASE_URL')?.replace(/\/$/,''),anon=env('SUPABASE_ANON_KEY'),service=env('SUPABASE_SERVICE_ROLE_KEY');
   if(!base||!anon||!service)return error(503,'O reconhecimento está indisponível no momento.');
   try{
@@ -44,17 +47,23 @@ export function createInkHandler({env,fetcher=fetch,recognize=recognizeInk}){
    const user=await authResult.json();
    if(!uuid.test(user?.id||''))return error(401,'Entre novamente no portal.');
    let data;
-   try{data=await readEnvelope(req);}
+   try{data=await readEnvelope(req,limitBytes);}
    catch(reason){return reason instanceof RangeError?error(413,'Selecione um trecho menor do quadro.'):error(400,'Dados de reconhecimento inválidos.');}
-   if(!data||typeof data!=='object'||Array.isArray(data)||
-      Object.keys(data).some(key=>!ids.includes(key)&&key!=='strokes'&&key!=='mode'&&key!=='contextStrokes')||
-      !ids.every(key=>typeof data[key]==='string'&&uuid.test(data[key]))||!Object.hasOwn(data,'strokes')){
-    return error(400,'Os dados da sala e os traços são necessários.');
+   const fields=isCard?['kind','prompt','image']:['strokes','mode','contextStrokes'];
+   if(!data||typeof data!=='object'||Array.isArray(data)||Object.keys(data).some(key=>!ids.includes(key)&&!fields.includes(key))||
+      !ids.every(key=>typeof data[key]==='string'&&uuid.test(data[key]))){
+    return error(400,'Confira os dados da sala e o conteúdo enviado.');
    }
-   const ink={strokes:data.strokes};
-   if(Object.hasOwn(data,'mode'))ink.mode=data.mode;
-   if(Object.hasOwn(data,'contextStrokes'))ink.contextStrokes=data.contextStrokes;
-   validateInkPayload(ink);
+   let input;
+   if(isCard){
+    input=cardInput(data);
+    if(!input)return error(400,'Escreva o conteúdo ou envie uma imagem legível.');
+   }else{
+    input={strokes:data.strokes};
+    if(Object.hasOwn(data,'mode'))input.mode=data.mode;
+    if(Object.hasOwn(data,'contextStrokes'))input.contextStrokes=data.contextStrokes;
+    validateInkPayload(input);
+   }
    if(req.signal.aborted)return error(408,'O pedido foi cancelado.');
    const reservation=await fetcher(base+'/rest/v1/rpc/online_ink_reserve',{
     method:'POST',headers:{apikey:service,Authorization:'Bearer '+service,'Content-Type':'application/json'},
@@ -70,11 +79,11 @@ export function createInkHandler({env,fetcher=fetch,recognize=recognizeInk}){
     error:limit[1]==='global_limit'?'Limite diário de revisões do quadro atingido.':'Limite temporário de revisões do professor atingido.'});
    if(status!=='reserved')return error(503,'O reconhecimento está indisponível no momento.');
    if(req.signal.aborted)return error(408,'O pedido foi cancelado.');
-   const result=await recognize(ink,{apiKey:env('OPENAI_API_KEY'),signal:req.signal});
+   const result=await (isCard?generate:recognize)(input,{apiKey:env('OPENAI_API_KEY'),signal:req.signal});
    return reply(200,result);
   }catch(reason){
    if(reason instanceof InkRecognitionError)return error(reason.status,reason.message);
-   return error(503,'Não foi possível concluir o reconhecimento agora.');
+   return error(503,isCard?'A IA não conseguiu preparar o box. Confira o enunciado e tente novamente.':'Não foi possível concluir o reconhecimento agora.');
   }
  };
 }

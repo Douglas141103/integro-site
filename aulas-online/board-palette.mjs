@@ -22,6 +22,9 @@ export function mountBoardPalette(root, onStyleChange) {
     shape:'M3 4h10v10H3z M15 10a6 6 0 1 1-5 7',
     eraser:'M4 14l10-10 7 7-10 10H9z M8 10l7 7 M11 21h10',
     text:'M3 6V4h18v2 M12 4v16 M8 20h8',
+    'ai-equation':'M3 7l8 12 M11 7L3 19 M14 10h7 M14 15h7',
+    'ai-summary':'M4 3h16v18H4z M7 8h10 M7 12h10 M7 16h6',
+    'ai-question':'M4 4h16v13H9l-5 4z M9 8q0-3 4-2t-1 5 M12 13v1',
     'number-line':'M2 13h20 M5 9v8 M12 10v6 M19 9v8',
     'fraction-bar':'M2 7h20v10H2z M9 7v10 M15 7v10'
   };
@@ -36,7 +39,7 @@ export function mountBoardPalette(root, onStyleChange) {
     const path = doc.createElementNS(ns,'path');
     path.setAttribute('d',paths[option.value] || paths.pen);
     icon.append(path);
-    const compact = {shape:'Formas',text:'Texto','fraction-bar':'Frações','number-line':'Reta numérica'};
+    const compact = {'ai-equation':'Equação','ai-summary':'Resumo','ai-question':'Questão comentada',shape:'Formas',text:'Texto','fraction-bar':'Frações','number-line':'Reta numérica'};
     button.append(icon,compact[option.value] || option.textContent);
     button.addEventListener('click',()=>{
       tool.value = option.value;
@@ -96,7 +99,7 @@ export function mountBoardPalette(root, onStyleChange) {
       button.setAttribute('aria-pressed', String(tool.value === option.value));
     }
     swatches.refresh(tool.value !== 'eraser');
-    weights.refresh(!['number-line', 'fraction-bar'].includes(tool.value));
+    weights.refresh(!tool.value.startsWith('ai-')&&!['number-line', 'fraction-bar'].includes(tool.value));
     root.querySelector('.board-toolbar').style.setProperty('--board-current-color', tool.value === 'eraser' ? '#64736d' : color.value);
   }
   function change() { refresh(); onStyleChange(); }

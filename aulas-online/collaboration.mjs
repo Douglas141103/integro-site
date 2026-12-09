@@ -1,6 +1,9 @@
-import {mountBoardPalette} from './board-palette.mjs?v=20261209-retrato1';
+import {mountBoardPalette} from './board-palette.mjs?v=20261209-box1';
+import {validCard,cleanCard,drawCard} from './board-card.mjs?v=20261209-box1';
+import {mountCardEditor,showCardText} from './board-card-editor.mjs?v=20261209-box1';
+import {mountBoardZoom} from './board-zoom.mjs?v=20261209-box1';
 import {BoardPaper} from './board-paper.mjs?v=20261209-quadro1';
-import {validTidyInk,normalizeTidyInk,toWireAction,fromWireAction,paintTidyInk,boardPointCount,legacySlots,legacyItems} from './tidy-ink-wire.mjs?v=20261209-escrita1';
+import {validTidyInk,normalizeTidyInk,toWireAction,fromWireAction,paintTidyInk,boardPointCount,legacySlots,legacyItems} from './tidy-ink-wire.mjs?v=20261209-box1';
 import {mountInkTools} from './ink-tools.mjs?v=20261209-retrato1';
 import {RoomInkPreview} from './live-ink-preview.mjs?v=20261209-aovivo1';
 import {validMathAction,normalizeMathAction,drawMathAction,mountMathBoard} from './math-board.mjs?v=20261209-retrato1';
@@ -14,7 +17,7 @@ const wireEvent=e=>e.action.type==='tidy-ink'?{...e,action:toWireAction(e.action
 function readEvent(e){
  if(!e||!validEventId(e.id))return null;
  const action=fromWireAction(e.action);
- if(!validAction(action))return null;
+ if(!validAction(action)||action.card&&e.isTeacher!==true)return null;
  return action===e.action?e:{...e,action};
 }
 const validEventId=id=>typeof id==='string'&&id.length>0&&id.length<=80;
@@ -22,7 +25,7 @@ function normalize(a){
  if(a.type==='tidy-ink')return normalizeTidyInk(a);
  if(a.type==='math')return normalizeMathAction(a);
  if(a.type==='chat')return {type:a.type,text:a.text.trim()};
- if(a.type==='text')return {type:a.type,text:a.text.trim(),color:a.color,position:rounded(a.position),...(a.width===undefined?{}:{width:a.width})};
+ if(a.type==='text')return {type:a.type,text:a.text.trim(),color:a.color,position:rounded(a.position),...(a.width===undefined?{}:{width:a.width}),...(a.card?{card:cleanCard(a.card),centered:a.centered===true}:{})};
  if(a.type==='draw')return {type:a.type,stroke:a.stroke,color:a.color,width:a.width,points:a.points.map(rounded)};
  if(a.type==='permission')return {type:a.type,allowed:a.allowed};
  return {type:a.type};
@@ -33,7 +36,7 @@ export function validAction(a){
  if(a.type==='math')return validMathAction(a);
  if(a.type==='chat')return typeof a.text==='string'&&a.text.trim().length>0&&a.text.length<=2000;
  if(a.type==='draw')return typeof a.stroke==='string'&&a.stroke.length<=80&&colors.includes(a.color)&&[2,4,8,16].includes(a.width)&&Array.isArray(a.points)&&a.points.length>=1&&a.points.length<=64&&a.points.every(point);
- if(a.type==='text')return typeof a.text==='string'&&a.text.trim().length>0&&a.text.length<=160&&point(a.position)&&colors.includes(a.color)&&(a.width===undefined||[2,4,8,16].includes(a.width));
+ if(a.type==='text')return typeof a.text==='string'&&a.text.trim().length>0&&a.text.length<=160&&point(a.position)&&colors.includes(a.color)&&(a.card===undefined||validCard(a.card))&&(a.width===undefined||[2,4,8,16].includes(a.width));
  return ['clear','undo'].includes(a.type)||(a.type==='permission'&&typeof a.allowed==='boolean');
 }
 export class ClassroomCollaboration {
@@ -80,7 +83,7 @@ export class ClassroomCollaboration {
   clearTimeout(this.snapshotFallback.get(id));this.snapshotFallback.delete(id);this.sentSnapshot.add(id);
   const native=this.tidyPeers.has(id);
   if(!native)this.legacyRevision.set(id,this.state.revision);else this.legacyRevision.delete(id);
-  this.send(id,{kind:'begin',tidyInk:1,revision:this.state.revision,clearRevision:this.clearRevision,allowed:this.state.allowed,boardCount:native?this.state.board.length:this.boardSlots,chatCount:this.state.chat.length});
+  this.send(id,{kind:'begin',tidyInk:1,boardCards:1,revision:this.state.revision,clearRevision:this.clearRevision,allowed:this.state.allowed,boardCount:native?this.state.board.length:this.boardSlots,chatCount:this.state.chat.length});
   this.paper.transmit(id,this.paper.value);
   for(const item of this.state.board){
    if(native)this.send(id,{kind:'board-item',item:wireEvent(item)});
@@ -97,6 +100,7 @@ export class ClassroomCollaboration {
  submit(action){
   if(!this.ready)throw Error('Aguarde o chat e o quadro conectarem ao professor.');
   if(!validAction(action))throw Error('Confira o conteúdo antes de enviar.');
+  if(action.card&&!this.isCoordinator&&!this.coordinatorCards)throw Error('Atualize a página do aparelho principal do professor para inserir boxes.');
   if(action.type==='tidy-ink'&&!this.isCoordinator&&!this.coordinatorTidy)throw Error('Peça ao professor para atualizar a página no aparelho principal e tente enviar a escrita novamente.');
   const request={kind:'request',id:crypto.randomUUID(),action};
   if(boardKinds.includes(action.type)||action.type==='undo')request.clearRevision=this.clearRevision;
@@ -124,7 +128,7 @@ export class ClassroomCollaboration {
   if(msg.kind==='error'){this.error(String(msg.message).slice(0,200));return;}
   if(msg.kind==='begin'&&Number.isSafeInteger(msg.revision)&&typeof msg.allowed==='boolean'){
    this.pending={revision:msg.revision,allowed:msg.allowed,board:[],chat:[]};this.ready=false;
-   this.coordinatorTidy=msg.tidyInk===1;this.waitingForSync=false;
+   this.coordinatorTidy=msg.tidyInk===1;this.coordinatorCards=msg.boardCards===1;this.waitingForSync=false;
    this.snapshot={boardCount:msg.boardCount,chatCount:msg.chatCount,points:0,slots:0,valid:true,
     clearRevision:Number.isSafeInteger(msg.clearRevision)&&msg.clearRevision>=0&&msg.clearRevision<=msg.revision?msg.clearRevision:this.clearRevision};
   }else if(msg.kind==='board-item'&&this.pending){
@@ -159,6 +163,7 @@ export class ClassroomCollaboration {
   bucket.total++;if(kind==='chat')bucket.chat++;this.rates.set(person.id,bucket);
   const reject=message=>{if(person.id===this.self.id)this.error(message);else this.send(person.id,{kind:'error',message});return false;};
   if(!(person.isTeacher&&kind==='clear')&&(bucket.total>180||kind==='chat'&&bucket.chat>12))return reject('Aguarde um pouco antes de enviar mais conteúdo.');
+  if(!person.isTeacher&&request.action.card)return reject('Somente o professor pode inserir boxes.');
   if(!person.isTeacher&&(['clear','permission'].includes(kind)||kind!=='chat'&&!this.state.allowed))return reject('O professor precisa liberar o quadro para os alunos.');
   const a=wire?fromWireAction(request.action):request.action;
   if(!validAction(a))return false;
@@ -214,11 +219,19 @@ export function previousBoardInk(board,author,width,height){
  }
  return recent.reverse();
 }
-export function mountCollaboration(root,room,recognize){
+export function mountCollaboration(root,room,recognize,generateCard){
  const $=id=>root.querySelector('#'+id);const canvas=$('board-canvas'),ctx=canvas.getContext('2d');
+ const zoom=mountBoardZoom(root);
+ const reader=$('board-card-reader');let readerKeys='';
+ function updateReader(board){
+  const boxes=board.filter(item=>item.action.card);
+  const keys=boxes.map(item=>item.id).join(',');if(keys===readerKeys)return;readerKeys=keys;
+  const content=reader.querySelector('div');content.replaceChildren();reader.hidden=!boxes.length;
+  for(const {action} of boxes){const article=root.ownerDocument.createElement('article');showCardText(article,action.card);content.append(article);}
+ }
  const self={id:room.self.member_id,name:room.self.name,isTeacher:room.self.isTeacher};
  let model,stroke=null,pending=[],lastPoint=null,lastFlush=0,chatRevision='',drawing=false,disposed=false;
- let ink,live,mathBoard,palette,pointerId=null,strokeStyle,paperImage=null;
+ let cardEditor,ink,live,mathBoard,palette,pointerId=null,strokeStyle,paperImage=null;
  const canDraft=()=>self.isTeacher&&!room.closed&&$('board-tool').value==='ink-ai';
  const canDraw=()=>canDraft()||(model.ready&&(self.isTeacher||model.state.allowed));
  const updateCanvasAccess=()=>{const writable=canDraw();canvas.setAttribute('aria-disabled',String(!writable));canvas.style.cursor=writable?'crosshair':'not-allowed';};
@@ -229,7 +242,8 @@ export function mountCollaboration(root,room,recognize){
   ctx.clearRect(0,0,canvas.width,canvas.height);ctx.lineCap='round';ctx.lineJoin='round';
   for(const item of state.board){const a=item.action;ctx.fillStyle=a.color;ctx.strokeStyle=a.color;
    ctx.globalCompositeOperation=a.type==='draw'&&a.color==='#ffffff'?'destination-out':'source-over';
-   if(a.type==='tidy-ink'){paintTidyInk(ctx,a,canvas.width,canvas.height);}
+   if(a.card){drawCard(ctx,a,canvas.width,canvas.height);}
+   else if(a.type==='tidy-ink'){paintTidyInk(ctx,a,canvas.width,canvas.height);}
    else if(a.type==='math'){drawMathAction(ctx,a,canvas.width,canvas.height);}
    else if(a.type==='text'){ctx.font=({2:24,4:32,8:48,16:64}[a.width]||24)+'px system-ui';ctx.fillText(a.text,a.position[0]*canvas.width,a.position[1]*canvas.height,canvas.width-a.position[0]*canvas.width);}
    else{ctx.lineWidth=a.width;ctx.beginPath();a.points.forEach((p,i)=>ctx[i?'lineTo':'moveTo'](p[0]*canvas.width,p[1]*canvas.height));if(a.points.length===1){ctx.lineTo(a.points[0][0]*canvas.width+.1,a.points[0][1]*canvas.height);}ctx.stroke();}
@@ -258,7 +272,8 @@ export function mountCollaboration(root,room,recognize){
     clearDraft();$('board-clear-confirm').hidden=true;$('board-clear').setAttribute('aria-expanded','false');
    }
    if(!event||event.action.type==='undo'||event.action.type==='draw'&&event.action.color==='#ffffff')ink?.invalidateContext();
-   paint(state);
+   paint(state);cardEditor?.refresh();
+   if(!event||event.action.card||['undo','clear'].includes(event.action.type))updateReader(state.board);
    if(event?.action.type==='chat'&&event.author!==self.id){
     root.dispatchEvent(new root.ownerDocument.defaultView.Event('room-chat-received',{bubbles:true}));
    }
@@ -289,7 +304,7 @@ export function mountCollaboration(root,room,recognize){
  const tool=$('board-tool'),textLabel=$('board-text').closest('label');
  const tidyOption=tool.querySelector('option[value="ink-ai"]');
  if(tidyOption){tidyOption.hidden=!self.isTeacher;tool.value=self.isTeacher?'ink-ai':'pen';}
- const showTextInput=()=>{textLabel.hidden=tool.value!=='text';updateCanvasAccess();};
+ const showTextInput=()=>{zoom.drawMode();textLabel.hidden=tool.value!=='text';updateCanvasAccess();};
  tool.addEventListener('change',showTextInput);showTextInput();
  mathBoard=mountMathBoard(root,{submit:send});
  ink=mountInkTools({host:$('board-ink-tools'),canvas,tool,canWrite:canDraw,color:()=>$('board-color').value,width:()=>Number($('board-width').value),publish:send,
@@ -298,6 +313,7 @@ export function mountCollaboration(root,room,recognize){
  const off=room.onData({open:person=>model.open(person),message:(person,msg)=>model.receive(person,msg),close:person=>model.closed(person)});
  live=new RoomInkPreview(room,{clearRevision:()=>model.clearRevision,changed:()=>ink.paintRemote(live?.remote)});
  ink.paintRemote(live.remote);
+ if(self.isTeacher&&generateCard)cardEditor=mountCardEditor(root,{tool,generate:generateCard,publish:send,ready:()=>model.ready&&!room.closed,drawMode:zoom.drawMode});
  palette=mountBoardPalette(root,()=>ink.restyle());
  $('board-settings').hidden=!self.isTeacher;
  $('board-teacher').hidden=!self.isTeacher;$('board-clear').hidden=!self.isTeacher;
@@ -340,6 +356,7 @@ export function mountCollaboration(root,room,recognize){
   if(event.button!==0||event.isPrimary===false||drawing||!model.ready||!self.isTeacher&&!model.state.allowed)return;
   const p=coordinate(event);
   if(['ink-ai','shape'].includes($('board-tool').value))return;
+  if(cardEditor?.placeAt(p)){event.preventDefault();return;}
   if(mathBoard.placeAt(p)){event.preventDefault();return;}
   if($('board-tool').value==='text'){const text=$('board-text').value.trim();if(!text){error('Digite o texto do quadro e depois toque onde deseja colocá-lo.');return;}send({type:'text',text,position:p,color:$('board-color').value,width:Number($('board-width').value)});return;}
   event.preventDefault();pointerId=event.pointerId;canvas.setPointerCapture?.(pointerId);drawing=true;
@@ -359,5 +376,5 @@ export function mountCollaboration(root,room,recognize){
   drawing=false;pointerId=null;flush();
  };canvas.onpointerup=finish;canvas.onpointercancel=finish;canvas.onlostpointercapture=finish;
  model.notify();root.hidden=false;
- return ()=>{disposed=true;off();model.clearSnapshotTimers();tool.removeEventListener('change',showTextInput);palette.dispose();ink.dispose();live.dispose();mathBoard.dispose();model.paper.incoming.clear();model.paper.value=null;paperImage=null;$('board-remove-paper').hidden=true;root.hidden=true;room.collaboration=null;canvas.onpointerdown=canvas.onpointermove=canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=null;$('chat-messages').replaceChildren();$('chat-message').value='';$('board-text').value='';ctx.clearRect(0,0,canvas.width,canvas.height);};
+ return ()=>{disposed=true;off();model.clearSnapshotTimers();tool.removeEventListener('change',showTextInput);cardEditor?.dispose();zoom.dispose();reader.hidden=true;reader.open=false;reader.querySelector('div').replaceChildren();palette.dispose();ink.dispose();live.dispose();mathBoard.dispose();model.paper.incoming.clear();model.paper.value=null;paperImage=null;$('board-remove-paper').hidden=true;root.hidden=true;room.collaboration=null;canvas.onpointerdown=canvas.onpointermove=canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=null;$('chat-messages').replaceChildren();$('chat-message').value='';$('board-text').value='';ctx.clearRect(0,0,canvas.width,canvas.height);};
 }
