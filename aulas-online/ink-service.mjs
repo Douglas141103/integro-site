@@ -29,5 +29,14 @@ export async function recognizeRoomInk(db,room,{strokes,signal}) {
   throw Error('O serviço de reconhecimento está indisponível.');
  }
  if (!data || !['ink','fraction','shape','uncertain'].includes(data.kind)) throw Error('O serviço não conseguiu verificar os traços.');
- return {kind:data.kind,shape:data.shape??null,barIndex:data.barIndex??null};
+ const result={kind:data.kind,shape:data.shape??null,barIndex:data.barIndex??null};
+ const index=n=>Number.isInteger(n)&&n>=0&&n<strokes.length;
+ if(Array.isArray(data.barIndices)&&data.barIndices.length<=strokes.length&&data.barIndices.every(index)){
+  result.barIndices=[...new Set(data.barIndices)];
+ }
+ if(Array.isArray(data.plusPairs)&&data.plusPairs.length<=strokes.length/2&&
+    data.plusPairs.every(pair=>Array.isArray(pair)&&pair.length===2&&pair[0]!==pair[1]&&pair.every(index))){
+  result.plusPairs=data.plusPairs;
+ }
+ return result;
 }

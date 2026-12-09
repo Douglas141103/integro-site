@@ -52,8 +52,6 @@ export function createInkHandler({env,fetcher=fetch,recognize=recognizeInk}){
    }
    const ink={strokes:data.strokes};
    validateInkPayload(ink);
-   const key=env('OPENAI_API_KEY');
-   if(!key)return error(503,'O reconhecimento está indisponível no momento.');
    if(req.signal.aborted)return error(408,'O pedido foi cancelado.');
    const reservation=await fetcher(base+'/rest/v1/rpc/online_ink_reserve',{
     method:'POST',headers:{apikey:service,Authorization:'Bearer '+service,'Content-Type':'application/json'},
@@ -68,7 +66,7 @@ export function createInkHandler({env,fetcher=fetch,recognize=recognizeInk}){
    if(status==='global_limit')return error(429,'Limite diário do reconhecimento atingido. Você pode continuar desenhando.');
    if(status!=='reserved')return error(503,'O reconhecimento está indisponível no momento.');
    if(req.signal.aborted)return error(408,'O pedido foi cancelado.');
-   const result=await recognize(ink,{apiKey:key,signal:req.signal});
+   const result=await recognize(ink,{apiKey:env('OPENAI_API_KEY'),signal:req.signal});
    return reply(200,result);
   }catch(reason){
    if(reason instanceof InkRecognitionError)return error(reason.status,reason.message);

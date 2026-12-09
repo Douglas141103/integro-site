@@ -82,7 +82,7 @@ test('ambiguous bars, missing regions or wrong indices preserve the ink',async()
   [{strokes:[upper,bar,upper]},fractionResult],
   [{strokes:[upper,bar,lower.map(([x,y])=>[x+580,y])]},fractionResult],
   [{strokes:[upper,bar,bar.map(([x,y])=>[x,y+6]),lower]},fractionResult],
-  [fraction,{...fractionResult,barIndex:'1'}]
+  [{strokes:[...fraction.strokes,[[800,10],[810,20]]]}, {...fractionResult,barIndex:'1'}]
  ];
  for(const [payload,result] of badCases)assert.deepEqual(await run(payload,result),uncertain);
 });
@@ -127,4 +127,46 @@ test('unusually dense scribbles are retained without sending data to the model',
  const scribble={strokes:[Array.from({length:4096},(_,i)=>[i%2?1000:0,i%2?500:0])]};
  const result=await recognizeInk(scribble,{apiKey:'test',fetchImpl:()=>{throw Error('should remain local');}});
  assert.deepEqual(result,uncertain);
+});
+
+// Layout from the photographed board, in its original 466 by 344 coordinate system.
+const handwrittenSum=[
+ [[160,71],[126,137],[169,128]],[[158,96],[147,160]],
+ [[74,194],[103,187],[156,175],[199,165]],
+ [[155,216],[118,219],[114,243],[135,232],[149,239],[151,251],[139,262],[115,266]],
+ [[209,164],[232,164],[256,162]],[[229,145],[226,164],[220,186]],
+ [[301,116],[314,111],[331,113],[328,124],[311,130],[324,130],[333,139],[328,150],[305,153]],
+ [[290,168],[317,163],[344,159],[366,154]],
+ [[310,191],[330,194],[338,203],[331,216],[309,230],[278,246],[270,258],[274,271],[293,277],[314,266],[319,253],[309,239],[292,221],[290,204],[299,193],[310,191]]
+];
+async function withoutVision(strokes){
+ let calls=0;
+ const value=await recognizeInk({strokes},{apiKey:'',fetchImpl:()=>{calls++;throw Error('unexpected vision request');}});
+ assert.equal(calls,0);return value;
+}
+test('a handwritten sum keeps both inclined fraction bars and the central plus, instantly, in the original index space',async()=>{
+ const original=structuredClone(handwrittenSum);
+ assert.deepEqual(await withoutVision(handwrittenSum),{kind:'fraction',shape:null,barIndex:2,barIndices:[2,7],plusPairs:[[4,5]]});
+ assert.deepEqual(handwrittenSum,original);
+ const perm=[8,5,1,6,3,7,4,0,2];
+ const shuffled=perm.map(i=>handwrittenSum[i].toReversed().map(([x,y])=>[2*x+13,2*y+7]));
+ const i=old=>perm.indexOf(old);
+ assert.deepEqual(await withoutVision(shuffled),{kind:'fraction',shape:null,barIndex:i(2),barIndices:[i(2),i(7)],plusPairs:[[i(4),i(5)]]});
+});
+test('single fractions retain the old response shape and a centered plus is recognised without the service',async()=>{
+ assert.deepEqual(await withoutVision(fraction.strokes),fractionResult);
+ assert.deepEqual(await withoutVision([handwrittenSum[5],handwrittenSum[4]]),{...ink,plusPairs:[[1,0]]});
+ const two=handwrittenSum.filter((_,i)=>i!==4&&i!==5);
+ assert.deepEqual(await withoutVision(two),{kind:'fraction',shape:null,barIndex:2,barIndices:[2,5],plusPairs:[]});
+});
+test('an off-center crossing, an unaligned row or extra writing cannot become a compound expression from a model guess',async()=>{
+ for(const strokes of [
+  [[[100,130],[160,130]],[[105,130],[105,175]]],
+  handwrittenSum.map((st,i)=>i>5?st.map(([x,y])=>[x,y+130]):st),
+  [...handwrittenSum,[[400,280],[405,270],[415,281]]]
+ ]){
+  let calls=0;
+  const result=await recognizeInk({strokes},{apiKey:'test',fetchImpl:async()=>{calls++;return completion({...fractionResult,barIndices:[1,3],plusPairs:[[0,2]]});}});
+  assert.equal(calls,1);assert.deepEqual(result,uncertain);
+ }
 });

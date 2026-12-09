@@ -42,8 +42,8 @@ function fractionBars(strokes){
  const boxes=strokes.map(bounds),candidates=[];
  for(const [index,stroke] of strokes.entries()){
   const bar=boxes[index],span=bar.width;
-  if(stroke.length<2||span<3||bar.height>Math.max(1,span*.09)||
-     Math.abs(stroke.at(-1)[0]-stroke[0][0])<span*.80)continue;
+  if(stroke.length<2||span<3||bar.height>Math.max(1,span*.36)||
+     Math.abs(stroke.at(-1)[0]-stroke[0][0])<span*.80||!straightSegment(stroke))continue;
   let horizontalDistance=0;
   for(let i=1;i<stroke.length;i++)horizontalDistance+=Math.abs(stroke[i][0]-stroke[i-1][0]);
   if(horizontalDistance>span*1.35)continue;
@@ -64,13 +64,19 @@ function fractionBars(strokes){
 // A digit may have its own horizontal stroke (7 and 4 both do). Only the
 // fraction bar spans two separate groups with a clear gap on either side.
 function isolatedFractionBar(strokes,candidates){
- const boxes=strokes.map(bounds);
  const matches=candidates.filter(index=>{
-  const bar=boxes[index],w=bar.width,gap=w*.025;
+  const axis=straightSegment(strokes[index]);
+  if(!axis)return false;
+  const [sx,sy]=axis.start,sign=axis.dx<0?-1:1;
+  const dx=axis.dx/axis.length*sign,dy=axis.dy/axis.length*sign;
+  // Measure each digit from the actual (possibly inclined) fraction bar.
+  const boxes=strokes.map(stroke=>bounds(stroke.map(([x,y])=>[(x-sx)*dx+(y-sy)*dy,(y-sy)*dx-(x-sx)*dy])));
+  const bar=boxes[index],w=bar.width,gap=Math.max(.6,w*.015);
   const top=[],bottom=[];
   for(const [i,b] of boxes.entries()){
    if(i===index)continue;
-   if(b.x0<bar.x0-w*.17||b.x1>bar.x1+w*.17)return false;
+   const center=(b.x0+b.x1)/2;
+   if(center<bar.x0-w*.13||center>bar.x1+w*.13||b.x0<bar.x0-w*.55||b.x1>bar.x1+w*.55)return false;
    if(b.y1<bar.y0-gap)top.push(b);
    else if(b.y0>bar.y1+gap)bottom.push(b);
    else return false;
@@ -79,6 +85,73 @@ function isolatedFractionBar(strokes,candidates){
    group.every(b=>Math.max(Math.abs(b.y1-bar.y0),Math.abs(b.y0-bar.y1))<=w*1.9));
  });
  return matches.length===1?matches[0]:null;
+}
+
+function straightSegment(stroke){
+ if(stroke.length<2)return null;
+ const start=stroke[0],end=stroke.at(-1),dx=end[0]-start[0],dy=end[1]-start[1];
+ const length=Math.hypot(dx,dy);
+ if(length<3)return null;
+ let travel=0;
+ for(let i=1;i<stroke.length;i++){
+  const [x,y]=stroke[i];
+  if(Math.abs((x-start[0])*dy-(y-start[1])*dx)>Math.max(1,length*.12)*length)return null;
+  travel+=Math.hypot(x-stroke[i-1][0],y-stroke[i-1][1]);
+ }
+ return travel<=length*1.32?{start,dx,dy,length}:null;
+}
+function centeredPlus(strokes,indices){
+ if(indices.length!==2)return null;
+ let [hi,vi]=indices;
+ let horizontal=straightSegment(strokes[hi]),vertical=straightSegment(strokes[vi]);
+ if(!horizontal||!vertical)return null;
+ if(Math.abs(horizontal.dy)>Math.abs(horizontal.dx)){
+  [horizontal,vertical]=[vertical,horizontal];[hi,vi]=[vi,hi];
+ }
+ if(Math.abs(horizontal.dy)>Math.abs(horizontal.dx)*.39||Math.abs(vertical.dx)>Math.abs(vertical.dy)*.39)return null;
+ const ratio=horizontal.length/vertical.length;
+ if(ratio<.52||ratio>1.92)return null;
+ const cross=horizontal.dx*vertical.dy-horizontal.dy*vertical.dx;
+ const offsetX=vertical.start[0]-horizontal.start[0],offsetY=vertical.start[1]-horizontal.start[1];
+ const t=(offsetX*vertical.dy-offsetY*vertical.dx)/cross;
+ const u=(offsetX*horizontal.dy-offsetY*horizontal.dx)/cross;
+ if(t<.27||t>.73||u<.27||u>.73)return null;
+ return {pair:[hi,vi],y:horizontal.start[1]+t*horizontal.dy,span:horizontal.length};
+}
+function clearStructure(strokes,candidates){
+ const simple=isolatedFractionBar(strokes,candidates);
+ if(simple!==null)return {kind:'fraction',shape:null,barIndex:simple};
+ if(!candidates.length&&strokes.length!==2)return null;
+ const columns=[];
+ const ordered=strokes.map((stroke,i)=>({i,box:bounds(stroke)})).sort((a,b)=>a.box.x0-b.box.x0);
+ for(const {i,box} of ordered){
+  const last=columns.at(-1);
+  if(!last||box.x0>last.right){columns.push({indices:[i],right:box.x1});}
+  else{last.indices.push(i);last.right=Math.max(last.right,box.x1);}
+ }
+ const bars=[],pairs=[],marks=[];
+ for(const {indices} of columns){
+  const members=indices.map(i=>strokes[i]);
+  const localCandidates=indices.map((i,j)=>candidates.includes(i)?j:-1).filter(i=>i>=0);
+  const localBar=isolatedFractionBar(members,localCandidates);
+  if(localBar!==null){
+   const index=indices[localBar],b=bounds(strokes[index]);
+   bars.push(index);marks.push({y:(b.y0+b.y1)/2,span:b.width});
+  }else{
+   const plus=centeredPlus(strokes,indices);
+   if(!plus)return null;
+   pairs.push(plus.pair);marks.push(plus);
+  }
+ }
+ // Only combine elements that share a writing line. Two independent rows stay separate.
+ const baseline=marks.reduce((n,m)=>n+m.y,0)/marks.length;
+ if(marks.some(m=>Math.abs(m.y-baseline)>m.span*.65))return null;
+ if(!bars.length){
+  if(pairs.length!==1)return null;
+  return {kind:'ink',shape:null,barIndex:null,plusPairs:pairs};
+ }
+ if(bars.length===1&&!pairs.length)return {kind:'fraction',shape:null,barIndex:bars[0]};
+ return {kind:'fraction',shape:null,barIndex:bars[0],barIndices:bars,plusPairs:pairs};
 }
 
 // PNG grayscale at one bit per pixel. The only inputs to this encoder are validated pen coordinates.
@@ -155,12 +228,6 @@ const systemMessage=[
 function normalize(result,strokes,bars){
  if(!result||typeof result!=='object'||Array.isArray(result)||Object.keys(result).length!==3||
     !Object.hasOwn(result,'barIndex')||!Object.hasOwn(result,'shape')||!classes.includes(result.kind))return uncertain();
- const specificBar=isolatedFractionBar(strokes,bars);
- if(specificBar!==null&&(
-  (result.kind==='fraction'&&result.shape===null&&Number.isInteger(result.barIndex))||
-  (result.barIndex===null&&((result.kind==='shape'&&shapes.includes(result.shape))||
-   (['ink','uncertain'].includes(result.kind)&&result.shape===null)))
- ))return {kind:'fraction',shape:null,barIndex:specificBar};
  if(result.kind==='fraction'){
   if(result.shape!==null||bars.length!==1||result.barIndex!==bars[0])return uncertain();
   return {kind:'fraction',shape:null,barIndex:bars[0]};
@@ -186,9 +253,11 @@ function remoteError(status){
 }
 export async function recognizeInk(payload,{apiKey,fetchImpl=globalThis.fetch,signal,timeoutMs=14000}={}){
  const strokes=validateInkPayload(payload);
- if(typeof apiKey!=='string'||!apiKey.trim())throw new InkRecognitionError(503,'O reconhecimento está indisponível no momento.');
  if(signal?.aborted)throw new InkRecognitionError(408,'A solicitação foi interrompida.');
  const bars=fractionBars(strokes);
+ const geometric=clearStructure(strokes,bars);
+ if(geometric)return geometric;
+ if(typeof apiKey!=='string'||!apiKey.trim())throw new InkRecognitionError(503,'O reconhecimento está indisponível no momento.');
  const image=makeImage(strokes);
  if(!image)return uncertain();
  const request={

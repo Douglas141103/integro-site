@@ -1,4 +1,4 @@
-import {mountInkApi} from './ink-api.mjs?v=20261209-tidy1';
+import {mountInkApi} from './ink-api.mjs?v=20261209-imediato1';
 
 // Local geometric recognition uses distances in board pixels to preserve aspect ratio.
 const inkPointDistance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
