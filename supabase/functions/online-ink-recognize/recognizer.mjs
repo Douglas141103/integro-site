@@ -1,3 +1,4 @@
+import { meterOpenAI } from '../_shared/openai-usage.mjs';
 import {handwritingParts,handwritingSchema,handwritingInstruction,handwritingCharacters} from './handwriting.mjs';
 import {visualSchema,visualInstruction,visualLayout,visualDecision,visualContext} from './visual-ink.mjs';
 
@@ -344,7 +345,7 @@ export async function recognizeInk(payload,{apiKey,fetchImpl=globalThis.fetch,si
  signal?.addEventListener('abort',abort,{once:true});
  const timer=setTimeout(abort,timeoutMs);
  try{
-  const response=await fetchImpl('https://api.openai.com/v1/chat/completions',{
+  const response=await meterOpenAI('quadro_escrita', fetchImpl, 'https://api.openai.com/v1/chat/completions',{
    method:'POST',headers:{Authorization:'Bearer '+apiKey,'Content-Type':'application/json'},
    body:JSON.stringify(request),signal:controller.signal,redirect:'error'
   });

@@ -1,3 +1,4 @@
+import { meterOpenAI } from '../_shared/openai-usage.mjs';
 const names=['Pular','Azul','Dourado','Rosa','Violeta','Verde','Laranja'];
 const rooms=['Ponte de comando','Laboratório','Reator','Jardim orbital','Enfermaria','Depósito','Central'];
 const places=['sem local','corredor',...rooms];
@@ -24,7 +25,7 @@ const instructions=`Você interpreta uma cor na reunião do jogo infantil de mis
 export async function respond(p,key,{fetcher=fetch,now=Date.now()}={}){
  const input=validate(p);
  const model=now<Date.UTC(2026,11,11)?'gpt-5-nano':'gpt-6-luna';
- const response=await fetcher('https://api.openai.com/v1/responses',{method:'POST',headers:{authorization:'Bearer '+key,'content-type':'application/json'},
+ const response=await meterOpenAI('jogo_descubra', fetcher, 'https://api.openai.com/v1/responses',{method:'POST',headers:{authorization:'Bearer '+key,'content-type':'application/json'},
    signal:AbortSignal.timeout(12000),body:JSON.stringify({model,store:false,reasoning:{effort:model==='gpt-5-nano'?'minimal':'none'},max_output_tokens:220,instructions,input:JSON.stringify(input),
    text:{format:{type:'json_schema',name:'depoimento',strict:true,schema}}})});
  if(!response.ok){const e=await response.json().catch(()=>({}));throw Error('provider_'+response.status+'_'+String(e.error?.code||'unknown').slice(0,60));}

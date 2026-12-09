@@ -1,3 +1,4 @@
+import { meterOpenAI } from '../_shared/openai-usage.mjs';
 import {limiteMaterialDocumento,trabalhoDocumento,prepararParte,concluirParte,reduzirParte} from './secoes.mjs';
 import {responderComentario} from './comentarios.mjs';
 import {documento} from './pdf.mjs';
@@ -89,7 +90,7 @@ export function worker(env,send=fetch){
    if(!tramite&&new TextEncoder().encode(JSON.stringify(payload)).length>(job.fase==='pesquisar'?6000:limiteMaterialDocumento))throw Error('O material excede o orçamento da etapa. Reduza ou desmembre os documentos antes de retomar.');
    custo=null;
    chamadaEmCurso=true;
-   const r=await send('https://api.openai.com/v1/responses',{method:'POST',headers:{authorization:'Bearer '+key,'OpenAI-Organization':job.org,'OpenAI-Project':job.projeto,'content-type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(115000)});
+   const r=await meterOpenAI((consulta ? job.respondente : tramite ? job.revisor : job.area), send, 'https://api.openai.com/v1/responses',{method:'POST',headers:{authorization:'Bearer '+key,'OpenAI-Organization':job.org,'OpenAI-Project':job.projeto,'content-type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(115000)});
    if(!r.ok){if([400,401,403,404,429].includes(r.status))custo=0;throw Error('A API não concluiu esta etapa (HTTP '+r.status+').');}
    const data=await r.json(),calls=(data.output||[]).filter(o=>o.type==='web_search_call'),u=data.usage;
    if(Number.isSafeInteger(u?.input_tokens)&&Number.isSafeInteger(u?.output_tokens)){

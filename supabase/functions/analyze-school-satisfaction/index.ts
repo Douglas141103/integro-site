@@ -1,3 +1,4 @@
+import { meterOpenAI } from '../_shared/openai-usage.mjs';
 import { createClient } from 'npm:@supabase/supabase-js@2.49.8';
 import {
   MAX_REQUEST_BYTES,
@@ -285,7 +286,7 @@ Deno.serve(async (request: Request) => {
   let finalAuditLogged = false;
 
   try {
-    const providerResponse = await fetch('https://api.openai.com/v1/responses', {
+    const providerResponse = await meterOpenAI('satisfacao', fetch, 'https://api.openai.com/v1/responses', {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${openaiKey}`,

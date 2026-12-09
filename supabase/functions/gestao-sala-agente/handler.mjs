@@ -1,3 +1,4 @@
+import { meterOpenAI } from '../_shared/openai-usage.mjs';
 import {perfis as profiles,regrasInstitucionais} from './perfis.mjs';
 import {resposta} from './stream.mjs';
 import {registrar,protocolar} from './protocolos.mjs';
@@ -107,7 +108,7 @@ export function makeHandler(env, send = fetch) {
       const ok=await rpc('gestao_reservar_credito',{p_token:token,p_organizacao:credit.organizacao,p_projeto:credit.projeto});
       if (!ok) { await finish(null); token=null; return reply('aguardando_cota',pending); }
       charged=true;
-      const res=await send('https://api.openai.com/v1/responses',{method:'POST',
+      const res=await meterOpenAI(task.responsavel, send, 'https://api.openai.com/v1/responses',{method:'POST',
         headers:{Authorization:'Bearer '+key,'OpenAI-Organization':credit.organizacao,'OpenAI-Project':credit.projeto,'Content-Type':'application/json'},
         body:JSON.stringify({model,stream:true,store:false,service_tier:'default',instructions:instructions+regra,input,tools:[registrar],parallel_tool_calls:false,max_output_tokens:maxOutput,reasoning:{effort:'low'}}),
         signal:AbortSignal.timeout(65000)});

@@ -1,3 +1,4 @@
+import { meterOpenAI } from '../_shared/openai-usage.mjs';
 import {perfis,regrasInstitucionais} from '../gestao-sala-agente/perfis.mjs';
 import {resposta} from '../gestao-sala-agente/stream.mjs';
 
@@ -23,7 +24,7 @@ export async function responderComentario(req,env,send,rpc){
   const input=JSON.stringify({...job.dados,correcoes_verificadas:contexto.memoria});
   if(new TextEncoder().encode(instructions+input).length>64000)throw Error('O comentário excede o limite de material para uma resposta integral.');
   custo=null;
-  const r=await send('https://api.openai.com/v1/responses',{method:'POST',headers:{authorization:'Bearer '+key,'OpenAI-Organization':job.org,'OpenAI-Project':job.projeto,'content-type':'application/json'},body:JSON.stringify({model:'gpt-6.2-sol',service_tier:'default',store:false,stream:true,reasoning:{effort:'low'},max_output_tokens:3800,text:{format:{type:'json_schema',name:'resposta_e_revisao',strict:true,schema:{type:'object',properties:{resposta:{type:'string'},ajuste:{type:['string','null']}},required:['resposta','ajuste'],additionalProperties:false}}},instructions,input}),signal:AbortSignal.timeout(100000)});
+  const r=await meterOpenAI(job.area, send, 'https://api.openai.com/v1/responses',{method:'POST',headers:{authorization:'Bearer '+key,'OpenAI-Organization':job.org,'OpenAI-Project':job.projeto,'content-type':'application/json'},body:JSON.stringify({model:'gpt-6.2-sol',service_tier:'default',store:false,stream:true,reasoning:{effort:'low'},max_output_tokens:3800,text:{format:{type:'json_schema',name:'resposta_e_revisao',strict:true,schema:{type:'object',properties:{resposta:{type:'string'},ajuste:{type:['string','null']}},required:['resposta','ajuste'],additionalProperties:false}}},instructions,input}),signal:AbortSignal.timeout(100000)});
   if(!r.ok){if([400,401,403,404,429].includes(r.status))custo=0;throw Error('A API não concluiu o atendimento (HTTP '+r.status+').');}
   const data=await resposta(r,()=>etapa('escrevendo'),()=>etapa('analisando'));
   const u=data.usage;

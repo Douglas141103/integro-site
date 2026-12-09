@@ -8,10 +8,11 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./config.js"></script>
-  <script defer src="./gestao-escolar.js?v=20261130-reuniao"></script>
+  <script defer src="./gestao-escolar.js?v=20261209-usoapi"></script>
   <script type="module" src="./family-access.mjs?v=20261019-1"></script>
   <script type="module" src="./family-password.mjs?v=20261020-1"></script>
   <script defer src="./gestao-empresa.js?v=20260505"></script>
+  <link rel="stylesheet" href="./uso-api.css?v=20261209-1">
   <link rel="stylesheet" href="./gestao-pesquisa-satisfacao.css?v=20260807">
 
   <style>
@@ -690,6 +691,12 @@
           <small>CNPJ/CPF, endereço e dados para documentos.</small>
         </button>
 
+        <button id="apiUsageLink" class="gestao-nav-button" type="button" hidden data-gestao-tab="painel-uso-api">
+          <span class="gestao-nav-icon"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 18a9 9 0 0 1 18 0M12 16l5-6"/><circle cx="12" cy="17" r="1"/></svg></span>
+          <strong>Uso da API</strong>
+          <small>Acompanhe chamadas e tokens por área.</small>
+        </button>
+
         <a class="gestao-nav-button gestao-nav-link" id="meetingRoomLink" hidden href="./sala-reuniao.html">
           <span class="gestao-nav-icon" aria-hidden="true">✦</span>
           <strong>Painel</strong>
@@ -717,6 +724,18 @@
     </section>
 
     <section class="gestao-panel-grid">
+      <article id="painel-uso-api" class="card gestao-panel api-panel" hidden aria-labelledby="api-title">
+        <header class="api-header">
+          <div><h2 id="api-title">Uso da API</h2><p>Chamadas dos serviços do Portal Integro à OpenAI.</p></div>
+          <div class="api-filters">
+            <label>Período<select data-api-period><option value="1">Hoje</option><option value="7" selected>Últimos 7 dias</option><option value="30">Últimos 30 dias</option></select></label>
+            <label>Exibir<select data-api-unit><option value="chamadas">Chamadas</option><option value="tokens">Tokens informados</option></select></label>
+            <button type="button" data-api-reload>Atualizar</button>
+          </div>
+        </header>
+        <p class="api-status" role="status" aria-live="polite" data-api-status>Carregando consumo…</p>
+        <div data-api-report></div>
+      </article>
       <article id="painel-professor" class="card gestao-panel active">
         <div class="toolbar">
           <div>
@@ -1452,6 +1471,7 @@
           "painel-alunos",
           "painel-vinculos",
           "painel-empresa",
+          "painel-uso-api",
           "painel-pesquisa"
         ];
 

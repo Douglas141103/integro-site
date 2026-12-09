@@ -191,6 +191,14 @@
       return false;
     }
 
+    const canSeeUsage = profile.active && profile.school_id === 'da5d33a5-616a-4abc-8f88-78f5ecb85cd4';
+    const usagePanel = document.getElementById('painel-uso-api');
+    if (canSeeUsage && usagePanel) {
+      usagePanel.hidden = false;
+      document.getElementById('apiUsageLink').hidden = false;
+      import('./uso-api.mjs?v=20261209-1').then(({ mountUsage }) => mountUsage(usagePanel, client))
+        .catch(() => { usagePanel.querySelector('[data-api-status]').textContent = 'Não foi possível abrir os medidores. Recarregue a página.'; });
+    }
     const meetingLink = document.getElementById('meetingRoomLink');
     if (meetingLink) meetingLink.hidden = !(profile.active && profile.school_id === 'da5d33a5-616a-4abc-8f88-78f5ecb85cd4');
 

@@ -1,3 +1,4 @@
+import { meterOpenAI } from '../_shared/openai-usage.mjs';
 const tasks = {
   equation: 'Transcreva a equação em lead. Resolva no domínio apropriado, justificando cada transformação. Confira as soluções por substituição ou pelas restrições e indique se houver infinitas ou nenhuma.',
   summary: 'Dê um resumo curto e preciso do assunto. Explique a ideia central em lead, use tópicos curtos em steps e um exemplo concreto em answer.',
@@ -28,7 +29,7 @@ export async function generateCard(input,{apiKey,signal,fetchImpl=fetch}){
   ].join(' ');
   const content=[{type:'text',text:input.prompt || 'Leia o conteúdo da imagem.'}];
   if(input.image)content.push({type:'image_url',image_url:{url:input.image,detail:'high'}});
-  const response=await fetchImpl('https://api.openai.com/v1/chat/completions',{
+  const response=await meterOpenAI(({equation: 'quadro_equacoes', summary: 'quadro_resumos', question: 'quadro_questoes'})[input.kind], fetchImpl, 'https://api.openai.com/v1/chat/completions',{
     method:'POST',redirect:'error',signal:AbortSignal.any([signal,AbortSignal.timeout(38000)]),
     headers:{Authorization:'Bearer '+apiKey,'Content-Type':'application/json'},
     body:JSON.stringify({model:'gpt-4.1-mini',store:false,temperature:0.15,max_completion_tokens:1050,
