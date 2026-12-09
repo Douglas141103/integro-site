@@ -5,7 +5,7 @@ import {recognizeLocalCharacters} from './ink-characters.mjs?v=20261209-cursiva1
 import {applyLettering,unaffectedReadings} from './ink-lettering.mjs?v=20261209-visual1';
 import {InkWordMemory} from './ink-word-memory.mjs?v=20261209-visual1';
 import {analyzeInkLayout,groupFitsLayout} from './ink-layout-guards.mjs?v=20261209-visual1';
-import {validatedReadings,visualFeedback} from './ink-service.mjs?v=20261209-context1';
+import {validatedReadings,visualFeedback} from './ink-service.mjs?v=20261209-fila1';
 // Coordinates remain in the board's original pixel space until the shared action is built.
 const distance=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1]);
 const cap=(n,min,max)=>Math.max(min,Math.min(max,n));
@@ -75,7 +75,8 @@ export function mountInkApi({panel,canvas,surface,canWrite,color,width,publish,r
  const wordMemory=new InkWordMemory();
  let strokes=[],current=null,style=null,pending=null,version=0,timer,frame,active=false,writable=false,disposed=false;
  let hint=null,preview=null,viewOriginal=false,state='empty';
- let revision=0,checked=-1,failed=-1,automaticAfter=0;
+ let revision=0,checked=-1,failed=-1,automaticAfter=0,blockedUntil=0;
+ let waitReason='';
  const reviewTimes=[];
  let neighbors=[],combinedMath=null,combined=null;
  let measuredRevision=-1,math,layout,localCharacters=[],confirmed=[],cursive=[],keep=[],recalled=[];
@@ -213,16 +214,22 @@ export function mountInkApi({panel,canvas,surface,canWrite,color,width,publish,r
   wordMemory.learnRegions(source,regions);
   return true;
  }
+ function waiting(until,reason){
+  const seconds=Math.max(1,Math.ceil((until-Date.now())/1000));
+  const interval=seconds<60?seconds+' s':Math.ceil(seconds/60)+' min';
+  status((reason?reason+' ':'')+'Revisão da IA em '+interval+'. Você pode continuar escrevendo.');
+ }
  async function review(manual=true){
   if(!canEdit()||current||!strokes.length||pending||checked===revision||!manual&&failed===revision)return;
   const now=Date.now();
   while(reviewTimes.length&&reviewTimes[0]<=now-60000)reviewTimes.shift();
-  const next=Math.max(manual?0:automaticAfter,reviewTimes.length>=6?reviewTimes[0]+60001:0);
-  if(now<next){win.clearTimeout(timer);timer=win.setTimeout(()=>review(manual),next-now);return;}
+  const next=Math.max(blockedUntil,manual?0:automaticAfter,reviewTimes.length>=6?reviewTimes[0]+60001:0);
+  if(now<next){waiting(next,blockedUntil>now?waitReason:'');win.clearTimeout(timer);timer=win.setTimeout(()=>review(manual),next-now);return;}
   cancel();const stamp=version;
   if(typeof recognize!=='function'){local('Serviço de IA indisponível. Confira a prévia com suavização local.');return;}
   const ctl=new win.AbortController(),sourceRevision=revision,source=strokes.slice(),originalLayout=layout;
   pending={controller:ctl,manual};state='recognizing';reviewTimes.push(now);
+  automaticAfter=now+12500;
   status('Traços ajustados. A IA está revisando o desenho.');buttons();
   try{
    const useLettering=field('strength').value==='firm';
@@ -242,11 +249,18 @@ export function mountInkApi({panel,canvas,surface,canWrite,color,width,publish,r
    hint=result;state='ready';buildPreview();
    const note=result.barIndices?.length>1?'Frações identificadas. Cada barra foi ajustada no lugar.':result.kind==='fraction'?'Fração identificada. Numerador e denominador permanecem onde você escreveu.':result.kind==='shape'&&shapeNames[result.shape]?'Figura identificada: '+shapeNames[result.shape]+'. Confira o contorno no quadro.':'Ajuste pronto. A posição e o tamanho da escrita foram preservados.';
    status(cursive.length?'Curvas da escrita ajustadas. Confira os detalhes em Ver original.':note);
-  }catch{
+  }catch(error){
    if(stamp!==version||disposed||!canEdit())return;
+   if(Number.isFinite(error?.retryAfterSeconds)){
+    blockedUntil=Date.now()+Math.min(86400,Math.max(1,error.retryAfterSeconds))*1000+250;
+    waitReason=error.message;
+    reviewTimes.pop();failed=-1;state='draft';
+    if(!current){waiting(blockedUntil,waitReason);win.clearTimeout(timer);timer=win.setTimeout(()=>review(manual),blockedUntil-Date.now());}
+    return;
+   }
    if(revision!==sourceRevision){automaticAfter=Date.now()+60000;return;}
    failed=revision;automaticAfter=Date.now()+60000;
-   local('Não foi possível consultar a IA. Confira a suavização local ou tente concluir a escrita novamente.');
+   local((error?.message||'Não foi possível consultar a IA.')+' O quadro continua com suavização local.');
   }finally{
    if(stamp===version){
     pending=null;
@@ -274,7 +288,9 @@ export function mountInkApi({panel,canvas,surface,canWrite,color,width,publish,r
   // A single stroke can be part of a digit. Its visual adjustment is immediate,
   // while the remote review waits for a group and respects the teacher quota.
   if(!pending&&failed!==revision&&(strokes.length>=2||strokes[0].length>=5)){
-   timer=win.setTimeout(()=>review(false),Math.max(260,automaticAfter-Date.now()));
+   const when=Math.max(automaticAfter,blockedUntil);
+   if(when>Date.now())waiting(when,blockedUntil>Date.now()?waitReason:'');
+   timer=win.setTimeout(()=>review(false),Math.max(260,when-Date.now()));
   }
  }
  function coords(e,box){

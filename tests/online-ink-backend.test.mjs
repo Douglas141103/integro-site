@@ -48,6 +48,11 @@ test('origin, session, body, duplicates and quotas reject before inference',asyn
  }
 });
 
+test('a sala recebe o prazo medido pelo servidor',async()=>{
+ const response=await edge({reserve:'user_limit:17'}).send();
+ assert.equal(response.status,429);assert.equal((await response.json()).retryAfterSeconds,17);
+});
+
 test('a caligrafia usa a mesma reserva da sala, sem enviar identidade do professor ao reconhecimento',async()=>{
  const {send,quotaCalls,inkCalls}=edge();
  assert.equal((await send({...request,mode:'identificarTudo'})).status,400);
@@ -72,6 +77,7 @@ test('database reserves once for an active teaching seat and enforces the shared
   create table private.online_call_members(id uuid primary key,lesson_id uuid,user_id uuid,client_id uuid,is_teacher boolean,seen_at timestamptz);
  `);
  await db.exec(await readFile(new URL('../supabase/migrations/20261209140138_online_ink_reservations.sql',import.meta.url),'utf8'));
+ await db.exec(await readFile(new URL('../supabase/migrations/20261209164000_online_ink_retry_window.sql',import.meta.url),'utf8'));
  const user=id(8),lesson=id(1),member=id(2),client=id(3),classId=id(12);
  await db.query("insert into public.profiles values($1,'professor',true),($2,'responsavel',true)",[user,id(10)]);
  await db.query('insert into private.online_classes values($1,$2,true)',[classId,user]);
@@ -96,12 +102,12 @@ test('database reserves once for an active teaching seat and enforces the shared
  assert.equal(await reserve(first),'reserved');assert.equal(await reserve(first),'duplicate');
  assert.equal(await reserve([user,lesson,id(20),id(21),id(101)]),'reserved');
  for(let i=102;i<106;i++)assert.equal(await reserve([user,lesson,member,client,id(i)]),'reserved');
- const next=[user,lesson,member,client,id(106)];assert.equal(await reserve(next),'user_limit');
+ const next=[user,lesson,member,client,id(106)];assert.match(await reserve(next),/^user_limit:(59|60)$/);
  await db.exec("update private.online_ink_reservations set reserved_at=now()-interval '2 minutes'");
  await db.query("insert into private.online_ink_reservations select $1,gen_random_uuid(),now()-interval '10 minutes' from generate_series(1,34)",[user]);
- assert.equal(await reserve(next),'user_limit');
+ assert.match(await reserve(next),/^user_limit:3[0-6]\d\d$/);
  await db.exec("update private.online_ink_reservations set reserved_at=now()-interval '2 hours'");
  await db.query("insert into private.online_ink_reservations select $1,gen_random_uuid(),now()-interval '3 hours' from generate_series(1,80)",[id(300)]);
- assert.equal(await reserve(next),'global_limit');await db.exec("update private.online_ink_reservations set reserved_at=now()-interval '25 hours'");
+ assert.match(await reserve(next),/^global_limit:75\d{3}$/);await db.exec("update private.online_ink_reservations set reserved_at=now()-interval '25 hours'");
  assert.equal(await reserve(next),'reserved');assert.equal((await db.query('select count(*) as n from private.online_ink_reservations')).rows[0].n,1);
 });

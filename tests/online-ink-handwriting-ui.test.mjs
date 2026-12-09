@@ -61,7 +61,7 @@ function board({live=false,getBoardInk}={}){
  const mounted=mountInkApi({panel,canvas,surface:canvas.parentElement,getBoardInk,canWrite:()=>true,
   color:()=>'#183f36',width:()=>4,
   onPreview:live?(action,phase)=>updates.push({action,phase}):undefined,
-  recognize:request=>new Promise(resolve=>calls.push({request,resolve})),
+  recognize:request=>new Promise((resolve,reject)=>calls.push({request,resolve,reject})),
   publish:action=>{actions.push(action);return true;}});
  mounted.update(true,true);
  function event(type,[x,y]){
@@ -93,7 +93,7 @@ test('a revisão usa tinta próxima do quadro atual e descarta resposta quando e
   assert.equal(first.request.signal.aborted,true);
   first.resolve({kind:'ink',cursiveGroups:[{strokeIndices:[0]}]});
   await Promise.resolve();
-  const second=ui.reviewNow();assert.equal(second.request.contextStrokes,undefined);
+  ui.field('finish').click();const second=ui.calls.at(-1);assert.equal(ui.calls.length,2);assert.equal(second.request.contextStrokes,undefined);
   assert.equal(ui.actions.length,0);
  }finally{ui.close();}
 });
@@ -253,6 +253,18 @@ test('o contorno cursivo pode reaparecer localmente depois de limpar o quadro se
  }finally{f.close();}
 });
 
+test('uma recusa temporária mantém a tinta e repete a análise ao terminar a espera',async()=>{
+ const f=board(),realNow=Date.now;let now=realNow();Date.now=()=>now;
+ try{
+  f.trace(cursiveWord);const before=f.read();
+  f.reviewNow().reject(Object.assign(Error('Limite temporário.'),{retryAfterSeconds:18}));await settle();
+  assert.match(f.field('status').textContent,/Limite temporário.*19 s/);assert.deepEqual(f.read(),before);
+  f.field('finish').click();assert.equal(f.calls.length,1);
+  now+=19200;const retried=f.reviewNow();assert.equal(f.calls.length,2);
+  retried.resolve(cursiveReading(0));await settle();
+  assert.match(f.field('status').textContent,/ajustadas/);
+ }finally{Date.now=realNow;f.close();}
+});
 test('uma revisão antiga não altera a palavra depois de um novo acento e a proteção de seis pedidos continua ativa',async()=>{
  const f=board({live:true});
  try{
@@ -263,10 +275,10 @@ test('uma revisão antiga não altera a palavra depois de um novo acento e a pro
   assert.deepEqual(f.read(),before);
   for(let i=1;i<6;i++){
    f.mounted.clear();f.trace(cursiveWord);
-   const call=f.reviewNow();assert.equal(f.calls.length,i+1);
+   f.field('finish').click();const call=f.calls.at(-1);assert.equal(f.calls.length,i+1);
    call.resolve({kind:'uncertain',characters:[]});await settle();
   }
-  f.mounted.clear();f.trace(cursiveWord);f.reviewNow();
+  f.mounted.clear();f.trace(cursiveWord);f.field('finish').click();
   assert.equal(f.calls.length,6);
   assert([...f.timers.values()].some(t=>t.ms>50000));
  }finally{f.close();}

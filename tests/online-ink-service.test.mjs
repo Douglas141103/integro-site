@@ -18,6 +18,11 @@ test('recognition sends only current strokes, scaled equally on both axes with i
  assert.deepEqual(strokes[0][0],[210,120]);assert.equal(calls,1);
  assert.deepEqual(prepareInkStrokes([[[30,40]]]),[[[0,0]]]);
 });
+test('preserva a causa e o intervalo de espera recebidos por HTTP',async()=>{
+ const message='Limite temporário de revisões do professor atingido.';
+ const db={functions:{invoke:async()=>({error:{context:Response.json({error:message,retryAfterSeconds:22},{status:429})}})}};
+ await assert.rejects(recognizeRoomInk(db,room,{strokes}),e=>e.message===message&&e.retryAfterSeconds===22);
+});
 test('closed rooms, student requests and cancelled drafts never call the recognition service',async()=>{
  const db={functions:{invoke(){assert.fail('unexpected invocation');}}};
  await assert.rejects(recognizeRoomInk(db,{...room,closed:true},{strokes}),/professor/);

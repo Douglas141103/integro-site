@@ -65,8 +65,9 @@ export function createInkHandler({env,fetcher=fetch,recognize=recognizeInk}){
    const status=await reservation.json();
    if(status==='denied')return error(403,'Entre na aula como professor para usar o reconhecimento.');
    if(status==='duplicate')return error(409,'Este pedido já foi recebido.');
-   if(status==='user_limit')return error(429,'Limite de reconhecimento do professor atingido. Você pode continuar desenhando.');
-   if(status==='global_limit')return error(429,'Limite diário do reconhecimento atingido. Você pode continuar desenhando.');
+   const limit=typeof status==='string'&&/^(user_limit|global_limit)(?::(\d{1,5}))?$/.exec(status);
+   if(limit)return reply(429,{code:limit[1],retryAfterSeconds:Math.max(1,Math.min(86400,Number(limit[2])||60)),
+    error:limit[1]==='global_limit'?'Limite diário de revisões do quadro atingido.':'Limite temporário de revisões do professor atingido.'});
    if(status!=='reserved')return error(503,'O reconhecimento está indisponível no momento.');
    if(req.signal.aborted)return error(408,'O pedido foi cancelado.');
    const result=await recognize(ink,{apiKey:env('OPENAI_API_KEY'),signal:req.signal});

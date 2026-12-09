@@ -74,9 +74,15 @@ export async function recognizeRoomInk(db,room,{strokes,signal,mode,contextStrok
  signal?.throwIfAborted();
  if (error) {
   const status=error.context?.status;
-  if (status===429) throw Error('O limite de análises da sala foi atingido.');
-  if (status===403 || status===401) throw Error('Sua sessão precisa estar conectada como professor.');
-  throw Error('O serviço de reconhecimento está indisponível.');
+  let detail;
+  try{detail=await error.context.clone().json();}catch{}
+  const message=typeof detail?.error==='string'&&detail.error.length<=200?detail.error:null;
+  if(status===429){
+   const retryAfterSeconds=Math.min(86400,Math.max(1,Number(detail?.retryAfterSeconds)||60));
+   throw Object.assign(Error(message||'O serviço de IA está ocupado.'),{retryAfterSeconds});
+  }
+  if (status===403 || status===401) throw Error(message||'Sua sessão precisa estar conectada como professor.');
+  throw Error(message||'O serviço de reconhecimento está indisponível.');
  }
  if (!data || !['ink','fraction','shape','uncertain'].includes(data.kind)) throw Error('O serviço não conseguiu verificar os traços.');
  const result={kind:data.kind,shape:data.shape??null,barIndex:data.barIndex??null};
