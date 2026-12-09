@@ -64,7 +64,7 @@ function fractionBars(strokes){
   const middle=(bar.y0+bar.y1)/2,margin=Math.max(.75,span*.012),reach=Math.max(3,span*1.5);
   let above=false,below=false;
   for(const box of boxes){
-   if(box===bar)continue;
+   if(box===bar||box.height<Math.max(1,.09*span))continue;
    const center=(box.x0+box.x1)/2;
    if(center<bar.x0-span*.12||center>bar.x1+span*.12||box.width>span*2.1)continue;
    if(box.y1<=middle-margin&&middle-box.y1<=reach)above=true;
@@ -281,7 +281,7 @@ export async function recognizeInk(payload,{apiKey,fetchImpl=globalThis.fetch,si
  const fallback=()=>visual?visualDecision(null,strokes,geometric,layout,bounds):
   recognizing?{...(geometric??uncertain()),characters:[]}:uncertain();
  if(geometric&&!recognizing)return geometric;
- if(visual&&layout.preserved.size===strokes.length)return fallback();
+ if(visual&&!layout.blockLetters&&layout.preserved.size===strokes.length)return fallback();
  if(recognizing&&geometric?.plusPairs?.flat().length===strokes.length)return fallback();
  if(typeof apiKey!=='string'||!apiKey.trim())throw new InkRecognitionError(503,'O reconhecimento está indisponível no momento.');
  const image=recognizing?makeImage(strokes,920,500):makeImage(strokes);

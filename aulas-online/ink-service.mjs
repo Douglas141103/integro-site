@@ -20,7 +20,7 @@ export function validatedReadings(value, count, reserved = []) {
  return result;
 }
 
-// A visual review can only propose individual glyphs and groups of pen paths.
+export const calligraphyWord=value=>typeof value==='string'&&/^[A-Za-zÀÁÂÃÇÉÊÍÓÔÕÚÜàáâãçéêíóôõúü]{1,32}$/u.test(value.normalize('NFC'));
 // Keep an explicit veto even if the same response also contains a label for it.
 export function visualFeedback(data,count){
  const valid=i=>Number.isInteger(i)&&i>=0&&i<count;
@@ -34,7 +34,8 @@ export function visualFeedback(data,count){
  const owners=new Map();
  for(const g of groups)for(const i of g.strokeIndices)owners.set(i,(owners.get(i)||0)+1);
  const cursiveGroups=groups.filter(g=>g.strokeIndices.every(i=>owners.get(i)===1))
-  .map(g=>({strokeIndices:[...g.strokeIndices].sort((a,b)=>a-b)}));
+  .map(g=>({strokeIndices:[...g.strokeIndices].sort((a,b)=>a-b),
+   ...(calligraphyWord(g.reading)&&!g.strokeIndices.some(i=>veto.has(i))?{reading:g.reading.normalize('NFC')}:{})}));
  const singles=bounded(data?.characters).filter(g=>validGroup(g)&&typeof g.text==='string'&&
   [...g.text.normalize('NFC')].length===1);
  const claims=new Map();

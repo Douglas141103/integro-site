@@ -36,7 +36,10 @@ function smallSeparateMark(mark,rows){
  // the same character. Its identity still has to be confirmed as part of it.
  const attached=larger.some(r=>mark.cx>=r.left-.045*r.h&&mark.cx<=r.right+.045*r.h&&
   (mark.cy<=r.top+.24*r.h||mark.cy>=r.top+.77*r.h));
- if(attached)return false;
+ const crossbar=larger.some(r=>mark.w>=.18*r.h&&mark.h<.12*r.h&&r.w<.20*r.h&&
+  Math.min(Math.abs(mark.left-r.cx),Math.abs(mark.right-r.cx))<.09*r.h&&
+  mark.cy>=r.top-.04*r.h&&mark.cy<=r.bottom+.04*r.h);
+ if(attached||crossbar)return false;
  return size===0||larger.some(r=>(size<=.11*r.h||mark.chord>=.81*mark.length)&&
   mark.cy>=r.top+.42*r.h&&mark.cy<=r.bottom+.45*r.h&&
   (mark.cx<r.left||mark.cx>r.right));
@@ -65,7 +68,7 @@ function groupBox(rows){
  const top=Math.min(...rows.map(r=>r.top)),bottom=Math.max(...rows.map(r=>r.bottom));
  return {left,right,top,bottom,w:right-left,h:bottom-top};
 }
-function componentsTouch(rows,box){
+function componentsTouch(rows,box,word=false){
  if(rows.length<2)return true;
  const reached=new Set([rows[0]]),stack=[rows[0]],h=box.h;
  while(stack.length){
@@ -76,7 +79,7 @@ function componentsTouch(rows,box){
    // Ancillary marks can be vertically detached. Independent bodies separated
    // on the baseline cannot be merged into a single handwritten character.
    const dx=gap(a.left,a.right,b.left,b.right),dy=gap(a.top,a.bottom,b.top,b.bottom);
-   if(dx>(small?.12:.14)*h||dy>(small?.58:.17)*h)continue;
+   if(dx>(word?.35:small?.12:.14)*h||dy>(small?.58:.17)*h)continue;
    reached.add(b);stack.push(b);
   }
  }
@@ -109,7 +112,7 @@ export function groupFitsLayout(group,layout){
  if(ids.some(i=>!Number.isInteger(i)||i<0||i>=layout.rows.length||layout.reserved.has(i)))return false;
  const members=new Set(ids);if(members.size!==ids.length)return false;
  const rows=ids.map(i=>layout.rows[i]),box=groupBox(rows);
- if(!box.h||!box.w||!componentsTouch(rows,box))return false;
+ if(!box.h||!box.w||!componentsTouch(rows,box,cursive&&Boolean(group.reading)))return false;
  if(/^\d$/.test(label)){
   if(box.w>1.95*box.h)return false;
   if(rows.some((a,i)=>rows.slice(i+1).some(b=>separateDigits(a,b,box))))return false;

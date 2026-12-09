@@ -1,6 +1,6 @@
 import {BoardPaper} from './board-paper.mjs?v=20261209-quadro1';
 import {validTidyInk,normalizeTidyInk,toWireAction,fromWireAction,paintTidyInk,boardPointCount,legacySlots,legacyItems} from './tidy-ink-wire.mjs?v=20261209-escrita1';
-import {mountInkTools} from './ink-tools.mjs?v=20261209-resultado1';
+import {mountInkTools} from './ink-tools.mjs?v=20261209-letras2';
 import {RoomInkPreview} from './live-ink-preview.mjs?v=20261209-aovivo1';
 import {validMathAction,normalizeMathAction,drawMathAction,mountMathBoard} from './math-board.mjs?v=20261209-quadro1';
 const colors=['#183f36','#111111','#c43f3f','#245edb','#14814d','#e69b16','#873ab8','#ffffff'];

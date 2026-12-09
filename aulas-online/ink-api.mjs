@@ -3,10 +3,10 @@ import {nearbyInk} from './ink-neighborhood.mjs?v=20261209-context1';
 import {regularizeStroke} from './ink-curves.mjs?v=20261209-cursiva1';
 import {alignMathInk,analyzeMathInk} from './ink-math-geometry.mjs?v=20261209-cursiva1';
 import {recognizeLocalCharacters} from './ink-characters.mjs?v=20261209-cursiva1';
-import {applyLettering,unaffectedReadings} from './ink-lettering.mjs?v=20261209-resultado1';
+import {applyLettering,unaffectedReadings} from './ink-lettering.mjs?v=20261209-letras2';
 import {InkWordMemory} from './ink-word-memory.mjs?v=20261209-visual1';
-import {analyzeInkLayout,groupFitsLayout} from './ink-layout-guards.mjs?v=20261209-visual1';
-import {validatedReadings,visualFeedback} from './ink-service.mjs?v=20261209-fila1';
+import {analyzeInkLayout,groupFitsLayout} from './ink-layout-guards.mjs?v=20261209-letras2';
+import {validatedReadings,visualFeedback,calligraphyWord} from './ink-service.mjs?v=20261209-letras2';
 // Coordinates remain in the board's original pixel space until the shared action is built.
 const distance=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1]);
 const cap=(n,min,max)=>Math.max(min,Math.min(max,n));
@@ -56,16 +56,17 @@ const instructions=`
   <button type="button" data-ai="compare" aria-pressed="false" class="secondary">Ver original</button>
  </div>
  <details class="ink-ai-options"><summary>Opções do rascunho</summary>
- <div><label>Estilo da escrita <select data-ai="strength"><option value="firm">Caligrafia arredondada</option><option value="soft">Suavizar meu traço</option></select></label>
+ <div><label>Estilo da escrita <select data-ai="strength"><option value="firm">Letras cursivas de caderno</option><option value="soft">Suavizar meu traço</option></select></label>
  <button type="button" data-ai="finish" class="secondary">Revisar desenho com IA</button>
  <button type="button" data-ai="original" class="secondary">Compartilhar original</button>
  <button type="button" data-ai="undo" class="secondary">Desfazer último traço</button></div></details>
+ <details data-ai="word-editor" class="ink-ai-options"><summary>Corrigir leitura da palavra</summary><div><label>Trecho <select data-ai="word-target"></select></label><label>Palavra escrita <input data-ai="word-input" maxlength="32" autocomplete="off"></label><button type="button" data-ai="word-apply">Redesenhar palavra</button></div></details>
  <p data-ai="status" class="ink-ai-status" role="status" aria-live="polite"></p>`;
 const shapeNames={circle:'círculo',square:'quadrado',rectangle:'retângulo',triangle:'triângulo',line:'linha'};
 export function mountInkApi({panel,canvas,surface,canWrite,color,width,publish,recognize,onPreview,getBoardInk}){
  const doc=canvas.ownerDocument,win=doc.defaultView;
  panel.innerHTML=instructions;const field=k=>panel.querySelector('[data-ai="'+k+'"]');
- if(onPreview)panel.querySelector('.ink-guide').textContent='A turma acompanha seu traço enquanto você escreve e vê a correção no mesmo lugar. Use Fixar no quadro para guardar a escrita.';
+ if(onPreview)panel.querySelector('.ink-guide').textContent='Escreva uma palavra e faça uma pausa. Quando a IA identificar as letras, a turma verá a palavra em cursiva no mesmo lugar. Use Fixar no quadro para guardá-la.';
  if(typeof recognize!=='function'){
   field('finish').hidden=true;
   if(!onPreview)panel.querySelector('.ink-guide').textContent='Os números e as formas se ajustam neste aparelho. Use Fixar no quadro para mostrar à turma.';
@@ -75,6 +76,8 @@ export function mountInkApi({panel,canvas,surface,canWrite,color,width,publish,r
  const curveCache=new WeakMap();
  const wordMemory=new InkWordMemory();
  let strokes=[],current=null,style=null,pending=null,version=0,timer,frame,active=false,writable=false,disposed=false;
+ let manualWords=[],wordOptions=[],optionsKey='';
+ const appliedWords=new Set();
  let lastReviewNote='';
  let hint=null,preview=null,viewOriginal=false,state='empty';
  let revision=0,checked=-1,failed=-1,automaticAfter=0,blockedUntil=0;
@@ -92,7 +95,31 @@ export function mountInkApi({panel,canvas,surface,canWrite,color,width,publish,r
  function status(message){
   field('status').textContent=message;
  }
+ function wordEditor(){
+  const options=[];
+  if(!current&&strokes.length&&canEdit()&&field('strength').value==='firm'&&layout){
+   for(const g of [...manualWords,...cursive,...recalled,...confirmed.filter(g=>calligraphyWord(g.text))]){
+    if(!options.some(o=>o.strokeIndices.some(i=>g.strokeIndices.includes(i))))
+     options.push({strokeIndices:g.strokeIndices,reading:g.reading||g.text||''});
+   }
+   if(!options.length){
+    const ids=strokes.map((_,i)=>i);
+    if(groupFitsLayout({kind:'cursive',reading:true,strokeIndices:ids},layout))
+     options.push({strokeIndices:ids,reading:''});
+   }
+  }
+  const key=JSON.stringify(options);
+  if(key!==optionsKey){
+   optionsKey=key;wordOptions=options;
+   const select=field('word-target');select.replaceChildren();
+   options.forEach((g,i)=>{const option=doc.createElement('option');option.value=String(i);
+    option.textContent=g.reading||'Trecho '+(i+1);select.append(option);});
+   field('word-input').value=options[0]?.reading||'';
+  }
+  field('word-editor').hidden=!options.length;
+ }
  function buttons(){
+  wordEditor();
   const valid=canEdit(),has=Boolean(strokes.length),busy=state==='recognizing'||Boolean(current);
   field('finish').disabled=!valid||!has||busy||checked===revision||typeof recognize!=='function';
   field('apply').disabled=!valid||!has||Boolean(current)||!preview;
@@ -167,7 +194,8 @@ export function mountInkApi({panel,canvas,surface,canWrite,color,width,publish,r
    combinedMath=combined?analyzeMathInk(combined):null;
    math=analyzeMathInk(finished);
    layout=analyzeInkLayout(finished,math);
-   recalled=wordMemory.recognizeRegions(finished,math).filter(g=>groupFitsLayout({kind:'cursive',...g},layout));
+   const known=wordMemory.recognize(finished,math).map(g=>({reading:g.text,strokeIndices:g.strokeIndices}));
+   recalled=[...known,...wordMemory.recognizeRegions(finished,math)].filter(g=>groupFitsLayout({kind:'cursive',...g},layout));
    const reserved=[...layout.protectedIndices,...recalled.flatMap(g=>g.strokeIndices)];
    localCharacters=validatedReadings(recognizeLocalCharacters(finished,math),finished.length,reserved)
     .filter(g=>groupFitsLayout(g,layout));
@@ -180,15 +208,16 @@ export function mountInkApi({panel,canvas,surface,canWrite,color,width,publish,r
    const aligned=alignMathInk(combined,curves,null,combinedMath);
    for(let i=0;i<finished.length;i++)if(aligned[neighbors.length+i]!==curves[neighbors.length+i])geometry[i]=aligned[neighbors.length+i];
   }
+  appliedWords.clear();
   preview=limitInkPoints(firm?applyLettering(geometry,finished,layout,
-   {remote:confirmed,local:localCharacters,cursive:[...cursive,...recalled],keep},fitCache):geometry);renderSoon();buttons();
+   {remote:confirmed,local:localCharacters,cursive:[...manualWords,...cursive,...recalled],keep,appliedWords},fitCache):geometry);renderSoon();buttons();
   sendLive('adjusted');
  }
  function local(message){
   hint=null;state='local';buildPreview();status(message);
  }
  function setInitial(){
-  lastReviewNote='';state='empty';hint=null;preview=null;viewOriginal=false;confirmed=[];localCharacters=[];cursive=[];keep=[];recalled=[];measuredRevision=-1;
+  manualWords=[];lastReviewNote='';state='empty';hint=null;preview=null;viewOriginal=false;confirmed=[];localCharacters=[];cursive=[];keep=[];recalled=[];measuredRevision=-1;
   fitCache.clear();
   normalizedSource=null;normalizedPaths=null;
   hideLive();
@@ -221,7 +250,8 @@ export function mountInkApi({panel,canvas,surface,canWrite,color,width,publish,r
   keep=[...keep.filter(i=>!updated.has(i)),...vetoes];
   confirmed=[...confirmed.filter(g=>g.strokeIndices.every(i=>!updated.has(i))),...glyphs];
   cursive=[...cursive.filter(g=>g.strokeIndices.every(i=>!updated.has(i))),...regions,...safeCurves];
-  wordMemory.learnRegions(source,regions);
+  wordMemory.learnRegions(source,regions.filter(g=>!g.reading));
+  wordMemory.learn(source,regions.filter(g=>g.reading).map(g=>({text:g.reading,strokeIndices:g.strokeIndices})));
   return true;
  }
  function waiting(until,reason){
@@ -260,11 +290,13 @@ export function mountInkApi({panel,canvas,surface,canWrite,color,width,publish,r
    hint=result;state='ready';viewOriginal=false;buildPreview();
    if(frame!=null){if(win.cancelAnimationFrame)win.cancelAnimationFrame(frame);else win.clearTimeout(frame);redraw();}
    const note=result.barIndices?.length>1?'Frações identificadas. Cada barra foi ajustada no lugar.':result.kind==='fraction'?'Fração identificada. Numerador e denominador permanecem onde você escreveu.':result.kind==='shape'&&shapeNames[result.shape]?'Figura identificada: '+shapeNames[result.shape]+'. Confira o contorno no quadro.':'Ajuste pronto. A posição e o tamanho da escrita foram preservados.';
+   const words=[...appliedWords];
    const changed=visiblyDifferent(previousPreview,preview);
    const identified=result.kind==='fraction'?'Fração identificada. ':result.kind==='shape'&&shapeNames[result.shape]?'Forma identificada ('+shapeNames[result.shape]+'). ':'';
-   lastReviewNote=changed?(cursive.length?'Curvas da escrita ajustadas no quadro. Use Ver original para comparar.':note):
+   lastReviewNote=words.length?'Caligrafia aplicada: '+words.join(', ')+'. Use Ver original para comparar.':changed?(cursive.length?'Curvas da escrita ajustadas no quadro. Use Ver original para comparar.':note):
     visiblyDifferent(source,preview)?identified+'Revisão concluída. O ajuste já estava visível enquanto você escrevia. Use Ver original para comparar.':
     identified+'Revisão concluída. A IA preservou estes traços. Nenhuma alteração visível.';
+   if(!words.length&&cursive.length)lastReviewNote+=' Para escolher as letras exatas, abra Corrigir leitura da palavra.';
    status(lastReviewNote);
   }catch(error){
    if(stamp!==version||disposed||!canEdit())return;
@@ -290,7 +322,7 @@ export function mountInkApi({panel,canvas,surface,canWrite,color,width,publish,r
   if(!strokes.length){setInitial();return;}
   if(checked===revision){buildPreview();status(state==='ready'?(lastReviewNote||'Ajuste pronto para conferir.'):'Confira a prévia com suavização local.');return;}
   hint=null;state='draft';buildPreview();
-  const handled=new Set([...math.barIndices,...math.plusPairs.flat(),...(math.equalPairs||[]).flat(),
+  const handled=new Set([...manualWords.flatMap(g=>g.strokeIndices),...math.barIndices,...math.plusPairs.flat(),...(math.equalPairs||[]).flat(),
    ...confirmed.flatMap(g=>g.strokeIndices),...localCharacters.flatMap(g=>g.strokeIndices),
    ...layout.protectedIndices,...keep,...cursive.flatMap(g=>g.strokeIndices),...recalled.flatMap(g=>g.strokeIndices)]);
   const completed=strokes.every((_,i)=>handled.has(i));
@@ -342,6 +374,7 @@ export function mountInkApi({panel,canvas,surface,canWrite,color,width,publish,r
    if(!strokes.length){style=null;setInitial();}else schedule();
    return;
   }
+  manualWords=unaffectedReadings(manualWords,strokes,current.points);
   confirmed=unaffectedReadings(confirmed,strokes,current.points);
   cursive=unaffectedReadings(cursive,strokes,current.points);
   keep=unaffectedReadings(keep.map(i=>({strokeIndices:[i]})),strokes,current.points).flatMap(g=>g.strokeIndices);
@@ -370,10 +403,21 @@ export function mountInkApi({panel,canvas,surface,canWrite,color,width,publish,r
   if(frame!=null){win.cancelAnimationFrame?.(frame);win.clearTimeout(frame);redraw();}
  }
  for(const [name,fn] of [['pointerdown',down],['pointermove',move],['pointerup',end],['pointercancel',end],['lostpointercapture',end]])canvas.addEventListener(name,fn,events);
+ field('word-target').addEventListener('change',()=>{field('word-input').value=wordOptions[Number(field('word-target').value)]?.reading||'';},events);
+ field('word-apply').addEventListener('click',()=>{
+  const target=wordOptions[Number(field('word-target').value)],reading=field('word-input').value.trim().normalize('NFC');
+  if(!canEdit()||current||!target)return;
+  if(!calligraphyWord(reading)){status('Informe uma palavra, incluindo os acentos.');return;}
+  cancel();const g={reading,strokeIndices:[...target.strokeIndices]};
+  manualWords=[...manualWords.filter(old=>!old.strokeIndices.some(i=>g.strokeIndices.includes(i))),g];
+  wordMemory.learn(strokes,[{text:reading,strokeIndices:g.strokeIndices}]);
+  viewOriginal=false;state='ready';buildPreview();lastReviewNote=appliedWords.has(reading)?'Caligrafia aplicada: '+reading+'.':'O trecho é grande demais. Fixe parte dele e redesenhe a palavra separadamente.';status(lastReviewNote);
+ },events);
  field('finish').addEventListener('click',()=>review(true),events);field('apply').addEventListener('click',()=>apply(viewOriginal),events);field('original').addEventListener('click',()=>apply(true),events);
  field('strength').addEventListener('change',()=>{if(strokes.length){cancel();schedule();}},events);
  field('compare').addEventListener('click',()=>{viewOriginal=!viewOriginal;buttons();renderSoon();},events);
  field('undo').addEventListener('click',()=>{if(!canEdit()||current)return;cancel();revision++;strokes.pop();
+  manualWords=manualWords.filter(group=>group.strokeIndices.every(i=>i<strokes.length));
   confirmed=confirmed.filter(group=>group.strokeIndices.every(i=>i<strokes.length));
   cursive=cursive.filter(group=>group.strokeIndices.every(i=>i<strokes.length));keep=keep.filter(i=>i<strokes.length);
   if(!strokes.length)style=null;schedule();},events);

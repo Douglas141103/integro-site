@@ -1,6 +1,6 @@
 import {renderHandwriting} from './ink-calligraphy.mjs?v=20261209-cursiva1';
 import {fitVisualInk} from './ink-visual-fit.mjs?v=20261209-resultado1';
-import {groupFitsLayout} from './ink-layout-guards.mjs?v=20261209-visual1';
+import {groupFitsLayout} from './ink-layout-guards.mjs?v=20261209-letras2';
 
 function extent(paths){
  let left=Infinity,right=-Infinity,top=Infinity,bottom=-Infinity;
@@ -22,21 +22,22 @@ export function unaffectedReadings(groups, strokes, added){
  });
 }
 
-export function applyLettering(geometry, original, layout, {remote,local,cursive,keep},cache) {
+export function applyLettering(geometry, original, layout, {remote,local,cursive,keep,appliedWords},cache) {
  const occupied=new Set(), blocked=new Set([...layout.protectedIndices,...keep]);
  const replacements = new Map();
  let count = geometry.length;
  function fit(group,connected,localMatch){
-  const {strokeIndices}=group,text=connected?null:group.text;
+  const {strokeIndices}=group,text=connected?(group.reading||null):group.text;
   if(strokeIndices.some(i=>occupied.has(i)||!original[i]||(!connected&&blocked.has(i))))return;
-  if(!groupFitsLayout(connected?{kind:'cursive',strokeIndices}:group,layout))return;
+  if(!groupFitsLayout(connected?{kind:'cursive',strokeIndices,reading:group.reading}:group,layout))return;
   const source=strokeIndices.map(i=>original[i]);
-  const key=(connected?'cursive':text)+'/'+localMatch+'/'+strokeIndices.join(',');
+  const key=(connected?'cursive/'+(text||''):text)+'/'+localMatch+'/'+strokeIndices.join(',');
   let ink=cache?.get(key);
   if(ink===undefined){
-   const template=!connected?renderHandwriting(text,source):null;
+   const template=text?renderHandwriting(text,source):null;
    const members=new Set(strokeIndices);
-   ink=fitVisualInk(text,source,template,{kind:connected?'cursive':'glyph',local:localMatch,
+   const useLetters=Boolean(template&&text&&/^\p{L}+$/u.test(text)&&(connected||remote.includes(group)));
+   ink=useLetters?template:fitVisualInk(text,source,template,{kind:connected?'cursive':'glyph',local:localMatch,
     neighbors:original.filter((_,i)=>!members.has(i))});
    if(!ink&&!connected&&!localMatch&&source.length===1){
     ink=fitVisualInk(null,source,null,{kind:'cursive'});
@@ -47,6 +48,7 @@ export function applyLettering(geometry, original, layout, {remote,local,cursive
   const total=count-source.length+ink.length;
   if(total>96)return;
   count=total;
+  if(connected&&text&&ink!==source)appliedWords?.add(text);
   // Apply only the translation already chosen by fraction alignment.
   const before=extent(source),aligned=extent(strokeIndices.map(i=>geometry[i]));
   const dx=(aligned.left+aligned.right-before.left-before.right)/2;

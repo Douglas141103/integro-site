@@ -31,13 +31,27 @@ test('avalia contornos, preserva palavra, vírgula, oval e barras; rejeita os do
   region('glyph',[4],'2'),region('glyph',[5],'I'),region('glyph',[6],'9'),region('glyph',[7],'2')
  ],body=>{
   assert.equal(body.response_format.json_schema.name,'ink_visual_regions');assert.equal(body.store,false);
-  assert.match(body.messages[0].content,/não transcreva nenhuma palavra/u);
+  assert.match(body.messages[0].content,/role=word/u);
   assert(body.messages[1].content.some(part=>part.type==='text'&&part.text.includes('proporções relativas')));
  });
  assert.equal(calls,1);assert.equal(result.kind,'ink');
  assert.deepEqual(result.characters,[{text:'2',strokeIndices:[4]}]);
  assert.deepEqual(result.cursiveGroups,[{strokeIndices:[1]}]);
  assert.deepEqual(result.keepStrokeIndices,[0,1,2,3,5,6,7]);
+});
+test('uma palavra escrita com hastes e barras de letra de forma pode receber caligrafia',async()=>{
+ const eu=[[[1,1],[1,51]],[[1,1],[24,1]],[[1,25],[19,25]],[[1,51],[24,51]],
+  [[35,1],[35,51]],[[35,51],[59,51]],[[59,51],[59,1]]];
+ const {result,calls}=await check(eu,[region('word',[0,1,2,3,4,5,6],'EU')]);
+ assert.equal(calls,1);assert.equal(result.cursiveGroups[0]?.reading,'EU');
+});
+test('leitura inequívoca de uma palavra sai como caligrafia, com IDs isolados da data',async()=>{
+ const {result}=await check(dateInk,[region('word',[1],'Manaus'),region('preserve',[3])]);
+ assert.deepEqual(result.cursiveGroups,[{reading:'Manaus',strokeIndices:[1]}]);
+ assert(!result.keepStrokeIndices.includes(1));assert(result.keepStrokeIndices.includes(3));
+ for(const bad of [region('word',[1,3],'Manaus'),region('word',[1],'09/12'),region('word',[0],'ola')]){
+  assert.deepEqual((await check(dateInk,[bad])).result.cursiveGroups,[]);
+ }
 });
 test('a hipótese de cidade ou data inteiras não pode substituir a tinta original',async()=>{
  const guesses=[region('glyph',[1],'Manaus'),region('glyph',[2,3,4,5,6,7],'09/12/26')];

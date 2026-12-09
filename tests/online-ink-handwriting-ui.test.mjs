@@ -390,6 +390,39 @@ test('uma reta já alinhada não é anunciada como nova correção',async()=>{
   assert.match(f.field('status').textContent,/Nenhuma alteração visível/);
  }finally{f.close();}
 });
+test('a leitura da palavra desenha todas as letras do modelo, e o professor pode corrigir a leitura',async()=>{
+ const f=board({live:true});
+ try{
+  f.trace(cursiveWord);
+  f.reviewNow().resolve({kind:'ink',cursiveGroups:[{reading:'Manaus',strokeIndices:[0]}],keepStrokeIndices:[]});
+  await settle();
+  const expected=renderHandwriting('Manaus',[cursiveWord]);
+  assert.deepEqual(f.read(),expected);
+  assert.deepEqual(box(expected),box([cursiveWord]));
+  f.field('compare').click();assert.deepEqual(f.read(),[cursiveWord]);f.field('compare').click();
+  assert.equal(f.field('word-editor').hidden,false);
+  f.field('word-input').value='manhã';f.field('word-apply').click();
+  const corrected=renderHandwriting('manhã',[cursiveWord]);assert.deepEqual(f.read(),corrected);
+  assertShared(f,corrected);
+ }finally{f.close();}
+});
+test('letras de forma lidas pela API também aparecem no modelo de caligrafia',async()=>{
+ const paths=[[[1,1],[1,51]],[[1,1],[24,1]],[[1,25],[19,25]],[[1,51],[24,51]],
+  [[35,1],[35,51]],[[35,51],[59,51]],[[59,51],[59,1]]];
+ const f=board();
+ try{
+  paths.forEach(p=>f.trace(p));f.field('finish').click();
+  f.calls[0].resolve({kind:'ink',cursiveGroups:[{reading:'EU',strokeIndices:paths.map((_,i)=>i)}]});
+  await settle();assert.deepEqual(f.read(),renderHandwriting('EU',paths));
+ }finally{f.close();}
+});
+test('o professor consegue redesenhar a palavra mesmo sem resposta da API',()=>{
+ const f=board();
+ try{
+  f.trace(cursiveWord);f.field('word-input').value='ação';f.field('word-apply').click();
+  const expected=renderHandwriting('ação',[cursiveWord]);assert.deepEqual(f.read(),expected);assertShared(f,expected);
+ }finally{f.close();}
+});
 test('uma palavra inventada pelo serviço não muda o desenho ou a leitura mostrada à turma',async()=>{
  const clean=board(),invented=board();
  try{
