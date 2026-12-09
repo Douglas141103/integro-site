@@ -85,7 +85,53 @@ test('parallel equals marks and unpaired strokes remain distinct even between a 
  assert.deepEqual(alignMathInk(withContext,withContext,{kind:'fraction',barIndices:[1,2]}),withContext);
  const plusEq=[[[8,18],[15,17],[24,16]],[[17,9],[16,18],[15,25]],...eq.map(stroke=>stroke.map(([x,y])=>[x+29,y]))];
  const result=alignMathInk(plusEq,plusEq);
- assert.equal(result[0].length,2);assert.equal(result[1].length,2);assert.deepEqual(result.slice(2),plusEq.slice(2));
+ assert.equal(result[0].length,2);assert.equal(result[1].length,2);
+ assert.deepEqual(analyzeMathInk(plusEq).equalPairs,[[2,3]]);
+ assert.equal(result[2][0][1],result[2][1][1]);assert.equal(result[3][0][1],result[3][1][1]);
+});
+test('offset equals in the reference equation becomes two centered horizontal strokes of the same length',()=>{
+ const ink=[
+  [[582,91],[605,101],[612,119],[600,143],[561,167],[587,157],[606,171],[610,194],[589,211],[555,210]],
+  [[506,228],[580,228],[660,228]],
+  [[565,274],[555,299],[586,309],[608,302],[606,340]],
+  [[698,204],[716,207],[736,209],[755,207]],[[731,238],[712,240],[691,242]],
+  [[855,135],[873,138],[878,154],[870,174],[842,193],[868,194],[885,204],[884,222],[863,237],[841,232]],
+ ];
+ const result=analyzeMathInk(ink);
+ assert.deepEqual(result.barIndices,[1]);assert.deepEqual(result.equalPairs,[[3,4]]);
+ const out=alignMathInk(ink,ink,null,result),upper=out[3],lower=out[4];
+ assert.equal(upper.length,2);assert.equal(lower.length,2);
+ assert.equal(upper[0][1],upper[1][1]);assert.equal(lower[0][1],lower[1][1]);assert(upper[0][1]<lower[0][1]);
+ assert.deepEqual(span(upper,0),span(lower,0));assert(Math.abs(upper[1][0]-upper[0][0]-48.5)<1e-6);
+ assert(lower[0][0]>lower[1][0],'the lower mark was written right to left');
+ assert.deepEqual(analyzeMathInk(ink.slice().reverse()).equalPairs,[[2,1]]);
+});
+test('the curved plus between the two offset fractions uses the actual crossing of its strokes',()=>{
+ const plus=[[[368,280],[396,282],[446,270]],[[376,242],[388,264],[391,288],[387,305]]];
+ assert.deepEqual(analyzeMathInk(plus).plusPairs,[],'an isolated hooked stem stays ambiguous');
+ const ink=[
+  [[240,100],[280,72],[302,100],[255,176],[290,202]],[[181,278],[239,277],[298,277],[340,276]],
+  [[220,348],[262,318],[294,335],[253,372],[303,383]],
+  ...plus,[[550,92],[590,96],[606,126],[574,154],[608,172],[580,203]],
+  [[505,228],[560,227],[614,229],[660,228]],[[566,274],[556,300],[594,309],[609,301],[605,341]],
+ ];
+ const plan=analyzeMathInk(ink);assert.deepEqual(plan.barIndices,[1,6]);assert.deepEqual(plan.plusPairs,[[3,4]]);
+ const out=alignMathInk(ink,ink,null,plan),[a,b]=out[3],[c,d]=out[4];
+ assert.equal(a[1],b[1]);assert.equal(c[0],d[0]);
+ assert.ok(Math.abs((b[0]-a[0])-(d[1]-c[1]))<1e-8);
+ assert.ok(Math.abs((b[0]+a[0])/2-c[0])<1e-8);
+ assert.ok(Math.abs((d[1]+c[1])/2-a[1])<1e-8);
+});
+test('text underlines, ledger rules and the parallel strokes of an E stay separate',()=>{
+ const lines=[[[0,0],[20,0]],[[1,7],[20,8]]];
+ const cases=[
+  [...lines,[[0,-5],[4,-7],[7,-4]],[[5,12],[6,15],[10,11]]],
+  [...lines,[[.5,15],[20,16]]],
+  [...lines,[[1,-1],[0,7],[2,12],[15,13]]],
+  [[[0,0],[100,0]],[[0,7],[100,7]]],
+  [[[0,0],[20,0]],[[0,26],[20,26]]],
+ ];
+ for(const marks of cases){assert.equal(analyzeMathInk(marks).equalPairs,undefined);assert.deepEqual(alignMathInk(marks,marks),marks);}
 });
 test('fraction inference needs both levels and rejects a distant exponent as a numerator',()=>{
  const candidate=[[[10,25],[22,23],[34,22]],[[12,32],[24,34],[15,42]],[[36,6],[40,4],[44,8],[38,13]]];

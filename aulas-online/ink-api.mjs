@@ -1,5 +1,7 @@
-import {regularizeStroke} from './ink-curves.mjs?v=20261209-imediato1';
-import {alignMathInk,analyzeMathInk} from './ink-math-geometry.mjs?v=20261209-imediato1';
+import {regularizeStroke} from './ink-curves.mjs?v=20261209-cursiva1';
+import {alignMathInk,analyzeMathInk} from './ink-math-geometry.mjs?v=20261209-cursiva1';
+import {recognizeLocalCharacters} from './ink-characters.mjs?v=20261209-cursiva1';
+import {applyLettering,unaffectedReadings} from './ink-lettering.mjs?v=20261209-cursiva1';
 // Coordinates remain in the board's original pixel space until the shared action is built.
 const distance=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1]);
 const cap=(n,min,max)=>Math.max(min,Math.min(max,n));
@@ -43,13 +45,13 @@ export function tidyInk(strokes,interpretation,firm=true,cache,analysis) {
  return alignMathInk(strokes,curved,interpretation,analysis);
 }
 const instructions=`
- <p class="ink-guide">Escreva normalmente. As curvas, as barras de fração e os sinais se ajustam no próprio quadro enquanto você escreve.</p>
+ <p class="ink-guide">Escreva no tamanho desejado. Os números reconhecidos ganham traços regulares. Faça uma pausa ao terminar a palavra para ver a caligrafia cursiva.</p>
  <div class="ink-ai-actions">
   <button type="button" data-ai="apply">Compartilhar no quadro</button>
   <button type="button" data-ai="compare" aria-pressed="false" class="secondary">Ver original</button>
  </div>
  <details class="ink-ai-options"><summary>Opções do rascunho</summary>
- <div><label>Ajuste dos traços <select data-ai="strength"><option value="firm">Marcado</option><option value="soft">Suave</option></select></label>
+ <div><label>Estilo da escrita <select data-ai="strength"><option value="firm">Caligrafia arredondada</option><option value="soft">Suavizar meu traço</option></select></label>
  <button type="button" data-ai="finish" class="secondary">Revisar com IA</button>
  <button type="button" data-ai="original" class="secondary">Compartilhar original</button>
  <button type="button" data-ai="undo" class="secondary">Desfazer último traço</button></div></details>
@@ -64,7 +66,7 @@ export function mountInkApi({panel,canvas,surface,canWrite,color,width,publish,r
  let strokes=[],current=null,style=null,pending=null,version=0,timer,frame,active=false,writable=false,disposed=false;
  let hint=null,preview=null,viewOriginal=false,state='empty';
  let revision=0,checked=-1,failed=-1,automaticAfter=0;
- let measuredRevision=-1,math;
+ let measuredRevision=-1,math,localCharacters=[],confirmed=[];
  const canEdit=()=>active&&writable&&canWrite()&&!disposed;
  function cancel(){
   version++;win.clearTimeout(timer);if(pending){pending.abort();pending=null;}
@@ -100,23 +102,25 @@ export function mountInkApi({panel,canvas,surface,canWrite,color,width,publish,r
   if(!active||!style)return;
   ctx.lineCap='round';ctx.lineJoin='round';ctx.lineWidth=style.width;ctx.strokeStyle=style.color;
   // Keep completed strokes corrected while the next symbol is being drawn.
-  const completed=viewOriginal?strokes:(preview||strokes);
-  const count=current?strokes.length-1:completed.length;
-  for(let i=0;i<count;i++)paintPath(ctx,completed[i]||strokes[i],false);
+  const originals=current?strokes.slice(0,-1):strokes;
+  const completed=viewOriginal?originals:(preview||originals);
+  for(const path of completed)paintPath(ctx,path,false);
   if(current)paintPath(ctx,current.points,true);
  }
  function renderSoon(){if(frame==null)frame=win.requestAnimationFrame?.(redraw)??win.setTimeout(redraw,16);}
  function normalize(points){return points.map(([x,y])=>[cap(x/canvas.width,0,1),cap(y/canvas.height,0,1)]);}
  function buildPreview(){
-  if(measuredRevision!==revision){math=analyzeMathInk(strokes);measuredRevision=revision;}
-  const geometry=tidyInk(strokes,hint,field('strength').value==='firm',curveCache,math);
-  preview=limitInkPoints(geometry);renderSoon();buttons();
+  if(measuredRevision!==revision){
+   math=analyzeMathInk(strokes);localCharacters=recognizeLocalCharacters(strokes,math);measuredRevision=revision;
+  }
+  const firm=field('strength').value==='firm',geometry=tidyInk(strokes,hint,firm,curveCache,math);
+  preview=limitInkPoints(firm?applyLettering(geometry,confirmed,localCharacters,math):geometry);renderSoon();buttons();
  }
  function local(message){
   hint=null;state='local';buildPreview();status(message);
  }
  function setInitial(){
-  state='empty';hint=null;preview=null;viewOriginal=false;
+  state='empty';hint=null;preview=null;viewOriginal=false;confirmed=[];localCharacters=[];measuredRevision=-1;
   status(!writable?'Aguarde o professor liberar o quadro.':typeof recognize==='function'?'Escreva no quadro para começar.':'Serviço de IA indisponível. A suavização local está disponível.');
   renderSoon();buttons();
  }
@@ -128,14 +132,20 @@ export function mountInkApi({panel,canvas,surface,canWrite,color,width,publish,r
   const ctl=new win.AbortController();pending=ctl;state='recognizing';automaticAfter=Date.now()+10000;
   status('Traços ajustados. A IA está revisando o desenho.');buttons();
   try{
-   const result=await recognize({strokes:limitInkPoints(strokes),signal:ctl.signal});
+   const useLettering=field('strength').value==='firm';
+   const result=await recognize({strokes:limitInkPoints(strokes),...(useLettering?{mode:'handwriting'}:{}),signal:ctl.signal});
    if(stamp!==version||disposed||!canEdit())return;
    if(!result||!['ink','fraction','shape','uncertain'].includes(result.kind)){failed=revision;automaticAfter=Date.now()+60000;local('Resposta inesperada da IA. A prévia usa suavização local.');return;}
    checked=revision;failed=-1;
    if(result.kind==='uncertain'){local('A IA teve dúvida. A prévia usa suavização local e preserva a disposição dos traços.');return;}
+   if(Array.isArray(result.characters)){
+    const replaced=new Set(result.characters.flatMap(g=>g.strokeIndices));
+    confirmed=[...confirmed.filter(g=>g.strokeIndices.every(i=>!replaced.has(i))),...result.characters];
+   }
    hint=result;state='ready';buildPreview();
    const note=result.barIndices?.length>1?'Frações identificadas. Cada barra foi ajustada no lugar.':result.kind==='fraction'?'Fração identificada. Numerador e denominador permanecem onde você escreveu.':result.kind==='shape'&&shapeNames[result.shape]?'Figura identificada: '+shapeNames[result.shape]+'. Confira o contorno no quadro.':'Ajuste pronto. A posição e o tamanho da escrita foram preservados.';
-   status(note);
+   const words=useLettering?confirmed.map(group=>group.text).slice(-6):[];
+   status(words.length?'Caligrafia aplicada a '+words.map(word=>'“'+word+'”').join(', ')+'.':note);
   }catch{
    if(stamp!==version||disposed||!canEdit())return;
    failed=revision;automaticAfter=Date.now()+60000;
@@ -146,17 +156,21 @@ export function mountInkApi({panel,canvas,surface,canWrite,color,width,publish,r
   if(!strokes.length){setInitial();return;}
   if(checked===revision){buildPreview();status(state==='ready'?'Ajuste pronto para conferir.':'Confira a prévia com suavização local.');return;}
   hint=null;state='draft';buildPreview();
-  if(math.barIndices.length||math.plusPairs.length){
+  const handled=new Set([...math.barIndices,...math.plusPairs.flat(),...(math.equalPairs||[]).flat(),
+   ...confirmed.flatMap(g=>g.strokeIndices),...localCharacters.flatMap(g=>g.strokeIndices)]);
+  const completed=strokes.every((_,i)=>handled.has(i));
+  if(completed&&(math.barIndices.length||math.plusPairs.length||math.equalPairs?.length)){
    const bars=math.barIndices.length;
-   status(bars>1?'Barras de fração alinhadas.':bars===1?'Barra de fração alinhada.':'Sinal de mais alinhado.');
+   status(bars>1?'Barras de fração alinhadas.':bars===1?'Barra de fração alinhada.':'Sinais alinhados.');
    return;
   }
-  if(typeof recognize!=='function'){status('Traços ajustados neste aparelho.');return;}
-  status('Traços ajustados. Continue escrevendo ou compartilhe com a turma.');
+  if(completed&&(localCharacters.length||confirmed.length)){status('Caligrafia aplicada aos caracteres reconhecidos.');return;}
+  if(typeof recognize!=='function'||field('strength').value==='soft'){status('Traços ajustados neste aparelho.');return;}
+  status('Continue escrevendo. O quadro reconhece a caligrafia após uma pausa.');
   // A single stroke can be part of a digit. Its visual adjustment is immediate,
   // while the remote review waits for a group and respects the teacher quota.
   if(failed!==revision&&(strokes.length>=2||strokes[0].length>=5)){
-   timer=win.setTimeout(()=>review(false),Math.max(450,automaticAfter-Date.now()));
+   timer=win.setTimeout(()=>review(false),Math.max(650,automaticAfter-Date.now()));
   }
  }
  function coords(e,box){
@@ -184,6 +198,7 @@ export function mountInkApi({panel,canvas,surface,canWrite,color,width,publish,r
  function end(e){
   if(!current||current.id!==e.pointerId)return;
   if(e.type==='pointerup')append(current.points,coords(e,current.rect));
+  confirmed=unaffectedReadings(confirmed,strokes,current.points);
   // A system-interrupted touch still belongs to the writer's draft.
   current=null;
   if(strokes.reduce((n,s)=>n+s.length,0)>4096)strokes=limitInkPoints(strokes);
@@ -206,9 +221,11 @@ export function mountInkApi({panel,canvas,surface,canWrite,color,width,publish,r
  }
  for(const [name,fn] of [['pointerdown',down],['pointermove',move],['pointerup',end],['pointercancel',end],['lostpointercapture',end]])canvas.addEventListener(name,fn,events);
  field('finish').addEventListener('click',()=>review(true),events);field('apply').addEventListener('click',()=>apply(viewOriginal),events);field('original').addEventListener('click',()=>apply(true),events);
- field('strength').addEventListener('change',()=>{if(strokes.length)buildPreview();},events);
+ field('strength').addEventListener('change',()=>{if(strokes.length){cancel();schedule();}},events);
  field('compare').addEventListener('click',()=>{viewOriginal=!viewOriginal;buttons();renderSoon();},events);
- field('undo').addEventListener('click',()=>{if(!canEdit()||current)return;cancel();revision++;strokes.pop();if(!strokes.length)style=null;schedule();},events);
+ field('undo').addEventListener('click',()=>{if(!canEdit()||current)return;cancel();revision++;strokes.pop();
+  confirmed=confirmed.filter(group=>group.strokeIndices.every(i=>i<strokes.length));
+  if(!strokes.length)style=null;schedule();},events);
  function update(show,allowed){
   if(active===show&&writable===allowed)return;
   cancel();current=null;active=show;writable=allowed;panel.hidden=!show;layer.hidden=!show;

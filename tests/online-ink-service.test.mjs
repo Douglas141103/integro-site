@@ -25,3 +25,14 @@ test('closed rooms, student requests and cancelled drafts never call the recogni
  await assert.rejects(recognizeRoomInk(db,room,{strokes,signal:AbortSignal.abort()}),{name:'AbortError'});
  assert.throws(()=>prepareInkStrokes([[[Infinity,1]]]),/inválido/);
 });
+test('o modo caligrafia remete os vetores e aceita somente grupos com índices distintos e válidos',async()=>{
+ const functions={async invoke(_name,{body}){
+  assert.equal(body.mode,'handwriting');
+  return {data:{kind:'ink',characters:[
+   {text:'ação',strokeIndices:[1,0]},{text:'x',strokeIndices:[0]},
+   {text:'erro',strokeIndices:[18]},{text:'3+2',strokeIndices:[2]}
+  ]}};
+ }};
+ const result=await recognizeRoomInk({functions},room,{strokes:[...strokes,[[60,35]]],mode:'handwriting'});
+ assert.deepEqual(result.characters,[{text:'ação',strokeIndices:[0,1]}]);
+});

@@ -1,0 +1,196 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {JSDOM} from 'jsdom';
+import {mountInkApi} from '../aulas-online/ink-api.mjs';
+import {renderHandwriting} from '../aulas-online/ink-calligraphy.mjs';
+import {fromWireAction,paintTidyInk,toWireAction,validTidyInk} from '../aulas-online/tidy-ink-wire.mjs';
+
+const width=1024,height=450;
+const two=[[0,49],[4,19],[18,4],[29,5],[41,19],[50,47],[49,71],[38,96],[23,113],[5,128],
+ [1,137],[7,142],[21,141],[35,131],[43,115],[47,105],[52,118],[60,132],[68,138]];
+const fit=(path,x,y,w,h)=>{
+ const [l,t,r,b]=box([path]);
+ return path.map(([px,py])=>[Math.round(x+(px-l)*w/(r-l)),Math.round(y+(py-t)*h/(b-t))]);
+};
+function box(strokes){
+ const pts=strokes.flat(),xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);
+ return [Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)];
+}
+const three=[[2,2],[12,0],[23,4],[29,12],[26,22],[17,29],[11,31],[19,29],
+ [30,32],[36,40],[36,50],[28,57],[16,60],[4,58],[0,53]];
+const five=[[27,5],[5,1],[4,18],[3,28],[14,23],[28,26],[35,36],[35,48],[25,59],[11,61],[2,56]];
+const formula=[
+ fit(two,37,43,110,178),fit(two,208,56,101,165),[[181,278],[239,277],[298,277],[340,276]],
+ fit(two,218,315,90,72),[[368,280],[396,282],[446,270]],[[376,242],[388,264],[391,288],[387,305]],
+ fit(three,550,90,63,119),[[505,228],[560,227],[614,229],[660,228]],
+ [[566,274],[559,288],[556,300],[571,306],[594,309],[609,301],[608,321],[605,341]],
+ [[698,204],[725,208],[756,207]],[[690,242],[708,240],[730,238]],
+ fit(three,836,134,55,105),fit(five,890,128,49,81)
+];
+const cursiveA=[[28,42],[22,40],[12,43],[6,51],[7,57],[13,60],[21,56],[28,45],[30,41],[28,52],[32,57],[38,58]];
+// Portuguese sample of connected school handwriting, with ascenders of unequal height.
+const cursiveWord=[[66,53],[73,46],[83,43],[86,47],[81,52],[71,55],[68,52],[72,46],[88,41],[86,53],[91,60],
+ [97,59],[106,44],[103,54],[105,59],[109,60],[120,44],[117,55],[119,60],[124,58],[135,37],
+ [143,19],[142,12],[137,17],[128,36],[125,51],[126,58],[132,61],[137,56],[144,48],[154,43],
+ [158,48],[153,54],[143,58],[140,55],[143,49],[159,42],[157,54],[163,60],[168,56]];
+const accented=[
+ [[62,55],[67,47],[74,44],[79,46],[76,51],[68,55],[65,53],[70,47],[80,44],[80,54],[84,58],
+  [90,52],[98,45],[102,47],[98,47],[94,50],[94,55],[99,59],[105,56],
+  [113,47],[120,45],[123,48],[119,52],[111,55],[109,53],[113,48],[125,44],[123,53],[127,59],
+  [133,55],[141,46],[147,47],[149,52],[145,57],[139,57],[137,52],[142,48],[150,49],[156,46]],
+ [[98,59],[101,62],[100,66],[95,68]],
+ [[109,39],[113,35],[117,36],[120,38],[123,35]]
+];
+
+// Drive the same pointer, review and sharing controls used during class.
+function board(){
+ const dom=new JSDOM('<section></section><div><canvas></canvas></div>',{pretendToBeVisual:true});
+ const win=dom.window,doc=win.document,panel=doc.querySelector('section'),canvas=doc.querySelector('canvas');
+ canvas.width=width;canvas.height=height;
+ canvas.getBoundingClientRect=()=>({left:0,top:0,width,height});
+ const calls=[],actions=[],frames=new Map(),timers=new Map();
+ let drawn=[],pen,sequence=0;
+ const ctx={clearRect(){drawn=[];},beginPath(){},moveTo(x,y){pen=[[x,y]];drawn.push(pen);},
+  lineTo(x,y){pen.push([x,y]);},quadraticCurveTo(_x,_y,x,y){pen.push([x,y]);},stroke(){}};
+ win.HTMLCanvasElement.prototype.getContext=()=>ctx;
+ win.requestAnimationFrame=fn=>{frames.set(++sequence,fn);return sequence;};
+ win.cancelAnimationFrame=id=>frames.delete(id);
+ win.setTimeout=(fn,ms)=>{timers.set(++sequence,{fn,ms});return sequence;};
+ win.clearTimeout=id=>timers.delete(id);
+ const mounted=mountInkApi({panel,canvas,surface:canvas.parentElement,canWrite:()=>true,
+  color:()=>'#183f36',width:()=>4,
+  recognize:request=>new Promise(resolve=>calls.push({request,resolve})),
+  publish:action=>{actions.push(action);return true;}});
+ mounted.update(true,true);
+ function event(type,[x,y]){
+  const e=new win.MouseEvent(type,{button:0,clientX:x,clientY:y,bubbles:true});
+  Object.defineProperty(e,'pointerId',{value:1});
+  canvas.dispatchEvent(e);
+ }
+ return {calls,actions,field:key=>panel.querySelector('[data-ai="'+key+'"]'),
+  trace(points){points.forEach((p,i)=>event(i===0?'pointerdown':i===points.length-1?'pointerup':'pointermove',p));},
+  event,read(){
+   for(const [id,fn] of [...frames]){frames.delete(id);fn();}
+   return structuredClone(drawn);
+  },reviewNow(){
+   const next=[...timers].sort((a,b)=>a[1].ms-b[1].ms)[0];
+   assert(next,'the board should schedule recognition of the writing without another click');
+   timers.delete(next[0]);next[1].fn();
+   return calls.at(-1);
+  },close(){mounted.dispose();dom.window.close();}
+ };
+}
+function inArea(paths,[left,top,right,bottom]){
+ return paths.filter(path=>path.every(([x,y])=>x>=left&&x<=right&&y>=top&&y<=bottom));
+}
+function assertCalligraphy(paths,text){
+ assert(paths.length,'the writing must still be visible');
+ const expected=renderHandwriting(text,paths);
+ assert.notEqual(expected,paths);
+ assert.deepEqual(paths.map(p=>p.length),expected.map(p=>p.length));
+ for(let i=0;i<paths.length;i++)for(let j=0;j<paths[i].length;j++){
+  assert(Math.hypot(paths[i][j][0]-expected[i][j][0],paths[i][j][1]-expected[i][j][1])<1e-6);
+ }
+}
+function assertShared(f,visible){
+ assert.equal(f.actions.length,0);
+ f.field('apply').click();
+ assert.equal(f.actions.length,1);
+ const shared=f.actions[0];
+ assert(validTidyInk(shared),'the teacher output must be valid on all boards');
+ const student=fromWireAction(toWireAction(shared)),painted=[];
+ let current;
+ paintTidyInk({beginPath(){},stroke(){},moveTo(x,y){current=[[x,y]];painted.push(current);},
+  lineTo(x,y){current.push([x,y]);}},student,width,height);
+ assert.deepEqual(painted.map(p=>p.length),visible.map(p=>p.length));
+ for(let i=0;i<painted.length;i++)for(let j=0;j<painted[i].length;j++){
+  assert(Math.abs(painted[i][j][0]-visible[i][j][0])<=width/2046+1e-8);
+  assert(Math.abs(painted[i][j][1]-visible[i][j][1])<=height/2046+1e-8);
+ }
+}
+const settle=()=>new Promise(resolve=>setImmediate(resolve));
+
+test('recognizing digits preserves both fraction columns, the written answer and the student view',async()=>{
+ const f=board();
+ try{
+  formula.forEach(path=>f.trace(path));
+  const immediate=f.read(),bars=immediate.filter(path=>path.length===2&&Math.abs(path[0][1]-path[1][1])<1e-7);
+  assert(bars.some(path=>Math.abs(path[0][1]-277)<3));
+  assert(bars.some(path=>Math.abs(path[0][1]-228)<3));
+  const plus=inArea(immediate,[360,235,453,318]);
+  assert.equal(plus.length,2);
+  assert(plus.some(path=>path.length===2&&path[0][0]===path[1][0]));
+  assert(plus.some(path=>path.length===2&&path[0][1]===path[1][1]));
+  assertCalligraphy(inArea(immediate,[493,250,671,350]),'4');
+  assertCalligraphy(inArea(immediate,[165,45,345,240]),'2');
+  assertCalligraphy(inArea(immediate,[498,70,675,214]),'3');
+  assertCalligraphy(inArea(immediate,[878,115,951,218]),'5');
+  assert.equal(f.calls.length,0);
+  f.field('finish').click();
+  const call=f.calls.at(-1);
+  assert.equal(call.request.mode,'handwriting');
+  assert.equal(call.request.strokes.length,formula.length);
+  call.resolve({kind:'ink',characters:[
+   {text:'2',strokeIndices:[0]},{text:'2',strokeIndices:[1]},{text:'2',strokeIndices:[3]},
+   {text:'3',strokeIndices:[6]},{text:'4',strokeIndices:[8]},{text:'3',strokeIndices:[11]},{text:'5',strokeIndices:[12]}
+  ]});await settle();
+  const visible=f.read();
+  for(const region of [[24,35,160,228],[165,45,345,240],[172,296,344,396],[498,70,675,214],
+   [493,250,671,350],[820,115,953,248]])assert(inArea(visible,region).length);
+  assertCalligraphy(inArea(visible,[165,45,345,240]),'2');
+  assertCalligraphy(inArea(visible,[498,70,675,214]),'3');
+  assert.deepEqual(inArea(visible,[360,235,453,318]),plus);
+  assertShared(f,visible);
+ }finally{f.close();}
+});
+
+test('a connected word is redrawn within its written bounds, survives a new stroke and ignores a stale reading',async()=>{
+ const f=board();
+ try{
+  f.trace(cursiveA);
+  assertCalligraphy(f.read(),'a');
+  assert.equal(f.calls.length,0);
+  // The separate 'a' is clear locally. Request a second opinion, then start a word.
+  f.field('finish').click();
+  const first=f.calls.at(-1);
+  f.trace(cursiveWord);
+  assert(first.request.signal.aborted);
+  const awaiting=f.read();
+  first.resolve({kind:'ink',characters:[{text:'erro',strokeIndices:[0]}]});await settle();
+  assert.deepEqual(f.read(),awaiting);
+  f.field('finish').click();
+  const full=f.calls.at(-1);assert.notEqual(full,first);
+  assert.equal(full.request.mode,'handwriting');
+  full.resolve({kind:'ink',characters:[{text:'a',strokeIndices:[0]},{text:'aula',strokeIndices:[1]}]});await settle();
+  const after=f.read(),word=inArea(after,[63,9,171,64]);
+  assert(word.length>0);
+  assert.notDeepEqual(word,inArea(awaiting,[63,9,171,64]),'a confirmed word should be redrawn as calligraphy');
+  assertCalligraphy(word,'aula');
+  const originalBox=box([cursiveWord]),wordBox=box(word);
+  for(let i=0;i<4;i++)assert(Math.abs(wordBox[i]-originalBox[i])<=2.5);
+  f.event('pointerdown',[300,104]);const during=f.read();
+  assert.deepEqual(inArea(during,[63,9,171,64]),word);
+  f.event('pointerup',[309,108]);
+  const final=f.read();assert.deepEqual(inArea(final,[63,9,171,64]),word);
+  assertShared(f,final);
+ }finally{f.close();}
+});
+
+test('the accent, cedilla and connected letters stay together after the recognition of a multi-stroke word',async()=>{
+ const f=board();
+ try{
+  accented.forEach(path=>f.trace(path));
+  const request=f.reviewNow();
+  assert.equal(request.request.mode,'handwriting');
+  request.resolve({kind:'ink',characters:[{text:'ação',strokeIndices:[0,1,2]}]});await settle();
+  const adjusted=f.read();assertCalligraphy(adjusted,'ação');
+  const originalBox=box(accented),newBox=box(adjusted);
+  for(let i=0;i<4;i++)assert(Math.abs(newBox[i]-originalBox[i])<1);
+  f.field('compare').click();assert.deepEqual(f.read(),accented);
+  f.field('compare').click();assert.deepEqual(f.read(),adjusted);
+  f.event('pointerdown',[300,102]);assert.deepEqual(inArea(f.read(),[60,33,158,70]),adjusted);
+  f.event('pointerup',[310,109]);const final=f.read();
+  assert.deepEqual(inArea(final,[60,33,158,70]),adjusted);
+  assertShared(f,final);
+ }finally{f.close();}
+});

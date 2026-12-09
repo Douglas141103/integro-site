@@ -63,16 +63,37 @@ function chordIntersection(h,v){
  const onH=(x*v.dy-y*v.dx)/det,onV=(x*h.dy-y*h.dx)/det;
  return {onH,onV,x:h.first[0]+onH*h.dx,y:h.first[1]+onH*h.dy};
 }
+function acrossAt(stroke,axis,at){
+ for(let i=1;i<stroke.points.length;i++){
+  const a=stroke.points[i-1],b=stroke.points[i],delta=b[axis]-a[axis];
+  if(!delta)continue;
+  const t=(at-a[axis])/delta;
+  if(t>=0&&t<=1)return a[1-axis]+t*(b[1-axis]-a[1-axis]);
+ }
+ return NaN;
+}
 function plusPair(h,v,features,bars,hinted){
  const size=Math.min(h.w,v.h);
- if(size<3||!fits(h.w/v.h,.67,1.50)||h.bend>.11*h.w||v.bend>.11*v.h)return null;
+ if(size<3||!fits(h.w/v.h,.67,1.50))return null;
  if(h.length>1.22*h.w||v.length>1.22*v.h)return null;
  const cross=chordIntersection(h,v);if(!cross)return null;
- const {x,y,onH,onV}=cross;
- const isOperand=bars.some(b=>fits(x,b.left-.02*b.w,b.right+.02*b.w)&&Math.abs(y-b.level)<2*b.w);
- if(isOperand)return null;
+ let {x,y,onH,onV}=cross;
  const near=b=>Math.abs(b.level-y)<1.3*size&&Math.abs(x-b.cx)<6*size;
  const between=bars.some(b=>b.right<x&&near(b))&&bars.some(b=>b.left>x&&near(b));
+ const maxBend=between?.18:.11;
+ if(h.bend>maxBend*h.w||v.bend>maxBend*v.h)return null;
+ // A curved stem can cross well away from its endpoint chord. When two
+ // neighboring fractions anchor the sign, measure the actual ink crossing.
+ if(between){
+  for(let i=0;i<3;i++){
+   x=acrossAt(v,1,y);
+   y=acrossAt(h,0,x);
+   if(!Number.isFinite(y))return null;
+  }
+  onH=(x-h.first[0])/h.dx;onV=(y-v.first[1])/v.dy;
+ }
+ const isOperand=bars.some(b=>fits(x,b.left-.02*b.w,b.right+.02*b.w)&&Math.abs(y-b.level)<2*b.w);
+ if(isOperand)return null;
  // Context allows a slightly off-centre intersection, as with a quickly
  // written plus. Alone it should be balanced enough to distinguish a letter t.
  const margin=(between||hinted) ? .23 : .35;
@@ -91,6 +112,36 @@ const plans=new WeakMap();
 function putPlus(lines,{h,v,cx,cy,r}){
  lines.set(h.index,horizontal(h,cx,cy,r));
  lines.set(v.index,v.dy>=0?[[cx,cy-r],[cx,cy+r]]:[[cx,cy+r],[cx,cy-r]]);
+}
+
+function equalPair(a,b,features,bars){
+ const width=(a.w+b.w)/2;
+ const shorter=Math.min(a.w,b.w),longer=Math.max(a.w,b.w);
+ const gap=Math.abs(a.level-b.level);
+ const overlap=Math.min(a.right,b.right)-Math.max(a.left,b.left);
+ if(shorter<4||shorter/longer<.66||overlap<.7*shorter||gap<.14*width)return null;
+ if(Math.abs(a.dy/a.dx-b.dy/b.dx)>.28||Math.max(a.bend/a.w,b.bend/b.w)>.12)return null;
+ const upper=a.level<b.level?a:b,lower=upper===a?b:a;
+ if(lower.top<=upper.bottom+.035*width)return null;
+ const region={left:Math.min(a.left,b.left),right:Math.max(a.right,b.right),top:upper.top,bottom:lower.bottom};
+ const cx=(a.cx+b.cx)/2,cy=(a.level+b.level)/2;
+ const besideFraction=bars.some(bar=>(bar.right<region.left||bar.left>region.right)&&
+  Math.min(Math.abs(bar.right-region.left),Math.abs(bar.left-region.right))<3*width&&Math.abs(bar.level-cy)<.85*width);
+ if(gap>(besideFraction?.80:.53)*width||Math.abs(a.cx-b.cx)>(besideFraction?.37:.23)*width)return null;
+ // A touching stroke or an additional horizontal rule makes the two marks
+ // ambiguous. Also keep bars between vertically stacked writing independent.
+ let hasAbove=false,hasBelow=false;
+ for(const s of features){
+  if(s===a||s===b)continue;
+  if(!disjoint(s,region,.06*width))return null;
+  if(s.right<region.left||s.left>region.right)continue;
+  const nearAbove=s.bottom<region.top&&region.top-s.bottom<.8*width;
+  const nearBelow=s.top>region.bottom&&s.top-region.bottom<.8*width;
+  if(s.horizontal&&(nearAbove||nearBelow)&&s.w>.48*width)return null;
+  hasAbove||=nearAbove;hasBelow||=nearBelow;
+  if(hasAbove&&hasBelow)return null;
+ }
+ return {upper,lower,cx,r:width/2};
 }
 
 function inOperandBand(s,bar,side){
@@ -181,6 +232,19 @@ export function analyzeMathInk(original){
   putPlus(lines,pair);chosen.push(pair);used.add(h.index);used.add(v.index);
  }
  const result={barIndices:bars.map(b=>b.index),plusPairs:chosen.sort((a,b)=>a.cx-b.cx).map(p=>[p.h.index,p.v.index])};
+ const marks=features.filter(s=>s.horizontal&&!used.has(s.index)),equals=[];
+ for(let i=0;i<marks.length;i++)for(let j=i+1;j<marks.length;j++){
+  const pair=equalPair(marks[i],marks[j],features,bars);
+  if(pair)equals.push(pair);
+ }
+ if(equals.length){
+  result.equalPairs=[];
+  for(const {upper,lower,cx,r} of equals.sort((a,b)=>a.cx-b.cx)){
+   if(used.has(upper.index)||used.has(lower.index))continue;
+   for(const s of [upper,lower]){lines.set(s.index,horizontal(s,cx,s.level,r));used.add(s.index);}
+   result.equalPairs.push([upper.index,lower.index]);
+  }
+ }
  plans.set(result,{original,features,bars,lines,translations:operandTranslations(features,bars,lines)});
  return result;
 }

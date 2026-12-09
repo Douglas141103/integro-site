@@ -46,11 +46,13 @@ export function createInkHandler({env,fetcher=fetch,recognize=recognizeInk}){
    let data;
    try{data=await readEnvelope(req);}
    catch(reason){return reason instanceof RangeError?error(413,'Selecione um trecho menor do quadro.'):error(400,'Dados de reconhecimento inválidos.');}
-   if(!data||typeof data!=='object'||Array.isArray(data)||Object.keys(data).length!==5||
+   if(!data||typeof data!=='object'||Array.isArray(data)||
+      Object.keys(data).some(key=>!ids.includes(key)&&key!=='strokes'&&key!=='mode')||
       !ids.every(key=>typeof data[key]==='string'&&uuid.test(data[key]))||!Object.hasOwn(data,'strokes')){
     return error(400,'Os dados da sala e os traços são necessários.');
    }
    const ink={strokes:data.strokes};
+   if(Object.hasOwn(data,'mode'))ink.mode=data.mode;
    validateInkPayload(ink);
    if(req.signal.aborted)return error(408,'O pedido foi cancelado.');
    const reservation=await fetcher(base+'/rest/v1/rpc/online_ink_reserve',{

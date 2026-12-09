@@ -1,3 +1,5 @@
+import {handwritingParts,handwritingSchema,handwritingInstruction,handwritingCharacters} from './handwriting.mjs';
+
 const shapes=['circle','square','rectangle','triangle','line'];
 const classes=['ink','fraction','shape','uncertain'];
 const responseSchema={
@@ -14,7 +16,9 @@ export class InkRecognitionError extends Error {
  constructor(status,message){super(message);this.name='InkRecognitionError';this.status=status;}
 }
 export function validateInkPayload(payload){
- if(!payload||typeof payload!=='object'||Array.isArray(payload)||Object.keys(payload).length!==1||
+ if(!payload||typeof payload!=='object'||Array.isArray(payload)||
+    Object.keys(payload).some(k=>k!=='strokes'&&k!=='mode')||
+    (Object.hasOwn(payload,'mode')&&payload.mode!=='handwriting')||
     !Object.prototype.hasOwnProperty.call(payload,'strokes')||!Array.isArray(payload.strokes)||!payload.strokes.length)
   throw new InkRecognitionError(400,'Envie somente os traços selecionados.');
  const strokes=payload.strokes;
@@ -118,10 +122,7 @@ function centeredPlus(strokes,indices){
  if(t<.27||t>.73||u<.27||u>.73)return null;
  return {pair:[hi,vi],y:horizontal.start[1]+t*horizontal.dy,span:horizontal.length};
 }
-function clearStructure(strokes,candidates){
- const simple=isolatedFractionBar(strokes,candidates);
- if(simple!==null)return {kind:'fraction',shape:null,barIndex:simple};
- if(!candidates.length&&strokes.length!==2)return null;
+function strokeColumns(strokes){
  const columns=[];
  const ordered=strokes.map((stroke,i)=>({i,box:bounds(stroke)})).sort((a,b)=>a.box.x0-b.box.x0);
  for(const {i,box} of ordered){
@@ -129,6 +130,13 @@ function clearStructure(strokes,candidates){
   if(!last||box.x0>last.right){columns.push({indices:[i],right:box.x1});}
   else{last.indices.push(i);last.right=Math.max(last.right,box.x1);}
  }
+ return columns;
+}
+function clearStructure(strokes,candidates){
+ const simple=isolatedFractionBar(strokes,candidates);
+ if(simple!==null)return {kind:'fraction',shape:null,barIndex:simple};
+ if(!candidates.length&&strokes.length!==2)return null;
+ const columns=strokeColumns(strokes);
  const bars=[],pairs=[],marks=[];
  for(const {indices} of columns){
   const members=indices.map(i=>strokes[i]);
@@ -184,9 +192,9 @@ function deflateStored(bytes){
  parts.push(word(((b<<16)|a)>>>0));
  return join(parts);
 }
-function makeImage(strokes){
+function makeImage(strokes,maxWidth=538,maxHeight=320){
  const box=bounds(strokes.flat()),padding=13;
- const scale=Math.min(538/Math.max(1,box.width),320/Math.max(1,box.height));
+ const scale=Math.min(maxWidth/Math.max(1,box.width),maxHeight/Math.max(1,box.height));
  const width=Math.max(32,Math.ceil(box.width*scale)+2*padding),height=Math.max(32,Math.ceil(box.height*scale)+2*padding);
  const stride=1+Math.ceil(width/8),scan=new Uint8Array(stride*height).fill(255);
  for(let y=0;y<height;y++)scan[y*stride]=0;
@@ -256,15 +264,20 @@ export async function recognizeInk(payload,{apiKey,fetchImpl=globalThis.fetch,si
  if(signal?.aborted)throw new InkRecognitionError(408,'A solicitação foi interrompida.');
  const bars=fractionBars(strokes);
  const geometric=clearStructure(strokes,bars);
- if(geometric)return geometric;
+ const transcription=payload.mode==='handwriting';
+ const fallback=()=>transcription?{...(geometric??uncertain()),characters:[]}:uncertain();
+ if(geometric&&!transcription)return geometric;
+ if(transcription&&geometric?.plusPairs?.flat().length===strokes.length)return fallback();
  if(typeof apiKey!=='string'||!apiKey.trim())throw new InkRecognitionError(503,'O reconhecimento está indisponível no momento.');
- const image=makeImage(strokes);
- if(!image)return uncertain();
+ const image=transcription?makeImage(strokes,920,500):makeImage(strokes);
+ if(!image)return fallback();
+ const structurePrompt=bars.length===1?'Possível índice da barra, começando em zero: '+bars[0]+'. Confirme pela imagem.':'Não há uma única barra de fração identificável. Use barIndex nulo.';
  const request={
-  model:'gpt-4.1-mini',temperature:0,store:false,max_completion_tokens:100,
-  response_format:{type:'json_schema',json_schema:{name:'ink_structure',strict:true,schema:responseSchema}},
-  messages:[{role:'system',content:systemMessage},{role:'user',content:[
-   {type:'text',text:bars.length===1?'Possível índice da barra, começando em zero: '+bars[0]+'. Confirme pela imagem.':'Não há uma única barra de fração identificável. Use barIndex nulo.'},
+  model:'gpt-4.1-mini',temperature:0,store:false,max_completion_tokens:transcription?Math.min(3400,190+strokes.length*40):100,
+  response_format:{type:'json_schema',json_schema:{name:transcription?'ink_handwriting':'ink_structure',strict:true,schema:transcription?handwritingSchema:responseSchema}},
+  messages:[{role:'system',content:transcription?handwritingInstruction:systemMessage},{role:'user',content:transcription?
+   handwritingParts(strokes,image,bounds,makeImage):[
+   {type:'text',text:structurePrompt},
    {type:'image_url',image_url:{url:'data:image/png;base64,'+btoa(String.fromCharCode(...image)),detail:'high'}}
   ]}]
  };
@@ -278,10 +291,15 @@ export async function recognizeInk(payload,{apiKey,fetchImpl=globalThis.fetch,si
   });
   if(!response.ok)throw remoteError(response.status);
   const output=await response.json(),choice=output?.choices?.[0];
-  if(choice?.message?.refusal||choice?.finish_reason==='content_filter')return uncertain();
-  if(choice?.finish_reason!=='stop'||typeof choice?.message?.content!=='string'||choice.message.content.length>1000)
+  if(choice?.message?.refusal||choice?.finish_reason==='content_filter')return fallback();
+  if(choice?.finish_reason!=='stop'||typeof choice?.message?.content!=='string'||choice.message.content.length>(transcription?18000:1000))
    throw remoteError(502);
-  return normalize(JSON.parse(choice.message.content),strokes,bars);
+  const decoded=JSON.parse(choice.message.content);
+  if(!transcription)return normalize(decoded,strokes,bars);
+  const operatorIds=strokeColumns(strokes).flatMap(({indices})=>centeredPlus(strokes,indices)?.pair??[]);
+  const characters=handwritingCharacters(decoded,strokes,bars,operatorIds,bounds);
+  if(!characters.length)return fallback();
+  return {...(geometric??{kind:'ink',shape:null,barIndex:null}),characters};
  }catch(error){
   if(error instanceof InkRecognitionError)throw error;
   if(signal?.aborted)throw new InkRecognitionError(408,'A solicitação foi interrompida.');

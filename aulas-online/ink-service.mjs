@@ -1,3 +1,23 @@
+// Each reading refers to the input pen strokes, even when the replacement uses
+// a different number of paths (for example the dot and the base of an i).
+export function validatedReadings(value, count, reserved = []) {
+ if (!Array.isArray(value) || value.length > count) return [];
+ const occupied = new Set(reserved);
+ const result = [];
+ for (const item of value) {
+  if (typeof item?.text !== 'string') continue;
+  const text = item.text.normalize('NFC');
+  if (!/^(?:[0-9]{1,32}|[A-Za-zÀ-ÖØ-öø-ÿ]{1,48})$/u.test(text)) continue;
+  const indices = item.strokeIndices;
+  if (!Array.isArray(indices) || !indices.length || indices.length > count ||
+      indices.some(i => !Number.isInteger(i) || i < 0 || i >= count || occupied.has(i)) ||
+      new Set(indices).size !== indices.length) continue;
+  for (const i of indices) occupied.add(i);
+  result.push({text, strokeIndices: [...indices].sort((a,b) => a-b)});
+ }
+ return result;
+}
+
 // Only the current pen strokes are sent. Keep the board coordinates locally for painting.
 export function prepareInkStrokes(strokes) {
  if (!Array.isArray(strokes) || !strokes.length || strokes.length > 96) throw Error('Selecione um trecho menor da escrita.');
@@ -14,12 +34,13 @@ export function prepareInkStrokes(strokes) {
  return strokes.map(stroke=>stroke.map(([x,y])=>[Math.round((x-left)/span*1000),Math.round((y-top)/span*1000)]));
 }
 
-export async function recognizeRoomInk(db,room,{strokes,signal}) {
+export async function recognizeRoomInk(db,room,{strokes,signal,mode}) {
  if (room.closed || !room.self.isTeacher) throw Error('O reconhecimento da sala está disponível ao professor durante a aula.');
  signal?.throwIfAborted();
  const {lesson_id,member_id,client_id}=room.context;
  const {data,error}=await db.functions.invoke('online-ink-recognize',{
-  body:{lesson_id,member_id,client_id,request_id:crypto.randomUUID(),strokes:prepareInkStrokes(strokes)},signal
+  body:{lesson_id,member_id,client_id,request_id:crypto.randomUUID(),strokes:prepareInkStrokes(strokes),
+   ...(mode==='handwriting'?{mode}:{})},signal
  });
  signal?.throwIfAborted();
  if (error) {
@@ -38,5 +59,6 @@ export async function recognizeRoomInk(db,room,{strokes,signal}) {
     data.plusPairs.every(pair=>Array.isArray(pair)&&pair.length===2&&pair[0]!==pair[1]&&pair.every(index))){
   result.plusPairs=data.plusPairs;
  }
+ if(mode==='handwriting')result.characters=validatedReadings(data.characters,strokes.length);
  return result;
 }

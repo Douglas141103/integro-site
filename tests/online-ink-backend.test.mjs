@@ -48,6 +48,20 @@ test('origin, session, body, duplicates and quotas reject before inference',asyn
  }
 });
 
+test('a caligrafia usa a mesma reserva da sala, sem enviar identidade do professor ao reconhecimento',async()=>{
+ const {send,quotaCalls,inkCalls}=edge();
+ assert.equal((await send({...request,mode:'identificarTudo'})).status,400);
+ assert.equal(quotaCalls.length,0);assert.equal(inkCalls.length,0);
+ assert.equal((await send({...request,mode:'handwriting'})).status,200);
+ assert.equal(quotaCalls.length,1);
+ assert.deepEqual(inkCalls,[{mode:'handwriting',strokes:request.strokes}]);
+ for(const [reserve,status] of [['denied',403],['user_limit',429],['global_limit',429],['duplicate',409]]){
+  const blocked=edge({reserve});
+  assert.equal((await blocked.send({...request,mode:'handwriting'})).status,status);
+  assert.equal(blocked.inkCalls.length,0);
+ }
+});
+
 test('database reserves once for an active teaching seat and enforces the shared rolling quotas',async t=>{
  const db=new PGlite();t.after(()=>db.close());
  await db.exec(`
