@@ -64,3 +64,30 @@ test('o vocabulário é limitado à sala e os exemplares mais antigos expiram',(
  assert.deepEqual(memory.recognize([stretched[0]]),[]);
  assert.deepEqual(new InkWordMemory().recognize([stretched.at(-1)]),[]);
 });
+test('a região cursiva confirmada é reutilizada pela forma, sem transcrição ou identidade sugerida',()=>{
+ const memory=new InkWordMemory(),shape=[acao,cedilha,til],region={strokeIndices:[0,1,2]};
+ // Even a legacy or decorated response must not import text into visual memory.
+ memory.learnRegions(shape,[{...region,get text(){throw Error('Não deve ler um rótulo.');}}]);
+ const moved=p=>copy(p,245,80,1.3);
+ assert.deepEqual(memory.recognizeRegions([moved(til),moved(acao),moved(cedilha)]),[region]);
+ assert.deepEqual(memory.recognize(shape),[]);
+ assert.deepEqual(memory.recognizeRegions([acao,cedilha]),[]);
+ assert.deepEqual(memory.recognizeRegions([acao,til,cedilha,[[26,10],[24,14]]]),[]);
+ assert.deepEqual(memory.recognizeRegions(shape,{barIndices:[1]}),[]);
+ memory.clear();assert.deepEqual(memory.recognizeRegions(shape),[]);
+ memory.learn(shape,[entry('ação',0,1,2)]);
+ assert.deepEqual(memory.recognizeRegions(shape),[]);
+ assert.deepEqual(memory.recognize(shape),[entry('ação',0,1,2)]);
+});
+test('regiões sobrepostas, incompletas, fora dos limites ou de outra sala não são reaplicadas',()=>{
+ const memory=new InkWordMemory(),shape=[acao,cedilha,til];
+ memory.learnRegions(shape,[{strokeIndices:[0,1,1,2]}]);
+ memory.learnRegions(shape,[{strokeIndices:[0,1,2]},{strokeIndices:[2]}]);
+ memory.learnRegions(shape,[{strokeIndices:[0,1,9]}]);memory.learnRegions(shape,[{strokeIndices:[0]}]);
+ assert.deepEqual(memory.recognizeRegions(shape),[]);
+ const all=Array.from({length:25},(_,i)=>aula.map(([x,y])=>[(1+i*.14)*x,y]));
+ for(const stroke of all)memory.learnRegions([stroke],[{strokeIndices:[0]}]);
+ assert.deepEqual(memory.recognizeRegions([all[0]]),[]);
+ assert.deepEqual(memory.recognizeRegions([all.at(-1)]),[{strokeIndices:[0]}]);
+ assert.deepEqual(new InkWordMemory().recognizeRegions([all.at(-1)]),[]);
+});

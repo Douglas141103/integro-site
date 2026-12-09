@@ -1,9 +1,10 @@
 import {regularizeStroke} from './ink-curves.mjs?v=20261209-cursiva1';
 import {alignMathInk,analyzeMathInk} from './ink-math-geometry.mjs?v=20261209-cursiva1';
 import {recognizeLocalCharacters} from './ink-characters.mjs?v=20261209-cursiva1';
-import {applyLettering,unaffectedReadings} from './ink-lettering.mjs?v=20261209-cursiva1';
-import {InkWordMemory} from './ink-word-memory.mjs?v=20261209-aovivo1';
-import {validatedReadings} from './ink-service.mjs?v=20261209-cursiva1';
+import {applyLettering,unaffectedReadings} from './ink-lettering.mjs?v=20261209-visual1';
+import {InkWordMemory} from './ink-word-memory.mjs?v=20261209-visual1';
+import {analyzeInkLayout,groupFitsLayout} from './ink-layout-guards.mjs?v=20261209-visual1';
+import {validatedReadings,visualFeedback} from './ink-service.mjs?v=20261209-visual1';
 // Coordinates remain in the board's original pixel space until the shared action is built.
 const distance=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1]);
 const cap=(n,min,max)=>Math.max(min,Math.min(max,n));
@@ -47,14 +48,14 @@ export function tidyInk(strokes,interpretation,firm=true,cache,analysis) {
  return alignMathInk(strokes,curved,interpretation,analysis);
 }
 const instructions=`
- <p class="ink-guide">Escreva no tamanho desejado. Os números reconhecidos ganham traços regulares. Faça uma pausa ao terminar a palavra para ver a caligrafia cursiva.</p>
+ <p class="ink-guide">Escreva no tamanho desejado. O quadro melhora as curvas da sua letra e ajusta os algarismos pelo formato que você desenhou.</p>
  <div class="ink-ai-actions">
   <button type="button" data-ai="apply">Fixar no quadro</button>
   <button type="button" data-ai="compare" aria-pressed="false" class="secondary">Ver original</button>
  </div>
  <details class="ink-ai-options"><summary>Opções do rascunho</summary>
  <div><label>Estilo da escrita <select data-ai="strength"><option value="firm">Caligrafia arredondada</option><option value="soft">Suavizar meu traço</option></select></label>
- <button type="button" data-ai="finish" class="secondary">Revisar com IA</button>
+ <button type="button" data-ai="finish" class="secondary">Revisar desenho com IA</button>
  <button type="button" data-ai="original" class="secondary">Compartilhar original</button>
  <button type="button" data-ai="undo" class="secondary">Desfazer último traço</button></div></details>
  <p data-ai="status" class="ink-ai-status" role="status" aria-live="polite"></p>`;
@@ -75,7 +76,8 @@ export function mountInkApi({panel,canvas,surface,canWrite,color,width,publish,r
  let hint=null,preview=null,viewOriginal=false,state='empty';
  let revision=0,checked=-1,failed=-1,automaticAfter=0;
  const reviewTimes=[];
- let measuredRevision=-1,math,localCharacters=[],confirmed=[];
+ let measuredRevision=-1,math,layout,localCharacters=[],confirmed=[],cursive=[],keep=[],recalled=[];
+ const fitCache=new Map();
  let liveTimer=null,lastLive=0,liveShown=false;
  let normalizedPaths=null,normalizedSource=null;
  const canEdit=()=>active&&writable&&canWrite()&&!disposed;
@@ -156,20 +158,25 @@ export function mountInkApi({panel,canvas,surface,canWrite,color,width,publish,r
   const finishedRevision=current?revision-1:revision;
   if(measuredRevision!==finishedRevision){
    math=analyzeMathInk(finished);
-   const recalled=wordMemory.recognize(finished,math);
-   const occupied=recalled.flatMap(group=>group.strokeIndices);
-   localCharacters=[...recalled,...validatedReadings(recognizeLocalCharacters(finished,math),finished.length,occupied)];
+   layout=analyzeInkLayout(finished,math);
+   recalled=wordMemory.recognizeRegions(finished,math).filter(g=>groupFitsLayout({kind:'cursive',...g},layout));
+   const reserved=[...layout.protectedIndices,...recalled.flatMap(g=>g.strokeIndices)];
+   localCharacters=validatedReadings(recognizeLocalCharacters(finished,math),finished.length,reserved)
+    .filter(g=>groupFitsLayout(g,layout));
+   fitCache.clear();
    measuredRevision=finishedRevision;
   }
   const firm=field('strength').value==='firm',geometry=tidyInk(finished,hint,firm,curveCache,math);
-  preview=limitInkPoints(firm?applyLettering(geometry,confirmed,localCharacters,math):geometry);renderSoon();buttons();
+  preview=limitInkPoints(firm?applyLettering(geometry,finished,layout,
+   {remote:confirmed,local:localCharacters,cursive:[...cursive,...recalled],keep},fitCache):geometry);renderSoon();buttons();
   sendLive('adjusted');
  }
  function local(message){
   hint=null;state='local';buildPreview();status(message);
  }
  function setInitial(){
-  state='empty';hint=null;preview=null;viewOriginal=false;confirmed=[];localCharacters=[];measuredRevision=-1;
+  state='empty';hint=null;preview=null;viewOriginal=false;confirmed=[];localCharacters=[];cursive=[];keep=[];recalled=[];measuredRevision=-1;
+  fitCache.clear();
   normalizedSource=null;normalizedPaths=null;
   hideLive();
   status(!writable?'Aguarde o professor liberar o quadro.':'Escreva no quadro para começar.');
@@ -178,10 +185,23 @@ export function mountInkApi({panel,canvas,surface,canWrite,color,width,publish,r
  function operatorIndices(info){
   return [info.barIndex,...(info.barIndices||[]),...(info.plusPairs||[]).flat(),...(info.equalPairs||[]).flat()];
  }
- function confirmReadings(groups,source,useLettering){
-  if(useLettering)wordMemory.learn(source,groups);
-  const occupied=new Set(groups.flatMap(group=>group.strokeIndices));
-  confirmed=[...confirmed.filter(g=>g.strokeIndices.every(i=>!occupied.has(i))),...groups];
+ function rememberReview(result,source,originalLayout,extras){
+  const visual=visualFeedback(result,source.length);
+  const operators=new Set(operatorIndices(result));
+  function intact(groups){
+   for(const extra of extras)groups=unaffectedReadings(groups,source,extra);
+   return groups;
+  }
+  const glyphs=intact(visual.characters.filter(g=>!g.strokeIndices.some(i=>operators.has(i))&&groupFitsLayout(g,originalLayout)));
+  const regions=intact(visual.cursiveGroups.filter(g=>!g.strokeIndices.some(i=>operators.has(i))&&groupFitsLayout({kind:'cursive',...g},originalLayout)));
+  const vetoes=intact(visual.keepStrokeIndices.map(i=>({strokeIndices:[i]}))).flatMap(g=>g.strokeIndices);
+  const updated=new Set([...vetoes,...glyphs.flatMap(g=>g.strokeIndices),...regions.flatMap(g=>g.strokeIndices)]);
+  if(!updated.size)return false;
+  keep=[...keep.filter(i=>!updated.has(i)),...vetoes];
+  confirmed=[...confirmed.filter(g=>g.strokeIndices.every(i=>!updated.has(i))),...glyphs];
+  cursive=[...cursive.filter(g=>g.strokeIndices.every(i=>!updated.has(i))),...regions];
+  wordMemory.learnRegions(source,regions);
+  return true;
  }
  async function review(manual=true){
   if(!canEdit()||current||!strokes.length||pending||checked===revision||!manual&&failed===revision)return;
@@ -191,38 +211,27 @@ export function mountInkApi({panel,canvas,surface,canWrite,color,width,publish,r
   if(now<next){win.clearTimeout(timer);timer=win.setTimeout(()=>review(manual),next-now);return;}
   cancel();const stamp=version;
   if(typeof recognize!=='function'){local('Serviço de IA indisponível. Confira a prévia com suavização local.');return;}
-  const ctl=new win.AbortController(),sourceRevision=revision,source=strokes.slice(),sourceMath=math;
+  const ctl=new win.AbortController(),sourceRevision=revision,source=strokes.slice(),originalLayout=layout;
   pending={controller:ctl,manual};state='recognizing';reviewTimes.push(now);
   status('Traços ajustados. A IA está revisando o desenho.');buttons();
   try{
    const useLettering=field('strength').value==='firm';
-   const result=await recognize({strokes:limitInkPoints(strokes),...(useLettering?{mode:'handwriting'}:{}),signal:ctl.signal});
+   const result=await recognize({strokes:limitInkPoints(strokes),...(useLettering?{mode:'visual-ink'}:{}),signal:ctl.signal});
    if(stamp!==version||disposed||!canEdit())return;
    if(revision!==sourceRevision){
     // An automatic reading of the previous word may finish while the next word
     // is being written. Only reuse groups that the new pen strokes did not touch.
-    if(['ink','fraction'].includes(result?.kind)&&Array.isArray(result.characters)){
-     const reserved=[...operatorIndices(sourceMath),...operatorIndices(math),...operatorIndices(result)];
-     let safe=validatedReadings(result.characters,source.length,reserved);
-     for(const extra of strokes.slice(source.length))safe=unaffectedReadings(safe,source,extra);
-     if(safe.length){
-      confirmReadings(safe,source,useLettering);
-      if(current)buildPreview();
-     }
-    }
+    if(useLettering&&['ink','fraction','uncertain'].includes(result?.kind)&&
+       rememberReview(result,source,originalLayout,strokes.slice(source.length))&&current)buildPreview();
     return;
    }
    if(!result||!['ink','fraction','shape','uncertain'].includes(result.kind)){failed=revision;automaticAfter=Date.now()+60000;local('Resposta inesperada da IA. A prévia usa suavização local.');return;}
    checked=revision;failed=-1;
+   if(useLettering)rememberReview(result,source,originalLayout,[]);
    if(result.kind==='uncertain'){local('A IA teve dúvida. A prévia usa suavização local e preserva a disposição dos traços.');return;}
-   if(result.kind!=='shape'&&Array.isArray(result.characters)){
-    const fresh=validatedReadings(result.characters,source.length,[...operatorIndices(math),...operatorIndices(result)]);
-    confirmReadings(fresh,source,useLettering);
-   }
    hint=result;state='ready';buildPreview();
    const note=result.barIndices?.length>1?'Frações identificadas. Cada barra foi ajustada no lugar.':result.kind==='fraction'?'Fração identificada. Numerador e denominador permanecem onde você escreveu.':result.kind==='shape'&&shapeNames[result.shape]?'Figura identificada: '+shapeNames[result.shape]+'. Confira o contorno no quadro.':'Ajuste pronto. A posição e o tamanho da escrita foram preservados.';
-   const words=useLettering?confirmed.map(group=>group.text).slice(-6):[];
-   status(words.length?'Caligrafia aplicada a '+words.map(word=>'“'+word+'”').join(', ')+'.':note);
+   status(cursive.length?'Curvas da escrita ajustadas. Confira os detalhes em Ver original.':note);
   }catch{
    if(stamp!==version||disposed||!canEdit())return;
    if(revision!==sourceRevision){automaticAfter=Date.now()+60000;return;}
@@ -241,16 +250,17 @@ export function mountInkApi({panel,canvas,surface,canWrite,color,width,publish,r
   if(checked===revision){buildPreview();status(state==='ready'?'Ajuste pronto para conferir.':'Confira a prévia com suavização local.');return;}
   hint=null;state='draft';buildPreview();
   const handled=new Set([...math.barIndices,...math.plusPairs.flat(),...(math.equalPairs||[]).flat(),
-   ...confirmed.flatMap(g=>g.strokeIndices),...localCharacters.flatMap(g=>g.strokeIndices)]);
+   ...confirmed.flatMap(g=>g.strokeIndices),...localCharacters.flatMap(g=>g.strokeIndices),
+   ...layout.protectedIndices,...keep,...cursive.flatMap(g=>g.strokeIndices),...recalled.flatMap(g=>g.strokeIndices)]);
   const completed=strokes.every((_,i)=>handled.has(i));
   if(completed&&(math.barIndices.length||math.plusPairs.length||math.equalPairs?.length)){
    const bars=math.barIndices.length;
    status(bars>1?'Barras de fração alinhadas.':bars===1?'Barra de fração alinhada.':'Sinais alinhados.');
    return;
   }
-  if(completed&&(localCharacters.length||confirmed.length)){status('Caligrafia aplicada aos caracteres reconhecidos.');return;}
+  if(completed){status('Ajuste visual pronto.');return;}
   if(typeof recognize!=='function'||field('strength').value==='soft'){status('Traços ajustados neste aparelho.');return;}
-  status('Continue escrevendo. O quadro reconhece a caligrafia após uma pausa.');
+  status('Continue escrevendo. A IA confere o formato dos traços após uma pausa.');
   // A single stroke can be part of a digit. Its visual adjustment is immediate,
   // while the remote review waits for a group and respects the teacher quota.
   if(!pending&&failed!==revision&&(strokes.length>=2||strokes[0].length>=5)){
@@ -290,6 +300,8 @@ export function mountInkApi({panel,canvas,surface,canWrite,color,width,publish,r
    return;
   }
   confirmed=unaffectedReadings(confirmed,strokes,current.points);
+  cursive=unaffectedReadings(cursive,strokes,current.points);
+  keep=unaffectedReadings(keep.map(i=>({strokeIndices:[i]})),strokes,current.points).flatMap(g=>g.strokeIndices);
   current=null;
   if(strokes.reduce((n,s)=>n+s.length,0)>4096)strokes=limitInkPoints(strokes);
   schedule();
@@ -320,6 +332,7 @@ export function mountInkApi({panel,canvas,surface,canWrite,color,width,publish,r
  field('compare').addEventListener('click',()=>{viewOriginal=!viewOriginal;buttons();renderSoon();},events);
  field('undo').addEventListener('click',()=>{if(!canEdit()||current)return;cancel();revision++;strokes.pop();
   confirmed=confirmed.filter(group=>group.strokeIndices.every(i=>i<strokes.length));
+  cursive=cursive.filter(group=>group.strokeIndices.every(i=>i<strokes.length));keep=keep.filter(i=>i<strokes.length);
   if(!strokes.length)style=null;schedule();},events);
  function update(show,allowed){
   if(active===show&&writable===allowed)return;

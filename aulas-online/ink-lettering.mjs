@@ -1,6 +1,6 @@
 import {renderHandwriting} from './ink-calligraphy.mjs?v=20261209-cursiva1';
-
-import {validatedReadings} from './ink-service.mjs?v=20261209-cursiva1';
+import {fitVisualInk} from './ink-visual-fit.mjs?v=20261209-visual1';
+import {groupFitsLayout} from './ink-layout-guards.mjs?v=20261209-visual1';
 
 function extent(paths){
  let left=Infinity,right=-Infinity,top=Infinity,bottom=-Infinity;
@@ -22,21 +22,41 @@ export function unaffectedReadings(groups, strokes, added){
  });
 }
 
-export function applyLettering(geometry, remote, local, math) {
- const operators = [...math.barIndices, ...math.plusPairs.flat(), ...(math.equalPairs || []).flat()];
- const readings = validatedReadings(remote, geometry.length, operators);
- const used = readings.flatMap(group => group.strokeIndices);
- readings.push(...validatedReadings(local, geometry.length, [...operators, ...used]));
+export function applyLettering(geometry, original, layout, {remote,local,cursive,keep},cache) {
+ const occupied=new Set(), blocked=new Set([...layout.protectedIndices,...keep]);
  const replacements = new Map();
  let count = geometry.length;
- for (const {text,strokeIndices} of readings) {
-  const source = strokeIndices.map(i => geometry[i]);
-  const ink = renderHandwriting(text, source);
-  const total = count - source.length + ink.length;
-  if (ink === source || !ink.length || total > 96) continue;
-  count = total;
-  for (const i of strokeIndices) replacements.set(i, []);
-  replacements.set(strokeIndices[0], ink);
+ function fit(group,connected,localMatch){
+  const {strokeIndices}=group,text=connected?null:group.text;
+  if(strokeIndices.some(i=>occupied.has(i)||!original[i]||(!connected&&blocked.has(i))))return;
+  if(!groupFitsLayout(connected?{kind:'cursive',strokeIndices}:group,layout))return;
+  const source=strokeIndices.map(i=>original[i]);
+  const key=(connected?'cursive':text)+'/'+localMatch+'/'+strokeIndices.join(',');
+  let ink=cache?.get(key);
+  if(ink===undefined){
+   const template=!connected&&/^\d$/.test(text)?renderHandwriting(text,source):null;
+   const members=new Set(strokeIndices);
+   ink=fitVisualInk(text,source,template,{kind:connected?'cursive':'glyph',local:localMatch,
+    neighbors:original.filter((_,i)=>!members.has(i))});
+   cache?.set(key,ink);
+  }
+  if(!ink?.length)return;
+  const total=count-source.length+ink.length;
+  if(total>96)return;
+  count=total;
+  // Apply only the translation already chosen by fraction alignment.
+  const before=extent(source),aligned=extent(strokeIndices.map(i=>geometry[i]));
+  const dx=(aligned.left+aligned.right-before.left-before.right)/2;
+  const paths=Math.abs(dx)>.001?ink.map(path=>path.map(([x,y])=>[x+dx,y])):ink;
+  for(const i of strokeIndices){occupied.add(i);replacements.set(i,[]);}
+  replacements.set(strokeIndices[0],paths);
  }
+ for(const group of cursive)fit(group,true,false);
+ for(const group of remote){
+  const agrees=local.some(g=>g.text===group.text&&g.strokeIndices.length===group.strokeIndices.length&&
+   g.strokeIndices.every((v,i)=>v===group.strokeIndices[i]));
+  fit(group,false,agrees);
+ }
+ for(const group of local)fit(group,false,true);
  return geometry.flatMap((path,i) => replacements.get(i) ?? [path]);
 }

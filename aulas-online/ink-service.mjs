@@ -18,6 +18,32 @@ export function validatedReadings(value, count, reserved = []) {
  return result;
 }
 
+// A visual review can only propose individual glyphs and groups of pen paths.
+// Keep an explicit veto even if the same response also contains a label for it.
+export function visualFeedback(data,count){
+ const valid=i=>Number.isInteger(i)&&i>=0&&i<count;
+ const keep=Array.isArray(data?.keepStrokeIndices)?data.keepStrokeIndices:[];
+ const veto=new Set(keep.filter(valid));
+ const validGroup=g=>Array.isArray(g?.strokeIndices)&&g.strokeIndices.length>0&&
+  g.strokeIndices.length<=count&&g.strokeIndices.every(valid)&&new Set(g.strokeIndices).size===g.strokeIndices.length;
+ const bounded=items=>Array.isArray(items)&&items.length<=count?items:[];
+ if(data?.kind==='uncertain'||data?.kind==='shape')return {characters:[],cursiveGroups:[],keepStrokeIndices:[...veto]};
+ const groups=bounded(data?.cursiveGroups).filter(validGroup);
+ const owners=new Map();
+ for(const g of groups)for(const i of g.strokeIndices)owners.set(i,(owners.get(i)||0)+1);
+ const cursiveGroups=groups.filter(g=>g.strokeIndices.every(i=>owners.get(i)===1))
+  .map(g=>({strokeIndices:[...g.strokeIndices].sort((a,b)=>a-b)}));
+ const singles=bounded(data?.characters).filter(g=>validGroup(g)&&typeof g.text==='string'&&
+  [...g.text.normalize('NFC')].length===1);
+ const claims=new Map();
+ for(const g of singles)for(const i of g.strokeIndices)claims.set(i,(claims.get(i)||0)+1);
+ for(const g of singles)if(g.strokeIndices.some(i=>claims.get(i)>1))
+  for(const i of g.strokeIndices)veto.add(i);
+ for(const [i,n] of owners)if(n>1)veto.add(i);
+ const characters=validatedReadings(singles,count,[...veto,...owners.keys()]);
+ return {characters,cursiveGroups,keepStrokeIndices:[...veto]};
+}
+
 // Only the current pen strokes are sent. Keep the board coordinates locally for painting.
 export function prepareInkStrokes(strokes) {
  if (!Array.isArray(strokes) || !strokes.length || strokes.length > 96) throw Error('Selecione um trecho menor da escrita.');
@@ -40,7 +66,7 @@ export async function recognizeRoomInk(db,room,{strokes,signal,mode}) {
  const {lesson_id,member_id,client_id}=room.context;
  const {data,error}=await db.functions.invoke('online-ink-recognize',{
   body:{lesson_id,member_id,client_id,request_id:crypto.randomUUID(),strokes:prepareInkStrokes(strokes),
-   ...(mode==='handwriting'?{mode}:{})},signal
+   ...(mode==='handwriting'||mode==='visual-ink'?{mode}:{})},signal
  });
  signal?.throwIfAborted();
  if (error) {
@@ -60,5 +86,6 @@ export async function recognizeRoomInk(db,room,{strokes,signal,mode}) {
   result.plusPairs=data.plusPairs;
  }
  if(mode==='handwriting')result.characters=validatedReadings(data.characters,strokes.length);
+ if(mode==='visual-ink')Object.assign(result,visualFeedback(data,strokes.length));
  return result;
 }

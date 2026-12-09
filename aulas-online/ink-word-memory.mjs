@@ -1,5 +1,5 @@
-// Short-lived exemplars of words this room's handwriting service has actually read.
-// Coordinates are sampled exclusively at pen-up. No transcript or stroke is persisted.
+// Short-lived shape exemplars sampled at pen-up. Visual regions carry no word
+// or character label. Nothing is persisted when the room closes.
 const capacity=24, samples=80, markSamples=10;
 const letters=/^[A-Za-zÀÁÂÃÇÉÊÍÓÔÕÚÜàáâãçéêíóôõúü]{3,24}$/u;
 
@@ -95,7 +95,7 @@ function difference(a,b){
 
 export class InkWordMemory{
  constructor(){this.clear();}
- clear(){this.words=[];this.strokes=new WeakMap();}
+ clear(){this.examples=[];this.strokes=new WeakMap();}
  rows(paths){
   if(!Array.isArray(paths)||!paths.length||paths.length>96)return [];
   const rows=[];
@@ -110,7 +110,9 @@ export class InkWordMemory{
   }
   return rows;
  }
- learn(paths,readings){
+ learn(paths,readings){this.remember(paths,readings,false);}
+ learnRegions(paths,regions){this.remember(paths,regions,true);}
+ remember(paths,readings,regionOnly){
   if(!Array.isArray(readings)||!Array.isArray(paths)||readings.length>paths.length)return;
   const rows=this.rows(paths),data=rows.map(row=>row.data);
   if(rows.length!==paths.length)return;
@@ -120,24 +122,27 @@ export class InkWordMemory{
    for(const i of group.strokeIndices){if(used.has(i))conflicts.add(i);used.add(i);}
   }
   for(const group of readings){
-   if(typeof group?.text!=='string')continue;
-   const text=group.text.normalize('NFC'),ids=group.strokeIndices;
-   if(!letters.test(text)||!Array.isArray(ids)||!ids.length||ids.length>4||
+   const ids=group?.strokeIndices;
+   const text=!regionOnly&&typeof group?.text==='string'?group.text.normalize('NFC'):undefined;
+   if((!regionOnly&&(!text||!letters.test(text)))||!Array.isArray(ids)||!ids.length||ids.length>4||
       !ids.every(i=>Number.isInteger(i)&&i>=0&&i<rows.length&&!conflicts.has(i)))continue;
    const members=ids.map(i=>data[i]);
    const body=members.reduce((a,b)=>a.box.length>b.box.length?a:b);
-   if(!bodyCandidate(body)||body.path.length<text.length*2)continue;
+   if(!bodyCandidate(body)||(!regionOnly&&body.path.length<text.length*2))continue;
    const whole=groupAt(body,data);
    if(!whole||whole.length!==members.length||!whole.every(s=>members.includes(s)))continue;
    const specimen=signature(whole);
-   const identical=this.words.findIndex(item=>item.text===text&&difference(item.specimen,specimen)<.025);
-   if(identical!==-1)this.words.splice(identical,1);
-   this.words.push({text,specimen});
-   if(this.words.length>capacity)this.words.shift();
+   const identical=this.examples.findIndex(item=>item.text===text&&difference(item.specimen,specimen)<.025);
+   if(identical!==-1)this.examples.splice(identical,1);
+   this.examples.push(regionOnly?{specimen}:{text,specimen});
+   if(this.examples.length>capacity)this.examples.shift();
   }
  }
- recognize(paths,geometry={}){
-  if(!this.words.length)return [];
+ recognize(paths,geometry={}){return this.match(paths,geometry,false);}
+ recognizeRegions(paths,geometry={}){return this.match(paths,geometry,true);}
+ match(paths,geometry,regionOnly){
+  const examples=this.examples.filter(item=>regionOnly?!Object.hasOwn(item,'text'):Object.hasOwn(item,'text'));
+  if(!examples.length)return [];
   const rows=this.rows(paths),data=rows.map(row=>row.data);
   const reserved=new Set([...(geometry?.barIndices??[]),...(geometry?.plusPairs??[]).flat(),...(geometry?.equalPairs??[]).flat()]);
   const hits=[];
@@ -148,14 +153,14 @@ export class InkWordMemory{
    const indices=group.map(stroke=>data.indexOf(stroke)).sort((a,b)=>a-b);
    if(indices.some(i=>reserved.has(i)))continue;
    const word=signature(group);let best=null,ambiguous=false;
-   for(const item of this.words){
+   for(const item of examples){
     const distance=difference(word,item.specimen);
     if(!Number.isFinite(distance))continue;
     // Even if one exemplar wins narrowly, contradictory labels need a fresh reading.
     if(best&&best.text!==item.text){ambiguous=true;break;}
     if(!best||distance<best.distance)best={text:item.text,distance};
    }
-   if(best&&!ambiguous)hits.push({text:best.text,strokeIndices:indices});
+   if(best&&!ambiguous)hits.push(regionOnly?{strokeIndices:indices}:{text:best.text,strokeIndices:indices});
   }
   return hits;
  }

@@ -1,4 +1,5 @@
 import {handwritingParts,handwritingSchema,handwritingInstruction,handwritingCharacters} from './handwriting.mjs';
+import {visualSchema,visualInstruction,visualLayout,visualDecision,visualContext} from './visual-ink.mjs';
 
 const shapes=['circle','square','rectangle','triangle','line'];
 const classes=['ink','fraction','shape','uncertain'];
@@ -18,7 +19,7 @@ export class InkRecognitionError extends Error {
 export function validateInkPayload(payload){
  if(!payload||typeof payload!=='object'||Array.isArray(payload)||
     Object.keys(payload).some(k=>k!=='strokes'&&k!=='mode')||
-    (Object.hasOwn(payload,'mode')&&payload.mode!=='handwriting')||
+    (Object.hasOwn(payload,'mode')&&!['handwriting','visual-ink'].includes(payload.mode))||
     !Object.prototype.hasOwnProperty.call(payload,'strokes')||!Array.isArray(payload.strokes)||!payload.strokes.length)
   throw new InkRecognitionError(400,'Envie somente os traços selecionados.');
  const strokes=payload.strokes;
@@ -264,23 +265,28 @@ export async function recognizeInk(payload,{apiKey,fetchImpl=globalThis.fetch,si
  if(signal?.aborted)throw new InkRecognitionError(408,'A solicitação foi interrompida.');
  const bars=fractionBars(strokes);
  const geometric=clearStructure(strokes,bars);
- const transcription=payload.mode==='handwriting';
- const fallback=()=>transcription?{...(geometric??uncertain()),characters:[]}:uncertain();
- if(geometric&&!transcription)return geometric;
- if(transcription&&geometric?.plusPairs?.flat().length===strokes.length)return fallback();
+ const visual=payload.mode==='visual-ink',recognizing=visual||payload.mode==='handwriting';
+ const operators=recognizing?strokeColumns(strokes).flatMap(({indices})=>centeredPlus(strokes,indices)?.pair??[]):[];
+ const layout=visual?visualLayout(strokes,bars,operators,bounds):null;
+ const fallback=()=>visual?visualDecision(null,strokes,geometric,layout,bounds):
+  recognizing?{...(geometric??uncertain()),characters:[]}:uncertain();
+ if(geometric&&!recognizing)return geometric;
+ if(visual&&layout.preserved.size===strokes.length)return fallback();
+ if(recognizing&&geometric?.plusPairs?.flat().length===strokes.length)return fallback();
  if(typeof apiKey!=='string'||!apiKey.trim())throw new InkRecognitionError(503,'O reconhecimento está indisponível no momento.');
- const image=transcription?makeImage(strokes,920,500):makeImage(strokes);
+ const image=recognizing?makeImage(strokes,920,500):makeImage(strokes);
  if(!image)return fallback();
  const structurePrompt=bars.length===1?'Possível índice da barra, começando em zero: '+bars[0]+'. Confirme pela imagem.':'Não há uma única barra de fração identificável. Use barIndex nulo.';
  const request={
-  model:'gpt-4.1-mini',temperature:0,store:false,max_completion_tokens:transcription?Math.min(3400,190+strokes.length*40):100,
-  response_format:{type:'json_schema',json_schema:{name:transcription?'ink_handwriting':'ink_structure',strict:true,schema:transcription?handwritingSchema:responseSchema}},
-  messages:[{role:'system',content:transcription?handwritingInstruction:systemMessage},{role:'user',content:transcription?
+  model:'gpt-4.1-mini',temperature:0,store:false,max_completion_tokens:recognizing?Math.min(3400,190+strokes.length*40):100,
+  response_format:{type:'json_schema',json_schema:{name:visual?'ink_visual_regions':recognizing?'ink_handwriting':'ink_structure',strict:true,schema:visual?visualSchema:recognizing?handwritingSchema:responseSchema}},
+  messages:[{role:'system',content:visual?visualInstruction:recognizing?handwritingInstruction:systemMessage},{role:'user',content:recognizing?
    handwritingParts(strokes,image,bounds,makeImage):[
    {type:'text',text:structurePrompt},
    {type:'image_url',image_url:{url:'data:image/png;base64,'+btoa(String.fromCharCode(...image)),detail:'high'}}
   ]}]
  };
+ if(visual)request.messages[1].content.push(visualContext(layout));
  const controller=new AbortController(),abort=()=>controller.abort();
  signal?.addEventListener('abort',abort,{once:true});
  const timer=setTimeout(abort,timeoutMs);
@@ -292,12 +298,12 @@ export async function recognizeInk(payload,{apiKey,fetchImpl=globalThis.fetch,si
   if(!response.ok)throw remoteError(response.status);
   const output=await response.json(),choice=output?.choices?.[0];
   if(choice?.message?.refusal||choice?.finish_reason==='content_filter')return fallback();
-  if(choice?.finish_reason!=='stop'||typeof choice?.message?.content!=='string'||choice.message.content.length>(transcription?18000:1000))
+  if(choice?.finish_reason!=='stop'||typeof choice?.message?.content!=='string'||choice.message.content.length>(recognizing?18000:1000))
    throw remoteError(502);
   const decoded=JSON.parse(choice.message.content);
-  if(!transcription)return normalize(decoded,strokes,bars);
-  const operatorIds=strokeColumns(strokes).flatMap(({indices})=>centeredPlus(strokes,indices)?.pair??[]);
-  const characters=handwritingCharacters(decoded,strokes,bars,operatorIds,bounds);
+  if(visual)return visualDecision(decoded,strokes,geometric,layout,bounds);
+  if(!recognizing)return normalize(decoded,strokes,bars);
+  const characters=handwritingCharacters(decoded,strokes,bars,operators,bounds);
   if(!characters.length)return fallback();
   return {...(geometric??{kind:'ink',shape:null,barIndex:null}),characters};
  }catch(error){

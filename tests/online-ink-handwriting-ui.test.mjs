@@ -3,6 +3,7 @@ import test from 'node:test';
 import {JSDOM} from 'jsdom';
 import {mountInkApi} from '../aulas-online/ink-api.mjs';
 import {renderHandwriting} from '../aulas-online/ink-calligraphy.mjs';
+import {fitVisualInk} from '../aulas-online/ink-visual-fit.mjs';
 import {fromWireAction,paintTidyInk,toWireAction,validTidyInk} from '../aulas-online/tidy-ink-wire.mjs';
 
 const width=1024,height=450;
@@ -93,6 +94,29 @@ function assertCalligraphy(paths,text){
   assert(Math.hypot(paths[i][j][0]-expected[i][j][0],paths[i][j][1]-expected[i][j][1])<1e-6);
  }
 }
+function distanceToPath([x,y],path){
+ let best=Infinity;
+ for(let i=0;i<path.length;i++){
+  const [ax,ay]=path[i], [bx,by]=path[i+1]??path[i];
+  const dx=bx-ax,dy=by-ay;
+  const t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy||1)));
+  best=Math.min(best,Math.hypot(x-ax-t*dx,y-ay-t*dy));
+ }
+ return best;
+}
+function assertAuthoredShape(actual,source){
+ assert.equal(actual.length,source.length,'each original pen lift and detached mark must remain');
+ for(let i=0;i<source.length;i++){
+  const ink=actual[i],input=source[i],targetBox=box([input]),drawnBox=box([ink]);
+  const height=targetBox[3]-targetBox[1],budget=Math.max(1.8,height*.11);
+  for(let edge=0;edge<4;edge++)assert(Math.abs(drawnBox[edge]-targetBox[edge])<2.5,'a stroke moved outside its own region');
+  for(const end of [0,-1])assert(Math.hypot(ink.at(end)[0]-input.at(end)[0],ink.at(end)[1]-input.at(end)[1])<2.5,'pen endpoints moved');
+  for(const p of input)assert(distanceToPath(p,ink)<=budget,'the original stroke lost a feature');
+  for(const p of ink)assert(distanceToPath(p,input)<=budget,'the redrawn stroke invented a feature');
+ }
+}
+const cursiveReading=(...indices)=>({kind:'ink',characters:[],cursiveGroups:[{strokeIndices:indices}],keepStrokeIndices:indices});
+const shiftWord=(dx,dy)=>cursiveWord.map(([x,y])=>[x+dx,y+dy]);
 function assertShared(f,visible){
  assert.equal(f.actions.length,0);
  f.field('apply').click();
@@ -146,7 +170,7 @@ test('limpar ou revogar escrita apaga o rascunho e invalida a resposta pendente'
   const count=f.updates.length;
   assert(call.request.signal.aborted);
   assert.deepEqual(f.read(),[]);assert.deepEqual(f.updates.at(-1),{action:null,phase:'clear'});
-  call.resolve({kind:'ink',characters:[{text:'aula',strokeIndices:[0]}]});await settle();
+  call.resolve(cursiveReading(0));await settle();
   assert.equal(f.updates.length,count);assert.deepEqual(f.read(),[]);
   f.event('pointerdown',[340,40]);f.event('pointermove',[350,50]);
   f.mounted.update(true,false);
@@ -164,8 +188,8 @@ test('leitura automática de uma palavra continua em andamento quando o docente 
   const call=f.reviewNow();
   f.trace(fit(two,315,100,30,50));
   assert.equal(call.request.signal.aborted,false);
-  call.resolve({kind:'ink',characters:[{text:'aula',strokeIndices:[0]}]});await settle();
-  assertCalligraphy(inArea(f.read(),[63,9,171,64]),'aula');
+  call.resolve(cursiveReading(0));await settle();
+  assertAuthoredShape(inArea(f.read(),[63,9,171,64]),[cursiveWord]);
   assert.equal(f.updates.at(-1).phase,'adjusted');
  }finally{f.close();}
 });
@@ -176,27 +200,27 @@ test('o aluno recebe a palavra anterior corrigida e uma só cópia do novo traç
   f.trace(cursiveWord);
   const call=f.reviewNow(),pen=[[314,104],[322,111]];
   f.event('pointerdown',pen[0]);f.event('pointermove',pen[1]);
-  call.resolve({kind:'ink',characters:[{text:'aula',strokeIndices:[0]}]});await settle();
+  call.resolve(cursiveReading(0));await settle();
   const live=f.updates.at(-1),teacher=f.read(),word=inArea(teacher,[63,9,171,64]);
-  assert.equal(live.phase,'adjusted');assertCalligraphy(word,'aula');
+  assert.equal(live.phase,'adjusted');assertAuthoredShape(word,[cursiveWord]);
   const student=live.action.strokes.map(path=>path.map(([x,y])=>[x*width,y*height]));
-  assertCalligraphy(inArea(student,[63,9,171,64]),'aula');
+  assertAuthoredShape(inArea(student,[63,9,171,64]),[cursiveWord]);
   assert.deepEqual(teacher.slice(word.length),[pen]);assert.deepEqual(student.slice(word.length),[pen]);
   f.event('pointerup',[330,117]);f.mounted.clear();
-  f.trace(cursiveWord.map(([x,y])=>[x+180,y+33]));
-  assertCalligraphy(f.read(),'aula');assert.equal(f.calls.length,1);assert.equal(f.timers.size,0);
+  f.trace(shiftWord(180,33));
+  assertAuthoredShape(f.read(),[shiftWord(180,33)]);assert.equal(f.calls.length,1);assert.equal(f.timers.size,0);
  }finally{f.close();}
 });
 
-test('palavra confirmada pode reaparecer localmente depois de limpar o quadro',async()=>{
+test('o contorno cursivo pode reaparecer localmente depois de limpar o quadro sem transcrição',async()=>{
  const f=board({live:true});
  try{
   f.trace(cursiveWord);
   const call=f.reviewNow();
-  call.resolve({kind:'ink',characters:[{text:'aula',strokeIndices:[0]}]});await settle();
+  call.resolve(cursiveReading(0));await settle();
   f.mounted.clear();
-  f.trace(cursiveWord.map(([x,y])=>[x+200,y+37]));
-  assertCalligraphy(f.read(),'aula');
+  f.trace(shiftWord(200,37));
+  assertAuthoredShape(f.read(),[shiftWord(200,37)]);
   assert.equal(f.calls.length,1);assert.equal(f.timers.size,0);assert.equal(f.updates.at(-1).phase,'adjusted');
  }finally{f.close();}
 });
@@ -207,7 +231,7 @@ test('uma revisão antiga não altera a palavra depois de um novo acento e a pro
   f.trace(cursiveWord);const first=f.reviewNow();
   f.trace([[104,42],[110,38],[113,37]]);
   const before=f.read();
-  first.resolve({kind:'ink',characters:[{text:'aula',strokeIndices:[0]}]});await settle();
+  first.resolve(cursiveReading(0));await settle();
   assert.deepEqual(f.read(),before);
   for(let i=1;i<6;i++){
    f.mounted.clear();f.trace(cursiveWord);
@@ -238,7 +262,7 @@ test('recognizing digits preserves both fraction columns, the written answer and
   assert.equal(f.calls.length,0);
   f.field('finish').click();
   const call=f.calls.at(-1);
-  assert.equal(call.request.mode,'handwriting');
+  assert.equal(call.request.mode,'visual-ink');
   assert.equal(call.request.strokes.length,formula.length);
   call.resolve({kind:'ink',characters:[
    {text:'2',strokeIndices:[0]},{text:'2',strokeIndices:[1]},{text:'2',strokeIndices:[3]},
@@ -258,7 +282,7 @@ test('a connected word is redrawn within its written bounds, survives a new stro
  const f=board();
  try{
   f.trace(cursiveA);
-  assertCalligraphy(f.read(),'a');
+  assertAuthoredShape(f.read(),[cursiveA]);
   assert.equal(f.calls.length,0);
   // The separate 'a' is clear locally. Request a second opinion, then start a word.
   f.field('finish').click();
@@ -270,12 +294,12 @@ test('a connected word is redrawn within its written bounds, survives a new stro
   assert.deepEqual(f.read(),awaiting);
   f.field('finish').click();
   const full=f.calls.at(-1);assert.notEqual(full,first);
-  assert.equal(full.request.mode,'handwriting');
-  full.resolve({kind:'ink',characters:[{text:'a',strokeIndices:[0]},{text:'aula',strokeIndices:[1]}]});await settle();
+  assert.equal(full.request.mode,'visual-ink');
+  full.resolve({...cursiveReading(1),characters:[{text:'a',strokeIndices:[0]}]});await settle();
   const after=f.read(),word=inArea(after,[63,9,171,64]);
   assert(word.length>0);
-  assert.notDeepEqual(word,inArea(awaiting,[63,9,171,64]),'a confirmed word should be redrawn as calligraphy');
-  assertCalligraphy(word,'aula');
+  assertAuthoredShape(word,[cursiveWord]);
+  assert.notDeepEqual(word,[cursiveWord],'confirmed cursive should be refined in the original hand');
   const originalBox=box([cursiveWord]),wordBox=box(word);
   for(let i=0;i<4;i++)assert(Math.abs(wordBox[i]-originalBox[i])<=2.5);
   f.event('pointerdown',[300,104]);const during=f.read();
@@ -291,9 +315,9 @@ test('the accent, cedilla and connected letters stay together after the recognit
  try{
   accented.forEach(path=>f.trace(path));
   const request=f.reviewNow();
-  assert.equal(request.request.mode,'handwriting');
-  request.resolve({kind:'ink',characters:[{text:'ação',strokeIndices:[0,1,2]}]});await settle();
-  const adjusted=f.read();assertCalligraphy(adjusted,'ação');
+  assert.equal(request.request.mode,'visual-ink');
+  request.resolve(cursiveReading(0,1,2));await settle();
+  const adjusted=f.read();assertAuthoredShape(adjusted,accented);
   const originalBox=box(accented),newBox=box(adjusted);
   for(let i=0;i<4;i++)assert(Math.abs(newBox[i]-originalBox[i])<1);
   f.field('compare').click();assert.deepEqual(f.read(),accented);
@@ -303,4 +327,22 @@ test('the accent, cedilla and connected letters stay together after the recognit
   assert.deepEqual(inArea(final,[60,33,158,70]),adjusted);
   assertShared(f,final);
  }finally{f.close();}
+});
+
+test('uma palavra inventada pelo serviço não muda o desenho ou a leitura mostrada à turma',async()=>{
+ const clean=board(),invented=board();
+ try{
+  for(const f of [clean,invented])f.trace(cursiveWord);
+  clean.reviewNow().resolve(cursiveReading(0));
+  invented.reviewNow().resolve({...cursiveReading(0),characters:[{text:'Manaus',strokeIndices:[0]}]});
+  await settle();
+  const displayed=clean.read();
+  const refined=fitVisualInk(null,[cursiveWord],null,{kind:'cursive'});
+  assert.notDeepEqual(refined,[cursiveWord]);
+  assert.deepEqual(displayed,refined,'a group identified as cursive should receive its visual treatment');
+  assertAuthoredShape(displayed,[cursiveWord]);
+  assert.deepEqual(invented.read(),displayed);
+  assert(!/Manaus/i.test(invented.field('status').textContent));
+  assertShared(invented,displayed);
+ }finally{clean.close();invented.close();}
 });

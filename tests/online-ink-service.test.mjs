@@ -36,3 +36,26 @@ test('o modo caligrafia remete os vetores e aceita somente grupos com índices d
  const result=await recognizeRoomInk({functions},room,{strokes:[...strokes,[[60,35]]],mode:'handwriting'});
  assert.deepEqual(result.characters,[{text:'ação',strokeIndices:[0,1]}]);
 });
+
+test('visual mode sends vectors and applies explicit preservation and independent cursive regions',async()=>{
+ const paths=[...strokes,[[62,35]],[[88,30]],[[93,36]]];
+ const functions={async invoke(_name,{body}){
+  assert.equal(body.mode,'visual-ink');
+  return {data:{kind:'ink',characters:[{text:'7',strokeIndices:[0]},{text:'2',strokeIndices:[1]},
+   {text:'cidade',strokeIndices:[3]},{text:'6',strokeIndices:[4]}],
+   cursiveGroups:[{text:'ignored',strokeIndices:[3,2]}],keepStrokeIndices:[4,1]}};
+ }};
+ assert.deepEqual(await recognizeRoomInk({functions},room,{strokes:paths,mode:'visual-ink'}),{
+  kind:'ink',shape:null,barIndex:null,characters:[{text:'7',strokeIndices:[0]}],
+  cursiveGroups:[{strokeIndices:[2,3]}],keepStrokeIndices:[4,1]});
+});
+test('visual mode rejects conflicting labels and ignores glyph proposals on uncertain or shape replies',async()=>{
+ const characters=[{text:'2',strokeIndices:[0]},{text:'9',strokeIndices:[0,1]}];
+ const run=kind=>recognizeRoomInk({functions:{invoke:async()=>({data:{kind,characters,cursiveGroups:[],keepStrokeIndices:[2]}})}},
+  room,{strokes,mode:'visual-ink'});
+ const ink=await run('ink');
+ assert.deepEqual(ink.characters,[]);assert.deepEqual(new Set(ink.keepStrokeIndices),new Set([0,1,2]));
+ for(const kind of ['shape','uncertain']){
+  const result=await run(kind);assert.deepEqual(result.characters,[]);assert.deepEqual(result.keepStrokeIndices,[2]);
+ }
+});
