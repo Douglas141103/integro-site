@@ -2,6 +2,8 @@ import {regularizeStroke} from './ink-curves.mjs?v=20261209-cursiva1';
 import {alignMathInk,analyzeMathInk} from './ink-math-geometry.mjs?v=20261209-cursiva1';
 import {recognizeLocalCharacters} from './ink-characters.mjs?v=20261209-cursiva1';
 import {applyLettering,unaffectedReadings} from './ink-lettering.mjs?v=20261209-cursiva1';
+import {InkWordMemory} from './ink-word-memory.mjs?v=20261209-aovivo1';
+import {validatedReadings} from './ink-service.mjs?v=20261209-cursiva1';
 // Coordinates remain in the board's original pixel space until the shared action is built.
 const distance=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1]);
 const cap=(n,min,max)=>Math.max(min,Math.min(max,n));
@@ -47,7 +49,7 @@ export function tidyInk(strokes,interpretation,firm=true,cache,analysis) {
 const instructions=`
  <p class="ink-guide">Escreva no tamanho desejado. Os números reconhecidos ganham traços regulares. Faça uma pausa ao terminar a palavra para ver a caligrafia cursiva.</p>
  <div class="ink-ai-actions">
-  <button type="button" data-ai="apply">Compartilhar no quadro</button>
+  <button type="button" data-ai="apply">Fixar no quadro</button>
   <button type="button" data-ai="compare" aria-pressed="false" class="secondary">Ver original</button>
  </div>
  <details class="ink-ai-options"><summary>Opções do rascunho</summary>
@@ -57,19 +59,28 @@ const instructions=`
  <button type="button" data-ai="undo" class="secondary">Desfazer último traço</button></div></details>
  <p data-ai="status" class="ink-ai-status" role="status" aria-live="polite"></p>`;
 const shapeNames={circle:'círculo',square:'quadrado',rectangle:'retângulo',triangle:'triângulo',line:'linha'};
-export function mountInkApi({panel,canvas,surface,canWrite,color,width,publish,recognize}){
+export function mountInkApi({panel,canvas,surface,canWrite,color,width,publish,recognize,onPreview}){
  const doc=canvas.ownerDocument,win=doc.defaultView;
  panel.innerHTML=instructions;const field=k=>panel.querySelector('[data-ai="'+k+'"]');
+ if(onPreview)panel.querySelector('.ink-guide').textContent='A turma acompanha seu traço enquanto você escreve e vê a correção no mesmo lugar. Use Fixar no quadro para guardar a escrita.';
+ if(typeof recognize!=='function'){
+  field('finish').hidden=true;
+  if(!onPreview)panel.querySelector('.ink-guide').textContent='Os números e as formas se ajustam neste aparelho. Use Fixar no quadro para mostrar à turma.';
+ }
  const layer=doc.createElement('canvas');layer.className='ink-preview';layer.setAttribute('aria-hidden','true');layer.width=canvas.width;layer.height=canvas.height;layer.hidden=true;surface.append(layer);
  const life=new win.AbortController(),events={signal:life.signal};
  const curveCache=new WeakMap();
+ const wordMemory=new InkWordMemory();
  let strokes=[],current=null,style=null,pending=null,version=0,timer,frame,active=false,writable=false,disposed=false;
  let hint=null,preview=null,viewOriginal=false,state='empty';
  let revision=0,checked=-1,failed=-1,automaticAfter=0;
+ const reviewTimes=[];
  let measuredRevision=-1,math,localCharacters=[],confirmed=[];
+ let liveTimer=null,lastLive=0,liveShown=false;
+ let normalizedPaths=null,normalizedSource=null;
  const canEdit=()=>active&&writable&&canWrite()&&!disposed;
  function cancel(){
-  version++;win.clearTimeout(timer);if(pending){pending.abort();pending=null;}
+  version++;win.clearTimeout(timer);if(pending){pending.controller.abort();pending=null;}
  }
  function status(message){
   field('status').textContent=message;
@@ -78,7 +89,7 @@ export function mountInkApi({panel,canvas,surface,canWrite,color,width,publish,r
   const valid=canEdit(),has=Boolean(strokes.length),busy=state==='recognizing'||Boolean(current);
   field('finish').disabled=!valid||!has||busy||checked===revision||typeof recognize!=='function';
   field('apply').disabled=!valid||!has||Boolean(current)||!preview;
-  field('apply').textContent=viewOriginal?'Compartilhar original':'Compartilhar no quadro';
+  field('apply').textContent=viewOriginal?'Compartilhar original':'Fixar no quadro';
   field('original').disabled=!valid||!has||Boolean(current);
   field('strength').disabled=!valid||Boolean(current);field('undo').disabled=!valid||!has||Boolean(current);
   field('compare').disabled=!has||!preview;field('compare').setAttribute('aria-pressed',String(viewOriginal));
@@ -109,38 +120,92 @@ export function mountInkApi({panel,canvas,surface,canWrite,color,width,publish,r
  }
  function renderSoon(){if(frame==null)frame=win.requestAnimationFrame?.(redraw)??win.setTimeout(redraw,16);}
  function normalize(points){return points.map(([x,y])=>[cap(x/canvas.width,0,1),cap(y/canvas.height,0,1)]);}
+ function cancelLiveTimer(){win.clearTimeout(liveTimer);liveTimer=null;}
+ function hideLive(){
+  cancelLiveTimer();
+  if(liveShown){liveShown=false;onPreview?.(null,'clear');}
+ }
+ function sendLive(phase){
+  cancelLiveTimer();
+  if(!onPreview||!canEdit()||!style)return;
+  let paths=preview||[];
+  if(current){
+   if(paths.length>=96)paths=strokes.slice(0,-1);
+   paths=[...paths,current.points];
+  }
+  if(!paths.length){hideLive();return;}
+  let output;
+  if(!current&&paths===normalizedSource)output=normalizedPaths;
+  else if(current&&paths.reduce((n,path)=>n+path.length,0)>4096)output=limitInkPoints(paths).map(normalize);
+  else if(current&&preview===normalizedSource&&paths.length===normalizedPaths?.length+1)
+   output=[...normalizedPaths,normalize(current.points)];
+  else output=paths.map(normalize);
+  if(!current){normalizedSource=paths;normalizedPaths=output;}
+  lastLive=win.performance.now();liveShown=true;
+  onPreview({type:'tidy-ink',color:style.color,width:style.width,strokes:output},phase);
+ }
+ function streamMove(){
+  if(!onPreview||liveTimer!==null)return;
+  const delay=40-(win.performance.now()-lastLive);
+  if(delay<=0)sendLive('drawing');
+  else liveTimer=win.setTimeout(()=>sendLive('drawing'),delay);
+ }
  function buildPreview(){
   if(measuredRevision!==revision){
-   math=analyzeMathInk(strokes);localCharacters=recognizeLocalCharacters(strokes,math);measuredRevision=revision;
+   math=analyzeMathInk(strokes);
+   const recalled=wordMemory.recognize(strokes,math);
+   const occupied=recalled.flatMap(group=>group.strokeIndices);
+   localCharacters=[...recalled,...validatedReadings(recognizeLocalCharacters(strokes,math),strokes.length,occupied)];
+   measuredRevision=revision;
   }
   const firm=field('strength').value==='firm',geometry=tidyInk(strokes,hint,firm,curveCache,math);
   preview=limitInkPoints(firm?applyLettering(geometry,confirmed,localCharacters,math):geometry);renderSoon();buttons();
+  sendLive('adjusted');
  }
  function local(message){
   hint=null;state='local';buildPreview();status(message);
  }
  function setInitial(){
   state='empty';hint=null;preview=null;viewOriginal=false;confirmed=[];localCharacters=[];measuredRevision=-1;
-  status(!writable?'Aguarde o professor liberar o quadro.':typeof recognize==='function'?'Escreva no quadro para começar.':'Serviço de IA indisponível. A suavização local está disponível.');
+  normalizedSource=null;normalizedPaths=null;
+  hideLive();
+  status(!writable?'Aguarde o professor liberar o quadro.':'Escreva no quadro para começar.');
   renderSoon();buttons();
  }
  async function review(manual=true){
   if(!canEdit()||current||!strokes.length||pending||checked===revision||!manual&&failed===revision)return;
-  if(!manual&&Date.now()<automaticAfter){timer=win.setTimeout(()=>review(false),automaticAfter-Date.now());return;}
+  const now=Date.now();
+  while(reviewTimes.length&&reviewTimes[0]<=now-60000)reviewTimes.shift();
+  const next=Math.max(manual?0:automaticAfter,reviewTimes.length>=6?reviewTimes[0]+60001:0);
+  if(now<next){win.clearTimeout(timer);timer=win.setTimeout(()=>review(manual),next-now);return;}
   cancel();const stamp=version;
   if(typeof recognize!=='function'){local('Serviço de IA indisponível. Confira a prévia com suavização local.');return;}
-  const ctl=new win.AbortController();pending=ctl;state='recognizing';automaticAfter=Date.now()+10000;
+  const ctl=new win.AbortController(),sourceRevision=revision,sourceCount=strokes.length;
+  pending={controller:ctl,manual};state='recognizing';reviewTimes.push(now);
   status('Traços ajustados. A IA está revisando o desenho.');buttons();
   try{
    const useLettering=field('strength').value==='firm';
    const result=await recognize({strokes:limitInkPoints(strokes),...(useLettering?{mode:'handwriting'}:{}),signal:ctl.signal});
    if(stamp!==version||disposed||!canEdit())return;
+   if(revision!==sourceRevision){
+    // An automatic reading of the previous word may finish while the next word
+    // is being written. Only reuse groups that the new pen strokes did not touch.
+    if(Array.isArray(result?.characters)){
+     let safe=validatedReadings(result.characters,sourceCount);
+     for(const extra of strokes.slice(sourceCount))safe=unaffectedReadings(safe,strokes,extra);
+     const occupied=new Set(safe.flatMap(group=>group.strokeIndices));
+     confirmed=[...confirmed.filter(g=>g.strokeIndices.every(i=>!occupied.has(i))),...safe];
+    }
+    return;
+   }
    if(!result||!['ink','fraction','shape','uncertain'].includes(result.kind)){failed=revision;automaticAfter=Date.now()+60000;local('Resposta inesperada da IA. A prévia usa suavização local.');return;}
    checked=revision;failed=-1;
    if(result.kind==='uncertain'){local('A IA teve dúvida. A prévia usa suavização local e preserva a disposição dos traços.');return;}
    if(Array.isArray(result.characters)){
-    const replaced=new Set(result.characters.flatMap(g=>g.strokeIndices));
-    confirmed=[...confirmed.filter(g=>g.strokeIndices.every(i=>!replaced.has(i))),...result.characters];
+    const fresh=validatedReadings(result.characters,sourceCount,[...math.barIndices,...math.plusPairs.flat(),...(math.equalPairs||[]).flat()]);
+    if(useLettering)wordMemory.learn(strokes,fresh);
+    const replaced=new Set(fresh.flatMap(g=>g.strokeIndices));
+    confirmed=[...confirmed.filter(g=>g.strokeIndices.every(i=>!replaced.has(i))),...fresh];
    }
    hint=result;state='ready';buildPreview();
    const note=result.barIndices?.length>1?'Frações identificadas. Cada barra foi ajustada no lugar.':result.kind==='fraction'?'Fração identificada. Numerador e denominador permanecem onde você escreveu.':result.kind==='shape'&&shapeNames[result.shape]?'Figura identificada: '+shapeNames[result.shape]+'. Confira o contorno no quadro.':'Ajuste pronto. A posição e o tamanho da escrita foram preservados.';
@@ -148,9 +213,16 @@ export function mountInkApi({panel,canvas,surface,canWrite,color,width,publish,r
    status(words.length?'Caligrafia aplicada a '+words.map(word=>'“'+word+'”').join(', ')+'.':note);
   }catch{
    if(stamp!==version||disposed||!canEdit())return;
+   if(revision!==sourceRevision){automaticAfter=Date.now()+60000;return;}
    failed=revision;automaticAfter=Date.now()+60000;
    local('Não foi possível consultar a IA. Confira a suavização local ou tente concluir a escrita novamente.');
-  }finally{if(stamp===version){pending=null;buttons();}}
+  }finally{
+   if(stamp===version){
+    pending=null;
+    if(sourceRevision!==revision&&!current&&canEdit()){win.clearTimeout(timer);schedule();}
+    else buttons();
+   }
+  }
  }
  function schedule(){
   if(!strokes.length){setInitial();return;}
@@ -169,8 +241,8 @@ export function mountInkApi({panel,canvas,surface,canWrite,color,width,publish,r
   status('Continue escrevendo. O quadro reconhece a caligrafia após uma pausa.');
   // A single stroke can be part of a digit. Its visual adjustment is immediate,
   // while the remote review waits for a group and respects the teacher quota.
-  if(failed!==revision&&(strokes.length>=2||strokes[0].length>=5)){
-   timer=win.setTimeout(()=>review(false),Math.max(650,automaticAfter-Date.now()));
+  if(!pending&&failed!==revision&&(strokes.length>=2||strokes[0].length>=5)){
+   timer=win.setTimeout(()=>review(false),Math.max(260,automaticAfter-Date.now()));
   }
  }
  function coords(e,box){
@@ -180,12 +252,13 @@ export function mountInkApi({panel,canvas,surface,canWrite,color,width,publish,r
  function down(e){
   if(!canEdit()||current||e.button!==0||e.isPrimary===false)return;
   if(strokes.length>=96){status('Este rascunho já contém 96 traços. Confirme-o para iniciar outro.');return;}
-  e.preventDefault();cancel();const rect=canvas.getBoundingClientRect();
+  e.preventDefault();const rect=canvas.getBoundingClientRect();
   if(!rect.width||!rect.height)return;
+  if(pending?.manual)cancel();else win.clearTimeout(timer);
   revision++;if(!style)style={color:color(),width:Number(width())};
   hint=null;viewOriginal=false;field('compare').setAttribute('aria-pressed','false');state='drawing';
   const points=[coords(e,rect)];strokes.push(points);current={id:e.pointerId,rect,points};canvas.setPointerCapture?.(e.pointerId);
-  status('Escrevendo.');buttons();renderSoon();
+  status('Escrevendo.');buttons();renderSoon();sendLive('drawing');
  }
  function move(e){
   if(!current||current.id!==e.pointerId)return;
@@ -193,13 +266,18 @@ export function mountInkApi({panel,canvas,surface,canWrite,color,width,publish,r
   if(current.points.length>8192){
    const shorter=reducedStroke(current.points,4096);strokes[strokes.length-1]=shorter;current.points=shorter;
   }
-  renderSoon();
+  renderSoon();streamMove();
  }
  function end(e){
   if(!current||current.id!==e.pointerId)return;
   if(e.type==='pointerup')append(current.points,coords(e,current.rect));
+  // When the device cancels a gesture, discard its incomplete stroke.
+  if(e.type!=='pointerup'){
+   current=null;strokes.pop();revision++;hideLive();
+   if(!strokes.length){style=null;setInitial();}else schedule();
+   return;
+  }
   confirmed=unaffectedReadings(confirmed,strokes,current.points);
-  // A system-interrupted touch still belongs to the writer's draft.
   current=null;
   if(strokes.reduce((n,s)=>n+s.length,0)>4096)strokes=limitInkPoints(strokes);
   schedule();
@@ -219,6 +297,11 @@ export function mountInkApi({panel,canvas,surface,canWrite,color,width,publish,r
   if(ok===false){state='draft';status('Não foi possível compartilhar. Seu rascunho continua no quadro.');buttons();return;}
   strokes=[];style=null;setInitial();status(original?'Traços originais compartilhados.':'Ajuste compartilhado no quadro.');
  }
+ function clear(){
+  cancel();revision++;current=null;strokes=[];style=null;setInitial();
+  // Clear the local bitmap before returning, including in a background tab.
+  if(frame!=null){win.cancelAnimationFrame?.(frame);win.clearTimeout(frame);redraw();}
+ }
  for(const [name,fn] of [['pointerdown',down],['pointermove',move],['pointerup',end],['pointercancel',end],['lostpointercapture',end]])canvas.addEventListener(name,fn,events);
  field('finish').addEventListener('click',()=>review(true),events);field('apply').addEventListener('click',()=>apply(viewOriginal),events);field('original').addEventListener('click',()=>apply(true),events);
  field('strength').addEventListener('change',()=>{if(strokes.length){cancel();schedule();}},events);
@@ -228,10 +311,9 @@ export function mountInkApi({panel,canvas,surface,canWrite,color,width,publish,r
   if(!strokes.length)style=null;schedule();},events);
  function update(show,allowed){
   if(active===show&&writable===allowed)return;
-  cancel();current=null;active=show;writable=allowed;panel.hidden=!show;layer.hidden=!show;
-  if(!show){renderSoon();return;}
-  if(!allowed){status('Aguarde o professor liberar o quadro.');renderSoon();buttons();return;}
+  active=show;writable=allowed;panel.hidden=!show;layer.hidden=!show;
+  if(!show||!allowed){clear();return;}
   if(strokes.length){schedule();return;}setInitial();
  }
- return {update,dispose(){disposed=true;cancel();life.abort();if(frame!=null){win.cancelAnimationFrame?.(frame);win.clearTimeout(frame);}strokes=[];layer.remove();}};
+ return {update,clear,dispose(){disposed=true;cancel();hideLive();wordMemory.clear();life.abort();if(frame!=null){win.cancelAnimationFrame?.(frame);win.clearTimeout(frame);}strokes=[];layer.remove();}};
 }

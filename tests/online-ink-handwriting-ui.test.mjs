@@ -43,12 +43,12 @@ const accented=[
 ];
 
 // Drive the same pointer, review and sharing controls used during class.
-function board(){
+function board({live=false}={}){
  const dom=new JSDOM('<section></section><div><canvas></canvas></div>',{pretendToBeVisual:true});
  const win=dom.window,doc=win.document,panel=doc.querySelector('section'),canvas=doc.querySelector('canvas');
  canvas.width=width;canvas.height=height;
  canvas.getBoundingClientRect=()=>({left:0,top:0,width,height});
- const calls=[],actions=[],frames=new Map(),timers=new Map();
+ const calls=[],actions=[],updates=[],frames=new Map(),timers=new Map();
  let drawn=[],pen,sequence=0;
  const ctx={clearRect(){drawn=[];},beginPath(){},moveTo(x,y){pen=[[x,y]];drawn.push(pen);},
   lineTo(x,y){pen.push([x,y]);},quadraticCurveTo(_x,_y,x,y){pen.push([x,y]);},stroke(){}};
@@ -59,6 +59,7 @@ function board(){
  win.clearTimeout=id=>timers.delete(id);
  const mounted=mountInkApi({panel,canvas,surface:canvas.parentElement,canWrite:()=>true,
   color:()=>'#183f36',width:()=>4,
+  onPreview:live?(action,phase)=>updates.push({action,phase}):undefined,
   recognize:request=>new Promise(resolve=>calls.push({request,resolve})),
   publish:action=>{actions.push(action);return true;}});
  mounted.update(true,true);
@@ -67,7 +68,7 @@ function board(){
   Object.defineProperty(e,'pointerId',{value:1});
   canvas.dispatchEvent(e);
  }
- return {calls,actions,field:key=>panel.querySelector('[data-ai="'+key+'"]'),
+ return {calls,actions,updates,timers,mounted,field:key=>panel.querySelector('[data-ai="'+key+'"]'),
   trace(points){points.forEach((p,i)=>event(i===0?'pointerdown':i===points.length-1?'pointerup':'pointermove',p));},
   event,read(){
    for(const [id,fn] of [...frames]){frames.delete(id);fn();}
@@ -109,6 +110,97 @@ function assertShared(f,visible){
  }
 }
 const settle=()=>new Promise(resolve=>setImmediate(resolve));
+
+test('a turma recebe o primeiro ponto, movimentos agrupados e a correção no próprio evento de soltar',()=>{
+ const f=board({live:true});
+ try{
+  const path=fit(two,37,43,110,178);
+  f.event('pointerdown',path[0]);
+  assert.equal(f.updates[0].phase,'drawing');
+  assert.deepEqual(f.updates[0].action.strokes,[[[path[0][0]/width,path[0][1]/height]]]);
+  for(const p of path.slice(1,-1))f.event('pointermove',p);
+  const before=f.updates.length;
+  assert(before<path.length-1);
+  const scheduled=[...f.timers].find(([,t])=>t.ms<=40);
+  if(scheduled){f.timers.delete(scheduled[0]);scheduled[1].fn();}
+  assert.equal(f.updates.at(-1).phase,'drawing');
+  assert(f.updates.at(-1).action.strokes[0].length>=2);
+  f.event('pointerup',path.at(-1));
+  const corrected=f.updates.at(-1);assert.equal(corrected.phase,'adjusted');
+  assert(validTidyInk(corrected.action));assert.equal(f.calls.length,0);assert.equal(f.actions.length,0);
+  const count=f.updates.length;
+  f.field('compare').click();assert.equal(f.updates.length,count);
+  f.field('compare').click();
+  f.field('apply').click();assert.deepEqual(f.actions[0],corrected.action);
+  assert.deepEqual(f.updates.at(-1),{action:null,phase:'clear'});
+ }finally{f.close();}
+});
+
+test('limpar ou revogar escrita apaga o rascunho e invalida a resposta pendente',async()=>{
+ const f=board({live:true});
+ try{
+  f.trace(cursiveWord);
+  const call=f.reviewNow();
+  assert(call);
+  f.mounted.clear();
+  const count=f.updates.length;
+  assert(call.request.signal.aborted);
+  assert.deepEqual(f.read(),[]);assert.deepEqual(f.updates.at(-1),{action:null,phase:'clear'});
+  call.resolve({kind:'ink',characters:[{text:'aula',strokeIndices:[0]}]});await settle();
+  assert.equal(f.updates.length,count);assert.deepEqual(f.read(),[]);
+  f.event('pointerdown',[340,40]);f.event('pointermove',[350,50]);
+  f.mounted.update(true,false);
+  const after=f.updates.length;
+  assert.equal(f.updates.at(-1).action,null);
+  f.event('pointerup',[370,60]);assert.equal(f.updates.length,after);assert.deepEqual(f.read(),[]);
+ }finally{f.close();}
+});
+
+test('leitura automática de uma palavra continua em andamento quando o docente escreve longe dela',async()=>{
+ const f=board({live:true});
+ try{
+  f.trace(cursiveWord);
+  assert([...f.timers.values()].some(t=>t.ms<=260));
+  const call=f.reviewNow();
+  f.trace(fit(two,315,100,30,50));
+  assert.equal(call.request.signal.aborted,false);
+  call.resolve({kind:'ink',characters:[{text:'aula',strokeIndices:[0]}]});await settle();
+  assertCalligraphy(inArea(f.read(),[63,9,171,64]),'aula');
+  assert.equal(f.updates.at(-1).phase,'adjusted');
+ }finally{f.close();}
+});
+
+test('palavra confirmada pode reaparecer localmente depois de limpar o quadro',async()=>{
+ const f=board({live:true});
+ try{
+  f.trace(cursiveWord);
+  const call=f.reviewNow();
+  call.resolve({kind:'ink',characters:[{text:'aula',strokeIndices:[0]}]});await settle();
+  f.mounted.clear();
+  f.trace(cursiveWord.map(([x,y])=>[x+200,y+37]));
+  assertCalligraphy(f.read(),'aula');
+  assert.equal(f.calls.length,1);assert.equal(f.timers.size,0);assert.equal(f.updates.at(-1).phase,'adjusted');
+ }finally{f.close();}
+});
+
+test('uma revisão antiga não altera a palavra depois de um novo acento e a proteção de seis pedidos continua ativa',async()=>{
+ const f=board({live:true});
+ try{
+  f.trace(cursiveWord);const first=f.reviewNow();
+  f.trace([[104,42],[110,38],[113,37]]);
+  const before=f.read();
+  first.resolve({kind:'ink',characters:[{text:'aula',strokeIndices:[0]}]});await settle();
+  assert.deepEqual(f.read(),before);
+  for(let i=1;i<6;i++){
+   f.mounted.clear();f.trace(cursiveWord);
+   const call=f.reviewNow();assert.equal(f.calls.length,i+1);
+   call.resolve({kind:'uncertain',characters:[]});await settle();
+  }
+  f.mounted.clear();f.trace(cursiveWord);f.reviewNow();
+  assert.equal(f.calls.length,6);
+  assert([...f.timers.values()].some(t=>t.ms>50000));
+ }finally{f.close();}
+});
 
 test('recognizing digits preserves both fraction columns, the written answer and the student view',async()=>{
  const f=board();

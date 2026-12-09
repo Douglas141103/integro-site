@@ -236,6 +236,14 @@ test('teacher and pupils use the activity forms, drawing canvas, result view and
   assert.equal(a.root.querySelector('[data-board-student]'),null);
   const undo=a.root.querySelector('[data-live-action="undo"]');
   assert.equal(undo.disabled,false);undo.click();c.flush();assert.equal(undo.disabled,true);
+  stroke(a,30);
+  const clear=a.root.querySelector('[data-live-action="clear"]'),prompt=a.root.querySelector('[data-confirm-clear]');
+  clear.click();a.root.querySelector('[data-live-action="cancel-clear"]').click();
+  assert.equal(prompt.hidden,true);assert.equal(undo.disabled,false);
+  clear.click();assert.equal(prompt.hidden,false);
+  a.root.querySelector('[data-live-action="confirm-clear"]').click();c.flush();
+  assert.equal(prompt.hidden,true);assert.equal(undo.disabled,true);
+  assert.equal(b.root.querySelector('[data-live-action="undo"]').disabled,false);
 
   pc.root.querySelector('[data-tool="question"] [data-live-action="end"]').click();
   pc.root.querySelector('[data-tool="board"] [data-live-action="end"]').click();c.flush();

@@ -226,6 +226,14 @@ export class DirectRoom {
  }
  async setAudioMuted(muted){await this.view.muteAudio(muted);this.audioMuted=muted;}
  onData(listener){this.dataListeners.add(listener);for(const peer of this.peers.values())if(peer.channel?.readyState==='open')listener.open?.(peer.person);return ()=>this.dataListeners.delete(listener);}
+ // A live pen frame supersedes the previous one. Leave the ordered outbox to
+ // durable board actions and retry just the latest frame if the channel is busy.
+ sendPreviewData(id,message){
+  const peer=this.peers.get(id);
+  if(this.closed||peer?.channel?.readyState!=='open'||peer.outbox.length||peer.channel.bufferedAmount>32768)return false;
+  const text=JSON.stringify(message);if(text.length>16384)return false;
+  try{peer.channel.send(text);return true;}catch{return false;}
+ }
  sendData(id,message){
   const peer=this.peers.get(id);if(this.closed||peer?.channel?.readyState!=='open')return false;
   const text=JSON.stringify(message);if(text.length>16384)return false;

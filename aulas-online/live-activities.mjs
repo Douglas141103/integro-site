@@ -241,7 +241,11 @@ export function mountLiveActivities(root,room){
    content+=`<label>Quadro do aluno<select data-board-student aria-label="Escolher quadro individual"></select></label><p data-board-wait class="live-muted">Os desenhos aparecem aqui quando os alunos fizerem o primeiro traço.</p>${canvasMarkup(false)}`;
   }else{
    content+=canvasMarkup(!active.closed);
-   if(!active.closed)content+='<div class="live-board-tools"><button class="secondary" type="button" data-live-action="undo">Desfazer traço</button><button class="secondary" type="button" data-live-action="clear">Limpar meu quadro</button></div><p class="live-muted">Cada traço é enviado ao professor quando você solta a caneta ou o dedo.</p>';
+   if(!active.closed)content+=`<div class="live-board-tools"><button class="secondary" type="button" data-live-action="undo">Desfazer traço</button>
+    <button class="secondary" type="button" data-live-action="clear" aria-expanded="false">Limpar meu quadro</button></div>
+    <div data-confirm-clear role="group" aria-label="Confirmar limpeza do quadro individual" hidden><p>Apagar todos os traços do seu quadro?</p>
+    <button type="button" data-live-action="confirm-clear">Apagar meus traços</button> <button type="button" class="secondary" data-live-action="cancel-clear">Cancelar</button></div>
+    <p class="live-muted">Cada traço é enviado ao professor quando você solta a caneta ou o dedo.</p>`;
   }
   if(teacher)content+=active.closed?createForm(kind,true):`<div class="live-activity-actions"><button class="secondary" type="button" data-live-action="end">Encerrar ${question?'pergunta':'quadros'}</button></div>`;
   body.innerHTML=content;refreshWork(kind);
@@ -284,9 +288,15 @@ export function mountLiveActivities(root,room){
   const kind=button.closest('[data-tool]').dataset.tool,action=button.dataset.liveAction;
   run(kind,()=>{
    if(action==='end'){model.end(kind);return;}
-   if(action==='clear'&&!doc.defaultView.confirm('Limpar todos os traços do seu quadro?'))return;
    const mine=model.work.board.get(model.self.id)?.value||[];
-   model.setBoard(action==='undo'?mine.slice(0,-1):[]);
+   if(action==='undo'){model.setBoard(mine.slice(0,-1));return;}
+   const group=card(kind),prompt=group.querySelector('[data-confirm-clear]'),clear=group.querySelector('[data-live-action="clear"]');
+   if(!prompt)return;
+   if(action==='confirm-clear'){stroke=null;model.setBoard([]);note('board','Seus traços foram apagados.');}
+   prompt.hidden=action!=='clear'||!prompt.hidden;
+   clear.setAttribute('aria-expanded',String(!prompt.hidden));
+   if(!prompt.hidden)prompt.querySelector('[data-live-action="cancel-clear"]').focus();
+   else if(!clear.disabled)clear.focus();
   });
  }
  function point(canvas,event){

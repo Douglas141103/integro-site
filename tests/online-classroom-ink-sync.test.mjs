@@ -70,6 +70,18 @@ test('a handwritten fraction preserves its layout on the student board and the a
   student.get('activity-alert').querySelector('button').click();
   assert.equal(student.get('activities-panel').hidden,false);assert.equal(student.get('activity-alert').hidden,true);
   assert.match(student.get('live-activities').textContent,/Quanto é 2 \+ 2/);
+  const permission=teacher.get('board-permission');
+  permission.checked=true;permission.dispatchEvent(new teacher.win.Event('change'));
+  assert.equal(student.get('board-tool').querySelector('option[value="ink-ai"]').hidden,false);
+  student.selectTool('ink-ai');
+  student.trace([[72,25],[82,20],[92,25],[92,33],[86,42],[71,57],[94,57]]);
+  const confirm=student.doc.querySelector('[data-ai="apply"]');
+  assert.equal(confirm.disabled,false);confirm.click();
+  assert.equal(teacher.room.collaboration.state.board.at(-1).author,'s');
+  assert.equal(teacher.room.collaboration.state.board.at(-1).action.type,'tidy-ink');
+  permission.checked=false;permission.dispatchEvent(new teacher.win.Event('change'));
+  assert.equal(student.get('board-tool').value,'pen');
+  assert.equal(student.get('board-tool').querySelector('option[value="ink-ai"]').hidden,true);
  }finally{student.close();teacher.close();}
 });
 

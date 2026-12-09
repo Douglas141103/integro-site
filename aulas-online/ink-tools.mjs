@@ -1,4 +1,5 @@
-import {mountInkApi} from './ink-api.mjs?v=20261209-cursiva1';
+import {mountInkApi} from './ink-api.mjs?v=20261209-aovivo1';
+import {paintTidyInk} from './tidy-ink-wire.mjs?v=20261209-escrita1';
 
 // Local geometric recognition uses distances in board pixels to preserve aspect ratio.
 const inkPointDistance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
@@ -59,7 +60,7 @@ function fitToBoard(points,w,h){
  const x=Math.max(0,Math.min(b.left,w-b.width*scale)),y=Math.max(0,Math.min(b.top,h-b.height*scale));
  return points.map(p=>[(x+(p[0]-b.left)*scale)/w,(y+(p[1]-b.top)*scale)/h]);
 }
-export function mountInkTools({host,canvas,tool,canWrite,color,width,publish,recognize}){
+export function mountInkTools({host,canvas,tool,canWrite,color,width,publish,recognize,onPreview}){
  const doc=canvas.ownerDocument,win=doc.defaultView;
  host.classList.add('ink-tools');host.replaceChildren();
  const panel=doc.createElement('section');panel.className='ink-ai-panel';panel.setAttribute('aria-label','Ajeitar escrita');panel.hidden=true;
@@ -68,7 +69,22 @@ export function mountInkTools({host,canvas,tool,canWrite,color,width,publish,rec
  const wrap=doc.createElement('div'),overlay=doc.createElement('canvas');
  wrap.className='ink-board-surface';overlay.className='ink-preview';overlay.setAttribute('aria-hidden','true');overlay.hidden=true;
  overlay.width=canvas.width;overlay.height=canvas.height;canvas.before(wrap);wrap.append(canvas,overlay);
- const api=mountInkApi({panel,canvas,surface:wrap,canWrite,color,width,publish,recognize});
+ const api=mountInkApi({panel,canvas,surface:wrap,canWrite,color,width,publish,recognize,onPreview});
+ const liveLayer=doc.createElement('canvas');
+ liveLayer.className='ink-preview ink-live-preview';liveLayer.setAttribute('aria-hidden','true');
+ liveLayer.width=canvas.width;liveLayer.height=canvas.height;liveLayer.hidden=true;
+ wrap.insertBefore(liveLayer,overlay);
+ function paintRemote(drafts){
+  if(!drafts?.size&&liveLayer.hidden)return;
+  const ctx=liveLayer.getContext('2d');
+  ctx.clearRect(0,0,liveLayer.width,liveLayer.height);
+  liveLayer.hidden=!drafts?.size;
+  if(liveLayer.hidden)return;
+  ctx.lineCap='round';ctx.lineJoin='round';
+  for(const action of drafts.values()){
+   ctx.strokeStyle=action.color;paintTidyInk(ctx,action,liveLayer.width,liveLayer.height);
+  }
+ }
  const life=new win.AbortController(),events={signal:life.signal};
  let shape=null,mode=null,allowed=false;
  function point(e,box){
@@ -113,5 +129,8 @@ export function mountInkTools({host,canvas,tool,canWrite,color,width,publish,rec
   api.update(next==='ink-ai',writable);preview();
  }
  tool.addEventListener('change',update,events);update();
- return {update,dispose(){life.abort();api.dispose();host.replaceChildren();host.hidden=true;wrap.replaceWith(canvas);}};
+ function clear(){
+  shape=null;status.textContent='';preview();api.clear();
+ }
+ return {update,clear,paintRemote,dispose(){life.abort();api.dispose();host.replaceChildren();host.hidden=true;wrap.replaceWith(canvas);}};
 }

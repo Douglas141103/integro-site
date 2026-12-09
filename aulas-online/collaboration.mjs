@@ -1,6 +1,7 @@
 import {BoardPaper} from './board-paper.mjs?v=20261209-quadro1';
 import {validTidyInk,normalizeTidyInk,toWireAction,fromWireAction,paintTidyInk,boardPointCount,legacySlots,legacyItems} from './tidy-ink-wire.mjs?v=20261209-escrita1';
-import {mountInkTools} from './ink-tools.mjs?v=20261209-cursiva1';
+import {mountInkTools} from './ink-tools.mjs?v=20261209-aovivo1';
+import {RoomInkPreview} from './live-ink-preview.mjs?v=20261209-aovivo1';
 import {validMathAction,normalizeMathAction,drawMathAction,mountMathBoard} from './math-board.mjs?v=20261209-quadro1';
 const colors=['#183f36','#111111','#c43f3f','#245edb','#14814d','#e69b16','#873ab8','#ffffff'];
 const point=p=>Array.isArray(p)&&p.length===2&&p.every(n=>Number.isFinite(n)&&n>=0&&n<=1);
@@ -40,7 +41,7 @@ export class ClassroomCollaboration {
   this.coordinatorId=coordinatorId??(self.isTeacher?self.id:peers().find(p=>p.isTeacher)?.id);
   this.state={revision:0,allowed:false,chat:[],board:[]};this.ready=this.isCoordinator;this.rates=new Map();this.seen=new Set();
   this.paper=new BoardPaper(this,paperChanged);this.boardPoints=0;this.boardSlots=0;this.syncRetried=false;
-  this.tidyPeers=new Set();this.legacyRevision=new Map();this.coordinatorTidy=false;
+  this.tidyPeers=new Set();this.legacyRevision=new Map();this.coordinatorTidy=false;this.clearRevision=0;
   this.snapshotFallback=new Map();this.sentSnapshot=new Set();this.waitingForSync=false;
  }
  get isCoordinator(){return this.self.isTeacher&&this.self.id===this.coordinatorId;}
@@ -78,7 +79,7 @@ export class ClassroomCollaboration {
   clearTimeout(this.snapshotFallback.get(id));this.snapshotFallback.delete(id);this.sentSnapshot.add(id);
   const native=this.tidyPeers.has(id);
   if(!native)this.legacyRevision.set(id,this.state.revision);else this.legacyRevision.delete(id);
-  this.send(id,{kind:'begin',tidyInk:1,revision:this.state.revision,allowed:this.state.allowed,boardCount:native?this.state.board.length:this.boardSlots,chatCount:this.state.chat.length});
+  this.send(id,{kind:'begin',tidyInk:1,revision:this.state.revision,clearRevision:this.clearRevision,allowed:this.state.allowed,boardCount:native?this.state.board.length:this.boardSlots,chatCount:this.state.chat.length});
   this.paper.transmit(id,this.paper.value);
   for(const item of this.state.board){
    if(native)this.send(id,{kind:'board-item',item:wireEvent(item)});
@@ -97,6 +98,7 @@ export class ClassroomCollaboration {
   if(!validAction(action))throw Error('Confira o conteúdo antes de enviar.');
   if(action.type==='tidy-ink'&&!this.isCoordinator&&!this.coordinatorTidy)throw Error('Peça ao professor para atualizar a página no aparelho principal e tente enviar a escrita novamente.');
   const request={kind:'request',id:crypto.randomUUID(),action};
+  if(boardKinds.includes(action.type)||action.type==='undo')request.clearRevision=this.clearRevision;
   if(this.isCoordinator)return this.accept(this.self,request);
   else{
    const teacher=this.peers().find(p=>p.isTeacher&&p.id===this.coordinatorId);
@@ -122,7 +124,8 @@ export class ClassroomCollaboration {
   if(msg.kind==='begin'&&Number.isSafeInteger(msg.revision)&&typeof msg.allowed==='boolean'){
    this.pending={revision:msg.revision,allowed:msg.allowed,board:[],chat:[]};this.ready=false;
    this.coordinatorTidy=msg.tidyInk===1;this.waitingForSync=false;
-   this.snapshot={boardCount:msg.boardCount,chatCount:msg.chatCount,points:0,slots:0,valid:true};
+   this.snapshot={boardCount:msg.boardCount,chatCount:msg.chatCount,points:0,slots:0,valid:true,
+    clearRevision:Number.isSafeInteger(msg.clearRevision)&&msg.clearRevision>=0&&msg.clearRevision<=msg.revision?msg.clearRevision:this.clearRevision};
   }else if(msg.kind==='board-item'&&this.pending){
    const e=readEvent(msg.item);
    if(e&&boardKinds.includes(e.action.type)&&(this.snapshot.slots+=legacySlots(e.action))<=800&&(this.snapshot.points+=boardPointCount(e.action))<=maxBoardPoints)this.pending.board.push(e);
@@ -135,7 +138,10 @@ export class ClassroomCollaboration {
   }else if(msg.kind==='ready'&&this.pending){
    const {boardCount,chatCount,points,valid}=this.snapshot;
    if(!valid||(boardCount!==undefined&&boardCount!==this.pending.board.length)||(chatCount!==undefined&&chatCount!==this.pending.chat.length)){this.requestSnapshot();return;}
+   const cleared=this.clearRevision!==this.snapshot.clearRevision;
+   this.clearRevision=this.snapshot.clearRevision;
    this.state=this.pending;this.pending=null;this.ready=true;this.boardPoints=points;this.boardSlots=this.snapshot.slots;this.syncRetried=false;
+   if(cleared){this.notify({action:{type:'clear'},revision:this.clearRevision});return;}
   }else if(msg.kind==='event'&&this.ready){
    if(msg.event?.revision<=this.state.revision)return;
    const e=readEvent(msg.event);
@@ -151,10 +157,12 @@ export class ClassroomCollaboration {
   if(!bucket||now-bucket.start>10000)bucket={start:now,total:0,chat:0,points:0};
   bucket.total++;if(kind==='chat')bucket.chat++;this.rates.set(person.id,bucket);
   const reject=message=>{if(person.id===this.self.id)this.error(message);else this.send(person.id,{kind:'error',message});return false;};
-  if(bucket.total>180||bucket.chat>12)return reject('Aguarde um pouco antes de enviar mais conteúdo.');
+  if(!(person.isTeacher&&kind==='clear')&&(bucket.total>180||kind==='chat'&&bucket.chat>12))return reject('Aguarde um pouco antes de enviar mais conteúdo.');
   if(!person.isTeacher&&(['clear','permission'].includes(kind)||kind!=='chat'&&!this.state.allowed))return reject('O professor precisa liberar o quadro para os alunos.');
   const a=wire?fromWireAction(request.action):request.action;
   if(!validAction(a))return false;
+  // Ignore pen packets that were already on their way when the teacher cleared the board.
+  if(request.clearRevision!==undefined&&(boardKinds.includes(kind)||kind==='undo')&&request.clearRevision!==this.clearRevision)return false;
   const cost=boardPointCount(a);
   if(kind==='tidy-ink'&&(bucket.points+=cost)>16384)return reject('Aguarde um pouco antes de enviar mais escrita.');
   if(boardKinds.includes(kind)&&(this.boardSlots+legacySlots(a)>800||this.boardPoints+cost>maxBoardPoints))return reject('O quadro está cheio. Peça ao professor para salvar e limpar.');
@@ -174,7 +182,7 @@ export class ClassroomCollaboration {
   const a=event.action;this.state.revision=event.revision;
   if(a.type==='chat'){this.state.chat.push(event);this.state.chat=this.state.chat.slice(-100);}
   if(boardKinds.includes(a.type)){this.state.board.push(event);this.boardPoints+=boardPointCount(a);this.boardSlots+=legacySlots(a);}
-  if(a.type==='clear'){this.state.board=[];this.boardPoints=0;this.boardSlots=0;}
+  if(a.type==='clear'){this.clearRevision=event.revision;this.state.board=[];this.boardPoints=0;this.boardSlots=0;}
   if(a.type==='permission')this.state.allowed=a.allowed;
   if(a.type==='undo'){
    const last=[...this.state.board].reverse().find(e=>event.isTeacher||e.author===event.author);
@@ -191,12 +199,13 @@ export function mountCollaboration(root,room,recognize){
  const $=id=>root.querySelector('#'+id);const canvas=$('board-canvas'),ctx=canvas.getContext('2d');
  const self={id:room.self.member_id,name:room.self.name,isTeacher:room.self.isTeacher};
  let model,stroke=null,pending=[],lastPoint=null,lastFlush=0,chatRevision='',drawing=false,disposed=false;
- let ink,mathBoard,paperImage=null;
+ let ink,live,mathBoard,paperImage=null;
  const canDraft=()=>self.isTeacher&&!room.closed&&$('board-tool').value==='ink-ai';
  const canDraw=()=>canDraft()||(model.ready&&(self.isTeacher||model.state.allowed));
  const updateCanvasAccess=()=>{const writable=canDraw();canvas.setAttribute('aria-disabled',String(!writable));canvas.style.cursor=writable?'crosshair':'not-allowed';};
  const error=message=>{$('collab-status').textContent=message;};
  const send=action=>{try{return model.submit(action)!==false;}catch(e){error(e.message);return false;}};
+ const clearDraft=()=>{drawing=false;pending=[];lastPoint=null;stroke=null;ink?.clear();live?.clear();};
  const paint=state=>{
   ctx.clearRect(0,0,canvas.width,canvas.height);ctx.lineCap='round';ctx.lineJoin='round';
   for(const item of state.board){const a=item.action;ctx.fillStyle=a.color;ctx.strokeStyle=a.color;
@@ -225,14 +234,23 @@ export function mountCollaboration(root,room,recognize){
  };
  model=new ClassroomCollaboration({self,coordinatorId:room.self.coordinator_id,send:(id,msg)=>room.sendData(id,msg),peers:()=>[...room.peers.values()].map(p=>p.person),error,paperChanged:changePaper,
   changed(state,ready,event){
-   if(disposed)return;paint(state);
+   if(disposed)return;
+   if(event?.action.type==='clear'){
+    clearDraft();$('board-clear-confirm').hidden=true;$('board-clear').setAttribute('aria-expanded','false');
+   }
+   paint(state);
    if(event?.action.type==='chat'&&event.author!==self.id){
     root.dispatchEvent(new root.ownerDocument.defaultView.Event('room-chat-received',{bubbles:true}));
    }
-   const allowed=ready&&(self.isTeacher||state.allowed);updateCanvasAccess();
+   const allowed=ready&&(self.isTeacher||state.allowed);
+   if(!self.isTeacher&&tidyOption){
+    tidyOption.hidden=!(allowed&&model.coordinatorTidy);
+    if(tidyOption.hidden&&tool.value==='ink-ai')tool.value='pen';
+   }
+   updateCanvasAccess();
    ink?.update();mathBoard?.setWritable(allowed);
    $('board-permission').checked=state.allowed;$('board-undo').disabled=!allowed;$('chat-send').disabled=!ready;$('chat-message').disabled=!ready;
-   $('collab-status').textContent=!ready?(self.isTeacher?'Reconectando o quadro. Você pode preparar o rascunho em Ajeitar escrita e compartilhá-lo quando a conexão voltar.':'Conectando chat e quadro ao professor...'):allowed?'Chat conectado. Você pode escrever no quadro.':'Chat conectado. Aguarde o professor liberar o desenho no quadro.';
+   $('collab-status').textContent=event?.action.type==='clear'?'Anotações apagadas para a turma.':!ready?(self.isTeacher?'Reconectando o quadro. Você pode preparar o rascunho em Ajeitar escrita e compartilhá-lo quando a conexão voltar.':'Conectando chat e quadro ao professor...'):allowed?'Chat conectado. Você pode escrever no quadro.':'Chat conectado. Aguarde o professor liberar o desenho no quadro.';
    const signature=state.chat.map(m=>m.id).join(',');
    if(chatRevision!==signature){
     chatRevision=signature;const log=$('chat-messages');const nearBottom=log.scrollHeight-log.scrollTop-log.clientHeight<70;
@@ -249,13 +267,34 @@ export function mountCollaboration(root,room,recognize){
  const showTextInput=()=>{textLabel.hidden=tool.value!=='text';updateCanvasAccess();};
  tool.addEventListener('change',showTextInput);showTextInput();
  mathBoard=mountMathBoard(root,{submit:send});
- ink=mountInkTools({host:$('board-ink-tools'),canvas,tool:$('board-tool'),canWrite:canDraw,color:()=>$('board-color').value,width:()=>Number($('board-width').value),publish:send,recognize});
+ ink=mountInkTools({host:$('board-ink-tools'),canvas,tool,canWrite:canDraw,color:()=>$('board-color').value,width:()=>Number($('board-width').value),publish:send,
+  recognize:self.isTeacher?recognize:undefined,onPreview:self.isTeacher?(action,phase)=>live?.publish(action,phase):undefined});
  const off=room.onData({open:person=>model.open(person),message:(person,msg)=>model.receive(person,msg),close:person=>model.closed(person)});
+ live=new RoomInkPreview(room,{clearRevision:()=>model.clearRevision,changed:()=>ink.paintRemote(live?.remote)});
+ ink.paintRemote(live.remote);
  $('board-teacher').hidden=!self.isTeacher;$('board-clear').hidden=!self.isTeacher;
  $('chat-form').onsubmit=event=>{event.preventDefault();const input=$('chat-message');if(send({type:'chat',text:input.value.trim()}))input.value='';};
  $('board-permission').onchange=()=>send({type:'permission',allowed:$('board-permission').checked});
  $('board-undo').onclick=()=>send({type:'undo'});
- $('board-clear').onclick=()=>{if(confirm('Limpar as anotações do quadro para todos?'))send({type:'clear'});};
+ const clearButton=$('board-clear'),clearPrompt=$('board-clear-confirm');
+ let clearForRoom=false;
+ clearPrompt.hidden=true;clearButton.setAttribute('aria-expanded','false');
+ const closeClear=()=>{clearPrompt.hidden=true;clearButton.setAttribute('aria-expanded','false');clearButton.focus();};
+ clearButton.onclick=()=>{
+  const opening=clearPrompt.hidden;clearPrompt.hidden=!opening;clearButton.setAttribute('aria-expanded',String(opening));
+  if(opening){
+   clearForRoom=model.ready;
+   $('board-clear-question').textContent=clearForRoom?'Apagar as anotações para toda a turma?':'Apagar o rascunho deste aparelho enquanto o quadro reconecta?';
+   $('board-clear-apply').textContent=clearForRoom?'Apagar para todos':'Apagar rascunho local';
+   $('board-clear-cancel').focus();
+  }
+ };
+ $('board-clear-cancel').onclick=closeClear;
+ clearPrompt.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();closeClear();}};
+ $('board-clear-apply').onclick=()=>{
+  if(!clearForRoom){clearDraft();paint(model.state);closeClear();error('Rascunho deste aparelho apagado.');return;}
+  if(send({type:'clear'}))closeClear();
+ };
  $('board-remove-paper').onclick=()=>{try{model.paper.replace(null);}catch(e){error(e.message);}};
  $('board-save').onclick=()=>canvas.toBlob(blob=>{if(!blob)return;const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='quadro-da-aula.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
  const coordinate=event=>{const box=canvas.getBoundingClientRect();return [Math.max(0,Math.min(1,(event.clientX-box.left)/box.width)),Math.max(0,Math.min(1,(event.clientY-box.top)/box.height))];};
@@ -274,5 +313,5 @@ export function mountCollaboration(root,room,recognize){
  };
  const finish=()=>{if(drawing){drawing=false;flush();}};canvas.onpointerup=finish;canvas.onpointercancel=finish;canvas.onlostpointercapture=finish;
  model.notify();root.hidden=false;
- return ()=>{disposed=true;off();model.clearSnapshotTimers();tool.removeEventListener('change',showTextInput);ink.dispose();mathBoard.dispose();model.paper.incoming.clear();model.paper.value=null;paperImage=null;$('board-remove-paper').hidden=true;root.hidden=true;room.collaboration=null;canvas.onpointerdown=canvas.onpointermove=canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=null;$('chat-messages').replaceChildren();$('chat-message').value='';$('board-text').value='';ctx.clearRect(0,0,canvas.width,canvas.height);};
+ return ()=>{disposed=true;off();model.clearSnapshotTimers();tool.removeEventListener('change',showTextInput);ink.dispose();live.dispose();mathBoard.dispose();model.paper.incoming.clear();model.paper.value=null;paperImage=null;$('board-remove-paper').hidden=true;root.hidden=true;room.collaboration=null;canvas.onpointerdown=canvas.onpointermove=canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=null;$('chat-messages').replaceChildren();$('chat-message').value='';$('board-text').value='';ctx.clearRect(0,0,canvas.width,canvas.height);};
 }
