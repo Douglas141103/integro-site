@@ -1,8 +1,10 @@
 import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.95.3/+esm';
 import {zipSync} from 'https://cdn.jsdelivr.net/npm/fflate@0.8.2/esm/browser.js';
 import {DirectRoom,directView} from './direct-room.mjs?v=20261209-aulas';
-import {mountCollaboration} from './collaboration.mjs?v=20261209-aulas';
-import {mountRoomPanels} from './room-panels.mjs?v=20261209-aulas';
+import {mountCollaboration} from './collaboration.mjs?v=20261209-quadro1';
+import {mountRoomPanels} from './room-panels.mjs?v=20261209-quadro1';
+import {mountLiveActivities} from './live-activities.mjs?v=20261209-quadro1';
+import {prepareBoardDocument} from './board-document.mjs?v=20261209-quadro1';
 import {decorateRoom,mediaControls,mountParticipants} from './room-hud.mjs?v=20261209-aulas';
 import {renderAgenda,nextAgendaChange} from './agenda.mjs?v=20261209-agenda2';
 
@@ -19,6 +21,7 @@ async function callDirect(action,data={}){const {data:result,error}=await db.rpc
 const labels={scheduled:'Agendada',live:'Sala aberta',ended:'Encerrada',cancelled:'Cancelada',received:'Recebida',reviewing:'Em correção',returned:'Devolvida'};
 const state={classes:[],options:null,role:null,view:'agenda',delivery:null,room:null,roomLesson:null,teacher:false,online:false};
 let activeRefresh,queuedRefresh;
+let paperPreview;
 let nextClockChange=Infinity;
 let agendaFilter='';
 const formDrafts=new Map();
@@ -243,17 +246,25 @@ async function connectDirect(result,lesson){
   controls:p=>mediaControls($('classroom'),p,Boolean(room.self.micBlocked)),
   roster:(people,id)=>state.participants?.roster(people,id),
   moderation:blocked=>{updateMedia();roomFeedback(blocked?'Seu microfone foi silenciado pelo professor.':'Microfone liberado. Clique em Ligar microfone quando quiser falar.');},
-  closed:text=>{if(state.room!==room)return;state.panelsDispose?.();state.panelsDispose=null;state.collabDispose?.();state.collabDispose=null;state.participants?.dispose();state.participants=null;state.room=null;$('classroom').hidden=true;$('videos').replaceChildren();$('audio').replaceChildren();showReentry(text);notice(text);}
+  closed:text=>{
+   if(state.room!==room)return;
+   paperPreview?.abort();state.activitiesDispose?.();state.activitiesDispose=null;
+   state.panelsDispose?.();state.panelsDispose=null;state.collabDispose?.();state.collabDispose=null;
+   state.participants?.dispose();state.participants=null;state.room=null;updatePaperButtons();
+   $('classroom').hidden=true;$('videos').replaceChildren();$('audio').replaceChildren();showReentry(text);notice(text);
+  }
  })});
  state.room=room;document.body.classList.add('in-call');roomFeedback('');$('rejoin').hidden=true;state.participants=mountParticipants($('classroom'),{getRoom:()=>state.room,feedback:roomFeedback});$('room-title').textContent=lesson.title;$('classroom').hidden=false;$('screen').hidden=!result.isTeacher;$('end').hidden=!result.isTeacher;
  room.audioMuted=!!secondDevice;$('mute-sound').hidden=false;$('mute-sound').textContent=room.audioMuted?'Ligar som neste aparelho':'Silenciar som neste aparelho';
  $('device-help').hidden=!result.isTeacher;$('device-help').textContent='Você pode usar computador e celular com a mesma conta, em até dois dispositivos. Para evitar eco, use microfone e som em apenas um deles. Sair da sala desconecta só este aparelho; Encerrar aula encerra para todos.'+(secondDevice?' O som deste segundo aparelho começou desligado.':'');
  $('screen').disabled=!navigator.mediaDevices.getDisplayMedia;
  $('screen-help').textContent=result.isTeacher?(navigator.mediaDevices.getDisplayMedia?'Compartilhar tela: escolha uma aba, janela ou tela e confirme no navegador.':'Este navegador não permite compartilhar tela. Use um navegador de computador compatível.'):'';
- state.collabDispose=mountCollaboration($('collaboration'),room);
- state.panelsDispose=mountRoomPanels($('classroom'));
- updateMedia();
- try{await room.start();}catch(error){await room.disconnect();throw error;}
+ try{
+  state.collabDispose=mountCollaboration($('collaboration'),room);
+  state.panelsDispose=mountRoomPanels($('classroom'));
+  state.activitiesDispose=mountLiveActivities($('live-activities'),room);
+  updateMedia();updatePaperButtons();await room.start();
+ }catch(error){await room.disconnect();throw error;}
  if(state.room===room)$('classroom').scrollIntoView({behavior:'smooth',block:'start'});
 }
 function participantTile(participant){
@@ -326,6 +337,7 @@ async function showDeliveries(c,l,opener){
  if(state.delivery?.lesson.id===l.id&&state.delivery.studentId===studentId){
   state.delivery.opener=opener;$('deliveries').hidden=false;focusNotebook();return;
  }
+ paperPreview?.abort();
  state.delivery={lesson:l,studentId,canManage:c.can_manage,opener,submissions:[],read:0};
  form.reset();form.querySelector('button').disabled=false;
  form.elements.student_id.innerHTML=options(studentId?c.students.filter(student=>student.id===studentId):c.students);
@@ -358,6 +370,17 @@ $('submission-form').addEventListener('submit',event=>{
  },()=>state.delivery===view);
 });
 async function fileList(id,kind){const {data,error}=await db.storage.from('online-classwork').list(`${id}/${kind}`,{limit:100});if(error)throw error;return (data||[]).filter(f=>f.id).map(f=>({name:f.name,path:`${id}/${kind}/${f.name}`}));}
+function canSharePaper(view){
+ return Boolean(view?.canManage&&state.room?.self?.isTeacher&&state.room.collaboration&&state.roomLesson?.id===view.lesson.id);
+}
+function updatePaperButtons(){
+ for(const button of $('submissions').querySelectorAll('[data-share-paper]'))button.hidden=!canSharePaper(state.delivery);
+}
+function fileActions(file,view,correction=false){
+ const path=esc(file.path),name=esc(file.name.slice(37));
+ const share=view.canManage?`<button type="button" class="secondary" data-share-paper="${path}" aria-label="Levar ${name} ao quadro" ${canSharePaper(view)?'':'hidden'}>Levar ao quadro</button>`:'';
+ return `<div class="notebook-file"><button class="secondary" data-download="${path}">${correction?'Correção:':'Ver/baixar'} ${name}</button>${share}</div>`;
+}
 async function loadSubmissions(view){
  const read=++view.read;
  const current=()=>state.delivery===view&&read===view.read;
@@ -377,15 +400,34 @@ async function loadSubmissions(view){
   return;
  }finally{if(current())list.removeAttribute('aria-busy');}
  if(!current())return;
- $('submissions').innerHTML=loaded.length?loaded.map(s=>`<article class="submission" data-submission="${s.id}"><div class="section-title"><div><h3>${esc(s.title)}</h3><p class="muted">${esc(s.student_name)} · ${esc(date(s.created_at))}</p></div><span class="badge">${labels[s.status]}</span></div><p>${esc(s.message)}</p><div class="files">${s.original.map(f=>`<button class="secondary" data-download="${esc(f.path)}">Ver/baixar ${esc(f.name.slice(37))}</button>`).join('')}${view.canManage&&s.original.length?'<button class="secondary" data-zip>Baixar fotos em ZIP</button>':''}</div>
+ $('submissions').innerHTML=loaded.length?loaded.map(s=>`<article class="submission" data-submission="${s.id}"><div class="section-title"><div><h3>${esc(s.title)}</h3><p class="muted">${esc(s.student_name)} · ${esc(date(s.created_at))}</p></div><span class="badge">${labels[s.status]}</span></div><p>${esc(s.message)}</p><div class="files">${s.original.map(f=>fileActions(f,view)).join('')}${view.canManage&&s.original.length?'<button class="secondary" data-zip>Baixar fotos em ZIP</button>':''}</div>
  ${s.status==='returned'?`<div class="feedback"><strong>Devolutiva do professor</strong><p>${esc(s.feedback||'Confira os arquivos devolvidos abaixo.')}</p></div>`:''}
- <div class="files">${s.correction.map(f=>`<button class="secondary" data-download="${esc(f.path)}">Correção: ${esc(f.name.slice(37))}</button>`).join('')}</div>
+ <div class="files">${s.correction.map(f=>fileActions(f,view,true)).join('')}</div>
  ${view.canManage?`<form data-review class="form-grid"><label class="wide">Correção e orientação<textarea name="feedback" rows="5" maxlength="30000">${esc(s.feedback)}</textarea></label><label class="wide">Anexar correção (opcional)<input name="files" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" multiple></label><button name="status" value="reviewing" class="secondary">Salvar em correção</button><button name="status" value="returned">Devolver ao aluno</button></form><p class="muted">Baixe as fotos, faça a correção manualmente no ChatGPT, confira o resultado e cole a devolutiva ou anexe um arquivo. As fotos não são enviadas automaticamente ao ChatGPT.</p>`:''}</article>`).join(''):'<p class="muted">Nenhuma atividade enviada para este encontro.</p>';
  view.submissions=loaded;
 }
 function downloadBlob(blob,name){const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);}
 $('submissions').addEventListener('click',event=>{
  if(event.target.closest('[data-reload]')&&state.delivery){loadSubmissions(state.delivery);return;}
+ const share=event.target.closest('[data-share-paper]');
+ if(share){
+  const view=state.delivery,room=state.room;
+  if(!canSharePaper(view))return;
+  paperPreview?.abort();
+  const controller=new AbortController();paperPreview=controller;
+  const current=()=>!controller.signal.aborted&&state.delivery===view&&state.room===room;
+  act(share,async()=>{
+   const {data,error}=await db.storage.from('online-classwork').download(share.dataset.sharePaper);
+   if(!current())return;if(error)throw error;
+   const paper=await prepareBoardDocument(data,{signal:controller.signal,host:document.fullscreenElement||document.body});
+   if(!paper||!current()||!canSharePaper(view))return;
+   room.collaboration.paper.replace(paper);
+   $('deliveries').hidden=true;
+   $('classroom').querySelector('[data-room-panel="board"]').click();
+   $('board-title').scrollIntoView({block:'start'});roomFeedback('Material enviado ao quadro da aula.');
+  },()=>state.room===room&&state.delivery===view).finally(()=>{if(paperPreview===controller)paperPreview=null;});
+  return;
+ }
  const button=event.target.closest('button[data-download],button[data-zip]');if(!button)return;
  const view=state.delivery;if(!view)return;
  act(button,async()=>{
@@ -409,6 +451,7 @@ $('submissions').addEventListener('submit',event=>{
  },()=>state.delivery===view).finally(()=>{delete form.dataset.saving;});
 });
 function closeDeliveries(){
+ paperPreview?.abort();
  state.delivery=null;$('deliveries').hidden=true;$('submission-form').reset();$('submissions').replaceChildren();
  $('submissions').removeAttribute('aria-busy');
 }

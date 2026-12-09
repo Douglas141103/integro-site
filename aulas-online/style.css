@@ -403,3 +403,17 @@ body:not(.in-call):has(#workspace:not([hidden])) #notice {
  .agenda-filter { margin-top: .75rem; padding: 0; }
  .agenda-filter select { flex: 1; max-width: 100%; font-size: 1rem; }
 }
+.room-stage[data-panel="activities"] { grid-template-columns: minmax(0, 1fr) minmax(150px, 210px); }
+.room-stage[data-panel="activities"] #activities-panel { grid-column: 1; grid-row: 1; min-width: 0; }
+.room-stage[data-panel="activities"] #videos { grid-column: 2; grid-row: 1; grid-template-columns: 1fr; min-height: 0; }
+.room-stage[data-panel="activities"] .video-tile { min-height: 100px; }
+#activities-panel { border: 1px solid #d8e4d9; background: #f8faf6; border-radius: 1rem; padding: clamp(.75rem, 2vw, 1.25rem); }
+#activities-panel h3 { margin: 0 0 .75rem; }
+#activity-alert { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .75rem; padding: .65rem .85rem; background: #e7f4d9; color: #214c32; border-radius: .65rem; }
+.notebook-file { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
+@media (max-width: 640px) {
+ .room-shortcuts { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); width: 100%; }
+ .room-shortcuts button { flex-direction: column; gap: .2rem; min-width: 0; padding: .35rem .05rem; font-size: clamp(.65rem, 2.8vw, .8125rem); }
+ .room-stage[data-panel="activities"] { display: flex; flex-direction: column; }
+ .room-stage[data-panel="activities"] #activities-panel { order: -1; }
+}

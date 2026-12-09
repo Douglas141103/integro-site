@@ -4,6 +4,7 @@ export function mountRoomPanels(roomElement){
  const nav=roomElement.querySelector('#room-shortcuts'),tools=roomElement.querySelector('#collaboration');
  const videos=roomElement.querySelector('#videos'),stage=roomElement.querySelector('#room-stage'),people=roomElement.querySelector('#participants-panel');
  const board=tools.querySelector('.board-panel'),chat=tools.querySelector('.chat-panel');
+ const activities=roomElement.querySelector('#activities-panel'),alert=roomElement.querySelector('#activity-alert');
  const buttons=[...nav.querySelectorAll('[data-room-panel]')];
  const chatButton=nav.querySelector('[data-room-panel="chat"]');
  const badge=roomElement.ownerDocument.createElement('span');
@@ -29,21 +30,33 @@ export function mountRoomPanels(roomElement){
   if(stage.dataset.panel==='chat'&&!roomElement.ownerDocument.hidden)clearUnread();
  }
  function show(panel,focus=false){
-  if(!['call','board','chat','people'].includes(panel))return;
+  if(!['call','board','chat','people','activities'].includes(panel))return;
+  activities.hidden=panel!=='activities';
+  if(panel==='activities')alert.hidden=true;
   tools.hidden=!['board','chat'].includes(panel);videos.hidden=false;people.hidden=panel!=='people';
   board.hidden=panel!=='board';chat.hidden=panel!=='chat';stage.dataset.panel=panel;
   if(panel==='chat')clearUnread();
   tools.classList.add('single-tool');
   buttons.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.roomPanel===panel)));
-  if(focus){const target=roomElement.querySelector(panel==='call'?'#room-title':panel==='people'?'#participants-title':panel==='board'?'#board-title':'#chat-title');target.setAttribute('tabindex','-1');target.focus({preventScroll:true});}
+  if(focus){const target=roomElement.querySelector({call:'#room-title',people:'#participants-title',board:'#board-title',chat:'#chat-title',activities:'#activities-title'}[panel]);target.setAttribute('tabindex','-1');target.focus({preventScroll:true});}
  }
  const onClick=event=>{const button=event.target.closest('[data-room-panel]');if(button&&nav.contains(button))show(button.dataset.roomPanel,true);};
  const disposeViewport=mountRoomViewport(roomElement);
+ const onActivity=event=>{
+  if(stage.dataset.panel==='activities')return;
+  alert.querySelector('span').textContent='O professor iniciou uma atividade: '+event.detail.label+'.';
+  alert.hidden=false;
+ };
+ const openActivity=()=>show('activities',true);
+ activities.addEventListener('class-activity-started',onActivity);
+ alert.querySelector('button').addEventListener('click',openActivity);
  tools.addEventListener('room-chat-received',onIncomingChat);
  roomElement.ownerDocument.addEventListener('visibilitychange',onVisibility);
  nav.hidden=false;nav.addEventListener('click',onClick);show('call');
  return ()=>{
   disposeViewport();nav.removeEventListener('click',onClick);
+  activities.removeEventListener('class-activity-started',onActivity);alert.querySelector('button').removeEventListener('click',openActivity);
+  activities.hidden=true;alert.hidden=true;
   tools.removeEventListener('room-chat-received',onIncomingChat);
   roomElement.ownerDocument.removeEventListener('visibilitychange',onVisibility);
   clearUnread();badge.remove();announcement.remove();

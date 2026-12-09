@@ -1,0 +1,51 @@
+.board-doc-dialog {
+ width: min(42rem, calc(100% - 1.25rem));
+ max-width: none;
+ max-height: min(92vh, 57rem);
+ max-height: min(92dvh, 57rem);
+ overflow: auto;
+ overscroll-behavior: contain;
+ box-sizing: border-box;
+ margin: auto;
+ padding: clamp(1rem, 4vw, 1.5rem);
+ border: 1px solid #b6cdc3;
+ border-radius: 1rem;
+ background: #fff;
+ color: #173d32;
+ box-shadow: 0 1rem 4rem #102c2755;
+}
+.board-doc-dialog::backdrop {background: #0b201ce0;}
+.board-doc-dialog [hidden] {display: none !important;}
+.board-doc-dialog header, .board-doc-actions, .board-doc-pages {
+ display: flex;
+ align-items: center;
+ flex-wrap: wrap;
+ gap: .6rem;
+}
+.board-doc-dialog header {justify-content: space-between; background: transparent; color: inherit; padding: 0; position: static;}
+.board-doc-dialog h2 {margin: 0; font-size: clamp(1.2rem, 4vw, 1.5rem);}
+.board-doc-dialog p {margin: .7rem 0; line-height: 1.4;}
+.board-doc-dialog [data-message]:empty {display: none;}
+.board-doc-dialog [data-message] {color: #42554d;}
+.board-doc-dialog button, .board-doc-dialog input {font: inherit; min-height: 2.75rem;}
+.board-doc-dialog button {width: auto;}
+.board-doc-pages {justify-content: center; margin: .5rem 0;}
+.board-doc-pages label {display: flex; align-items: center; gap: .3rem;}
+.board-doc-dialog input[type=number] {width: 4.3rem; box-sizing: border-box; padding: .35rem;}
+.board-doc-page {text-align: center; background: #edf3f0; border-radius: .5rem; overflow: hidden;}
+.board-doc-stage {position: relative; display: inline-block; vertical-align: middle; max-width: 100%; overflow: hidden; touch-action: none; user-select: none; cursor: crosshair; line-height: 0;}
+.board-doc-stage canvas {display: block; max-width: 100%; max-height: min(42vh, 26rem); max-height: min(42dvh, 26rem); width: auto; height: auto; margin: 0; border: 0; padding: 0;}
+.board-doc-selection {position: absolute; box-sizing: border-box; pointer-events: none; outline: 2px dashed #076354; outline-offset: -2px; box-shadow: 0 0 0 500rem #10282494;}
+.board-doc-dialog .board-doc-instruction {font-size: .9rem;}
+.board-doc-dialog details {margin: .65rem 0;}
+.board-doc-dialog summary {cursor: pointer; padding: .4rem 0;}
+.board-doc-margins {display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: .4rem .75rem;}
+.board-doc-margins label {display: flex; align-items: center; justify-content: space-between; gap: .3rem; font-size: .9rem;}
+.board-doc-actions {justify-content: flex-end; margin-top: .75rem;}
+.board-doc-dialog [data-output] {display: block; max-width: 100%; max-height: 48vh; max-height: 48dvh; width: auto; height: auto; margin: .75rem auto; border: 1px solid #ccd8d2;}
+@media (max-width: 30rem) {
+ .board-doc-actions button {flex: 1 1 8.5rem;}
+ .board-doc-margins label {align-items: flex-start; flex-direction: column;}
+ .board-doc-pages {column-gap: .35rem;}
+ .board-doc-pages button {padding-inline: .55rem;}
+}
