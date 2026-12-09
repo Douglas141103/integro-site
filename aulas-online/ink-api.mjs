@@ -71,6 +71,7 @@ export function mountInkApi({panel,canvas,surface,canWrite,color,width,publish,r
   field('finish').hidden=true;
   if(!onPreview)panel.querySelector('.ink-guide').textContent='Os números e as formas se ajustam neste aparelho. Use Fixar no quadro para mostrar à turma.';
  }
+ panel.querySelector('.ink-ai-options').append(panel.querySelector('.ink-guide'));
  const layer=doc.createElement('canvas');layer.className='ink-preview';layer.setAttribute('aria-hidden','true');layer.width=canvas.width;layer.height=canvas.height;layer.hidden=true;surface.append(layer);
  const life=new win.AbortController(),events={signal:life.signal};
  const curveCache=new WeakMap();
@@ -421,15 +422,22 @@ export function mountInkApi({panel,canvas,surface,canWrite,color,width,publish,r
   confirmed=confirmed.filter(group=>group.strokeIndices.every(i=>i<strokes.length));
   cursive=cursive.filter(group=>group.strokeIndices.every(i=>i<strokes.length));keep=keep.filter(i=>i<strokes.length);
   if(!strokes.length)style=null;schedule();},events);
+ function restyle(){
+  if(!active||!writable||!style)return;
+  style={color:color(),width:Number(width())};
+  renderSoon();sendLive(current?'drawing':'adjusted');
+ }
  function update(show,allowed){
   if(active===show&&writable===allowed)return;
   active=show;writable=allowed;panel.hidden=!show;layer.hidden=!show;
-  if(!show||!allowed){clear();return;}
+  if(!allowed){clear();return;}
+  if(!show){cancel();hideLive();return;}
+  restyle();
   if(strokes.length){schedule();return;}setInitial();
  }
  function invalidateContext(){
   cancel();measuredRevision=-1;checked=-1;confirmed=[];cursive=[];keep=[];hint=null;
   if(strokes.length&&active&&writable){if(current)buildPreview();else schedule();}
  }
- return {update,clear,invalidateContext,dispose(){disposed=true;cancel();hideLive();wordMemory.clear();life.abort();if(frame!=null){win.cancelAnimationFrame?.(frame);win.clearTimeout(frame);}strokes=[];layer.remove();}};
+ return {update,clear,restyle,invalidateContext,dispose(){disposed=true;cancel();hideLive();wordMemory.clear();life.abort();if(frame!=null){win.cancelAnimationFrame?.(frame);win.clearTimeout(frame);}strokes=[];layer.remove();}};
 }

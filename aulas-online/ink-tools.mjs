@@ -1,4 +1,4 @@
-import {mountInkApi} from './ink-api.mjs?v=20261209-letras2';
+import {mountInkApi} from './ink-api.mjs?v=20261209-retrato1';
 import {paintTidyInk} from './tidy-ink-wire.mjs?v=20261209-escrita1';
 
 // Local geometric recognition uses distances in board pixels to preserve aspect ratio.
@@ -132,5 +132,5 @@ export function mountInkTools({host,canvas,tool,canWrite,color,width,publish,rec
  function clear(){
   shape=null;status.textContent='';preview();api.clear();
  }
- return {update,clear,invalidateContext:api.invalidateContext,paintRemote,dispose(){life.abort();api.dispose();host.replaceChildren();host.hidden=true;wrap.replaceWith(canvas);}};
+ return {update,clear,restyle:api.restyle,invalidateContext:api.invalidateContext,paintRemote,dispose(){life.abort();api.dispose();host.replaceChildren();host.hidden=true;wrap.replaceWith(canvas);}};
 }

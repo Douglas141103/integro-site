@@ -5,7 +5,8 @@
 <link rel="stylesheet" href="./ink-tools.css?v=20261209-tinta2">
 <link rel="stylesheet" href="./math-board.css?v=20261209-quadro1">
 <link rel="stylesheet" href="./board-document.css?v=20261209-quadro1">
-<link rel="stylesheet" href="./live-activities.css?v=20261209-quadro1"></head>
+<link rel="stylesheet" href="./live-activities.css?v=20261209-quadro1">
+<link rel="stylesheet" href="./board-studio.css?v=20261209-retrato1"></head>
 <body>
 <a class="skip-link" href="#main-content">Ir para o conteúdo</a>
 <header><a class="brand" href="/portal-familia/dashboard.html"><img src="/logo-whatsapp.png" alt=""><span>INTEGRO<small>Aulas online</small></span></a><nav aria-label="Portal"><a id="back" href="/portal-familia/dashboard.html">Voltar ao portal</a><span id="user"></span></nav></header>
@@ -58,23 +59,30 @@
 <section id="collaboration" hidden>
  <p id="collab-status" class="muted" role="status">Conectando chat e quadro...</p>
  <div class="class-tools">
-  <section id="board-panel" class="board-panel" aria-labelledby="board-title"><h3 id="board-title">Quadro compartilhado</h3>
+  <section id="board-panel" class="board-panel" aria-labelledby="board-title">
+   <div class="board-heading"><h3 id="board-title">Quadro compartilhado</h3>
+    <div class="board-file-actions"><button type="button" id="board-undo" class="secondary" aria-label="Desfazer">Desfazer</button><button type="button" id="board-save" class="secondary" aria-label="Salvar imagem">Salvar imagem</button></div>
+   </div>
+   <div class="board-workspace"><div class="board-inspector">
    <div class="board-toolbar">
     <label>Ferramenta<select id="board-tool"><option value="pen">Caneta</option><option value="ink-ai">Ajeitar escrita</option><option value="shape">Formas automáticas</option><option value="eraser">Borracha</option><option value="text">Texto digitado</option></select></label>
     <label>Cor<select id="board-color"><option value="#183f36">Verde Integro</option><option value="#111111">Preto</option><option value="#c43f3f">Vermelho</option><option value="#245edb">Azul</option><option value="#14814d">Verde</option><option value="#e69b16">Amarelo</option><option value="#873ab8">Roxo</option></select></label>
     <label>Traço<select id="board-width"><option value="2">Fino</option><option value="4" selected>Médio</option><option value="8">Grosso</option><option value="16">Bem grosso</option></select></label>
-    <button id="board-undo" class="secondary">Desfazer</button><button type="button" id="board-clear" class="secondary" aria-expanded="false" aria-controls="board-clear-confirm" hidden>Limpar anotações</button><button id="board-save" class="secondary">Salvar imagem</button>
-    <button id="board-remove-paper" class="secondary" hidden>Retirar material</button>
    </div>
+   <label class="board-text-label" hidden>Texto para colocar no quadro<input id="board-text" maxlength="160" placeholder="Digite e toque na folha"></label>
+   <div id="board-ink-tools" hidden></div>
+   <details class="board-settings" id="board-settings" hidden><summary>Controles da turma</summary>
+    <label id="board-teacher" class="check-label" hidden><input id="board-permission" type="checkbox">Alunos podem escrever</label>
+    <button type="button" id="board-clear" class="secondary" aria-expanded="false" aria-controls="board-clear-confirm" hidden>Limpar anotações</button>
+    <button type="button" id="board-remove-paper" class="secondary" hidden>Retirar material</button>
    <div id="board-clear-confirm" role="group" aria-label="Confirmar limpeza do quadro" hidden>
     <p id="board-clear-question">Apagar as anotações para toda a turma?</p>
     <button type="button" id="board-clear-apply" class="danger">Apagar para todos</button>
     <button type="button" id="board-clear-cancel" class="secondary">Cancelar</button>
    </div>
-   <label class="board-text-label" hidden>Texto para colocar no quadro<input id="board-text" maxlength="160" placeholder="Digite e toque no quadro para inserir"></label>
-   <label id="board-teacher" class="check-label" hidden><input id="board-permission" type="checkbox">Permitir que os alunos escrevam no quadro</label>
-   <div id="board-ink-tools" hidden></div>
-   <canvas id="board-canvas" width="1200" height="720" aria-label="Quadro compartilhado para desenhar e escrever com mouse, caneta ou toque"></canvas>
+   </details></div>
+   <div class="board-desk"><canvas id="board-canvas" width="768" height="1024" aria-label="Folha em retrato para desenhar e escrever com mouse, caneta ou toque"></canvas></div>
+   </div>
   </section>
   <section id="chat-panel" class="chat-panel" aria-labelledby="chat-title"><h3 id="chat-title">Chat da aula</h3><p class="muted">Mensagens para todos os participantes.</p>
    <div id="chat-messages" role="log" aria-live="polite" aria-relevant="additions text" aria-label="Mensagens da aula"></div>
@@ -101,4 +109,4 @@
 <details id="page-guide" class="notebook-reference" hidden><summary>Enunciados e critérios de correção</summary><label>Referência desta aula<textarea id="page-guide-text" maxlength="8000" rows="5" placeholder="Inclua as questões, o gabarito e os critérios que a IA deve considerar."></textarea></label><button type="button" id="page-guide-save">Salvar referência</button></details>
 <section class="notebook-results" aria-labelledby="page-results-title"><div class="section-title"><h3 id="page-results-title">Correções das páginas</h3><button id="page-refresh" type="button" class="secondary">Atualizar</button></div><p id="page-notice" role="status"></p><div id="page-results"></div></section>
 <details class="notebook-archive" id="notebook-archive"><summary>Arquivos e devolutivas do professor</summary><div id="submissions"></div></details></section>
-</main><footer>Instituto Integro · Acompanhamento próximo, mesmo a distância.</footer><script src="/portal/config.js"></script><script src="./config.js?v=20261022-layout4"></script><script type="module" src="./app.js?v=20261209-pag1"></script></body></html>
+</main><footer>Instituto Integro · Acompanhamento próximo, mesmo a distância.</footer><script src="/portal/config.js"></script><script src="./config.js?v=20261022-layout4"></script><script type="module" src="./app.js?v=20261209-retrato1"></script></body></html>

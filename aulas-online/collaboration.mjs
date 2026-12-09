@@ -1,8 +1,9 @@
+import {mountBoardPalette} from './board-palette.mjs?v=20261209-retrato1';
 import {BoardPaper} from './board-paper.mjs?v=20261209-quadro1';
 import {validTidyInk,normalizeTidyInk,toWireAction,fromWireAction,paintTidyInk,boardPointCount,legacySlots,legacyItems} from './tidy-ink-wire.mjs?v=20261209-escrita1';
-import {mountInkTools} from './ink-tools.mjs?v=20261209-letras2';
+import {mountInkTools} from './ink-tools.mjs?v=20261209-retrato1';
 import {RoomInkPreview} from './live-ink-preview.mjs?v=20261209-aovivo1';
-import {validMathAction,normalizeMathAction,drawMathAction,mountMathBoard} from './math-board.mjs?v=20261209-quadro1';
+import {validMathAction,normalizeMathAction,drawMathAction,mountMathBoard} from './math-board.mjs?v=20261209-retrato1';
 const colors=['#183f36','#111111','#c43f3f','#245edb','#14814d','#e69b16','#873ab8','#ffffff'];
 const point=p=>Array.isArray(p)&&p.length===2&&p.every(n=>Number.isFinite(n)&&n>=0&&n<=1);
 const rounded=p=>p.map(n=>Math.round(n*10000)/10000);
@@ -21,7 +22,7 @@ function normalize(a){
  if(a.type==='tidy-ink')return normalizeTidyInk(a);
  if(a.type==='math')return normalizeMathAction(a);
  if(a.type==='chat')return {type:a.type,text:a.text.trim()};
- if(a.type==='text')return {type:a.type,text:a.text.trim(),color:a.color,position:rounded(a.position)};
+ if(a.type==='text')return {type:a.type,text:a.text.trim(),color:a.color,position:rounded(a.position),...(a.width===undefined?{}:{width:a.width})};
  if(a.type==='draw')return {type:a.type,stroke:a.stroke,color:a.color,width:a.width,points:a.points.map(rounded)};
  if(a.type==='permission')return {type:a.type,allowed:a.allowed};
  return {type:a.type};
@@ -32,7 +33,7 @@ export function validAction(a){
  if(a.type==='math')return validMathAction(a);
  if(a.type==='chat')return typeof a.text==='string'&&a.text.trim().length>0&&a.text.length<=2000;
  if(a.type==='draw')return typeof a.stroke==='string'&&a.stroke.length<=80&&colors.includes(a.color)&&[2,4,8,16].includes(a.width)&&Array.isArray(a.points)&&a.points.length>=1&&a.points.length<=64&&a.points.every(point);
- if(a.type==='text')return typeof a.text==='string'&&a.text.trim().length>0&&a.text.length<=160&&point(a.position)&&colors.includes(a.color);
+ if(a.type==='text')return typeof a.text==='string'&&a.text.trim().length>0&&a.text.length<=160&&point(a.position)&&colors.includes(a.color)&&(a.width===undefined||[2,4,8,16].includes(a.width));
  return ['clear','undo'].includes(a.type)||(a.type==='permission'&&typeof a.allowed==='boolean');
 }
 export class ClassroomCollaboration {
@@ -217,7 +218,7 @@ export function mountCollaboration(root,room,recognize){
  const $=id=>root.querySelector('#'+id);const canvas=$('board-canvas'),ctx=canvas.getContext('2d');
  const self={id:room.self.member_id,name:room.self.name,isTeacher:room.self.isTeacher};
  let model,stroke=null,pending=[],lastPoint=null,lastFlush=0,chatRevision='',drawing=false,disposed=false;
- let ink,live,mathBoard,paperImage=null;
+ let ink,live,mathBoard,palette,pointerId=null,strokeStyle,paperImage=null;
  const canDraft=()=>self.isTeacher&&!room.closed&&$('board-tool').value==='ink-ai';
  const canDraw=()=>canDraft()||(model.ready&&(self.isTeacher||model.state.allowed));
  const updateCanvasAccess=()=>{const writable=canDraw();canvas.setAttribute('aria-disabled',String(!writable));canvas.style.cursor=writable?'crosshair':'not-allowed';};
@@ -230,7 +231,7 @@ export function mountCollaboration(root,room,recognize){
    ctx.globalCompositeOperation=a.type==='draw'&&a.color==='#ffffff'?'destination-out':'source-over';
    if(a.type==='tidy-ink'){paintTidyInk(ctx,a,canvas.width,canvas.height);}
    else if(a.type==='math'){drawMathAction(ctx,a,canvas.width,canvas.height);}
-   else if(a.type==='text'){ctx.font='24px system-ui';ctx.fillText(a.text,a.position[0]*canvas.width,a.position[1]*canvas.height,canvas.width-a.position[0]*canvas.width);}
+   else if(a.type==='text'){ctx.font=({2:24,4:32,8:48,16:64}[a.width]||24)+'px system-ui';ctx.fillText(a.text,a.position[0]*canvas.width,a.position[1]*canvas.height,canvas.width-a.position[0]*canvas.width);}
    else{ctx.lineWidth=a.width;ctx.beginPath();a.points.forEach((p,i)=>ctx[i?'lineTo':'moveTo'](p[0]*canvas.width,p[1]*canvas.height));if(a.points.length===1){ctx.lineTo(a.points[0][0]*canvas.width+.1,a.points[0][1]*canvas.height);}ctx.stroke();}
   }
   ctx.globalCompositeOperation='destination-over';
@@ -263,10 +264,15 @@ export function mountCollaboration(root,room,recognize){
    }
    const allowed=ready&&(self.isTeacher||state.allowed);
    if(!self.isTeacher&&tidyOption){
-    tidyOption.hidden=!(allowed&&model.coordinatorTidy);
-    if(tidyOption.hidden&&tool.value==='ink-ai')tool.value='pen';
+    const hideTidy=!(allowed&&model.coordinatorTidy);
+    if(tidyOption.hidden!==hideTidy){
+     tidyOption.hidden=hideTidy;
+     if(hideTidy&&tool.value==='ink-ai')tool.value='pen';
+     palette?.refresh();
+    }
    }
    updateCanvasAccess();
+   if(drawing&&!allowed){drawing=false;pending=[];}
    ink?.update();mathBoard?.setWritable(allowed);
    $('board-permission').checked=state.allowed;$('board-undo').disabled=!allowed;$('chat-send').disabled=!ready;$('chat-message').disabled=!ready;
    $('collab-status').textContent=event?.action.type==='clear'?'Anotações apagadas para a turma.':!ready?(self.isTeacher?'Reconectando o quadro. Você pode preparar o rascunho em Ajeitar escrita e compartilhá-lo quando a conexão voltar.':'Conectando chat e quadro ao professor...'):allowed?'Chat conectado. Você pode escrever no quadro.':'Chat conectado. Aguarde o professor liberar o desenho no quadro.';
@@ -292,10 +298,16 @@ export function mountCollaboration(root,room,recognize){
  const off=room.onData({open:person=>model.open(person),message:(person,msg)=>model.receive(person,msg),close:person=>model.closed(person)});
  live=new RoomInkPreview(room,{clearRevision:()=>model.clearRevision,changed:()=>ink.paintRemote(live?.remote)});
  ink.paintRemote(live.remote);
+ palette=mountBoardPalette(root,()=>ink.restyle());
+ $('board-settings').hidden=!self.isTeacher;
  $('board-teacher').hidden=!self.isTeacher;$('board-clear').hidden=!self.isTeacher;
  $('chat-form').onsubmit=event=>{event.preventDefault();const input=$('chat-message');if(send({type:'chat',text:input.value.trim()}))input.value='';};
  $('board-permission').onchange=()=>send({type:'permission',allowed:$('board-permission').checked});
- $('board-undo').onclick=()=>send({type:'undo'});
+ $('board-undo').onclick=()=>{
+  const undoDraft=$('board-ink-tools').querySelector('[data-ai="undo"]');
+  if(tool.value==='ink-ai'&&undoDraft&&!undoDraft.disabled){undoDraft.click();return;}
+  send({type:'undo'});
+ };
  const clearButton=$('board-clear'),clearPrompt=$('board-clear-confirm');
  let clearForRoom=false;
  clearPrompt.hidden=true;clearButton.setAttribute('aria-expanded','false');
@@ -316,22 +328,36 @@ export function mountCollaboration(root,room,recognize){
   if(send({type:'clear'}))closeClear();
  };
  $('board-remove-paper').onclick=()=>{try{model.paper.replace(null);}catch(e){error(e.message);}};
- $('board-save').onclick=()=>canvas.toBlob(blob=>{if(!blob)return;const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='quadro-da-aula.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
+ $('board-save').onclick=()=>{
+  const image=root.ownerDocument.createElement('canvas');image.width=canvas.width;image.height=canvas.height;
+  const output=image.getContext('2d');output.drawImage(canvas,0,0);
+  for(const layer of canvas.parentElement.querySelectorAll('.ink-preview:not([hidden])'))output.drawImage(layer,0,0);
+  image.toBlob(blob=>{if(!blob)return;const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='quadro-da-aula.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
+ };
  const coordinate=event=>{const box=canvas.getBoundingClientRect();return [Math.max(0,Math.min(1,(event.clientX-box.left)/box.width)),Math.max(0,Math.min(1,(event.clientY-box.top)/box.height))];};
- const flush=()=>{if(!pending.length)return;const points=pending;pending=[];send({type:'draw',stroke,color:$('board-tool').value==='eraser'?'#ffffff':$('board-color').value,width:Number($('board-width').value),points});lastFlush=Date.now();};
+ const flush=()=>{if(!pending.length)return;const points=pending;pending=[];send({type:'draw',stroke,...strokeStyle,points});lastFlush=Date.now();};
  canvas.onpointerdown=event=>{
-  if(event.button!==0||!model.ready||!self.isTeacher&&!model.state.allowed)return;
+  if(event.button!==0||event.isPrimary===false||drawing||!model.ready||!self.isTeacher&&!model.state.allowed)return;
   const p=coordinate(event);
   if(['ink-ai','shape'].includes($('board-tool').value))return;
   if(mathBoard.placeAt(p)){event.preventDefault();return;}
-  if($('board-tool').value==='text'){const text=$('board-text').value.trim();if(!text){error('Digite o texto do quadro e depois toque onde deseja colocá-lo.');return;}send({type:'text',text,position:p,color:$('board-color').value});return;}
-  event.preventDefault();canvas.setPointerCapture(event.pointerId);drawing=true;stroke=crypto.randomUUID();pending=[p];lastPoint=p;lastFlush=Date.now();
+  if($('board-tool').value==='text'){const text=$('board-text').value.trim();if(!text){error('Digite o texto do quadro e depois toque onde deseja colocá-lo.');return;}send({type:'text',text,position:p,color:$('board-color').value,width:Number($('board-width').value)});return;}
+  event.preventDefault();pointerId=event.pointerId;canvas.setPointerCapture?.(pointerId);drawing=true;
+  strokeStyle={color:tool.value==='eraser'?'#ffffff':$('board-color').value,width:Number($('board-width').value)};
+  stroke=crypto.randomUUID();pending=[p];lastPoint=p;lastFlush=Date.now();
  };
- canvas.onpointermove=event=>{if(!drawing)return;const p=coordinate(event);pending.push(p);
-  ctx.strokeStyle=$('board-tool').value==='eraser'?'#ffffff':$('board-color').value;ctx.lineWidth=Number($('board-width').value);ctx.beginPath();ctx.moveTo(lastPoint[0]*canvas.width,lastPoint[1]*canvas.height);ctx.lineTo(p[0]*canvas.width,p[1]*canvas.height);ctx.stroke();lastPoint=p;
+ canvas.onpointermove=event=>{if(!drawing||pointerId!==event.pointerId)return;const p=coordinate(event);pending.push(p);
+  ctx.strokeStyle=strokeStyle.color;ctx.lineWidth=strokeStyle.width;ctx.beginPath();ctx.moveTo(lastPoint[0]*canvas.width,lastPoint[1]*canvas.height);ctx.lineTo(p[0]*canvas.width,p[1]*canvas.height);ctx.stroke();lastPoint=p;
   if(pending.length>=60||Date.now()-lastFlush>100){flush();pending=[p];}
  };
- const finish=()=>{if(drawing){drawing=false;flush();}};canvas.onpointerup=finish;canvas.onpointercancel=finish;canvas.onlostpointercapture=finish;
+ const finish=event=>{
+  if(!drawing||pointerId!==event.pointerId)return;
+  if(event.type==='pointerup'){
+   const end=coordinate(event);
+   if(end[0]!==lastPoint[0]||end[1]!==lastPoint[1])pending.push(end);
+  }
+  drawing=false;pointerId=null;flush();
+ };canvas.onpointerup=finish;canvas.onpointercancel=finish;canvas.onlostpointercapture=finish;
  model.notify();root.hidden=false;
- return ()=>{disposed=true;off();model.clearSnapshotTimers();tool.removeEventListener('change',showTextInput);ink.dispose();live.dispose();mathBoard.dispose();model.paper.incoming.clear();model.paper.value=null;paperImage=null;$('board-remove-paper').hidden=true;root.hidden=true;room.collaboration=null;canvas.onpointerdown=canvas.onpointermove=canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=null;$('chat-messages').replaceChildren();$('chat-message').value='';$('board-text').value='';ctx.clearRect(0,0,canvas.width,canvas.height);};
+ return ()=>{disposed=true;off();model.clearSnapshotTimers();tool.removeEventListener('change',showTextInput);palette.dispose();ink.dispose();live.dispose();mathBoard.dispose();model.paper.incoming.clear();model.paper.value=null;paperImage=null;$('board-remove-paper').hidden=true;root.hidden=true;room.collaboration=null;canvas.onpointerdown=canvas.onpointermove=canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=null;$('chat-messages').replaceChildren();$('chat-message').value='';$('board-text').value='';ctx.clearRect(0,0,canvas.width,canvas.height);};
 }

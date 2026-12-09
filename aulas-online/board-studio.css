@@ -1,0 +1,66 @@
+#board-panel { padding:0; overflow:clip; background:#fff; border:1px solid #c6d4ce; border-radius:16px; color:#15382e; container-type:inline-size; }
+.board-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:4px 14px; padding:10px 16px; border-bottom:1px solid #d4ded7; }
+#board-panel .board-heading h3 { margin:0; font-size:1.1rem; letter-spacing:-.025em; }
+.board-file-actions { display:flex; gap:4px; }
+#board-panel .board-file-actions button { display:inline-flex; align-items:center; gap:6px; padding:7px 10px; min-height:44px; border-radius:7px; background:transparent; color:#244a3d; font-weight:600; font-size:.84rem; }
+.board-file-actions button::before { font-size:1.25rem; line-height:1; }
+#board-undo::before { content:'↶'; }
+#board-save::before { content:'↓'; }
+#board-panel .board-file-actions button:hover { background:#eef5f0; }
+#board-panel [hidden] { display:none!important; }
+.board-workspace { display:grid; grid-template-columns:minmax(0,1fr); }
+.board-inspector { min-width:0; padding:12px 14px; background:#fbfcfa; }
+#board-panel .board-toolbar { display:grid; align-items:start; gap:9px; }
+#board-panel .board-toolbar label, .board-control-label { display:block; min-width:0; color:#3f564c; font-size:.78rem; font-weight:650; }
+#board-panel .board-toolbar select { display:block; width:100%; margin-top:3px; min-height:44px; border-color:#c3d2c9; border-radius:8px; padding:7px 12px; color:#143d30; background-color:white; font-size:1rem; }
+.board-choices { display:grid; gap:2px; }
+.board-tool-rack { display:none; }
+.board-colors { grid-template-columns:repeat(7,minmax(0,1fr)); }
+.board-weights { grid-template-columns:repeat(4,minmax(0,1fr)); }
+#board-panel .board-choices button { position:relative; display:grid; place-items:center; min-height:44px; min-width:0; margin:0; padding:0 2px; border:1px solid transparent; border-radius:7px; background:transparent; }
+#board-panel .board-choices button:hover { background:#e9f1eb; }
+#board-panel .board-choices button[aria-pressed=true] { background:#e0eee5; border-color:#69977c; }
+#board-panel :is(button,select,summary,input):focus-visible { outline:3px solid #2064bd; outline-offset:1px; }
+.board-colors button span { display:block; width:21px; height:21px; border-radius:50%; box-shadow:inset 0 0 0 1px #0002; }
+.board-colors button[aria-pressed=true] span { display:grid; place-items:center; }
+.board-colors button[aria-pressed=true] span::after { content:''; width:8px; height:4px; border:solid white; border-width:0 0 2px 2px; transform:translateY(-1px) rotate(-45deg); filter:drop-shadow(0 0 1px #26352d); }
+.board-weights { background:white; border:1px solid #cfdbd2; border-radius:8px; }
+.board-weights button span { display:block; width:64%; max-width:40px; border-radius:100px; background:var(--board-current-color,#183f36); }
+.board-settings { margin-top:10px; border-top:1px solid #dbe4dd; }
+.board-settings summary, #board-panel .ink-ai-options summary { min-height:44px; padding:12px 0; font-weight:600; font-size:.84rem; cursor:pointer; }
+.board-settings button { min-height:44px; }
+#board-panel .ink-tools, #board-panel .math-board { margin:.65rem 0 0; padding:10px; border-radius:8px; background:#f1f6f2; }
+#board-panel .ink-tools .ink-ai-status { min-height:0; font-size:.8rem; }
+#board-panel .ink-ai-actions { margin:0; }
+#board-panel .ink-ai-actions button { font-size:.82rem; min-height:44px; }
+.board-desk { min-width:0; display:grid; align-items:start; justify-items:center; padding:clamp(10px,2cqw,24px); background-color:#eaf0ed; background-image:radial-gradient(#bfccc3 .8px,transparent .8px); background-size:12px 12px; border-top:1px solid #cad7ce; }
+#board-panel .ink-board-surface, .board-desk > #board-canvas { width:100%; max-width:620px; border-radius:3px; box-shadow:0 1px 4px #28443627,0 10px 28px #28443615; overflow:hidden; }
+#board-panel #board-canvas { display:block; width:100%; height:auto; border:0; border-radius:0; }
+#board-panel .ink-preview { border:0; }
+@container (min-width:650px) {
+  #board-panel .board-native-tool { display:none; }
+  .board-tool-rack { display:grid; grid-template-columns:1fr 1fr; gap:3px; }
+  .board-tool-rack .board-control-label { grid-column:1/-1; margin-bottom:4px; }
+  #board-panel .board-tool-rack button { display:flex; align-items:center; justify-content:flex-start; gap:6px; min-width:0; min-height:44px; padding:4px 6px; border:1px solid transparent; border-radius:7px; background:transparent; color:#385146; font-size:.78rem; line-height:1.18; font-weight:550; text-align:left; }
+  #board-panel .board-tool-rack button:hover { background:#edf4ef; }
+  #board-panel .board-tool-rack button[aria-pressed=true] { background:#e0eee5; border-color:#82a78e; color:#104c35; }
+  .board-tool-rack svg { width:18px; height:18px; flex:none; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+  .board-workspace { grid-template-columns:clamp(218px,27%,294px) minmax(0,1fr); }
+  .board-inspector { padding:16px; }
+  .board-desk { border-top:0; border-left:1px solid #cad7ce; }
+  #board-panel .ink-board-surface, .board-desk > #board-canvas { max-width:min(100%,clamp(310px,53svh,620px)); }
+  .board-colors { grid-template-columns:repeat(4,minmax(0,1fr)); }
+}
+@container (max-width:649px) {
+  #board-panel .board-toolbar { grid-template-columns:minmax(0,1fr) minmax(96px,.7fr); }
+  #board-panel .board-toolbar > label:first-child { grid-column:1; grid-row:1; }
+  #board-panel .board-choice-group:has(.board-weights) { grid-column:2; grid-row:1; }
+  #board-panel .board-choice-group:has(.board-colors) { grid-column:1/-1; }
+  #board-panel .board-choice-group:has(.board-colors) > .board-control-label { position:absolute; clip-path:inset(50%); }
+  .board-inspector { padding:8px 10px; }
+  .board-heading { padding:6px 10px; }
+  #board-panel .board-heading h3 { font-size:.99rem; }
+  .board-settings { margin-top:4px; }
+  .board-desk { padding:7px; }
+}
+@media (max-width:680px) { .room-stage[data-panel="board"] #collaboration { order:-1; } }

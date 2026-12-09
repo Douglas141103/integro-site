@@ -47,11 +47,15 @@ test('a handwritten fraction preserves its layout on the student board and the a
   teacher.trace([[70,31],[77,28],[81,32],[75,38],[82,41],[79,48],[70,50]]);
   teacher.trace([[62,60],[70,59],[80,61],[88,60]]);
   teacher.trace([[70,70],[68,81],[81,81],[79,69],[79,90]]);
+  assert.equal(teacher.get('board-canvas').width/teacher.get('board-canvas').height,.75);
+  teacher.doc.querySelector('.board-colors button[aria-label="Vermelho"]').click();
+  teacher.doc.querySelector('.board-weights button[aria-label="Fino"]').click();
   const ai=key=>teacher.doc.querySelector('[data-ai="'+key+'"]');
   ai('finish').click();await new Promise(resolve=>setImmediate(resolve));
   assert.equal(student.room.collaboration.state.board.length,0);
   ai('apply').click();
   const note=student.room.collaboration.state.board[0].action;
+  assert.equal(note.color,'#c43f3f');assert.equal(note.width,2);
   assert.equal(note.type,'tidy-ink');assert.equal(note.strokes.length,3);assert.deepEqual(student.painted,[]);
   const height=teacher.get('board-canvas').height;
   const ys=i=>note.strokes[i].map(([,y])=>y*height);

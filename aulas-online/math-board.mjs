@@ -28,7 +28,7 @@ export function normalizeMathAction(action) {
   return {...normalized, parts: action.parts, filled: action.filled};
 }
 
-// The board and preview use the same geometry, in the board's 1200 × 720 coordinate system.
+// Diagrams use uniform scaling in both portrait and landscape.
 function diagram(a) {
   const items = [];
   if (a.kind === 'fraction-bar') {
@@ -42,7 +42,7 @@ function diagram(a) {
     return {width, height: 90, items};
   }
   const width = 640, left = 55, right = width - left, y = 48;
-  items.push({tag: 'line', x: left, y, x2: right, y2: y, color: ink});
+  items.push({tag: 'line', x: left, y, x2: right, y2: y, color: a.color});
   const tickGap = (right-left) / a.divisions;
   for (let i = 0; i <= a.divisions; i++) {
     const x = left + i * tickGap;
@@ -65,11 +65,13 @@ function diagram(a) {
 export function drawMathAction(ctx, action, width, height) {
   if (!validMathAction(action) || !ctx || !(width > 0 && height > 0)) return;
   const shape = diagram(action);
-  const x = Math.max(0, Math.min(1200 - shape.width, action.position[0]*1200 - shape.width/2));
-  const y = Math.max(0, Math.min(720 - shape.height, action.position[1]*720 - shape.height/2));
+  const scale = Math.min(width / (width < height ? 768 : 1200), height / 720);
+  const pageWidth = width / scale, pageHeight = height / scale;
+  const x = Math.max(0, Math.min(pageWidth - shape.width, action.position[0]*pageWidth - shape.width/2));
+  const y = Math.max(0, Math.min(pageHeight - shape.height, action.position[1]*pageHeight - shape.height/2));
   ctx.save();
   try {
-    ctx.scale(width/1200, height/720);
+    ctx.scale(scale, scale);
     ctx.translate(x, y);
     ctx.lineWidth = 2;
     ctx.font = '600 20px system-ui, sans-serif';
