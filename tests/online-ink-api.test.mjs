@@ -1,0 +1,122 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {inflateSync} from 'node:zlib';
+import {InkRecognitionError,validateInkPayload,recognizeInk} from '../supabase/functions/online-ink-recognize/recognizer.mjs';
+
+const bar=[[100,450],[300,451],[550,448]];
+const upper=[[240,300],[270,230],[270,370]];
+const lower=[[230,590],[300,560],[240,680],[320,680]];
+const fraction={strokes:[upper,bar,lower]};
+const line={strokes:[[[10,10],[200,100]]]};
+const uncertain={kind:'uncertain',shape:null,barIndex:null};
+const ink={kind:'ink',shape:null,barIndex:null};
+const fractionResult={kind:'fraction',shape:null,barIndex:1};
+function completion(value,overrides={}){
+ return Response.json({choices:[{message:{content:JSON.stringify(value)},finish_reason:'stop',...overrides}]});
+}
+function run(payload,result){
+ return recognizeInk(payload,{apiKey:'test',fetchImpl:async()=>completion(result)});
+}
+function status(expected){return error=>error instanceof InkRecognitionError&&error.status===expected;}
+
+test('input accepts only a bounded sequence of normalised pen strokes and preserves path indices',()=>{
+ assert.equal(validateInkPayload(fraction),fraction.strokes);
+ for(const bad of [null,[],{}, {strokes:[]},{strokes:[[]]}, {strokes:[1]}, {strokes:[[[0,0,0]]]},
+  {strokes:[[[0.25,0]]]}, {strokes:[[[1001,0]]]}, {strokes:[[[NaN,1]]]}, {...line,image:'data:image/png;base64,AF=='},
+  {...line,prompt:'texto'}, {image:'https://invalid.example'}])assert.throws(()=>validateInkPayload(bad),status(400));
+ const points=Array.from({length:4096},()=>[10,20]);
+ assert.equal(validateInkPayload({strokes:[points]})[0].length,4096);
+ assert.throws(()=>validateInkPayload({strokes:[points,[[0,0]]]}),status(413));
+ assert.equal(validateInkPayload({strokes:Array.from({length:96},()=>[[5,7]])}).length,96);
+ assert.throws(()=>validateInkPayload({strokes:Array.from({length:97},()=>[[5,7]])}),status(413));
+});
+
+function pixelsFromPng(dataUrl){
+ const png=Buffer.from(dataUrl.split(',')[1],'base64');
+ assert.deepEqual([...png.subarray(0,8)],[137,80,78,71,13,10,26,10]);
+ const chunks=new Map();
+ for(let offset=8;offset<png.length;){
+  const n=png.readUInt32BE(offset),name=png.toString('ascii',offset+4,offset+8);
+  chunks.set(name,png.subarray(offset+8,offset+8+n));offset+=12+n;
+ }
+ assert.deepEqual([...chunks.keys()],['IHDR','IDAT','IEND']);
+ const header=chunks.get('IHDR'),w=header.readUInt32BE(0),h=header.readUInt32BE(4);
+ assert.equal(header[8],1);assert.equal(header[9],0);
+ const data=inflateSync(chunks.get('IDAT')),stride=1+Math.ceil(w/8);
+ assert.equal(data.length,stride*h);
+ const black=(x,y)=>(data[y*stride+1+(x>>3)]&(128>>(x&7)))===0;
+ for(let y=0;y<h;y++)assert.equal(data[y*stride],0);
+ return {w,h,black};
+}
+test('request contains a deterministic cropped monochrome PNG and strict structure-only schema',async()=>{
+ const images=[];
+ const fetchImpl=async(url,init)=>{
+  assert.equal(url,'https://api.openai.com/v1/chat/completions');
+  assert.equal(init.method,'POST');assert.equal(init.redirect,'error');assert.equal(init.headers.Authorization,'Bearer test');
+  const body=JSON.parse(init.body);
+  assert.equal(body.model,'gpt-4.1-mini');assert.equal(body.store,false);
+  assert.equal(body.response_format.type,'json_schema');assert.equal(body.response_format.json_schema.strict,true);
+  assert.deepEqual(body.response_format.json_schema.schema.required,['kind','shape','barIndex']);
+  assert.equal(body.messages.length,2);
+  const parts=body.messages[1].content;
+  assert.equal(parts.length,2);assert.equal(parts[1].type,'image_url');
+  assert(!init.body.includes('"strokes"'));assert(!init.body.includes('Bearer test'));
+  images.push(parts[1].image_url.url);
+  return completion({kind:'shape',shape:'line',barIndex:null});
+ };
+ const horizontal={strokes:[[[0,400],[900,400]]]};
+ for(let i=0;i<2;i++)await recognizeInk(horizontal,{apiKey:'test',fetchImpl});
+ assert.equal(images[0],images[1]);
+ const {w,h,black}=pixelsFromPng(images[0]);assert(w>h*4);assert(w<=564&&h<=346);
+ assert(black(Math.floor(w/2),Math.round((h-1)/2)));assert(!black(0,0));assert(!black(w-1,h-1));
+});
+test('fraction keeps the original zero-based index after translation, reversed drawing and stroke reordering',async()=>{
+ assert.deepEqual(await run(fraction,fractionResult),fractionResult);
+ const moved={strokes:[bar.toReversed(),upper,lower].map(stroke=>stroke.map(([x,y])=>[x+20,y+10]))};
+ const result={kind:'fraction',shape:null,barIndex:0};
+ assert.deepEqual(await run(moved,result),result);
+});
+test('ambiguous bars, missing regions or wrong indices preserve the ink',async()=>{
+ const badCases=[
+  [{strokes:[bar,lower]},{...fractionResult,barIndex:0}],
+  [{strokes:[upper,bar,upper]},fractionResult],
+  [{strokes:[upper,bar,lower.map(([x,y])=>[x+580,y])]},fractionResult],
+  [{strokes:[upper,bar,bar.map(([x,y])=>[x,y+6]),lower]},fractionResult],
+  [fraction,{...fractionResult,barIndex:2}],[fraction,{...fractionResult,barIndex:'1'}],
+  [fraction,{kind:'shape',shape:'line',barIndex:null}]
+ ];
+ for(const [payload,result] of badCases)assert.deepEqual(await run(payload,result),uncertain);
+});
+test('the server normalises classifications and never returns invented text or inconsistent metadata',async()=>{
+ assert.deepEqual(await run(fraction,ink),ink);
+ const drawing={strokes:[[[0,0],[200,10],[200,200],[0,200],[0,0]]]};
+ for(const shape of ['circle','square','rectangle','triangle','line']){
+  const value={kind:'shape',shape,barIndex:null};
+  assert.deepEqual(await run(drawing,value),value);
+ }
+ for(const bogus of [{...ink,text:'1/2'}, {...ink,shape:'circle'}, {...ink,barIndex:0}, {kind:'text',text:'2'},
+  {kind:'shape',shape:'star',barIndex:null},{kind:'uncertain',shape:null,barIndex:0},null]){
+  assert.deepEqual(await run(line,bogus),uncertain);
+ }
+ assert.deepEqual(await run({strokes:[[[0,0]]]}, {kind:'shape',shape:'line',barIndex:null}),uncertain);
+});
+test('errors, refusal and timeout cannot reveal upstream details',async()=>{
+ let calls=0;
+ await assert.rejects(recognizeInk(line,{apiKey:'',fetchImpl:()=>{calls++;}}),status(503));assert.equal(calls,0);
+ for(const [upstream,expected] of [[401,503],[403,503],[429,429],[503,502],[504,504]]){
+  await assert.rejects(recognizeInk(line,{apiKey:'test',fetchImpl:async()=>new Response('private upstream error',{status:upstream})}),
+   err=>status(expected)(err)&&!err.message.includes('private'));
+ }
+ await assert.rejects(recognizeInk(line,{apiKey:'test',fetchImpl:async()=>new Response('non-JSON')}),status(502));
+ await assert.rejects(recognizeInk(line,{apiKey:'test',fetchImpl:async()=>completion(ink,{finish_reason:'length'})}),status(502));
+ assert.deepEqual(await recognizeInk(line,{apiKey:'test',fetchImpl:async()=>completion(null,{message:{refusal:'private refusal'}})}),uncertain);
+ const fetchUntilAbort=(_url,{signal})=>new Promise((_,reject)=>signal.addEventListener('abort',()=>reject(new Error('aborted')),{once:true}));
+ await assert.rejects(recognizeInk(line,{apiKey:'test',fetchImpl:fetchUntilAbort,timeoutMs:5}),status(504));
+ const controller=new AbortController();controller.abort();
+ await assert.rejects(recognizeInk(line,{apiKey:'test',signal:controller.signal,fetchImpl:()=>{throw Error('unexpected call');}}),status(408));
+});
+test('unusually dense scribbles are retained without sending data to the model',async()=>{
+ const scribble={strokes:[Array.from({length:4096},(_,i)=>[i%2?1000:0,i%2?500:0])]};
+ const result=await recognizeInk(scribble,{apiKey:'test',fetchImpl:()=>{throw Error('should remain local');}});
+ assert.deepEqual(result,uncertain);
+});

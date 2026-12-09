@@ -1,30 +1,29 @@
-.ink-tools { margin: .75rem 0; padding: .85rem; border: 1px solid #ccdbcd; border-radius: .75rem; background: #f2f7ed; color: #183f36; }
+.ink-tools {
+ margin: .75rem 0;
+ padding: .85rem 1rem;
+ border: 1px solid #c9dbcc;
+ border-radius: .75rem;
+ background: #f2f7ed;
+ color: #183f36;
+}
 .ink-tools [hidden] { display: none !important; }
 .ink-tools p { margin: 0; line-height: 1.45; font-size: .9rem; }
-.ink-settings, .ink-compose, .ink-choices { display: flex; align-items: end; flex-wrap: wrap; gap: .5rem; }
-.ink-settings { align-items: center; gap: .75rem 1.1rem; margin-top: .65rem; }
-.ink-settings label, .ink-compose label { font-size: .875rem; }
-.ink-settings input, .ink-settings select, .ink-compose input { min-height: 44px; font-size: 1rem; }
-.ink-settings .ink-check { display: inline-flex; align-items: center; gap: .45rem; }
-.ink-check input { width: 1.15rem; height: 1.15rem; min-height: 0; accent-color: #116947; }
-.ink-pad-details { margin: .45rem 0; }
-.ink-pad-details summary { min-height: 44px; padding: .7rem 0; font-size: .875rem; }
-.ink-pad-details canvas { display: block; width: min(100%, 360px); height: auto; border: 1px solid #9db6a6; border-radius: .5rem; background: linear-gradient(to bottom,white 74%,#c2d3bd 74%,#c2d3bd 75%,white 75%); touch-action: none; }
-.ink-compose { margin-top: .5rem; }
-.ink-compose label { min-width: min(100%, 12rem); flex: 1 1 12rem; }
-.ink-tools button { min-height: 44px; padding: .55rem .8rem; font-size: .875rem; }
-.ink-choices { align-items: center; margin-top: .45rem; gap: .35rem; }
-.ink-choices { min-height: 44px; }
-.ink-choices:empty { visibility: hidden; }
+.ink-ai-actions, .ink-ai-options > div { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem; }
+.ink-ai-actions { margin-top: .65rem; }
+.ink-tools button, .ink-ai-options select { min-height: 44px; padding: .5rem .8rem; font-size: .875rem; }
+.ink-ai-options summary { width: fit-content; min-height: 44px; padding: .75rem 0; font-size: .875rem; }
+.ink-ai-options label { font-size: .875rem; }
+.ink-ai-options [aria-pressed="true"] { outline: 2px solid #376845; outline-offset: -2px; }
+.ink-tools .ink-ai-status { min-height: 1.4em; color: #345641; font-size: .875rem; }
+.ink-tools .ink-status { margin-top: .5rem; }
 .ink-status:empty { display: none; }
-.ink-choices span { font-size: .8125rem; font-weight: 650; }
-.ink-choices button { min-width: 44px; background: white; border: 1px solid #acc2ad; font-size: 1.05rem; }
-.ink-tools .ink-status { margin-top: .5rem; color: #355a42; }
 .ink-board-surface { position: relative; width: 100%; }
 .ink-board-surface .ink-preview { box-sizing: border-box; display: block; position: absolute; inset: 0; width: 100%; height: 100%; border: 1px solid transparent; pointer-events: none; }
+.ink-board-surface .ink-preview[hidden] { display: none; }
 @media (max-width: 580px) {
  .ink-tools { padding: .65rem; }
- .ink-settings { gap: .5rem; }
- .ink-compose label { flex-basis: 100%; }
- .ink-choices span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+ .ink-ai-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%,6.1rem),1fr)); }
+ .ink-ai-actions button { min-height: 3.1rem; padding-inline: .4rem; line-height: 1.2; }
+ .ink-tools .ink-ai-status { min-height: 3em; }
+ .ink-ai-options select { font-size: 1rem; }
 }

@@ -1,10 +1,23 @@
 import {BoardPaper} from './board-paper.mjs?v=20261209-quadro1';
-import {mountInkTools} from './ink-tools.mjs?v=20261209-quadro1';
+import {validTidyInk,normalizeTidyInk,toWireAction,fromWireAction,paintTidyInk,boardPointCount,legacySlots,legacyItems} from './tidy-ink-wire.mjs?v=20261209-escrita1';
+import {mountInkTools} from './ink-tools.mjs?v=20261209-tinta2';
 import {validMathAction,normalizeMathAction,drawMathAction,mountMathBoard} from './math-board.mjs?v=20261209-quadro1';
 const colors=['#183f36','#111111','#c43f3f','#245edb','#14814d','#e69b16','#873ab8','#ffffff'];
 const point=p=>Array.isArray(p)&&p.length===2&&p.every(n=>Number.isFinite(n)&&n>=0&&n<=1);
 const rounded=p=>p.map(n=>Math.round(n*10000)/10000);
+const boardKinds=['draw','text','math','tidy-ink'];
+// Keep the same total ink capacity as 800 traditional 64-point strokes.
+const maxBoardPoints=800*64;
+const wireEvent=e=>e.action.type==='tidy-ink'?{...e,action:toWireAction(e.action)}:e;
+function readEvent(e){
+ if(!e||!validEventId(e.id))return null;
+ const action=fromWireAction(e.action);
+ if(!validAction(action))return null;
+ return action===e.action?e:{...e,action};
+}
+const validEventId=id=>typeof id==='string'&&id.length>0&&id.length<=80;
 function normalize(a){
+ if(a.type==='tidy-ink')return normalizeTidyInk(a);
  if(a.type==='math')return normalizeMathAction(a);
  if(a.type==='chat')return {type:a.type,text:a.text.trim()};
  if(a.type==='text')return {type:a.type,text:a.text.trim(),color:a.color,position:rounded(a.position)};
@@ -14,6 +27,7 @@ function normalize(a){
 }
 export function validAction(a){
  if(!a||typeof a!=='object')return false;
+ if(a.type==='tidy-ink')return validTidyInk(a);
  if(a.type==='math')return validMathAction(a);
  if(a.type==='chat')return typeof a.text==='string'&&a.text.trim().length>0&&a.text.length<=2000;
  if(a.type==='draw')return typeof a.stroke==='string'&&a.stroke.length<=80&&colors.includes(a.color)&&[2,4,8,16].includes(a.width)&&Array.isArray(a.points)&&a.points.length>=1&&a.points.length<=64&&a.points.every(point);
@@ -25,95 +39,167 @@ export class ClassroomCollaboration {
   this.self=self;this.send=send;this.peers=peers;this.changed=changed;this.error=error;
   this.coordinatorId=coordinatorId??(self.isTeacher?self.id:peers().find(p=>p.isTeacher)?.id);
   this.state={revision:0,allowed:false,chat:[],board:[]};this.ready=this.isCoordinator;this.rates=new Map();this.seen=new Set();
-  this.paper=new BoardPaper(this,paperChanged);
+  this.paper=new BoardPaper(this,paperChanged);this.boardPoints=0;this.boardSlots=0;this.syncRetried=false;
+  this.tidyPeers=new Set();this.legacyRevision=new Map();this.coordinatorTidy=false;
+  this.snapshotFallback=new Map();this.sentSnapshot=new Set();this.waitingForSync=false;
  }
  get isCoordinator(){return this.self.isTeacher&&this.self.id===this.coordinatorId;}
+ clearSnapshotTimers(){
+  for(const timer of this.snapshotFallback.values())clearTimeout(timer);
+  this.snapshotFallback.clear();
+ }
  setCoordinator(id){
   if(id===this.coordinatorId)return;
-  this.coordinatorId=id;this.pending=null;this.paper.incoming.clear();this.ready=this.isCoordinator;this.notify();
+  this.clearSnapshotTimers();this.sentSnapshot.clear();this.waitingForSync=false;
+  this.coordinatorId=id;this.pending=null;this.paper.incoming.clear();this.ready=this.isCoordinator;this.coordinatorTidy=false;this.syncRetried=false;this.notify();
   if(this.isCoordinator){for(const person of this.peers())this.open(person);}
-  else if(id)this.send(id,{kind:'sync'});
+  else if(id)this.askForSync();
  }
  notify(event){this.changed(this.state,this.ready,event);}
+ askForSync(){
+  this.waitingForSync=true;
+  if(!this.send(this.coordinatorId,{kind:'sync',tidyInk:1}))this.waitingForSync=false;
+ }
+ requestSnapshot(){
+  this.pending=null;this.ready=false;this.notify();
+  if(!this.syncRetried){this.syncRetried=true;this.askForSync();}
+ }
  open(person){
   if(this.isCoordinator){
-   this.send(person.id,{kind:'begin',revision:this.state.revision,allowed:this.state.allowed});
-   this.paper.transmit(person.id,this.paper.value);
-   for(const item of this.state.board)this.send(person.id,{kind:'board-item',item});
-   for(const item of this.state.chat)this.send(person.id,{kind:'chat-item',item});
-   this.send(person.id,{kind:'ready'});
-  }else if(person.id===this.coordinatorId)this.send(person.id,{kind:'sync'});
+   if(this.snapshotFallback.has(person.id))return;
+   if(this.sentSnapshot.has(person.id)){this.send(person.id,{kind:'ink-capabilities',tidyInk:1});return;}
+   // Both legacy and current clients request a snapshot when their channel opens.
+   // Give it time to arrive instead of filling the outbox with two full snapshots.
+   this.snapshotFallback.set(person.id,setTimeout(()=>this.sendSnapshot(person.id),1000));
+   this.send(person.id,{kind:'ink-capabilities',tidyInk:1});
+  }else if(person.id===this.coordinatorId&&!this.waitingForSync){this.syncRetried=false;this.askForSync();}
  }
- closed(person){this.paper.incoming.delete(person.id);if(person.id===this.coordinatorId){this.ready=false;this.pending=null;this.notify();}}
+ sendSnapshot(id){
+  clearTimeout(this.snapshotFallback.get(id));this.snapshotFallback.delete(id);this.sentSnapshot.add(id);
+  const native=this.tidyPeers.has(id);
+  if(!native)this.legacyRevision.set(id,this.state.revision);else this.legacyRevision.delete(id);
+  this.send(id,{kind:'begin',tidyInk:1,revision:this.state.revision,allowed:this.state.allowed,boardCount:native?this.state.board.length:this.boardSlots,chatCount:this.state.chat.length});
+  this.paper.transmit(id,this.paper.value);
+  for(const item of this.state.board){
+   if(native)this.send(id,{kind:'board-item',item:wireEvent(item)});
+   else for(const part of legacyItems(item))this.send(id,{kind:'board-item',item:part});
+  }
+  for(const item of this.state.chat)this.send(id,{kind:'chat-item',item});
+  this.send(id,{kind:'ready'});
+ }
+ closed(person){
+  this.paper.incoming.delete(person.id);this.tidyPeers.delete(person.id);this.legacyRevision.delete(person.id);
+  clearTimeout(this.snapshotFallback.get(person.id));this.snapshotFallback.delete(person.id);this.sentSnapshot.delete(person.id);
+  if(person.id===this.coordinatorId){this.ready=false;this.pending=null;this.coordinatorTidy=false;this.waitingForSync=false;this.notify();}
+ }
  submit(action){
   if(!this.ready)throw Error('Aguarde o chat e o quadro conectarem ao professor.');
   if(!validAction(action))throw Error('Confira o conteúdo antes de enviar.');
+  if(action.type==='tidy-ink'&&!this.isCoordinator&&!this.coordinatorTidy)throw Error('Peça ao professor para atualizar a página no aparelho principal e tente enviar a escrita novamente.');
   const request={kind:'request',id:crypto.randomUUID(),action};
-  if(this.isCoordinator)this.accept(this.self,request);
+  if(this.isCoordinator)return this.accept(this.self,request);
   else{
    const teacher=this.peers().find(p=>p.isTeacher&&p.id===this.coordinatorId);
-   if(!teacher||!this.send(teacher.id,request))throw Error('O professor está desconectado. Aguarde e tente novamente.');
+   if(!teacher||!this.send(teacher.id,{...request,action:toWireAction(action)}))throw Error('O professor está desconectado. Aguarde e tente novamente.');
+   return true;
   }
  }
  receive(person,msg){
   if(!msg||typeof msg!=='object')return;
   if(msg.kind==='board-paper'){this.paper.receive(person,msg);return;}
-  if(this.isCoordinator){if(msg.kind==='request')this.accept(person,msg);else if(msg.kind==='sync')this.open(person);return;}
+  if(this.isCoordinator){
+   if(msg.kind==='request')this.accept(person,msg,true);
+   else if(msg.kind==='sync'){
+    if(msg.tidyInk===1)this.tidyPeers.add(person.id);else this.tidyPeers.delete(person.id);
+    this.sendSnapshot(person.id);
+   }
+   return;
+  }
   // The sender comes from the authenticated peer, never from message contents.
   if(!person.isTeacher||person.id!==this.coordinatorId)return;
+  if(msg.kind==='ink-capabilities'){if(!this.waitingForSync&&!this.ready)this.askForSync();return;}
   if(msg.kind==='error'){this.error(String(msg.message).slice(0,200));return;}
   if(msg.kind==='begin'&&Number.isSafeInteger(msg.revision)&&typeof msg.allowed==='boolean'){
    this.pending={revision:msg.revision,allowed:msg.allowed,board:[],chat:[]};this.ready=false;
-  }else if(msg.kind==='board-item'&&this.pending&&this.pending.board.length<800){
-   if(validAction(msg.item?.action))this.pending.board.push(msg.item);
-  }else if(msg.kind==='chat-item'&&this.pending&&this.pending.chat.length<100){
-   if(validAction(msg.item?.action))this.pending.chat.push(msg.item);
-  }else if(msg.kind==='ready'&&this.pending){this.state=this.pending;this.pending=null;this.ready=true;
-  }else if(msg.kind==='event'&&this.ready&&msg.event?.revision===this.state.revision+1&&validAction(msg.event.action)){
-   this.apply(msg.event);this.notify(msg.event);return;
+   this.coordinatorTidy=msg.tidyInk===1;this.waitingForSync=false;
+   this.snapshot={boardCount:msg.boardCount,chatCount:msg.chatCount,points:0,slots:0,valid:true};
+  }else if(msg.kind==='board-item'&&this.pending){
+   const e=readEvent(msg.item);
+   if(e&&boardKinds.includes(e.action.type)&&(this.snapshot.slots+=legacySlots(e.action))<=800&&(this.snapshot.points+=boardPointCount(e.action))<=maxBoardPoints)this.pending.board.push(e);
+   else this.snapshot.valid=false;
+   return;
+  }else if(msg.kind==='chat-item'&&this.pending){
+   if(this.pending.chat.length<100&&msg.item?.action?.type==='chat'&&validAction(msg.item.action))this.pending.chat.push(msg.item);
+   else this.snapshot.valid=false;
+   return;
+  }else if(msg.kind==='ready'&&this.pending){
+   const {boardCount,chatCount,points,valid}=this.snapshot;
+   if(!valid||(boardCount!==undefined&&boardCount!==this.pending.board.length)||(chatCount!==undefined&&chatCount!==this.pending.chat.length)){this.requestSnapshot();return;}
+   this.state=this.pending;this.pending=null;this.ready=true;this.boardPoints=points;this.boardSlots=this.snapshot.slots;this.syncRetried=false;
+  }else if(msg.kind==='event'&&this.ready){
+   if(msg.event?.revision<=this.state.revision)return;
+   const e=readEvent(msg.event);
+   if(!e||e.revision!==this.state.revision+1||this.boardPoints+boardPointCount(e.action)>maxBoardPoints||this.boardSlots+legacySlots(e.action)>800){this.requestSnapshot();return;}
+   this.apply(e);this.notify(e);return;
   }
   else return;
   this.notify();
  }
- accept(person,request){
-  if(!validAction(request.action)||typeof request.id!=='string'||request.id.length>80||this.seen.has(person.id+request.id))return;
-  const a=request.action,now=Date.now();const bucket=this.rates.get(person.id)||{start:now,total:0,chat:0};
-  if(now-bucket.start>10000){bucket.start=now;bucket.total=0;bucket.chat=0;}
-  bucket.total++;if(a.type==='chat')bucket.chat++;this.rates.set(person.id,bucket);
-  const reject=message=>{if(person.id===this.self.id)this.error(message);else this.send(person.id,{kind:'error',message});};
-  if(bucket.total>180||bucket.chat>12){reject('Aguarde um pouco antes de enviar mais conteúdo.');return;}
-  if(!person.isTeacher&&(['clear','permission'].includes(a.type)||a.type!=='chat'&&!this.state.allowed)){reject('O professor precisa liberar o quadro para os alunos.');return;}
-  if(['draw','text','math'].includes(a.type)&&this.state.board.length>=800){reject('O quadro está cheio. Peça ao professor para salvar e limpar.');return;}
+ accept(person,request,wire=false){
+  if(!request.action||!validEventId(request.id)||this.seen.has(person.id+request.id))return false;
+  const kind=request.action.type,now=Date.now();let bucket=this.rates.get(person.id);
+  if(!bucket||now-bucket.start>10000)bucket={start:now,total:0,chat:0,points:0};
+  bucket.total++;if(kind==='chat')bucket.chat++;this.rates.set(person.id,bucket);
+  const reject=message=>{if(person.id===this.self.id)this.error(message);else this.send(person.id,{kind:'error',message});return false;};
+  if(bucket.total>180||bucket.chat>12)return reject('Aguarde um pouco antes de enviar mais conteúdo.');
+  if(!person.isTeacher&&(['clear','permission'].includes(kind)||kind!=='chat'&&!this.state.allowed))return reject('O professor precisa liberar o quadro para os alunos.');
+  const a=wire?fromWireAction(request.action):request.action;
+  if(!validAction(a))return false;
+  const cost=boardPointCount(a);
+  if(kind==='tidy-ink'&&(bucket.points+=cost)>16384)return reject('Aguarde um pouco antes de enviar mais escrita.');
+  if(boardKinds.includes(kind)&&(this.boardSlots+legacySlots(a)>800||this.boardPoints+cost>maxBoardPoints))return reject('O quadro está cheio. Peça ao professor para salvar e limpar.');
   this.seen.add(person.id+request.id);if(this.seen.size>3000)this.seen.delete(this.seen.values().next().value);
   const event={revision:this.state.revision+1,id:request.id,author:person.id,name:person.name,isTeacher:person.isTeacher===true,time:now,action:normalize(a)};
   this.apply(event);this.notify(event);
-  for(const peer of this.peers())this.send(peer.id,{kind:'event',event});
+  const packet={kind:'event',event:wireEvent(event)};
+  for(const peer of this.peers()){
+   if(this.tidyPeers.has(peer.id)){this.send(peer.id,packet);continue;}
+   let revision=this.legacyRevision.get(peer.id)??event.revision-1;
+   for(const part of legacyItems(event)){this.send(peer.id,{kind:'event',event:{...part,revision:++revision}});}
+   this.legacyRevision.set(peer.id,revision);
+  }
+  return true;
  }
  apply(event){
   const a=event.action;this.state.revision=event.revision;
   if(a.type==='chat'){this.state.chat.push(event);this.state.chat=this.state.chat.slice(-100);}
-  if(['draw','text','math'].includes(a.type))this.state.board.push(event);
-  if(a.type==='clear')this.state.board=[];
+  if(boardKinds.includes(a.type)){this.state.board.push(event);this.boardPoints+=boardPointCount(a);this.boardSlots+=legacySlots(a);}
+  if(a.type==='clear'){this.state.board=[];this.boardPoints=0;this.boardSlots=0;}
   if(a.type==='permission')this.state.allowed=a.allowed;
   if(a.type==='undo'){
    const last=[...this.state.board].reverse().find(e=>event.isTeacher||e.author===event.author);
-   if(last)this.state.board=this.state.board.filter(e=>!(e.author===last.author&&(last.action.type==='draw'?e.action.type==='draw'&&e.action.stroke===last.action.stroke:e.id===last.id)));
+   if(last){
+    this.state.board=this.state.board.filter(e=>!(e.author===last.author&&(last.action.type==='draw'?e.action.type==='draw'&&e.action.stroke===last.action.stroke:e.id===last.id)));
+    this.boardPoints=this.state.board.reduce((sum,e)=>sum+boardPointCount(e.action),0);
+    this.boardSlots=this.state.board.reduce((sum,e)=>sum+legacySlots(e.action),0);
+   }
   }
  }
 }
 
-export function mountCollaboration(root,room){
+export function mountCollaboration(root,room,recognize){
  const $=id=>root.querySelector('#'+id);const canvas=$('board-canvas'),ctx=canvas.getContext('2d');
  const self={id:room.self.member_id,name:room.self.name,isTeacher:room.self.isTeacher};
  let model,stroke=null,pending=[],lastPoint=null,lastFlush=0,chatRevision='',drawing=false,disposed=false;
  let ink,mathBoard,paperImage=null;
  const error=message=>{$('collab-status').textContent=message;};
- const send=action=>{try{model.submit(action);return true;}catch(e){error(e.message);return false;}};
+ const send=action=>{try{return model.submit(action)!==false;}catch(e){error(e.message);return false;}};
  const paint=state=>{
   ctx.clearRect(0,0,canvas.width,canvas.height);ctx.lineCap='round';ctx.lineJoin='round';
   for(const item of state.board){const a=item.action;ctx.fillStyle=a.color;ctx.strokeStyle=a.color;
    ctx.globalCompositeOperation=a.type==='draw'&&a.color==='#ffffff'?'destination-out':'source-over';
-   if(a.type==='math'){drawMathAction(ctx,a,canvas.width,canvas.height);}
+   if(a.type==='tidy-ink'){paintTidyInk(ctx,a,canvas.width,canvas.height);}
+   else if(a.type==='math'){drawMathAction(ctx,a,canvas.width,canvas.height);}
    else if(a.type==='text'){ctx.font='24px system-ui';ctx.fillText(a.text,a.position[0]*canvas.width,a.position[1]*canvas.height,canvas.width-a.position[0]*canvas.width);}
    else{ctx.lineWidth=a.width;ctx.beginPath();a.points.forEach((p,i)=>ctx[i?'lineTo':'moveTo'](p[0]*canvas.width,p[1]*canvas.height));if(a.points.length===1){ctx.lineTo(a.points[0][0]*canvas.width+.1,a.points[0][1]*canvas.height);}ctx.stroke();}
   }
@@ -155,10 +241,12 @@ export function mountCollaboration(root,room){
   }});
  room.collaboration=model;
  const tool=$('board-tool'),textLabel=$('board-text').closest('label');
+ const tidyOption=tool.querySelector('option[value="ink-ai"]');
+ if(tidyOption){tidyOption.hidden=!self.isTeacher;tool.value=self.isTeacher?'ink-ai':'pen';}
  const showTextInput=()=>{textLabel.hidden=tool.value!=='text';};
  tool.addEventListener('change',showTextInput);showTextInput();
  mathBoard=mountMathBoard(root,{submit:send});
- ink=mountInkTools({host:$('board-ink-tools'),canvas,tool:$('board-tool'),canWrite:()=>model.ready&&(self.isTeacher||model.state.allowed),color:()=>$('board-color').value,width:()=>Number($('board-width').value),publish:send});
+ ink=mountInkTools({host:$('board-ink-tools'),canvas,tool:$('board-tool'),canWrite:()=>model.ready&&(self.isTeacher||model.state.allowed),color:()=>$('board-color').value,width:()=>Number($('board-width').value),publish:send,recognize});
  const off=room.onData({open:person=>model.open(person),message:(person,msg)=>model.receive(person,msg),close:person=>model.closed(person)});
  $('board-teacher').hidden=!self.isTeacher;$('board-clear').hidden=!self.isTeacher;
  $('chat-form').onsubmit=event=>{event.preventDefault();const input=$('chat-message');if(send({type:'chat',text:input.value.trim()}))input.value='';};
@@ -172,7 +260,7 @@ export function mountCollaboration(root,room){
  canvas.onpointerdown=event=>{
   if(event.button!==0||!model.ready||!self.isTeacher&&!model.state.allowed)return;
   const p=coordinate(event);
-  if(['handwriting','shape'].includes($('board-tool').value))return;
+  if(['ink-ai','shape'].includes($('board-tool').value))return;
   if(mathBoard.placeAt(p)){event.preventDefault();return;}
   if($('board-tool').value==='text'){const text=$('board-text').value.trim();if(!text){error('Digite o texto do quadro e depois toque onde deseja colocá-lo.');return;}send({type:'text',text,position:p,color:$('board-color').value});return;}
   event.preventDefault();canvas.setPointerCapture(event.pointerId);drawing=true;stroke=crypto.randomUUID();pending=[p];lastPoint=p;lastFlush=Date.now();
@@ -183,5 +271,5 @@ export function mountCollaboration(root,room){
  };
  const finish=()=>{if(drawing){drawing=false;flush();}};canvas.onpointerup=finish;canvas.onpointercancel=finish;canvas.onlostpointercapture=finish;
  model.notify();root.hidden=false;
- return ()=>{disposed=true;off();tool.removeEventListener('change',showTextInput);ink.dispose();mathBoard.dispose();model.paper.incoming.clear();model.paper.value=null;paperImage=null;$('board-remove-paper').hidden=true;root.hidden=true;room.collaboration=null;canvas.onpointerdown=canvas.onpointermove=canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=null;$('chat-messages').replaceChildren();$('chat-message').value='';$('board-text').value='';ctx.clearRect(0,0,canvas.width,canvas.height);};
+ return ()=>{disposed=true;off();model.clearSnapshotTimers();tool.removeEventListener('change',showTextInput);ink.dispose();mathBoard.dispose();model.paper.incoming.clear();model.paper.value=null;paperImage=null;$('board-remove-paper').hidden=true;root.hidden=true;room.collaboration=null;canvas.onpointerdown=canvas.onpointermove=canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=null;$('chat-messages').replaceChildren();$('chat-message').value='';$('board-text').value='';ctx.clearRect(0,0,canvas.width,canvas.height);};
 }

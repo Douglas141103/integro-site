@@ -1,0 +1,33 @@
+// Only the current pen strokes are sent. Keep the board coordinates locally for painting.
+export function prepareInkStrokes(strokes) {
+ if (!Array.isArray(strokes) || !strokes.length || strokes.length > 96) throw Error('Selecione um trecho menor da escrita.');
+ let left=Infinity, top=Infinity, right=-Infinity, bottom=-Infinity, total=0;
+ for (const stroke of strokes) {
+  if (!Array.isArray(stroke) || !stroke.length || (total+=stroke.length)>4096) throw Error('O trecho ultrapassa o limite de pontos.');
+  for (const p of stroke) {
+   if (!Array.isArray(p) || p.length!==2 || !p.every(Number.isFinite)) throw Error('Traço inválido.');
+   left=Math.min(left,p[0]); right=Math.max(right,p[0]);
+   top=Math.min(top,p[1]); bottom=Math.max(bottom,p[1]);
+  }
+ }
+ const span=Math.max(1,right-left,bottom-top);
+ return strokes.map(stroke=>stroke.map(([x,y])=>[Math.round((x-left)/span*1000),Math.round((y-top)/span*1000)]));
+}
+
+export async function recognizeRoomInk(db,room,{strokes,signal}) {
+ if (room.closed || !room.self.isTeacher) throw Error('O reconhecimento da sala está disponível ao professor durante a aula.');
+ signal?.throwIfAborted();
+ const {lesson_id,member_id,client_id}=room.context;
+ const {data,error}=await db.functions.invoke('online-ink-recognize',{
+  body:{lesson_id,member_id,client_id,request_id:crypto.randomUUID(),strokes:prepareInkStrokes(strokes)},signal
+ });
+ signal?.throwIfAborted();
+ if (error) {
+  const status=error.context?.status;
+  if (status===429) throw Error('O limite de análises da sala foi atingido.');
+  if (status===403 || status===401) throw Error('Sua sessão precisa estar conectada como professor.');
+  throw Error('O serviço de reconhecimento está indisponível.');
+ }
+ if (!data || !['ink','fraction','shape','uncertain'].includes(data.kind)) throw Error('O serviço não conseguiu verificar os traços.');
+ return {kind:data.kind,shape:data.shape??null,barIndex:data.barIndex??null};
+}
