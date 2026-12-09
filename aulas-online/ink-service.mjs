@@ -1,3 +1,5 @@
+import {normalizeNearby} from './ink-neighborhood.mjs?v=20261209-context1';
+
 // Each reading refers to the input pen strokes, even when the replacement uses
 // a different number of paths (for example the dot and the base of an i).
 export function validatedReadings(value, count, reserved = []) {
@@ -60,12 +62,13 @@ export function prepareInkStrokes(strokes) {
  return strokes.map(stroke=>stroke.map(([x,y])=>[Math.round((x-left)/span*1000),Math.round((y-top)/span*1000)]));
 }
 
-export async function recognizeRoomInk(db,room,{strokes,signal,mode}) {
+export async function recognizeRoomInk(db,room,{strokes,signal,mode,contextStrokes}) {
  if (room.closed || !room.self.isTeacher) throw Error('O reconhecimento da sala está disponível ao professor durante a aula.');
  signal?.throwIfAborted();
  const {lesson_id,member_id,client_id}=room.context;
+ const nearby=mode==='visual-ink'&&contextStrokes?.length?normalizeNearby(strokes,contextStrokes):[];
  const {data,error}=await db.functions.invoke('online-ink-recognize',{
-  body:{lesson_id,member_id,client_id,request_id:crypto.randomUUID(),strokes:prepareInkStrokes(strokes),
+  body:{lesson_id,member_id,client_id,request_id:crypto.randomUUID(),strokes:prepareInkStrokes(strokes),...(nearby.length?{contextStrokes:nearby}:{}),
    ...(mode==='handwriting'||mode==='visual-ink'?{mode}:{})},signal
  });
  signal?.throwIfAborted();

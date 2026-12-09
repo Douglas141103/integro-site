@@ -1,10 +1,11 @@
+import {nearbyInk} from './ink-neighborhood.mjs?v=20261209-context1';
 import {regularizeStroke} from './ink-curves.mjs?v=20261209-cursiva1';
 import {alignMathInk,analyzeMathInk} from './ink-math-geometry.mjs?v=20261209-cursiva1';
 import {recognizeLocalCharacters} from './ink-characters.mjs?v=20261209-cursiva1';
 import {applyLettering,unaffectedReadings} from './ink-lettering.mjs?v=20261209-visual1';
 import {InkWordMemory} from './ink-word-memory.mjs?v=20261209-visual1';
 import {analyzeInkLayout,groupFitsLayout} from './ink-layout-guards.mjs?v=20261209-visual1';
-import {validatedReadings,visualFeedback} from './ink-service.mjs?v=20261209-visual1';
+import {validatedReadings,visualFeedback} from './ink-service.mjs?v=20261209-context1';
 // Coordinates remain in the board's original pixel space until the shared action is built.
 const distance=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1]);
 const cap=(n,min,max)=>Math.max(min,Math.min(max,n));
@@ -60,7 +61,7 @@ const instructions=`
  <button type="button" data-ai="undo" class="secondary">Desfazer último traço</button></div></details>
  <p data-ai="status" class="ink-ai-status" role="status" aria-live="polite"></p>`;
 const shapeNames={circle:'círculo',square:'quadrado',rectangle:'retângulo',triangle:'triângulo',line:'linha'};
-export function mountInkApi({panel,canvas,surface,canWrite,color,width,publish,recognize,onPreview}){
+export function mountInkApi({panel,canvas,surface,canWrite,color,width,publish,recognize,onPreview,getBoardInk}){
  const doc=canvas.ownerDocument,win=doc.defaultView;
  panel.innerHTML=instructions;const field=k=>panel.querySelector('[data-ai="'+k+'"]');
  if(onPreview)panel.querySelector('.ink-guide').textContent='A turma acompanha seu traço enquanto você escreve e vê a correção no mesmo lugar. Use Fixar no quadro para guardar a escrita.';
@@ -76,6 +77,7 @@ export function mountInkApi({panel,canvas,surface,canWrite,color,width,publish,r
  let hint=null,preview=null,viewOriginal=false,state='empty';
  let revision=0,checked=-1,failed=-1,automaticAfter=0;
  const reviewTimes=[];
+ let neighbors=[],combinedMath=null,combined=null;
  let measuredRevision=-1,math,layout,localCharacters=[],confirmed=[],cursive=[],keep=[],recalled=[];
  const fitCache=new Map();
  let liveTimer=null,lastLive=0,liveShown=false;
@@ -157,6 +159,9 @@ export function mountInkApi({panel,canvas,surface,canWrite,color,width,publish,r
   const finished=current?strokes.slice(0,-1):strokes;
   const finishedRevision=current?revision-1:revision;
   if(measuredRevision!==finishedRevision){
+   neighbors=finished.length?nearbyInk(finished,getBoardInk?.()):[];
+   combined=neighbors.length?[...neighbors,...finished]:null;
+   combinedMath=combined?analyzeMathInk(combined):null;
    math=analyzeMathInk(finished);
    layout=analyzeInkLayout(finished,math);
    recalled=wordMemory.recognizeRegions(finished,math).filter(g=>groupFitsLayout({kind:'cursive',...g},layout));
@@ -167,6 +172,11 @@ export function mountInkApi({panel,canvas,surface,canWrite,color,width,publish,r
    measuredRevision=finishedRevision;
   }
   const firm=field('strength').value==='firm',geometry=tidyInk(finished,hint,firm,curveCache,math);
+  if(combined){
+   const curves=combined.map(path=>adjustedStroke(path,firm,null,curveCache));
+   const aligned=alignMathInk(combined,curves,null,combinedMath);
+   for(let i=0;i<finished.length;i++)if(aligned[neighbors.length+i]!==curves[neighbors.length+i])geometry[i]=aligned[neighbors.length+i];
+  }
   preview=limitInkPoints(firm?applyLettering(geometry,finished,layout,
    {remote:confirmed,local:localCharacters,cursive:[...cursive,...recalled],keep},fitCache):geometry);renderSoon();buttons();
   sendLive('adjusted');
@@ -216,7 +226,7 @@ export function mountInkApi({panel,canvas,surface,canWrite,color,width,publish,r
   status('Traços ajustados. A IA está revisando o desenho.');buttons();
   try{
    const useLettering=field('strength').value==='firm';
-   const result=await recognize({strokes:limitInkPoints(strokes),...(useLettering?{mode:'visual-ink'}:{}),signal:ctl.signal});
+   const result=await recognize({strokes:limitInkPoints(strokes),...(useLettering?{mode:'visual-ink',...(neighbors.length?{contextStrokes:neighbors}:{})}:{}),signal:ctl.signal});
    if(stamp!==version||disposed||!canEdit())return;
    if(revision!==sourceRevision){
     // An automatic reading of the previous word may finish while the next word
@@ -340,5 +350,9 @@ export function mountInkApi({panel,canvas,surface,canWrite,color,width,publish,r
   if(!show||!allowed){clear();return;}
   if(strokes.length){schedule();return;}setInitial();
  }
- return {update,clear,dispose(){disposed=true;cancel();hideLive();wordMemory.clear();life.abort();if(frame!=null){win.cancelAnimationFrame?.(frame);win.clearTimeout(frame);}strokes=[];layer.remove();}};
+ function invalidateContext(){
+  cancel();measuredRevision=-1;checked=-1;confirmed=[];cursive=[];keep=[];hint=null;
+  if(strokes.length&&active&&writable){if(current)buildPreview();else schedule();}
+ }
+ return {update,clear,invalidateContext,dispose(){disposed=true;cancel();hideLive();wordMemory.clear();life.abort();if(frame!=null){win.cancelAnimationFrame?.(frame);win.clearTimeout(frame);}strokes=[];layer.remove();}};
 }

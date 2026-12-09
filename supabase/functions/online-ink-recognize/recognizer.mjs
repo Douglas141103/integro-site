@@ -18,7 +18,7 @@ export class InkRecognitionError extends Error {
 }
 export function validateInkPayload(payload){
  if(!payload||typeof payload!=='object'||Array.isArray(payload)||
-    Object.keys(payload).some(k=>k!=='strokes'&&k!=='mode')||
+    Object.keys(payload).some(k=>k!=='strokes'&&k!=='mode'&&k!=='contextStrokes')||
     (Object.hasOwn(payload,'mode')&&!['handwriting','visual-ink'].includes(payload.mode))||
     !Object.prototype.hasOwnProperty.call(payload,'strokes')||!Array.isArray(payload.strokes)||!payload.strokes.length)
   throw new InkRecognitionError(400,'Envie somente os traços selecionados.');
@@ -33,6 +33,15 @@ export function validateInkPayload(payload){
    if(!Array.isArray(point)||point.length!==2||!Number.isInteger(point[0])||!Number.isInteger(point[1])||
       point[0]<0||point[0]>1000||point[1]<0||point[1]>1000)
     throw new InkRecognitionError(400,'Os pontos do traçado são inválidos.');
+  }
+ }
+ if(Object.hasOwn(payload,'contextStrokes')){
+  const paths=payload.contextStrokes;
+  if(payload.mode!=='visual-ink'||!Array.isArray(paths)||paths.length>12)throw new InkRecognitionError(400,'Contexto do quadro inválido.');
+  let points=0;
+  for(const path of paths){
+   if(!Array.isArray(path)||!path.length||(points+=path.length)>384||path.some(p=>!Array.isArray(p)||p.length!==2||p.some(v=>!Number.isInteger(v)||v< -1500||v>2500)))
+    throw new InkRecognitionError(400,'Traços de contexto inválidos.');
   }
  }
  return strokes;
@@ -193,7 +202,7 @@ function deflateStored(bytes){
  parts.push(word(((b<<16)|a)>>>0));
  return join(parts);
 }
-function makeImage(strokes,maxWidth=538,maxHeight=320){
+function makeImage(strokes,maxWidth=538,maxHeight=320,previousCount=0){
  const box=bounds(strokes.flat()),padding=13;
  const scale=Math.min(maxWidth/Math.max(1,box.width),maxHeight/Math.max(1,box.height));
  const width=Math.max(32,Math.ceil(box.width*scale)+2*padding),height=Math.max(32,Math.ceil(box.height*scale)+2*padding);
@@ -206,7 +215,8 @@ function makeImage(strokes,maxWidth=538,maxHeight=320){
   for(const [dx,dy] of nib){const px=x+dx,py=y+dy;scan[py*stride+1+(px>>3)]&=~(128>>(px&7));}
  }
  let steps=0;
- for(const stroke of strokes){
+ for(const [index,stroke] of strokes.entries()){
+  let dash=0;
   let [x,y]=pixel(stroke[0]);mark(x,y);
   for(let i=1;i<stroke.length;i++){
    const [toX,toY]=pixel(stroke[i]),dx=Math.abs(toX-x),dy=Math.abs(toY-y);
@@ -219,7 +229,7 @@ function makeImage(strokes,maxWidth=538,maxHeight=320){
     const twice=error*2;
     if(twice> -dy){error-=dy;x+=sx;}
     if(twice<dx){error+=dx;y+=sy;}
-    mark(x,y);
+    if(index>=previousCount||dash++%7<3)mark(x,y);
    }
   }
  }
@@ -286,7 +296,30 @@ export async function recognizeInk(payload,{apiKey,fetchImpl=globalThis.fetch,si
    {type:'image_url',image_url:{url:'data:image/png;base64,'+btoa(String.fromCharCode(...image)),detail:'high'}}
   ]}]
  };
- if(visual)request.messages[1].content.push(visualContext(layout));
+ if(visual){
+  const parts=request.messages[1].content;
+  parts.push(visualContext(layout));
+  const previous=payload.contextStrokes??[],all=[...strokes,...previous];
+  const fractionIds=fractionBars(all);
+  const label=i=>i<strokes.length?'T'+i:'V'+(i-strokes.length);
+  const boxes=all.map(bounds);
+  const relations=fractionIds.map(i=>{
+   const bar=boxes[i],mid=(bar.y0+bar.y1)/2;
+   const near=boxes.map((b,id)=>({b,id})).filter(({b,id})=>id!==i&&(b.x0+b.x1)/2>=bar.x0&&(b.x0+b.x1)/2<=bar.x1);
+   return [label(i),'acima',near.filter(({b})=>b.y1<mid&&mid-b.y1<1.5*bar.width).map(o=>label(o.id)).join(','),
+    'abaixo',near.filter(({b})=>b.y0>mid&&b.y0-mid<1.5*bar.width).map(o=>label(o.id)).join(',')].join(' ');
+  });
+  parts.push({type:'text',text:'Leia o contexto da linha inteira: observe ligações e acentos de palavras, números sequenciais, datas, expoentes, frações, operadores e os dois lados da igualdade. Use posição, escala e vizinhos para distinguir barra, algarismo e operador quando o desenho também sustenta a hipótese. Não calcule ou complete resultados nem troque uma palavra pela mais provável. T é alvo editável; V é vizinho fixado, nunca devolva seu índice. Possíveis barras e operandos: '+(relations.join(' / ')||'nenhuma')});
+  if(previous.length){
+   const overview=makeImage([...previous,...strokes],680,350,previous.length);
+   if(overview){
+    let binary='';
+    for(let i=0;i<overview.length;i+=8192)binary+=String.fromCharCode(...overview.subarray(i,i+8192));
+    parts.push({type:'text',text:'Vista do quadro em escala comum. Os traços pontilhados são a escrita anterior e os contínuos são o trecho atual. Use a imagem principal e a referência de IDs para localizar a tinta editável.'},
+     {type:'image_url',image_url:{url:'data:image/png;base64,'+btoa(binary),detail:'high'}});
+   }
+  }
+ }
  const controller=new AbortController(),abort=()=>controller.abort();
  signal?.addEventListener('abort',abort,{once:true});
  const timer=setTimeout(abort,timeoutMs);

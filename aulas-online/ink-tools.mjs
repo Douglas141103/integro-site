@@ -1,4 +1,4 @@
-import {mountInkApi} from './ink-api.mjs?v=20261209-visual1';
+import {mountInkApi} from './ink-api.mjs?v=20261209-context1';
 import {paintTidyInk} from './tidy-ink-wire.mjs?v=20261209-escrita1';
 
 // Local geometric recognition uses distances in board pixels to preserve aspect ratio.
@@ -60,7 +60,7 @@ function fitToBoard(points,w,h){
  const x=Math.max(0,Math.min(b.left,w-b.width*scale)),y=Math.max(0,Math.min(b.top,h-b.height*scale));
  return points.map(p=>[(x+(p[0]-b.left)*scale)/w,(y+(p[1]-b.top)*scale)/h]);
 }
-export function mountInkTools({host,canvas,tool,canWrite,color,width,publish,recognize,onPreview}){
+export function mountInkTools({host,canvas,tool,canWrite,color,width,publish,recognize,onPreview,getBoardInk}){
  const doc=canvas.ownerDocument,win=doc.defaultView;
  host.classList.add('ink-tools');host.replaceChildren();
  const panel=doc.createElement('section');panel.className='ink-ai-panel';panel.setAttribute('aria-label','Ajeitar escrita');panel.hidden=true;
@@ -69,7 +69,7 @@ export function mountInkTools({host,canvas,tool,canWrite,color,width,publish,rec
  const wrap=doc.createElement('div'),overlay=doc.createElement('canvas');
  wrap.className='ink-board-surface';overlay.className='ink-preview';overlay.setAttribute('aria-hidden','true');overlay.hidden=true;
  overlay.width=canvas.width;overlay.height=canvas.height;canvas.before(wrap);wrap.append(canvas,overlay);
- const api=mountInkApi({panel,canvas,surface:wrap,canWrite,color,width,publish,recognize,onPreview});
+ const api=mountInkApi({panel,canvas,surface:wrap,canWrite,color,width,publish,recognize,onPreview,getBoardInk});
  const liveLayer=doc.createElement('canvas');
  liveLayer.className='ink-preview ink-live-preview';liveLayer.setAttribute('aria-hidden','true');
  liveLayer.width=canvas.width;liveLayer.height=canvas.height;liveLayer.hidden=true;
@@ -132,5 +132,5 @@ export function mountInkTools({host,canvas,tool,canWrite,color,width,publish,rec
  function clear(){
   shape=null;status.textContent='';preview();api.clear();
  }
- return {update,clear,paintRemote,dispose(){life.abort();api.dispose();host.replaceChildren();host.hidden=true;wrap.replaceWith(canvas);}};
+ return {update,clear,invalidateContext:api.invalidateContext,paintRemote,dispose(){life.abort();api.dispose();host.replaceChildren();host.hidden=true;wrap.replaceWith(canvas);}};
 }

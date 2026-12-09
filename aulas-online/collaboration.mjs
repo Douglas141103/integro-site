@@ -1,6 +1,6 @@
 import {BoardPaper} from './board-paper.mjs?v=20261209-quadro1';
 import {validTidyInk,normalizeTidyInk,toWireAction,fromWireAction,paintTidyInk,boardPointCount,legacySlots,legacyItems} from './tidy-ink-wire.mjs?v=20261209-escrita1';
-import {mountInkTools} from './ink-tools.mjs?v=20261209-visual1';
+import {mountInkTools} from './ink-tools.mjs?v=20261209-context1';
 import {RoomInkPreview} from './live-ink-preview.mjs?v=20261209-aovivo1';
 import {validMathAction,normalizeMathAction,drawMathAction,mountMathBoard} from './math-board.mjs?v=20261209-quadro1';
 const colors=['#183f36','#111111','#c43f3f','#245edb','#14814d','#e69b16','#873ab8','#ffffff'];
@@ -195,6 +195,24 @@ export class ClassroomCollaboration {
  }
 }
 
+// Read the current board, so a cleared or undone entry is never reused in a later review.
+export function previousBoardInk(board,author,width,height){
+ const recent=[];
+ let points=0;
+ for(let i=board.length-1;i>=0&&recent.length<96&&points<12000;i--){
+  const {action,author:owner}=board[i];
+  // A white eraser can cover any author's previous ink.
+  if(action.type==='draw'&&action.color==='#ffffff')break;
+  if(owner!==author||action.color==='#ffffff')continue;
+  const paths=action.type==='tidy-ink'?action.strokes:action.type==='draw'?[action.points]:[];
+  for(let j=paths.length-1;j>=0&&recent.length<96&&points<12000;j--){
+   const path=paths[j];
+   points+=path.length;
+   recent.push(path.map(([x,y])=>[x*width,y*height]));
+  }
+ }
+ return recent.reverse();
+}
 export function mountCollaboration(root,room,recognize){
  const $=id=>root.querySelector('#'+id);const canvas=$('board-canvas'),ctx=canvas.getContext('2d');
  const self={id:room.self.member_id,name:room.self.name,isTeacher:room.self.isTeacher};
@@ -238,6 +256,7 @@ export function mountCollaboration(root,room,recognize){
    if(event?.action.type==='clear'){
     clearDraft();$('board-clear-confirm').hidden=true;$('board-clear').setAttribute('aria-expanded','false');
    }
+   if(!event||event.action.type==='undo'||event.action.type==='draw'&&event.action.color==='#ffffff')ink?.invalidateContext();
    paint(state);
    if(event?.action.type==='chat'&&event.author!==self.id){
     root.dispatchEvent(new root.ownerDocument.defaultView.Event('room-chat-received',{bubbles:true}));
@@ -268,6 +287,7 @@ export function mountCollaboration(root,room,recognize){
  tool.addEventListener('change',showTextInput);showTextInput();
  mathBoard=mountMathBoard(root,{submit:send});
  ink=mountInkTools({host:$('board-ink-tools'),canvas,tool,canWrite:canDraw,color:()=>$('board-color').value,width:()=>Number($('board-width').value),publish:send,
+  getBoardInk:()=>model.ready&&self.isTeacher?previousBoardInk(model.state.board,self.id,canvas.width,canvas.height):[],
   recognize:self.isTeacher?recognize:undefined,onPreview:self.isTeacher?(action,phase)=>live?.publish(action,phase):undefined});
  const off=room.onData({open:person=>model.open(person),message:(person,msg)=>model.receive(person,msg),close:person=>model.closed(person)});
  live=new RoomInkPreview(room,{clearRevision:()=>model.clearRevision,changed:()=>ink.paintRemote(live?.remote)});

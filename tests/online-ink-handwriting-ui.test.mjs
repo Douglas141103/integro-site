@@ -44,7 +44,7 @@ const accented=[
 ];
 
 // Drive the same pointer, review and sharing controls used during class.
-function board({live=false}={}){
+function board({live=false,getBoardInk}={}){
  const dom=new JSDOM('<section></section><div><canvas></canvas></div>',{pretendToBeVisual:true});
  const win=dom.window,doc=win.document,panel=doc.querySelector('section'),canvas=doc.querySelector('canvas');
  canvas.width=width;canvas.height=height;
@@ -58,7 +58,7 @@ function board({live=false}={}){
  win.cancelAnimationFrame=id=>frames.delete(id);
  win.setTimeout=(fn,ms)=>{timers.set(++sequence,{fn,ms});return sequence;};
  win.clearTimeout=id=>timers.delete(id);
- const mounted=mountInkApi({panel,canvas,surface:canvas.parentElement,canWrite:()=>true,
+ const mounted=mountInkApi({panel,canvas,surface:canvas.parentElement,getBoardInk,canWrite:()=>true,
   color:()=>'#183f36',width:()=>4,
   onPreview:live?(action,phase)=>updates.push({action,phase}):undefined,
   recognize:request=>new Promise(resolve=>calls.push({request,resolve})),
@@ -82,6 +82,34 @@ function board({live=false}={}){
   },close(){mounted.dispose();dom.window.close();}
  };
 }
+
+test('a revisão usa tinta próxima do quadro atual e descarta resposta quando ela é apagada',async()=>{
+ let previous=[[[10,50],[28,53],[42,49]],[[850,330],[920,400]]];
+ const ui=board({getBoardInk:()=>previous,live:true});
+ try{
+  ui.trace(cursiveWord);const first=ui.reviewNow();
+  assert.deepEqual(first.request.contextStrokes,[previous[0]]);
+  previous=[];ui.mounted.invalidateContext();
+  assert.equal(first.request.signal.aborted,true);
+  first.resolve({kind:'ink',cursiveGroups:[{strokeIndices:[0]}]});
+  await Promise.resolve();
+  const second=ui.reviewNow();assert.equal(second.request.contextStrokes,undefined);
+  assert.equal(ui.actions.length,0);
+ }finally{ui.close();}
+});
+
+test('uma barra nova usa operandos anteriores e só compartilha o traço atual',()=>{
+ const neighbors=[fit(three,70,35,25,28),fit(five,72,98,25,32)];
+ const ui=board({getBoardInk:()=>neighbors,live:true});
+ try{
+  const bar=[[51,81],[73,82],[95,84],[117,86]];
+  ui.trace(bar);
+  const paths=ui.updates.at(-1).action.strokes;
+  assert.equal(paths.length,1);assert.equal(paths[0][0][1],paths[0].at(-1)[1]);
+  ui.field('apply').click();assert.equal(ui.actions[0].strokes.length,1);
+ }finally{ui.close();}
+});
+
 function inArea(paths,[left,top,right,bottom]){
  return paths.filter(path=>path.every(([x,y])=>x>=left&&x<=right&&y>=top&&y<=bottom));
 }
