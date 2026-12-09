@@ -53,7 +53,10 @@ async function setup(t, role = 'responsavel') {
   const db = {
     auth: {getUser: async () => ({data: {user: {id: 'user'}}})},
     from() { return {select() {return this;}, eq() {return this;}, single: async () => ({data: {full_name: 'Usuário teste'}})}; },
+    functions:{invoke:async(name,opts)=>{calls.push({action:'photo',lesson:new URLSearchParams(name.split('?')[1]).get('lesson')});await handlers.upload(opts);return {data:{status:'processing'}};}},
     rpc(_name, {p_action, p_data}) {
+      if(_name==='online_notebook_list')return Promise.resolve({data:[{student:'student',name:'Aluno',used:0,pages:[]}]});
+      if(_name==='online_notebook_guide')return Promise.resolve({data:''});
       calls.push({action: p_action, data: p_data});
       const respond = handlers[p_action];
       const result = Promise.resolve().then(() => respond(p_data)).then(data => ({data}));
@@ -72,7 +75,8 @@ async function setup(t, role = 'responsavel') {
   window.AbortSignal = AbortSignal;
   window.HTMLElement.prototype.scrollIntoView = () => {};
   window.setInterval = (fn, ms) => { timers.push({fn, ms}); return timers.length; };
-  const bindings = {...dependencies, createClient: () => db, zipSync() { throw Error('Unexpected ZIP request'); }};
+  const realMount=dependencies.mountNotebook;
+  const bindings = {...dependencies, mountNotebook:args=>realMount({...args,prepareFiles:async function*(f){yield new Blob([f.name],{type:"image/jpeg"});}}), createClient: () => db, zipSync() { throw Error('Unexpected ZIP request'); }};
   const start = window.eval('(async function(' + Object.keys(bindings).join(',') + '){\n' + bootstrap + '\n})');
   await start(...Object.values(bindings));
   const el = selector => window.document.querySelector(selector);
@@ -153,7 +157,7 @@ test('finishing an upload for A leaves the draft for B intact', async t => {
   handlers.upload = () => upload.promise;
   form.dispatchEvent(new window.SubmitEvent('submit', {bubbles: true, cancelable: true, submitter: form.querySelector('button')}));
   await settle();
-  assert.equal(calls.find(c => c.action === 'submission_create')?.data.lesson_id, 'A');
+  assert.equal(calls.find(c => c.action === 'photo')?.lesson, 'A');
   open('B'); await settle();
   form.elements.title.value = 'Meu novo rascunho de B';
   upload.resolve(); await settle();

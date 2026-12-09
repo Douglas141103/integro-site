@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import {setImmediate as settle} from 'node:timers/promises';
 import {JSDOM} from 'jsdom';
 import {cropPixels,detectBoardFile,prepareBoardDocument} from '../aulas-online/board-document.mjs';
+import {mountNotebook} from '../aulas-online/notebook-pages.mjs';
 import {renderAgenda,nextAgendaChange} from '../aulas-online/agenda.mjs';
 import {decorateRoom,mediaControls} from '../aulas-online/room-hud.mjs';
 
@@ -100,7 +101,7 @@ async function notebookFixture(t,teacher){
   constructor({admission,view}){this.self=admission;this.view=view;this.localParticipant={};}
   async start(){} async disconnect(){this.view.closed('Saiu da sala.');}
  }
- const bindings={createClient:()=>db,zipSync(){},DirectRoom:Room,directView:view=>view,renderAgenda,nextAgendaChange,
+ const bindings={mountNotebook,createClient:()=>db,zipSync(){},DirectRoom:Room,directView:view=>view,renderAgenda,nextAgendaChange,
   decorateRoom,mediaControls,mountParticipants:()=>({dispose(){}}),mountRoomPanels:()=>()=>{},mountLiveActivities:()=>()=>{},
   mountCollaboration:(_el,room)=>{room.collaboration={paper:{replace:paper=>papers.push(paper)}};return ()=>{};},prepareBoardDocument};
  window.INTEGRO_SUPABASE={url:'https://db.test',anonKey:'mock'};

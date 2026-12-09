@@ -1,3 +1,4 @@
+import {mountNotebook} from './notebook-pages.mjs?v=20261209-pag1';
 import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.95.3/+esm';
 import {zipSync} from 'https://cdn.jsdelivr.net/npm/fflate@0.8.2/esm/browser.js';
 import {DirectRoom,directView} from './direct-room.mjs?v=20261209-aovivo1';
@@ -327,6 +328,7 @@ $('retry-room').onclick=event=>act(event.currentTarget,async()=>{
  }finally{state.joining=false;}
 });
 
+const notebookPages=mountNotebook({doc:document,db,esc,reloadArchive:loadSubmissions});
 function focusNotebook(){
  const title=$('delivery-title');
  title.tabIndex=-1;title.focus({preventScroll:true});
@@ -344,6 +346,7 @@ async function showDeliveries(c,l,opener){
  form.elements.student_id.innerHTML=options(studentId?c.students.filter(student=>student.id===studentId):c.students);
  form.hidden=c.can_manage;
  $('delivery-title').textContent=l.title;$('deliveries').hidden=false;
+ notebookPages.open(state.delivery);
  focusNotebook();
  await loadSubmissions(state.delivery);
 }
@@ -358,18 +361,6 @@ async function uploadFiles(id,kind,files){
   const {error}=await db.storage.from('online-classwork').upload(path,file,{contentType:file.type,upsert:false});if(error)throw error;uploaded.push(path);
  }}catch(error){if(uploaded.length)await db.storage.from('online-classwork').remove(uploaded);throw error;}
 }
-$('submission-form').addEventListener('submit',event=>{
- event.preventDefault();const form=event.currentTarget,view=state.delivery;
- if(!view||view.canManage)return;
- act(event.submitter,async()=>{const files=Array.from(form.elements.files.files);validateFiles(files);
-  const data={lesson_id:view.lesson.id,student_id:form.elements.student_id.value,title:form.elements.title.value,message:form.elements.message.value};
-  const submission=await rpc('submission_create',data);
-  try{await uploadFiles(submission.id,'original',files);}catch(error){try{await rpc('submission_delete',{submission_id:submission.id});}catch{}throw error;}
-  if(state.delivery!==view)return;
-  form.reset();await loadSubmissions(view);
-  if(state.delivery===view)notice('Atividade recebida. A devolutiva aparecerá aqui quando o professor concluir a correção.');
- },()=>state.delivery===view);
-});
 async function fileList(id,kind){const {data,error}=await db.storage.from('online-classwork').list(`${id}/${kind}`,{limit:100});if(error)throw error;return (data||[]).filter(f=>f.id).map(f=>({name:f.name,path:`${id}/${kind}/${f.name}`}));}
 function canSharePaper(view){
  return Boolean(view?.canManage&&state.room?.self?.isTeacher&&state.room.collaboration&&state.roomLesson?.id===view.lesson.id);
@@ -404,7 +395,7 @@ async function loadSubmissions(view){
  $('submissions').innerHTML=loaded.length?loaded.map(s=>`<article class="submission" data-submission="${s.id}"><div class="section-title"><div><h3>${esc(s.title)}</h3><p class="muted">${esc(s.student_name)} · ${esc(date(s.created_at))}</p></div><span class="badge">${labels[s.status]}</span></div><p>${esc(s.message)}</p><div class="files">${s.original.map(f=>fileActions(f,view)).join('')}${view.canManage&&s.original.length?'<button class="secondary" data-zip>Baixar fotos em ZIP</button>':''}</div>
  ${s.status==='returned'?`<div class="feedback"><strong>Devolutiva do professor</strong><p>${esc(s.feedback||'Confira os arquivos devolvidos abaixo.')}</p></div>`:''}
  <div class="files">${s.correction.map(f=>fileActions(f,view,true)).join('')}</div>
- ${view.canManage?`<form data-review class="form-grid"><label class="wide">Correção e orientação<textarea name="feedback" rows="5" maxlength="30000">${esc(s.feedback)}</textarea></label><label class="wide">Anexar correção (opcional)<input name="files" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" multiple></label><button name="status" value="reviewing" class="secondary">Salvar em correção</button><button name="status" value="returned">Devolver ao aluno</button></form><p class="muted">Baixe as fotos, faça a correção manualmente no ChatGPT, confira o resultado e cole a devolutiva ou anexe um arquivo. As fotos não são enviadas automaticamente ao ChatGPT.</p>`:''}</article>`).join(''):'<p class="muted">Nenhuma atividade enviada para este encontro.</p>';
+ ${view.canManage?`<form data-review class="form-grid"><label class="wide">Correção e orientação<textarea name="feedback" rows="5" maxlength="30000">${esc(s.feedback)}</textarea></label><label class="wide">Anexar correção (opcional)<input name="files" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" multiple></label><button name="status" value="reviewing" class="secondary">Salvar em correção</button><button name="status" value="returned">Devolver ao aluno</button></form>`:''}</article>`).join(''):'<p class="muted">Nenhuma atividade enviada para este encontro.</p>';
  view.submissions=loaded;
 }
 function downloadBlob(blob,name){const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);}
@@ -452,6 +443,7 @@ $('submissions').addEventListener('submit',event=>{
  },()=>state.delivery===view).finally(()=>{delete form.dataset.saving;});
 });
 function closeDeliveries(){
+ notebookPages.dispose();
  paperPreview?.abort();
  state.delivery=null;$('deliveries').hidden=true;$('submission-form').reset();$('submissions').replaceChildren();
  $('submissions').removeAttribute('aria-busy');

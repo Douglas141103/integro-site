@@ -1,5 +1,6 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content"><meta name="robots" content="noindex,nofollow"><title>Aulas online | INTEGRO</title>
+<link rel="stylesheet" href="./notebook.css?v=20261209-pag1">
 <link rel="stylesheet" href="./style.css?v=20261209-quadro1">
 <link rel="stylesheet" href="./ink-tools.css?v=20261209-tinta2">
 <link rel="stylesheet" href="./math-board.css?v=20261209-quadro1">
@@ -90,5 +91,14 @@
  <details class="room-settings"><summary>Áudio e opções da sala</summary><div class="settings-actions"><button id="sound" class="secondary">Ativar áudio</button><button id="mute-sound" class="secondary" hidden>Silenciar som neste aparelho</button><button id="end" class="danger" hidden>Encerrar aula para todos</button></div><p id="screen-help" class="muted"></p><p id="device-help" class="muted" hidden></p><p class="muted">Câmera e microfone começam desligados. As aulas não são gravadas automaticamente.</p></details>
 </section>
 <section id="deliveries" hidden class="card"><div class="section-title"><div><p class="eyebrow">CADERNO E DEVOLUTIVAS</p><h2 id="delivery-title"></h2></div><button id="close-deliveries" class="secondary">Fechar</button></div>
-<form id="submission-form" class="form-grid" hidden><label>Aluno<select name="student_id" required></select></label><label>Atividade<input name="title" maxlength="160" required placeholder="Ex.: Exercícios da aula"></label><label class="wide">Recado para o professor<textarea name="message" maxlength="5000" rows="2"></textarea></label><label class="wide">Fotos do caderno ou PDF (até 10 arquivos, 10 MB cada)<input name="files" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" multiple required></label><button>Enviar atividade</button></form><div id="submissions"></div></section>
-</main><footer>Instituto Integro · Acompanhamento próximo, mesmo a distância.</footer><script src="/portal/config.js"></script><script src="./config.js?v=20261022-layout4"></script><script type="module" src="./app.js?v=20261209-letras2"></script></body></html>
+<form id="submission-form" class="notebook-upload" hidden>
+<h3>Enviar páginas</h3><label>Aluno<select name="student_id" required></select></label>
+<div class="notebook-meter"><progress id="page-meter" max="30" value="0"></progress><span id="page-quota">Consultando limite…</span></div>
+<div class="notebook-actions"><button type="button" id="page-camera">Fotografar caderno</button><button type="button" class="secondary" id="page-pick">Escolher fotos ou PDF</button></div>
+<input name="files" type="file" hidden multiple accept="image/jpeg,image/png,image/webp,application/pdf"><p id="page-selection" aria-live="polite">Nenhuma página selecionada.</p><img id="page-preview" class="notebook-preview" alt="Última foto capturada" hidden>
+<details><summary>Identificar atividade ou enviar recado</summary><label>Atividade<input name="title" maxlength="150" placeholder="Exercícios da aula"></label><label>Recado para o professor<textarea name="message" rows="2" maxlength="5000"></textarea></label></details>
+<p>Ao enviar, a IA analisa a página. Você e o professor verão a leitura e a orientação por questão.</p><div class="notebook-actions"><button type="submit">Enviar para correção</button><button type="button" class="secondary" id="page-discard" hidden>Limpar seleção</button></div></form>
+<details id="page-guide" class="notebook-reference" hidden><summary>Enunciados e critérios de correção</summary><label>Referência desta aula<textarea id="page-guide-text" maxlength="8000" rows="5" placeholder="Inclua as questões, o gabarito e os critérios que a IA deve considerar."></textarea></label><button type="button" id="page-guide-save">Salvar referência</button></details>
+<section class="notebook-results" aria-labelledby="page-results-title"><div class="section-title"><h3 id="page-results-title">Correções das páginas</h3><button id="page-refresh" type="button" class="secondary">Atualizar</button></div><p id="page-notice" role="status"></p><div id="page-results"></div></section>
+<details class="notebook-archive" id="notebook-archive"><summary>Arquivos e devolutivas do professor</summary><div id="submissions"></div></details></section>
+</main><footer>Instituto Integro · Acompanhamento próximo, mesmo a distância.</footer><script src="/portal/config.js"></script><script src="./config.js?v=20261022-layout4"></script><script type="module" src="./app.js?v=20261209-pag1"></script></body></html>
