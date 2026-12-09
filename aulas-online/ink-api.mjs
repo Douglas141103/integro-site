@@ -1,8 +1,9 @@
+import {visiblyDifferent,needsContourPolish} from './ink-visual-fit.mjs?v=20261209-resultado1';
 import {nearbyInk} from './ink-neighborhood.mjs?v=20261209-context1';
 import {regularizeStroke} from './ink-curves.mjs?v=20261209-cursiva1';
 import {alignMathInk,analyzeMathInk} from './ink-math-geometry.mjs?v=20261209-cursiva1';
 import {recognizeLocalCharacters} from './ink-characters.mjs?v=20261209-cursiva1';
-import {applyLettering,unaffectedReadings} from './ink-lettering.mjs?v=20261209-visual1';
+import {applyLettering,unaffectedReadings} from './ink-lettering.mjs?v=20261209-resultado1';
 import {InkWordMemory} from './ink-word-memory.mjs?v=20261209-visual1';
 import {analyzeInkLayout,groupFitsLayout} from './ink-layout-guards.mjs?v=20261209-visual1';
 import {validatedReadings,visualFeedback} from './ink-service.mjs?v=20261209-fila1';
@@ -74,6 +75,7 @@ export function mountInkApi({panel,canvas,surface,canWrite,color,width,publish,r
  const curveCache=new WeakMap();
  const wordMemory=new InkWordMemory();
  let strokes=[],current=null,style=null,pending=null,version=0,timer,frame,active=false,writable=false,disposed=false;
+ let lastReviewNote='';
  let hint=null,preview=null,viewOriginal=false,state='empty';
  let revision=0,checked=-1,failed=-1,automaticAfter=0,blockedUntil=0;
  let waitReason='';
@@ -186,7 +188,7 @@ export function mountInkApi({panel,canvas,surface,canWrite,color,width,publish,r
   hint=null;state='local';buildPreview();status(message);
  }
  function setInitial(){
-  state='empty';hint=null;preview=null;viewOriginal=false;confirmed=[];localCharacters=[];cursive=[];keep=[];recalled=[];measuredRevision=-1;
+  lastReviewNote='';state='empty';hint=null;preview=null;viewOriginal=false;confirmed=[];localCharacters=[];cursive=[];keep=[];recalled=[];measuredRevision=-1;
   fitCache.clear();
   normalizedSource=null;normalizedPaths=null;
   hideLive();
@@ -205,12 +207,20 @@ export function mountInkApi({panel,canvas,surface,canWrite,color,width,publish,r
   }
   const glyphs=intact(visual.characters.filter(g=>!g.strokeIndices.some(i=>operators.has(i))&&groupFitsLayout(g,originalLayout)));
   const regions=intact(visual.cursiveGroups.filter(g=>!g.strokeIndices.some(i=>operators.has(i))&&groupFitsLayout({kind:'cursive',...g},originalLayout)));
+  const labeled=new Set([...regions,...glyphs].flatMap(g=>g.strokeIndices));
+  const contourOnly=[];
+  if(result.kind==='ink')for(const [i,path] of source.entries()){
+   if(labeled.has(i)||operators.has(i)||!needsContourPolish(path))continue;
+   const g={strokeIndices:[i]};
+   if(groupFitsLayout({kind:'cursive',...g},originalLayout))contourOnly.push(g);
+  }
+  const safeCurves=intact(contourOnly);
   const vetoes=intact(visual.keepStrokeIndices.map(i=>({strokeIndices:[i]}))).flatMap(g=>g.strokeIndices);
-  const updated=new Set([...vetoes,...glyphs.flatMap(g=>g.strokeIndices),...regions.flatMap(g=>g.strokeIndices)]);
+  const updated=new Set([...vetoes,...glyphs.flatMap(g=>g.strokeIndices),...regions.flatMap(g=>g.strokeIndices),...safeCurves.flatMap(g=>g.strokeIndices)]);
   if(!updated.size)return false;
   keep=[...keep.filter(i=>!updated.has(i)),...vetoes];
   confirmed=[...confirmed.filter(g=>g.strokeIndices.every(i=>!updated.has(i))),...glyphs];
-  cursive=[...cursive.filter(g=>g.strokeIndices.every(i=>!updated.has(i))),...regions];
+  cursive=[...cursive.filter(g=>g.strokeIndices.every(i=>!updated.has(i))),...regions,...safeCurves];
   wordMemory.learnRegions(source,regions);
   return true;
  }
@@ -243,12 +253,19 @@ export function mountInkApi({panel,canvas,surface,canWrite,color,width,publish,r
     return;
    }
    if(!result||!['ink','fraction','shape','uncertain'].includes(result.kind)){failed=revision;automaticAfter=Date.now()+60000;local('Resposta inesperada da IA. A prévia usa suavização local.');return;}
+   const previousPreview=preview||source;
    checked=revision;failed=-1;
    if(useLettering)rememberReview(result,source,originalLayout,[]);
    if(result.kind==='uncertain'){local('A IA teve dúvida. A prévia usa suavização local e preserva a disposição dos traços.');return;}
-   hint=result;state='ready';buildPreview();
+   hint=result;state='ready';viewOriginal=false;buildPreview();
+   if(frame!=null){if(win.cancelAnimationFrame)win.cancelAnimationFrame(frame);else win.clearTimeout(frame);redraw();}
    const note=result.barIndices?.length>1?'Frações identificadas. Cada barra foi ajustada no lugar.':result.kind==='fraction'?'Fração identificada. Numerador e denominador permanecem onde você escreveu.':result.kind==='shape'&&shapeNames[result.shape]?'Figura identificada: '+shapeNames[result.shape]+'. Confira o contorno no quadro.':'Ajuste pronto. A posição e o tamanho da escrita foram preservados.';
-   status(cursive.length?'Curvas da escrita ajustadas. Confira os detalhes em Ver original.':note);
+   const changed=visiblyDifferent(previousPreview,preview);
+   const identified=result.kind==='fraction'?'Fração identificada. ':result.kind==='shape'&&shapeNames[result.shape]?'Forma identificada ('+shapeNames[result.shape]+'). ':'';
+   lastReviewNote=changed?(cursive.length?'Curvas da escrita ajustadas no quadro. Use Ver original para comparar.':note):
+    visiblyDifferent(source,preview)?identified+'Revisão concluída. O ajuste já estava visível enquanto você escrevia. Use Ver original para comparar.':
+    identified+'Revisão concluída. A IA preservou estes traços. Nenhuma alteração visível.';
+   status(lastReviewNote);
   }catch(error){
    if(stamp!==version||disposed||!canEdit())return;
    if(Number.isFinite(error?.retryAfterSeconds)){
@@ -271,7 +288,7 @@ export function mountInkApi({panel,canvas,surface,canWrite,color,width,publish,r
  }
  function schedule(){
   if(!strokes.length){setInitial();return;}
-  if(checked===revision){buildPreview();status(state==='ready'?'Ajuste pronto para conferir.':'Confira a prévia com suavização local.');return;}
+  if(checked===revision){buildPreview();status(state==='ready'?(lastReviewNote||'Ajuste pronto para conferir.'):'Confira a prévia com suavização local.');return;}
   hint=null;state='draft';buildPreview();
   const handled=new Set([...math.barIndices,...math.plusPairs.flat(),...(math.equalPairs||[]).flat(),
    ...confirmed.flatMap(g=>g.strokeIndices),...localCharacters.flatMap(g=>g.strokeIndices),

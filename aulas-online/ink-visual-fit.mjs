@@ -76,6 +76,23 @@ function crossingAnchors(stroke,scale){
  }
  return anchors;
 }
+// Nearby lower turning points of joined letters tend to share a writing line.
+function baselineTurns(stroke,scale){
+ if(stroke.box.w<1.2*scale||stroke.length<3*scale)return [];
+ const n=clamp(Math.ceil(stroke.length/(.07*scale)),12,240),step=stroke.length/n;
+ const points=Array.from({length:n+1},(_,i)=>pointAt(stroke,i*step));
+ const turns=[];
+ for(let i=2;i<n-2;i++){
+  const y=points[i][1];
+  if(y<stroke.box.top+.48*scale||y<=points[i-1][1]||y<points[i+1][1]||
+    y-Math.min(points[i-2][1],points[i+2][1])<.025*scale)continue;
+  turns.push({s:i*step,y});
+ }
+ if(turns.length<3)return [];
+ const ys=turns.map(t=>t.y).sort((a,b)=>a-b);
+ const baseline=ys[Math.floor(ys.length/2)];
+ return turns.filter(t=>Math.abs(t.y-baseline)<.15*scale).map(t=>({s:t.s,dy:baseline-t.y}));
+}
 function polish(stroke){
  const {path,arc,length,box:b}=stroke;
  if(path.length<4||length<2||straight(stroke))return path;
@@ -88,7 +105,7 @@ function polish(stroke){
  const count=clamp(Math.ceil(length/(scale*.042)),12,384);
  const positions=new Set(pins);
  for(let i=1;i<count;i++)positions.add(length*i/count);
- const kernel=[1,4,6,4,1],spacing=scale*.052;
+ const kernel=[1,4,6,4,1],spacing=scale*.091,turns=baselineTurns(stroke,scale);
  return [...positions].sort((a,b)=>a-b).map(s=>{
   const p=pointAt(stroke,s),toPin=Math.min(...pins.map(pin=>Math.abs(pin-s)));
   if(toPin<1e-7)return [...p];
@@ -97,6 +114,9 @@ function polish(stroke){
    const at=pointAt(stroke,clamp(s+(i-2)*spacing,0,length));
    x+=kernel[i]*at[0]/16;y+=kernel[i]*at[1]/16;
   }
+  let best=0,offset=0;
+  for(const turn of turns){const w=1-Math.abs(turn.s-s)/(.32*scale);if(w>best){best=w;offset=turn.dy*w*w;}}
+  y+=offset;
   const dx=x-p[0],dy=y-p[1],t=Math.min(1,toPin/spacing,.067*scale/(Math.hypot(dx,dy)||1));
   return [clamp(p[0]+dx*t,b.left,b.right),clamp(p[1]+dy*t,b.top,b.bottom)];
  });
@@ -145,6 +165,39 @@ function spansSeparateCharacters(strokes,height){
  return false;
 }
 
+// This only authorizes smoothing one continuous path, never assigning it a character.
+export function needsContourPolish(path){
+ if(path.length<9)return false;
+ const s=measure(path),{w,h}=s.box;
+ if(h<4||w<3||straight(s)||oval(s))return false;
+ if(w>=1.55*h&&s.length>1.6*w&&baselineTurns(s,h).length>=3)return true;
+ // Frequent short reversals reveal hand tremor even on an unlabelled numeral.
+ const scale=Math.hypot(w,h);
+ if(path.length<16||distance(path[0],path.at(-1))<.12*scale)return false;
+ const points=sample(s,clamp(Math.round(s.length/(.035*scale)),16,160));
+ let count=0;
+ for(let i=1;i<points.length-1;i++){
+  const a=points[i-1],b=points[i],c=points[i+1];
+  const ab=distance(a,b),bc=distance(b,c);
+  if(ab*bc&&((b[0]-a[0])*(c[0]-b[0])+(b[1]-a[1])*(c[1]-b[1]))/(ab*bc)<.5)count++;
+ }
+ return count>=5&&count>=.15*points.length;
+}
+// Compare the ink along its length, independently of how densely either curve was sampled.
+export function visiblyDifferent(before,after,threshold=.85){
+ if(before.length!==after.length)return true;
+ for(let i=0;i<after.length;i++){
+  const a=measure(before[i]),b=measure(after[i]);
+  const count=clamp(Math.ceil(Math.max(a.length,b.length)/4),10,192);
+  let sustained=0;
+  for(let j=0;j<=count;j++){
+   const d=distance(pointAt(a,a.length*j/count),pointAt(b,b.length*j/count));
+   sustained=d>=threshold?sustained+1:0;
+   if(sustained>=2||d>=threshold*2)return true;
+  }
+ }
+ return false;
+}
 export function fitVisualInk(text,source,template,{local=false,kind,neighbors=[]}={}){
  if(!valid(source))return null;
  const strokes=source.map(measure),box=bounds(source);
@@ -152,6 +205,13 @@ export function fitVisualInk(text,source,template,{local=false,kind,neighbors=[]
  if(kind==='cursive'||(typeof text==='string'&&/^\p{L}+$/u.test(text))){
   // No character names, glyph models, respelling or inferred letter spacing
   // enter this branch. Accents, dots and stems retain their own pen paths.
+  if(kind==='glyph'&&typeof text==='string'&&[...text].length===1&&valid(template)&&
+     template.length===source.length&&!containsIndependentMark(box,neighbors)){
+   const before=strokes.map(s=>sample(s,40)),after=template.map(path=>sample(measure(path),40));
+   const closeEnds=source.every((p,i)=>distance(p[0],template[i][0])<=.09*box.h&&
+     distance(p.at(-1),template[i].at(-1))<=.09*box.h);
+   if(closeEnds&&Math.max(directedGap(before,after),directedGap(after,before))<.14*box.h)return template;
+  }
   return strokes.map(stroke=>(stroke.polished??=polish(stroke)));
  }
  if(typeof text!=='string'||!/^\d$/.test(text)||!valid(template)||source.length>3||

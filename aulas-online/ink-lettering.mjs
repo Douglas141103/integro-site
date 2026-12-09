@@ -1,5 +1,5 @@
 import {renderHandwriting} from './ink-calligraphy.mjs?v=20261209-cursiva1';
-import {fitVisualInk} from './ink-visual-fit.mjs?v=20261209-visual1';
+import {fitVisualInk} from './ink-visual-fit.mjs?v=20261209-resultado1';
 import {groupFitsLayout} from './ink-layout-guards.mjs?v=20261209-visual1';
 
 function extent(paths){
@@ -34,10 +34,13 @@ export function applyLettering(geometry, original, layout, {remote,local,cursive
   const key=(connected?'cursive':text)+'/'+localMatch+'/'+strokeIndices.join(',');
   let ink=cache?.get(key);
   if(ink===undefined){
-   const template=!connected&&/^\d$/.test(text)?renderHandwriting(text,source):null;
+   const template=!connected?renderHandwriting(text,source):null;
    const members=new Set(strokeIndices);
    ink=fitVisualInk(text,source,template,{kind:connected?'cursive':'glyph',local:localMatch,
     neighbors:original.filter((_,i)=>!members.has(i))});
+   if(!ink&&!connected&&!localMatch&&source.length===1){
+    ink=fitVisualInk(null,source,null,{kind:'cursive'});
+   }
    cache?.set(key,ink);
   }
   if(!ink?.length)return;

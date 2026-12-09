@@ -1,4 +1,4 @@
-import {mountInkApi} from './ink-api.mjs?v=20261209-fila1';
+import {mountInkApi} from './ink-api.mjs?v=20261209-resultado1';
 import {paintTidyInk} from './tidy-ink-wire.mjs?v=20261209-escrita1';
 
 // Local geometric recognition uses distances in board pixels to preserve aspect ratio.

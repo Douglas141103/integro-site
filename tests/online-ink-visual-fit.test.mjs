@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {fitVisualInk} from '../aulas-online/ink-visual-fit.mjs';
+import {fitVisualInk,visiblyDifferent} from '../aulas-online/ink-visual-fit.mjs';
 import {renderHandwriting} from '../aulas-online/ink-calligraphy.mjs';
 
 function extent(path){
@@ -33,6 +33,14 @@ test('a palavra é determinada pelos traços e preserva ligações, extensão, a
   const bounds=extent(p),limit=Math.max(bounds[3]-bounds[1],.15*(bounds[2]-bounds[0]),1)*.068;
   assert(p.every(q=>pointDistance(q,gesture[i])<=limit));
  });
+});
+test('a letra isolada recebe um modelo manuscrito quando a trajetória e as pontas coincidem',()=>{
+ const model=renderHandwriting('a',[[[0,0],[55,65]]]);
+ const noisy=model.map(path=>path.map(([x,y],i)=>[x+(i%3===1?1:0),y]));
+ const fine=fitVisualInk('a',noisy,model,{kind:'glyph'});
+ assert.deepEqual(fine,model);assert.notDeepEqual(fine,noisy);
+ assert.equal(visiblyDifferent([[[0,0],[8,0]]],[[[0,0],[4,0],[8,0]]]),false);
+ assert.equal(visiblyDifferent([[[0,0],[8,0]]],[[[0,0],[4,4],[8,0]]]),true);
 });
 test('um oval ao lado da linha escrita e os separadores não viram caracteres ou palavras',()=>{
  const oval=[Array.from({length:43},(_,i)=>[119+39*Math.cos(i*Math.PI/21),99+25*Math.sin(i*Math.PI/21)])];

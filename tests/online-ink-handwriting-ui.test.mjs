@@ -369,6 +369,27 @@ test('the accent, cedilla and connected letters stay together after the recognit
  }finally{f.close();}
 });
 
+test('revisão sem rótulos arredonda a palavra no quadro do professor e transmite a geometria nova',async()=>{
+ const f=board({live:true});
+ try{
+  f.trace(cursiveWord);const local=f.read();
+  f.reviewNow().resolve({kind:'ink',characters:[],cursiveGroups:[],keepStrokeIndices:[0]});
+  await settle();
+  const reviewed=f.read();assert.notDeepEqual(reviewed,local);
+  assertAuthoredShape(reviewed,[cursiveWord]);
+  assert.match(f.field('status').textContent,/ajustadas/);
+  assertShared(f,reviewed);
+ }finally{f.close();}
+});
+test('uma reta já alinhada não é anunciada como nova correção',async()=>{
+ const f=board({live:true});
+ try{
+  f.trace([[40,60],[100,60]]);const original=f.read();
+  f.field('finish').click();f.calls[0].resolve({kind:'ink',keepStrokeIndices:[0]});
+  await settle();assert.deepEqual(f.read(),original);
+  assert.match(f.field('status').textContent,/Nenhuma alteração visível/);
+ }finally{f.close();}
+});
 test('uma palavra inventada pelo serviço não muda o desenho ou a leitura mostrada à turma',async()=>{
  const clean=board(),invented=board();
  try{
