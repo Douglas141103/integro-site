@@ -170,6 +170,24 @@ test('leitura automática de uma palavra continua em andamento quando o docente 
  }finally{f.close();}
 });
 
+test('o aluno recebe a palavra anterior corrigida e uma só cópia do novo traço ainda em movimento',async()=>{
+ const f=board({live:true});
+ try{
+  f.trace(cursiveWord);
+  const call=f.reviewNow(),pen=[[314,104],[322,111]];
+  f.event('pointerdown',pen[0]);f.event('pointermove',pen[1]);
+  call.resolve({kind:'ink',characters:[{text:'aula',strokeIndices:[0]}]});await settle();
+  const live=f.updates.at(-1),teacher=f.read(),word=inArea(teacher,[63,9,171,64]);
+  assert.equal(live.phase,'adjusted');assertCalligraphy(word,'aula');
+  const student=live.action.strokes.map(path=>path.map(([x,y])=>[x*width,y*height]));
+  assertCalligraphy(inArea(student,[63,9,171,64]),'aula');
+  assert.deepEqual(teacher.slice(word.length),[pen]);assert.deepEqual(student.slice(word.length),[pen]);
+  f.event('pointerup',[330,117]);f.mounted.clear();
+  f.trace(cursiveWord.map(([x,y])=>[x+180,y+33]));
+  assertCalligraphy(f.read(),'aula');assert.equal(f.calls.length,1);assert.equal(f.timers.size,0);
+ }finally{f.close();}
+});
+
 test('palavra confirmada pode reaparecer localmente depois de limpar o quadro',async()=>{
  const f=board({live:true});
  try{

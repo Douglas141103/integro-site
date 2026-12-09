@@ -151,14 +151,17 @@ export function mountInkApi({panel,canvas,surface,canWrite,color,width,publish,r
   else liveTimer=win.setTimeout(()=>sendLive('drawing'),delay);
  }
  function buildPreview(){
-  if(measuredRevision!==revision){
-   math=analyzeMathInk(strokes);
-   const recalled=wordMemory.recognize(strokes,math);
+  // The live pen path is painted and sent separately until pointerup.
+  const finished=current?strokes.slice(0,-1):strokes;
+  const finishedRevision=current?revision-1:revision;
+  if(measuredRevision!==finishedRevision){
+   math=analyzeMathInk(finished);
+   const recalled=wordMemory.recognize(finished,math);
    const occupied=recalled.flatMap(group=>group.strokeIndices);
-   localCharacters=[...recalled,...validatedReadings(recognizeLocalCharacters(strokes,math),strokes.length,occupied)];
-   measuredRevision=revision;
+   localCharacters=[...recalled,...validatedReadings(recognizeLocalCharacters(finished,math),finished.length,occupied)];
+   measuredRevision=finishedRevision;
   }
-  const firm=field('strength').value==='firm',geometry=tidyInk(strokes,hint,firm,curveCache,math);
+  const firm=field('strength').value==='firm',geometry=tidyInk(finished,hint,firm,curveCache,math);
   preview=limitInkPoints(firm?applyLettering(geometry,confirmed,localCharacters,math):geometry);renderSoon();buttons();
   sendLive('adjusted');
  }
@@ -172,6 +175,14 @@ export function mountInkApi({panel,canvas,surface,canWrite,color,width,publish,r
   status(!writable?'Aguarde o professor liberar o quadro.':'Escreva no quadro para começar.');
   renderSoon();buttons();
  }
+ function operatorIndices(info){
+  return [info.barIndex,...(info.barIndices||[]),...(info.plusPairs||[]).flat(),...(info.equalPairs||[]).flat()];
+ }
+ function confirmReadings(groups,source,useLettering){
+  if(useLettering)wordMemory.learn(source,groups);
+  const occupied=new Set(groups.flatMap(group=>group.strokeIndices));
+  confirmed=[...confirmed.filter(g=>g.strokeIndices.every(i=>!occupied.has(i))),...groups];
+ }
  async function review(manual=true){
   if(!canEdit()||current||!strokes.length||pending||checked===revision||!manual&&failed===revision)return;
   const now=Date.now();
@@ -180,7 +191,7 @@ export function mountInkApi({panel,canvas,surface,canWrite,color,width,publish,r
   if(now<next){win.clearTimeout(timer);timer=win.setTimeout(()=>review(manual),next-now);return;}
   cancel();const stamp=version;
   if(typeof recognize!=='function'){local('Serviço de IA indisponível. Confira a prévia com suavização local.');return;}
-  const ctl=new win.AbortController(),sourceRevision=revision,sourceCount=strokes.length;
+  const ctl=new win.AbortController(),sourceRevision=revision,source=strokes.slice(),sourceMath=math;
   pending={controller:ctl,manual};state='recognizing';reviewTimes.push(now);
   status('Traços ajustados. A IA está revisando o desenho.');buttons();
   try{
@@ -190,22 +201,23 @@ export function mountInkApi({panel,canvas,surface,canWrite,color,width,publish,r
    if(revision!==sourceRevision){
     // An automatic reading of the previous word may finish while the next word
     // is being written. Only reuse groups that the new pen strokes did not touch.
-    if(Array.isArray(result?.characters)){
-     let safe=validatedReadings(result.characters,sourceCount);
-     for(const extra of strokes.slice(sourceCount))safe=unaffectedReadings(safe,strokes,extra);
-     const occupied=new Set(safe.flatMap(group=>group.strokeIndices));
-     confirmed=[...confirmed.filter(g=>g.strokeIndices.every(i=>!occupied.has(i))),...safe];
+    if(['ink','fraction'].includes(result?.kind)&&Array.isArray(result.characters)){
+     const reserved=[...operatorIndices(sourceMath),...operatorIndices(math),...operatorIndices(result)];
+     let safe=validatedReadings(result.characters,source.length,reserved);
+     for(const extra of strokes.slice(source.length))safe=unaffectedReadings(safe,source,extra);
+     if(safe.length){
+      confirmReadings(safe,source,useLettering);
+      if(current)buildPreview();
+     }
     }
     return;
    }
    if(!result||!['ink','fraction','shape','uncertain'].includes(result.kind)){failed=revision;automaticAfter=Date.now()+60000;local('Resposta inesperada da IA. A prévia usa suavização local.');return;}
    checked=revision;failed=-1;
    if(result.kind==='uncertain'){local('A IA teve dúvida. A prévia usa suavização local e preserva a disposição dos traços.');return;}
-   if(Array.isArray(result.characters)){
-    const fresh=validatedReadings(result.characters,sourceCount,[...math.barIndices,...math.plusPairs.flat(),...(math.equalPairs||[]).flat()]);
-    if(useLettering)wordMemory.learn(strokes,fresh);
-    const replaced=new Set(fresh.flatMap(g=>g.strokeIndices));
-    confirmed=[...confirmed.filter(g=>g.strokeIndices.every(i=>!replaced.has(i))),...fresh];
+   if(result.kind!=='shape'&&Array.isArray(result.characters)){
+    const fresh=validatedReadings(result.characters,source.length,[...operatorIndices(math),...operatorIndices(result)]);
+    confirmReadings(fresh,source,useLettering);
    }
    hint=result;state='ready';buildPreview();
    const note=result.barIndices?.length>1?'Frações identificadas. Cada barra foi ajustada no lugar.':result.kind==='fraction'?'Fração identificada. Numerador e denominador permanecem onde você escreveu.':result.kind==='shape'&&shapeNames[result.shape]?'Figura identificada: '+shapeNames[result.shape]+'. Confira o contorno no quadro.':'Ajuste pronto. A posição e o tamanho da escrita foram preservados.';
