@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content"><meta name="robots" content="noindex,nofollow"><title>Aulas online | INTEGRO</title><link rel="stylesheet" href="./style.css?v=20261209-aulas"></head>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content"><meta name="robots" content="noindex,nofollow"><title>Aulas online | INTEGRO</title><link rel="stylesheet" href="./style.css?v=20261209-agenda2"></head>
 <body>
 <a class="skip-link" href="#main-content">Ir para o conteúdo</a>
 <header><a class="brand" href="/portal-familia/dashboard.html"><img src="/logo-whatsapp.png" alt=""><span>INTEGRO<small>Aulas online</small></span></a><nav aria-label="Portal"><a id="back" href="/portal-familia/dashboard.html">Voltar ao portal</a><span id="user"></span></nav></header>
@@ -13,10 +13,27 @@
  <div class="login-actions"><a class="button" href="/portal-familia/">Entrar como família</a><a class="button secondary" href="/portal-professor/">Entrar como professor</a><a class="button secondary" href="/portal/">Entrar como gestão</a></div>
 </section>
 <section id="rejoin" hidden class="card rejoin-card"><div><h2>Voltar à chamada</h2><p id="rejoin-reason" class="muted"></p></div><button id="retry-room">Entrar novamente</button></section>
-<section id="workspace" hidden aria-labelledby="agenda-title"><div class="section-title"><div><p class="eyebrow">AULAS ONLINE</p><h1 id="agenda-title">Turmas e encontros</h1></div><button id="refresh" class="secondary">Atualizar</button></div>
-<details class="connection-guide"><summary>Como preparar a chamada</summary><p>A sala abre no navegador. Antes de entrar, conecte seus fones e confira as permissões de câmera e microfone. Se a conexão cair, tente outra rede e use o botão <strong>Entrar novamente</strong> quando ele aparecer.</p></details>
-<details id="admin" hidden class="card"><summary>Criar turma de aulas online</summary><form id="class-form" class="form-grid"><label>Nome da turma<input name="title" maxlength="120" required placeholder="Ex.: Reforço de matemática — tarde"></label><label>Professor<select name="teacher_id" required></select></label><button>Criar turma</button></form></details>
-<div id="classes" class="classes"></div></section>
+<section id="workspace" hidden aria-labelledby="agenda-title">
+ <div class="agenda-heading">
+  <div><h1 id="agenda-title">Agenda de aulas</h1><p id="agenda-subtitle"></p></div>
+  <button id="refresh" type="button" class="secondary"><svg class="agenda-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7v5h-5m-11 5v-5h5m10-1a7 7 0 0 0-12-5m-2 7a7 7 0 0 0 12 5"/></svg><span>Atualizar</span></button>
+ </div>
+ <div class="agenda-navigation">
+ <nav class="agenda-tabs" aria-label="Áreas das aulas online">
+  <button type="button" data-agenda-view="agenda" aria-controls="classes" aria-pressed="true"><svg class="agenda-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1ZM8 3v4m8-4v4M4 10h16m-12 4h3"/></svg><span>Agenda</span></button>
+  <button type="button" data-agenda-view="classes" aria-controls="classes" aria-pressed="false"><svg class="agenda-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m3 8 9-4 9 4-9 4-9-4Zm4 3v5c3 3 7 3 10 0v-5m4-3v7"/></svg><span>Turmas</span></button>
+  <button type="button" data-agenda-view="history" aria-controls="classes" aria-pressed="false"><svg class="agenda-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11a8 8 0 1 1 2.1 6.4M4 6v5h5m3-4v5l3 2"/></svg><span>Histórico</span></button>
+ </nav>
+ <label class="agenda-filter" id="class-filter-label" hidden>Turma <select id="class-filter"></select></label>
+ <label class="agenda-filter" id="student-filter-label" hidden>Aluno <select id="student-filter"></select></label>
+ </div>
+ <details id="admin" hidden class="agenda-create">
+  <summary>Criar turma de aulas online</summary>
+  <form id="class-form" class="form-grid"><label>Nome da turma<input name="title" maxlength="120" required placeholder="Ex.: Reforço de matemática — tarde"></label><label>Professor<select name="teacher_id" required></select></label><button>Criar turma</button></form>
+ </details>
+ <div id="classes" class="classes"></div>
+ <details class="connection-guide"><summary>Como preparar a chamada</summary><p>A sala abre no navegador. Antes de entrar, conecte seus fones e confira as permissões de câmera e microfone. Se a conexão cair, tente outra rede e use o botão <strong>Entrar novamente</strong> quando ele aparecer.</p></details>
+</section>
 <section id="classroom" hidden class="card classroom">
  <div class="room-header"><div><p class="eyebrow"><span class="live-dot"></span> SALA AO VIVO</p><h2 id="room-title"></h2><p id="connection" class="muted" role="status"></p></div><button id="fullscreen" class="secondary icon-button" data-icon="expand" aria-label="Expandir sala">Expandir</button></div>
  <div id="room-shortcuts" class="room-shortcuts" role="group" aria-label="Ferramentas da aula" hidden>
@@ -59,4 +76,4 @@
 </section>
 <section id="deliveries" hidden class="card"><div class="section-title"><div><p class="eyebrow">CADERNO E DEVOLUTIVAS</p><h2 id="delivery-title"></h2></div><button id="close-deliveries" class="secondary">Fechar</button></div>
 <form id="submission-form" class="form-grid" hidden><label>Aluno<select name="student_id" required></select></label><label>Atividade<input name="title" maxlength="160" required placeholder="Ex.: Exercícios da aula"></label><label class="wide">Recado para o professor<textarea name="message" maxlength="5000" rows="2"></textarea></label><label class="wide">Fotos do caderno ou PDF (até 10 arquivos, 10 MB cada)<input name="files" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" multiple required></label><button>Enviar atividade</button></form><div id="submissions"></div></section>
-</main><footer>Instituto Integro · Acompanhamento próximo, mesmo a distância.</footer><script src="/portal/config.js"></script><script src="./config.js?v=20261022-layout4"></script><script type="module" src="./app.js?v=20261209-aulas"></script></body></html>
+</main><footer>Instituto Integro · Acompanhamento próximo, mesmo a distância.</footer><script src="/portal/config.js"></script><script src="./config.js?v=20261022-layout4"></script><script type="module" src="./app.js?v=20261209-agenda2"></script></body></html>

@@ -4,6 +4,7 @@ import {DirectRoom,directView} from './direct-room.mjs?v=20261209-aulas';
 import {mountCollaboration} from './collaboration.mjs?v=20261209-aulas';
 import {mountRoomPanels} from './room-panels.mjs?v=20261209-aulas';
 import {decorateRoom,mediaControls,mountParticipants} from './room-hud.mjs?v=20261209-aulas';
+import {renderAgenda,nextAgendaChange} from './agenda.mjs?v=20261209-agenda2';
 
 const $=id=>document.getElementById(id);
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -16,16 +17,25 @@ const clientId=crypto.randomUUID();
 let Room,RoomEvent,Track,VideoPresets;
 async function callDirect(action,data={}){const {data:result,error}=await db.rpc('online_call',{p_action:action,p_data:{client_id:clientId,...data,protocol:3}}).abortSignal(AbortSignal.timeout(12000));if(error)throw error;return result;}
 const labels={scheduled:'Agendada',live:'Sala aberta',ended:'Encerrada',cancelled:'Cancelada',received:'Recebida',reviewing:'Em correção',returned:'Devolvida'};
-const state={classes:[],options:null,role:null,delivery:null,room:null,roomLesson:null,teacher:false,online:false};
+const state={classes:[],options:null,role:null,view:'agenda',delivery:null,room:null,roomLesson:null,teacher:false,online:false};
 let activeRefresh,queuedRefresh;
+let nextClockChange=Infinity;
+let agendaFilter='';
+const formDrafts=new Map();
+const savingForms=new Set();
+const expandedClasses=new Set();
+const studentByLesson=new Map();
 function roomFeedback(message,error=false){$('room-feedback').textContent=message;$('room-feedback').hidden=!message;$('room-feedback').className='room-feedback'+(error?' error':'');}
-const notice=(message,error=false)=>{$('notice').textContent=message;$('notice').className='notice'+(error?' error':'');if(state.room)roomFeedback(message,error);};
+function notice(message,error=false){
+ const el=$('notice');el.hidden=!message;el.textContent=message;el.className='notice'+(error?' error':'');
+ delete el.dataset.health;
+ if(state.room&&message)roomFeedback(message,error);
+}
 decorateRoom($('classroom'));
 function updateMedia(){if(state.room)mediaControls($('classroom'),state.room.localParticipant,Boolean(state.room.self?.micBlocked));}
 function showReentry(text){document.body.classList.remove('in-call');if(document.fullscreenElement===$('classroom'))document.exitFullscreen?.().catch(()=>{});$('rejoin').hidden=!state.reentry;$('rejoin-reason').textContent=text;}
 
 const date=value=>new Date(value).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
-const inputDate=value=>{const d=new Date(value);return new Date(d-d.getTimezoneOffset()*60000).toISOString().slice(0,16);};
 const options=items=>items.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');
 async function rpc(action,data={}){const {data:result,error}=await db.rpc('online_portal',{p_action:action,p_data:data});if(error)throw error;return result;}
 async function api(action,data){
@@ -36,25 +46,102 @@ async function api(action,data){
  const result=await response.json();if(!response.ok)throw Error(result.error||'Não foi possível abrir a sala.');return result;
 }
 async function health(){
- state.online=false;
- if(direct){try{state.online=Boolean(window.RTCPeerConnection&&navigator.mediaDevices&&(await callDirect('health')).ok);}catch{}return;}
- if(server){try{const r=await fetch(server+'/api/health',{signal:AbortSignal.timeout(4000)});state.online=r.ok;}catch{}}
+ try{
+  if(direct)return Boolean(window.RTCPeerConnection&&navigator.mediaDevices&&(await callDirect('health')).ok);
+  if(server)return (await fetch(server+'/api/health',{signal:AbortSignal.timeout(4000)})).ok;
+ }catch{/* The agenda and notebook also work when video is unavailable. */}
+ return false;
+}
+function formKey(form){return form.closest('[data-class]').dataset.class+'/'+form.dataset.form;}
+function rememberInputs(event){
+ const field=event.target;
+ if(field.matches('select[data-join-student]'))studentByLesson.set(field.dataset.joinStudent,field.value);
+ const form=field.closest('form[data-form]');
+ if(form)formDrafts.set(formKey(form),Object.fromEntries(new FormData(form)));
+}
+$('classes').addEventListener('input',rememberInputs);
+$('classes').addEventListener('change',rememberInputs);
+function applyValue(field,value){
+ if(field && (field.tagName!=='SELECT'||Array.from(field.options).some(option=>option.value===value)))field.value=value;
+}
+function isStaff(){return state.role==='integro_admin'||state.role==='professor';}
+function filteredClasses(){
+ if(!agendaFilter)return state.classes;
+ if(isStaff())return state.classes.filter(group=>group.id===agendaFilter);
+ return state.classes.filter(group=>group.students.some(student=>student.id===agendaFilter))
+  .map(group=>({...group,students:group.students.filter(student=>student.id===agendaFilter)}));
+}
+function updateFilters(){
+ const staff=isStaff();
+ const items=staff?state.classes.map(group=>({id:group.id,name:group.title}))
+  :Array.from(new Map(state.classes.flatMap(group=>group.students.map(student=>[student.id,student]))).values());
+ items.sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));
+ $('class-filter-label').hidden=!staff||items.length<2;
+ $('student-filter-label').hidden=staff||items.length<2;
+ const select=$(staff?'class-filter':'student-filter');
+ select.innerHTML='<option value="">'+(staff?'Todas as turmas':'Todos os alunos')+'</option>'+options(items);
+ if(agendaFilter&&(items.length<2||!items.some(item=>item.id===agendaFilter))){
+  agendaFilter='';closeDeliveries();
+ }
+ select.value=agendaFilter;
+}
+for(const id of ['class-filter','student-filter']){
+ $(id).addEventListener('change',event=>{
+  agendaFilter=event.target.value;$('deliveries').hidden=true;render();
+ });
 }
 function render(){
- $('classes').innerHTML=state.classes.length?state.classes.map(c=>`<article class="card" data-class="${esc(c.id)}">
- <div class="class-head"><div><h3>${esc(c.title)}</h3><p class="muted">Professor: ${esc(c.teacher_name)}</p></div><span class="badge">${c.enrolled_count}/4 alunos${c.active?'':' · Arquivada'}</span></div>
- <div class="roster">${c.students.map(s=>`<span>${esc(s.name)} ${c.can_manage&&c.active?`<button aria-label="Retirar ${esc(s.name)} da turma" data-action="unenroll" data-student="${esc(s.id)}">×</button>`:''}</span>`).join('')}</div>
- ${c.can_manage&&c.active?`<details><summary>Organizar turma e agendar aula</summary>
- <form data-form="enroll" class="form-grid"><label>Matricular aluno<select name="student_id" required><option value="">Selecione</option>${options(state.options.students.filter(s=>!c.students.some(e=>e.id===s.id)))}</select></label><button ${c.enrolled_count>=4?'disabled':''}>Matricular na turma</button></form>
- <form data-form="lesson" class="form-grid"><label class="wide">Tema do encontro<input name="title" maxlength="160" required></label><label>Início<input name="starts_at" type="datetime-local" value="${inputDate(Date.now()+600000)}" required></label><label>Fim<input name="ends_at" type="datetime-local" value="${inputDate(Date.now()+600000+5400000)}" required></label><button>Agendar encontro</button></form>
- <button class="secondary" data-action="archive">Arquivar turma</button></details>`:''}
- ${c.lessons.length?c.lessons.map(l=>`<div class="lesson"><div><strong>${esc(l.title)}</strong><p class="muted">${esc(date(l.starts_at))} até ${esc(new Date(l.ends_at).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}))}</p><span class="badge">${labels[l.status]}</span></div><div class="actions">
- ${['scheduled','live'].includes(l.status)&&c.active?`${c.can_manage?`<button data-action="start" data-room-ready data-lesson="${l.id}" ${state.online?'':'disabled'}>${l.status==='live'?'Entrar como professor':'Abrir sala'}</button>`:`<select aria-label="Aluno que entrará na aula" data-join-student="${l.id}">${options(c.students)}</select><button data-action="join" ${l.status==='live'?'data-room-ready':''} data-lesson="${l.id}" ${l.status==='live'&&state.online?'':'disabled'}>Entrar na aula</button>`}`:''}
- <button class="secondary" data-action="deliveries" data-lesson="${l.id}">${c.can_manage?'Fotos e correções':'Atividade e devolutiva'}</button>
- ${c.can_manage&&l.status==='live'?`<button class="danger" data-action="end" data-lesson="${l.id}">Encerrar aula</button>`:''}
- ${c.can_manage&&l.status==='scheduled'?`<button class="secondary" data-action="cancel" data-lesson="${l.id}">Cancelar encontro</button>`:''}
- </div></div>`).join(''):'<p class="muted">Nenhum encontro agendado nesta turma.</p>'}</article>`).join(''):'<div class="card"><h3>Nenhuma turma disponível</h3><p class="muted">As turmas aparecem aqui quando o professor matricula o aluno. Cada família acessa apenas os alunos vinculados à sua conta.</p></div>';
+ const host=$('classes'),active=document.activeElement;
+ const activeForm=host.contains(active)?active.closest('form[data-form]'):null;
+ const focusKey=activeForm?formKey(activeForm):null;
+ const activeStudent=host.contains(active)?active.dataset.joinStudent:null;
+ for(const tools of host.querySelectorAll('details[data-class-tools]')){
+  const id=tools.closest('[data-class]').dataset.class;
+  if(tools.open)expandedClasses.add(id);else expandedClasses.delete(id);
+ }
+ host.innerHTML=renderAgenda({...state,classes:filteredClasses()});
+ nextClockChange=nextAgendaChange(state.classes);
+ for(const tools of host.querySelectorAll('details[data-class-tools]')){
+  if(expandedClasses.has(tools.closest('[data-class]').dataset.class))tools.open=true;
+ }
+ for(const form of host.querySelectorAll('form[data-form]')){
+  const key=formKey(form);
+  for(const [name,value] of Object.entries(formDrafts.get(key)||{}))applyValue(form.elements.namedItem(name),value);
+  const submit=form.querySelector('button');
+  if(savingForms.has(key)&&submit&&!submit.disabled){submit.disabled=true;submit.dataset.pendingSave='';}
+  if(key===focusKey&&active.name)form.elements.namedItem(active.name)?.focus({preventScroll:true});
+ }
+ for(const field of host.querySelectorAll('select[data-join-student]')){
+  const id=field.dataset.joinStudent;
+  if(studentByLesson.has(id))applyValue(field,studentByLesson.get(id));
+  if(id===activeStudent)field.focus({preventScroll:true});
+ }
 }
+function updateNavigation(){
+ const staff=isStaff();
+ $('agenda-title').textContent=staff?(state.role==='integro_admin'?'Gestão de aulas':'Painel do professor'):'Minhas aulas';
+ for(const button of $('workspace').querySelectorAll('[data-agenda-view]')){
+  button.setAttribute('aria-pressed',String(button.dataset.agendaView===state.view));
+  if(button.dataset.agendaView==='classes')button.querySelector('span').textContent=staff?'Turmas':'Minhas turmas';
+ }
+ $('admin').hidden=!staff||state.view!=='classes'||!state.options;
+}
+function openView(view){
+ if(!state.role||!['agenda','classes','history'].includes(view))return;
+ if(state.view!==view){state.view=view;updateNavigation();render();}
+}
+$('workspace').addEventListener('click',event=>{
+ const button=event.target.closest('[data-agenda-view],[data-open-view],[data-create-class]');
+ if(!button)return;
+ const create=button.hasAttribute('data-create-class');
+ const view=create?'classes':button.dataset.agendaView||button.dataset.openView;
+ openView(view);
+ if(create&&!$('admin').hidden){
+  $('admin').open=true;$('class-form').elements.title.focus();
+ }else if(button.hasAttribute('data-open-view')){
+  $('workspace').querySelector('[data-agenda-view="'+view+'"]')?.focus();
+ }
+});
 function refresh(quiet=false){
  if(activeRefresh){
   if(quiet)return activeRefresh;
@@ -67,18 +154,30 @@ function refresh(quiet=false){
 }
 async function refreshAgenda(quiet){
   const data=await rpc('list');const changed=JSON.stringify(state.classes)!==JSON.stringify(data.classes);
+  const roleChanged=data.role!==state.role;
+  if(roleChanged){
+   state.options=null;state.view='agenda';agendaFilter='';formDrafts.clear();studentByLesson.clear();expandedClasses.clear();
+   closeDeliveries();
+   $('class-form').elements.teacher_id.replaceChildren();
+  }
   const portal={integro_admin:'/portal/dashboard.html',professor:'/portal-professor/dashboard.html'}[data.role]||'/portal-familia/dashboard.html';
   $('back').href=portal;document.querySelector('header .brand').href=portal;
   if(['integro_admin','professor'].includes(data.role)&&!state.options)state.options=await rpc('options');
   state.classes=data.classes;state.role=data.role;
-  $('admin').hidden=!state.options;
+  if(changed||roleChanged)updateFilters();
+  updateNavigation();
   if(state.options&&!$('class-form').elements.teacher_id.options.length)$('class-form').elements.teacher_id.innerHTML=options(state.options.teachers);
-  if(changed||!$('classes').firstElementChild)render();
-  const previouslyOnline=state.online;await health();
+  if(changed||roleChanged||!$('classes').firstElementChild||(state.view!=='classes'&&Date.now()>=nextClockChange))render();
+  const previouslyOnline=state.online;state.online=await health();
   if(previouslyOnline!==state.online){
    for(const button of $('classes').querySelectorAll('[data-room-ready]'))button.disabled=!state.online;
   }
-  if(!quiet)notice(state.online?(direct?'Chamada pelo navegador disponível. Escolha seu encontro abaixo.':'Servidor de aulas disponível. Escolha um encontro abaixo.'):direct?'Não foi possível preparar a chamada. Use um navegador atualizado e clique em Atualizar. Agenda e atividades continuam disponíveis.':server?'O servidor de vídeo está indisponível. Você pode consultar a agenda, enviar atividades e acompanhar devolutivas.':'Acesso externo ao vídeo em preparação. Agenda, fotos do caderno e devolutivas estão disponíveis.');
+  if(!quiet||previouslyOnline!==state.online||roleChanged){
+   if(!state.online){
+    notice('Chamada indisponível no momento. A agenda e o Caderno estão disponíveis. Use Atualizar para tentar de novo.');
+    $('notice').dataset.health='unavailable';
+   }else if(!quiet||$('notice').dataset.health||roleChanged)notice('');
+  }
 }
 async function act(button,fn,isCurrent=()=>true){
  if(button)button.disabled=true;
@@ -90,20 +189,33 @@ $('class-form').addEventListener('submit',event=>{event.preventDefault();act(eve
 });});
 $('classes').addEventListener('submit',event=>{
  event.preventDefault();const form=event.target;const c=state.classes.find(c=>c.id===form.closest('[data-class]').dataset.class);
+ const key=formKey(form),draft=formDrafts.get(key);
+ if(savingForms.has(key))return;
+ savingForms.add(key);
  act(event.submitter,async()=>{const data=Object.fromEntries(new FormData(form));data.class_id=c.id;
   if(form.dataset.form==='lesson'){
    const start=new Date(data.starts_at),end=new Date(data.ends_at);
    if(end<=start||end-start>14400000)throw Error('O fim deve ser depois do início, com duração máxima de quatro horas.');
    data.starts_at=start.toISOString();data.ends_at=end.toISOString();
   }
-  await rpc(form.dataset.form==='lesson'?'lesson_create':'enroll',data);await refresh();notice('Salvo com sucesso.');
+  await rpc(form.dataset.form==='lesson'?'lesson_create':'enroll',data);
+  if(formDrafts.get(key)===draft){
+   formDrafts.delete(key);
+   for(const visible of $('classes').querySelectorAll('form[data-form]'))if(formKey(visible)===key)visible.reset();
+  }
+  await refresh();notice(form.dataset.form==='lesson'?'Encontro agendado.':'Aluno matriculado na turma.');
+ }).finally(()=>{
+  savingForms.delete(key);
+  for(const button of $('classes').querySelectorAll('button[data-pending-save]')){
+   if(formKey(button.form)===key){delete button.dataset.pendingSave;button.disabled=false;}
+  }
  });
 });
 $('classes').addEventListener('click',event=>{
  const button=event.target.closest('button[data-action]');if(!button)return;
  const c=state.classes.find(c=>c.id===button.closest('[data-class]').dataset.class);
  const l=c.lessons.find(l=>l.id===button.dataset.lesson);
- if(button.dataset.action==='deliveries'){act(null,()=>showDeliveries(c,l));return;}
+ if(button.dataset.action==='deliveries'){act(null,()=>showDeliveries(c,l,button));return;}
  act(button,async()=>{
   if(button.dataset.action==='unenroll'){await rpc('unenroll',{class_id:c.id,student_id:button.dataset.student});await refresh();}
   if(button.dataset.action==='archive'){await rpc('class_archive',{class_id:c.id});await refresh();}
@@ -115,7 +227,7 @@ $('classes').addEventListener('click',event=>{
    state.joining=true;
    try{
     if(state.room)await state.room.disconnect();
-    const student=button.closest('.lesson').querySelector('select')?.value;
+    const student=button.closest('.lesson').querySelector('[data-join-student]')?.value;
     const result=await api(button.dataset.action,{lesson_id:l.id,student_id:student});
     state.reentry={lesson:l,student_id:student,teacher:result.isTeacher};$('rejoin').hidden=true;
     if(direct)await connectDirect(result,l);else await connectRoom(result,l);await refresh(true);
@@ -193,7 +305,7 @@ $('room-files').onclick=()=>act(null,async()=>{
  const c=state.classes.find(c=>c.lessons.some(l=>l.id===state.roomLesson?.id));
  if(!c||!state.roomLesson)return;
  if(document.fullscreenElement)await document.exitFullscreen();
- await showDeliveries(c,state.roomLesson);
+ await showDeliveries(c,state.roomLesson,$('room-files'));
 });
 $('retry-room').onclick=event=>act(event.currentTarget,async()=>{
  if(!state.reentry||state.joining)return;
@@ -203,17 +315,23 @@ $('retry-room').onclick=event=>act(event.currentTarget,async()=>{
  }finally{state.joining=false;}
 });
 
-async function showDeliveries(c,l){
+function focusNotebook(){
+ const title=$('delivery-title');
+ title.tabIndex=-1;title.focus({preventScroll:true});
+ $('deliveries').scrollIntoView({behavior:'smooth',block:'start'});
+}
+async function showDeliveries(c,l,opener){
  const form=$('submission-form');
- if(state.delivery?.lesson.id===l.id){
-  $('deliveries').scrollIntoView({behavior:'smooth',block:'start'});return;
+ const studentId=!c.can_manage?agendaFilter:'';
+ if(state.delivery?.lesson.id===l.id&&state.delivery.studentId===studentId){
+  state.delivery.opener=opener;$('deliveries').hidden=false;focusNotebook();return;
  }
- state.delivery={lesson:l,canManage:c.can_manage,submissions:[],read:0};
+ state.delivery={lesson:l,studentId,canManage:c.can_manage,opener,submissions:[],read:0};
  form.reset();form.querySelector('button').disabled=false;
- form.elements.student_id.innerHTML=options(c.students);
+ form.elements.student_id.innerHTML=options(studentId?c.students.filter(student=>student.id===studentId):c.students);
  form.hidden=c.can_manage;
  $('delivery-title').textContent=l.title;$('deliveries').hidden=false;
- $('deliveries').scrollIntoView({behavior:'smooth',block:'start'});
+ focusNotebook();
  await loadSubmissions(state.delivery);
 }
 function validateFiles(files){
@@ -249,7 +367,9 @@ async function loadSubmissions(view){
  list.textContent='Carregando atividades deste encontro…';
  let loaded;
  try{
-  const submissions=await rpc('submissions',{lesson_id:view.lesson.id});
+  const query={lesson_id:view.lesson.id};
+  if(view.studentId)query.student_id=view.studentId;
+  const submissions=await rpc('submissions',query);
   if(!current())return;
   loaded=await Promise.all(submissions.map(async s=>({...s,original:await fileList(s.id,'original'),correction:(view.canManage||s.status==='returned')?await fileList(s.id,'correction'):[]})));
  }catch{
@@ -288,9 +408,15 @@ $('submissions').addEventListener('submit',event=>{
   if(state.delivery===view)notice(review.status==='returned'?'Devolutiva enviada ao aluno.':'Correção salva. A família verá quando você devolver.');
  },()=>state.delivery===view).finally(()=>{delete form.dataset.saving;});
 });
-$('close-deliveries').onclick=()=>{
+function closeDeliveries(){
  state.delivery=null;$('deliveries').hidden=true;$('submission-form').reset();$('submissions').replaceChildren();
  $('submissions').removeAttribute('aria-busy');
+}
+$('close-deliveries').onclick=()=>{
+ const opener=state.delivery?.opener;
+ closeDeliveries();
+ const fallback=state.room?$('room-files'):$('workspace').querySelector('[data-agenda-view][aria-pressed="true"]');
+ (opener?.isConnected?opener:fallback)?.focus();
 };
 $('refresh').onclick=event=>act(event.currentTarget,()=>refresh());
 try{
