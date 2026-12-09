@@ -46,3 +46,85 @@ button:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid #88
  .chat-composing #chat-message{height:52px;min-height:52px}
  .chat-composing .chat-panel{padding:6px 8px}
 }
+
+/* The agenda is the landing view for signed-in families and staff. */
+.skip-link {
+ position: fixed;
+ inset: .5rem auto auto .5rem;
+ z-index: 110;
+ transform: translateY(-160%);
+ background: white;
+ padding: .75rem 1rem;
+ border-radius: .5rem;
+}
+.skip-link:focus { transform: none; }
+body:has(#workspace:not([hidden])) .hero { display: none; }
+.hero h1 { margin: 0; }
+.hero p { margin-bottom: 0; }
+.hero-note strong { font-size: clamp(1.25rem, 2vw, 1.65rem); }
+.hero-note { gap: .35rem; }
+#workspace .section-title { margin: 1.25rem 0 .75rem; align-items: center; }
+#agenda-title { margin: .25rem 0 0; font-size: clamp(1.5rem, 3vw, 2.125rem); }
+#workspace .eyebrow { color: #476755; }
+.connection-guide { color: #456451; }
+.connection-guide summary { width: fit-content; padding: .65rem 0; }
+.connection-guide p { max-width: 66ch; margin: 0 0 .75rem; line-height: 1.6; }
+#classes { margin-top: 1rem; }
+#classes > .card { margin: 0; }
+.login-actions { display: flex; flex-wrap: wrap; gap: .6rem; }
+.login-actions .button { display: inline-flex; align-items: center; justify-content: center; }
+#user, .class-head h3, .lesson strong, #room-title, #delivery-title, .submission p, .feedback { overflow-wrap: anywhere; }
+#login a, #refresh, .actions button { min-height: 44px; font-size: .875rem; }
+.actions, .class-head > div, .lesson > div { min-width: 0; max-width: 100%; }
+.actions select, .form-grid > label { min-width: 0; }
+.room-shortcuts button { position: relative; }
+.chat-unread {
+ display: inline-grid;
+ place-items: center;
+ min-width: 1.35rem;
+ height: 1.35rem;
+ padding: 0 .25rem;
+ border-radius: 1rem;
+ color: #fff;
+ background: #176144;
+ font-size: .75rem;
+ font-weight: 700;
+ line-height: 1;
+}
+.chat-announcement {
+ position: absolute;
+ width: 1px;
+ height: 1px;
+ padding: 0;
+ overflow: hidden;
+ clip-path: inset(50%);
+ white-space: nowrap;
+}
+:where(input, select, textarea):focus-visible { outline: 3px solid #347349; outline-offset: 2px; }
+@media (max-width: 720px) {
+ header { gap: .75rem; }
+ header nav { min-width: 0; }
+ #user { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+ #login .login-actions a { flex: 1 1 10rem; }
+ .hero { padding: 1.5rem; }
+ .hero-note { padding-top: .875rem; }
+ #workspace .card { padding: 1rem; }
+ .actions select, .form-grid input, .form-grid select, .form-grid textarea, .board-toolbar select, #board-text { font-size: 1rem; }
+ .lesson { gap: .75rem; }
+ .roster span { display: inline-flex; align-items: center; gap: .25rem; overflow-wrap: anywhere; }
+ .roster button { min-width: 2rem; min-height: 2rem; }
+}
+@media (max-width: 640px) {
+ .room-dock { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; }
+ .room-dock .dock-media, .room-dock .dock-tools { display: contents; }
+ .room-dock button { min-width: 0; padding: .5rem .125rem; font-size: .75rem; overflow-wrap: anywhere; }
+ .room-shortcuts button { min-height: 44px; font-size: .8125rem; }
+ .room-settings summary, .room-header #connection { font-size: .8125rem; }
+ .board-toolbar button, .participant-actions button { font-size: .8125rem; min-height: 44px; }
+ .board-toolbar label { font-size: .8125rem; }
+ .room-stage:not([data-panel="call"]) .video-name { font-size: .6875rem; }
+}
+@media (max-width: 420px) {
+ .room-shortcuts button { flex-direction: column; gap: .125rem; }
+ .room-shortcuts .chat-unread { position: absolute; top: .125rem; right: .125rem; height: 1rem; min-width: 1rem; font-size: .625rem; }
+}

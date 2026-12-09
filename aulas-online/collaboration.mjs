@@ -28,7 +28,7 @@ export class ClassroomCollaboration {
   if(this.isCoordinator){for(const person of this.peers())this.open(person);}
   else if(id)this.send(id,{kind:'sync'});
  }
- notify(){this.changed(this.state,this.ready);}
+ notify(event){this.changed(this.state,this.ready,event);}
  open(person){
   if(this.isCoordinator){
    this.send(person.id,{kind:'begin',revision:this.state.revision,allowed:this.state.allowed});
@@ -61,7 +61,9 @@ export class ClassroomCollaboration {
   }else if(msg.kind==='chat-item'&&this.pending&&this.pending.chat.length<100){
    if(validAction(msg.item?.action))this.pending.chat.push(msg.item);
   }else if(msg.kind==='ready'&&this.pending){this.state=this.pending;this.pending=null;this.ready=true;
-  }else if(msg.kind==='event'&&this.ready&&msg.event?.revision===this.state.revision+1&&validAction(msg.event.action))this.apply(msg.event);
+  }else if(msg.kind==='event'&&this.ready&&msg.event?.revision===this.state.revision+1&&validAction(msg.event.action)){
+   this.apply(msg.event);this.notify(msg.event);return;
+  }
   else return;
   this.notify();
  }
@@ -76,7 +78,7 @@ export class ClassroomCollaboration {
   if(['draw','text'].includes(a.type)&&this.state.board.length>=800){reject('O quadro está cheio. Peça ao professor para salvar e limpar.');return;}
   this.seen.add(person.id+request.id);if(this.seen.size>3000)this.seen.delete(this.seen.values().next().value);
   const event={revision:this.state.revision+1,id:request.id,author:person.id,name:person.name,isTeacher:person.isTeacher===true,time:now,action:normalize(a)};
-  this.apply(event);this.notify();
+  this.apply(event);this.notify(event);
   for(const peer of this.peers())this.send(peer.id,{kind:'event',event});
  }
  apply(event){
@@ -106,8 +108,11 @@ export function mountCollaboration(root,room){
   }
  };
  model=new ClassroomCollaboration({self,coordinatorId:room.self.coordinator_id,send:(id,msg)=>room.sendData(id,msg),peers:()=>[...room.peers.values()].map(p=>p.person),error,
-  changed(state,ready){
+  changed(state,ready,event){
    if(disposed)return;paint(state);
+   if(event?.action.type==='chat'&&event.author!==self.id){
+    root.dispatchEvent(new root.ownerDocument.defaultView.Event('room-chat-received',{bubbles:true}));
+   }
    const allowed=ready&&(self.isTeacher||state.allowed);canvas.setAttribute('aria-disabled',String(!allowed));canvas.style.cursor=allowed?'crosshair':'not-allowed';
    $('board-permission').checked=state.allowed;$('board-undo').disabled=!allowed;$('chat-send').disabled=!ready;$('chat-message').disabled=!ready;
    $('collab-status').textContent=!ready?'Conectando chat e quadro ao professor...':allowed?'Chat conectado. Você pode escrever no quadro.':'Chat conectado. Aguarde o professor liberar o desenho no quadro.';

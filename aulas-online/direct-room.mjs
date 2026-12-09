@@ -5,7 +5,7 @@ export class DirectRoom {
  constructor({call,admission,context,view,rtcFactory=config=>new RTCPeerConnection(config),mediaDevices=navigator.mediaDevices}){
   this.call=call;this.self=admission;this.context={...context,member_id:admission.member_id};
   this.view=view;this.rtcFactory=rtcFactory;this.mediaDevices=mediaDevices;
-  this.peers=new Map();this.tracks={};this.cursor=0;this.closed=false;this.lastPoll=Date.now();
+  this.peers=new Map();this.tracks={};this.cursor=0;this.closed=false;this.pollFailureSince=null;
   this.dataListeners=new Set();this.mediaRevision={};
   this.localParticipant={
    setMicrophoneEnabled:enabled=>this.setMedia('audio',enabled),
@@ -17,8 +17,8 @@ export class DirectRoom {
  async start(){
   this.view.participant(this.self.member_id,this.self.name,true);
   if(this.self.micBlocked)this.view.moderation?.(true);
-  await this.sync(this.self);this.timer=setTimeout(()=>this.poll(),1500);
-  this.watchdog=setInterval(()=>{if(Date.now()-this.lastPoll>30000)this.disconnect('A conexão com o portal foi interrompida. Entre novamente.');},3000);
+  await this.sync(this.self);
+  if(!this.closed)this.timer=setTimeout(()=>this.poll(),1500);
  }
  async request(action,extra={}){
   const result=await this.call(action,{...this.context,...extra});
@@ -27,8 +27,16 @@ export class DirectRoom {
  }
  async poll(){
   if(this.closed)return;
-  try{const data=await this.request('poll',{after:this.cursor});this.lastPoll=Date.now();await this.sync(data);}
-  catch(error){if(!this.closed)this.view.status('Reconectando ao portal. '+error.message);}
+  const started=Date.now();
+  try{
+   const data=await this.request('poll',{after:this.cursor});
+   await this.sync(data);this.pollFailureSince=null;
+  }catch(error){
+   if(this.closed)return;
+   this.pollFailureSince??=started;
+   if(Date.now()-this.pollFailureSince>=30000)await this.disconnect('A conexão com o portal foi interrompida. Entre novamente.');
+   else this.view.status('Reconectando ao portal. '+error.message);
+  }
   finally{if(!this.closed)this.timer=setTimeout(()=>this.poll(),2000);}
  }
  async sync(data){
@@ -37,6 +45,7 @@ export class DirectRoom {
   if(blocked!==Boolean(this.self.micBlocked)){
    this.self.micBlocked=blocked;
    if(blocked)await this.setMedia('audio',false);
+   if(this.closed)return;
    this.view.moderation?.(blocked);
   }
   this.view.roster?.(data.peers,this.self.member_id);
@@ -54,6 +63,13 @@ export class DirectRoom {
    const peer=this.peers.get(message.sender);
    if(peer)this.enqueue(peer,()=>this.receive(peer,message.description));
    this.cursor=Math.max(this.cursor,message.id);
+  }
+  for(const peer of this.peers.values()){
+   const pending=peer.pendingSignal;
+   if(pending&&Date.now()>=pending.retryAt){
+    pending.retryAt=Infinity;
+    this.enqueue(peer,()=>this.sendSignal(peer,pending));
+   }
   }
   this.showStatus();
  }
@@ -89,11 +105,13 @@ export class DirectRoom {
    if(this.tracks[slot])this.enqueue(peer,()=>transceiver.sender.replaceTrack(this.tracks[slot]));
   }
   pc.ontrack=event=>{
+   if(this.closed||this.peers.get(person.id)!==peer)return;
    const index=pc.getTransceivers().indexOf(event.transceiver);
    if(index===2&&!person.isTeacher)return;
    this.view.track(person.id,slots[index]||'camera',event.track,false);
   };
   pc.onconnectionstatechange=()=>{
+   if(this.closed||this.peers.get(person.id)!==peer)return;
    if(pc.connectionState==='connected'){peer.failed=false;clearTimeout(peer.timeout);}
    if(pc.connectionState==='failed'){
     peer.failed=true;
@@ -114,7 +132,23 @@ export class DirectRoom {
  }
  async describe(peer,description){
   await peer.pc.setLocalDescription(description);await this.gathered(peer.pc);
-  if(!this.closed&&peer.pc.signalingState!=='closed')await this.request('signal',{recipient:peer.person.id,description:peer.pc.localDescription.toJSON()});
+  if(this.closed||this.peers.get(peer.person.id)!==peer)return;
+  const pending={description:peer.pc.localDescription.toJSON(),attempts:0,retryAt:Infinity};
+  peer.pendingSignal=pending;
+  await this.sendSignal(peer,pending);
+ }
+ async sendSignal(peer,pending){
+  if(peer.pendingSignal!==pending)return;
+  pending.attempts++;
+  try{
+   await this.request('signal',{recipient:peer.person.id,description:pending.description});
+   peer.pendingSignal=null;
+  }catch(error){
+   if(this.closed||this.peers.get(peer.person.id)!==peer)return;
+   if(pending.attempts>=4){peer.pendingSignal=null;throw error;}
+   // Retry the gathered description after a successful presence poll.
+   pending.retryAt=Date.now()+2000*2**(pending.attempts-1);
+  }
  }
  async offer(peer,restart=false){
   if(peer.pc.signalingState!=='stable')return;
@@ -122,7 +156,7 @@ export class DirectRoom {
  }
  async receive(peer,description){
   if(description.type==='offer'){
-   if(this.self.member_id<peer.person.id)return;
+   if(this.self.member_id<peer.person.id||peer.lastAnsweredOffer===description.sdp)return;
    await peer.pc.setRemoteDescription(description);
    // The answerer must use the transceivers created by the remote offer.
    // Pre-creating its own leaves extra, unassociated senders (one-way media).
@@ -133,11 +167,15 @@ export class DirectRoom {
     await peer.senders[i].replaceTrack(this.tracks[slots[i]]||null);
    }
    await this.describe(peer,await peer.pc.createAnswer());
+   peer.lastAnsweredOffer=description.sdp;
    for(let i=0;i<peer.senders.length;i++){
     const sender=peer.senders[i],params=sender.getParameters();
     if(params.encodings?.length){params.encodings[0].maxBitrate=i===0?40000:i===2?600000:350000;await sender.setParameters(params);}
    }
-  }else if(description.type==='answer'&&peer.pc.signalingState==='have-local-offer')await peer.pc.setRemoteDescription(description);
+  }else if(description.type==='answer'&&peer.pc.signalingState==='have-local-offer'){
+   await peer.pc.setRemoteDescription(description);
+   peer.pendingSignal=null;
+  }
  }
  showStatus(){
   if(this.closed)return;
@@ -162,8 +200,10 @@ export class DirectRoom {
    if(this.closed||this.mediaRevision[slot]!==revision||(slot==='audio'&&this.self.micBlocked)){stream.getTracks().forEach(t=>t.stop());return;}
   }
   const previous=this.tracks[slot];this.tracks[slot]=track;
+  previous?.stop();
   const results=await Promise.allSettled([...this.peers.values()].map(p=>p.senders[slots.indexOf(slot)]?.replaceTrack(track)));
-  previous?.stop();this.view.track(this.self.member_id,slot,track,true);
+  if(this.closed||this.mediaRevision[slot]!==revision)return;
+  this.view.track(this.self.member_id,slot,track,true);
   const flag={audio:'isMicrophoneEnabled',camera:'isCameraEnabled',screen:'isScreenShareEnabled'}[slot];
   this.localParticipant[flag]=Boolean(track);this.view.controls(this.localParticipant);
   if(track)track.onended=()=>{if(this.tracks[slot]===track)this.setMedia(slot,false).catch(()=>{});};
@@ -193,9 +233,11 @@ export class DirectRoom {
   peer.outbox.push(text);peer.queuedBytes+=text.length;peer.flush();return true;
  }
  async disconnect(reason='Você saiu da sala. As atividades continuam disponíveis.'){
-  if(this.closed)return;this.closed=true;clearTimeout(this.timer);clearInterval(this.watchdog);
+  if(this.closed)return;this.closed=true;clearTimeout(this.timer);
   for(const p of this.peers.values()){clearTimeout(p.timeout);p.pc.close();}
-  this.peers.clear();this.dataListeners.clear();Object.values(this.tracks).forEach(t=>t?.stop());this.tracks={};this.view.closed(reason);
+  this.peers.clear();this.dataListeners.clear();Object.values(this.tracks).forEach(t=>t?.stop());this.tracks={};
+  Object.assign(this.localParticipant,{isMicrophoneEnabled:false,isCameraEnabled:false,isScreenShareEnabled:false});
+  this.view.closed(reason);
   try{await this.call('leave',this.context);}catch{/* Lease expiry also releases the seat. */}
  }
 }

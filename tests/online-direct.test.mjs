@@ -168,3 +168,84 @@ test('device sound control cannot override a teacher-muted remote participant',a
   view.blockAudio('a',false);assert.equal(audio.firstChild.muted,false);
  }finally{Object.assign(globalThis,previous);dom.window.close();}
 });
+
+test('a lost signaling acknowledgement retries the same answer without renegotiating a duplicate offer',async()=>{
+ const sent=[];let answers=0;
+ const other={id:'a',name:'Teacher',isTeacher:true};
+ const pc={iceGatheringState:'complete',signalingState:'stable',createDataChannel:()=>({}),getTransceivers:()=>[],
+  async setRemoteDescription(){},async createAnswer(){answers++;return {type:'answer',sdp:'answer-'+answers};},
+  async setLocalDescription(value){this.localDescription={toJSON:()=>value};},close(){}};
+ const room=new DirectRoom({admission:{member_id:'z',peers:[]},context:{},mediaDevices:{},rtcFactory:()=>pc,
+  view:{participant(){},status(){},closed(){}},call:async(action,data)=>{
+   if(action==='signal'){sent.push(data.description);if(sent.length===1)throw Error('Temporary network loss');}
+   return {};
+  }});
+ const offer={id:1,sender:other.id,description:{type:'offer',sdp:'offer-1'}};
+ try{
+  await room.sync({peers:[other],messages:[offer]});
+  const peer=room.peers.get(other.id);await peer.queue;
+  assert.equal(sent.length,1);assert.ok(peer.pendingSignal);
+  peer.pendingSignal.retryAt=0;
+  await room.sync({peers:[other],messages:[{...offer,id:2}]});await peer.queue;
+  await room.sync({peers:[other]});await peer.queue;
+  assert.equal(answers,1);assert.deepEqual(sent,[{type:'answer',sdp:'answer-1'},{type:'answer',sdp:'answer-1'}]);
+  assert.equal(peer.pendingSignal,null);
+ }finally{await room.disconnect();}
+});
+
+test('an answered offer cancels its retry and repeated delivery failures have a limit',async()=>{
+ for(const answered of [true,false]){
+  let attempts=0;
+  const other={id:'z',name:'Student'};
+  const pc={iceGatheringState:'complete',signalingState:'stable',createDataChannel:()=>({}),addTransceiver:()=>({sender:{}}),
+   async createOffer(){return {type:'offer',sdp:'offer'};},
+   async setLocalDescription(value){this.signalingState='have-local-offer';this.localDescription={toJSON:()=>value};},
+   async setRemoteDescription(){this.signalingState='stable';},close(){}};
+  const room=new DirectRoom({admission:{member_id:'a',peers:[]},context:{},mediaDevices:{},rtcFactory:()=>pc,
+   view:{participant(){},status(){},closed(){}},call:async action=>{
+    if(action==='signal'){attempts++;throw Error('No acknowledgement');}return {};
+   }});
+  try{
+   await room.sync({peers:[other]});const peer=room.peers.get(other.id);await peer.queue;
+   const messages=answered?[{id:1,sender:'z',description:{type:'answer',sdp:'answer'}}]:[];
+   for(let i=0;i<6;i++){
+    if(peer.pendingSignal)peer.pendingSignal.retryAt=0;
+    await room.sync({peers:[other],messages:i===0?messages:[]});await peer.queue;
+   }
+   assert.equal(attempts,answered?1:4);assert.equal(peer.pendingSignal,null);assert.equal(peer.failed,!answered);
+  }finally{await room.disconnect();}
+ }
+});
+
+test('room exit during setup or a pending camera switch cannot resurrect controls or timers',async()=>{
+ let finishSetup,finishTrack,startedTrack;
+ const switching=new Promise(resolve=>{startedTrack=resolve;});
+ const published=[];let stopped=0;
+ const room=new DirectRoom({admission:{member_id:'self',peers:[]},context:{},call:async()=>({}),
+  view:{participant(){},track(){published.push('track');},controls(){published.push('controls');},closed(){}},
+  mediaDevices:{getUserMedia:async()=>({getTracks:()=>[{stop(){stopped++;}}]})}});
+ room.sync=()=>new Promise(resolve=>{finishSetup=resolve;});
+ const setup=room.start();
+ room.peers.set('other',{pc:{close(){}},senders:[null,{replaceTrack(){startedTrack();return new Promise(resolve=>{finishTrack=resolve;});}}]});
+ const media=room.setMedia('camera',true);await switching;
+ await room.disconnect();finishSetup();finishTrack();
+ try{
+  await Promise.all([setup,media]);
+  assert.deepEqual(published,[]);assert.equal(stopped,1);assert.equal(room.localParticipant.isCameraEnabled,false);
+  assert.equal(room.timer,undefined);
+ }finally{clearTimeout(room.timer);clearInterval(room.watchdog);}
+});
+
+test('presence polling resumes after temporary errors and closes on a sustained outage',async()=>{
+ let online=false;const messages=[];
+ const room=new DirectRoom({admission:{member_id:'self',peers:[]},context:{},mediaDevices:{},
+  view:{status:text=>messages.push(text),closed:text=>messages.push(text)},call:async action=>{
+   if(action==='poll'&&!online)throw Error('Offline');return {peers:[]};
+  }});
+ try{
+  await room.poll();clearTimeout(room.timer);assert.equal(room.closed,false);assert.ok(room.pollFailureSince);
+  online=true;await room.poll();clearTimeout(room.timer);assert.equal(room.pollFailureSince,null);
+  online=false;room.pollFailureSince=Date.now()-31000;await room.poll();
+  assert.ok(room.closed);assert.match(messages.at(-1),/interrompida/);
+ }finally{await room.disconnect();}
+});
