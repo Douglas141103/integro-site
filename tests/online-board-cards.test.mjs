@@ -47,3 +47,46 @@ test('a box is one teacher-owned entry, syncs to a late arrival and disappears o
     teacherBoard.submit({type:'undo'});assert.equal(studentBoard.state.board.length,0);
   }finally{teacherBoard.clearSnapshotTimers();studentBoard.clearSnapshotTimers();}
 });
+
+test('targeted edits survive snapshots, restore stacking order, and reject stale or pupil changes',()=>{
+  const teacher={id:'p',isTeacher:true},student={id:'s',isTeacher:false};
+  let connected=false;
+  const main=new ClassroomCollaboration({self:teacher,peers:()=>connected?[student]:[],send:(_,msg)=>{copy.receive(teacher,msg);return true;}});
+  const copy=new ClassroomCollaboration({self:student,coordinatorId:'p',peers:()=>[teacher],send:(_,msg)=>{main.receive(student,msg);return true;}});
+  const shape={type:'text',text:card.title,color:'#183f36',position:[.2,.2],card};
+  const board=()=>main.state.board;
+  const edit=(base,op,extra={})=>({type:'card-change',op,target:id,base,...extra});
+  main.submit(shape);const id=board()[0].id,created=board()[0].revision;
+  main.submit({...shape,position:[.5,.5]});main.submit({type:'permission',allowed:true});
+  try{
+    assert(!main.accept(student,{id:'fake',action:edit(created,'delete')}));
+    assert(main.submit(edit(created,'resize',{scale:1.25})));
+    assert(!main.submit(edit(created,'resize',{scale:1.5})));
+    assert(main.submit(edit(board()[0].editedRevision,'move',{position:[.3,.4]})));
+    connected=true;copy.askForSync();assert.deepEqual(copy.state.board,board());
+    assert.equal(copy.state.board[0].action.cardScale,1.25);
+    assert(main.submit(edit(board()[0].editedRevision,'delete')));
+    assert.equal(copy.state.board.length,1);assert.equal(board()[0].action.position[0],.5);
+    copy.askForSync();assert.equal(copy.state.board.length,1);
+    main.submit({type:'undo'});assert.deepEqual(copy.state.board,board());assert.equal(board()[0].id,id);
+    assert.equal(board()[0].action.cardScale,1.25);assert.deepEqual(board()[0].action.position,[.3,.4]);
+    main.submit({type:'undo'});assert.deepEqual(board()[0].action.position,[.2,.2]);
+    main.submit({type:'undo'});assert.equal(board()[0].action.cardScale,undefined);assert.deepEqual(copy.state.board,board());
+    assert.equal(main.boardSlots,2);assert.equal(copy.boardPoints,main.boardPoints);
+    main.submit({type:'clear'});main.submit({type:'undo'});assert.equal(board().length,0);
+  }finally{main.clearSnapshotTimers();copy.clearSnapshotTimers();}
+});
+
+test('recovering a deleted box leaves subsequent pupil writing in place',()=>{
+  const teacher={id:'p',isTeacher:true},student={id:'s',isTeacher:false};
+  const main=new ClassroomCollaboration({self:teacher,peers:()=>[],send:()=>true});
+  main.submit({type:'text',text:card.title,color:'#183f36',position:[.5,.5],card});
+  const box=main.state.board[0];main.submit({type:'permission',allowed:true});
+  main.submit({type:'card-change',op:'delete',target:box.id,base:box.revision});
+  const restore={type:'card-recover',target:box.id,change:main.state.revision};
+  main.accept(student,{id:'note',action:{type:'text',text:'Resposta da aluna',color:'#111111',position:[.3,.8]}});
+  assert.equal(main.accept(student,{id:'not-allowed',action:restore}),false);
+  assert.equal(main.submit(restore),true);
+  assert.deepEqual(main.state.board.map(e=>e.id),[box.id,'note']);
+  assert.equal(main.submit(restore),false);assert.equal(main.boardSlots,2);
+});

@@ -1,5 +1,6 @@
 import {mountBoardPalette} from './board-palette.mjs?v=20261209-box1';
-import {validCard,cleanCard,drawCard} from './board-card.mjs?v=20261209-box1';
+import {validCard,cleanCard,drawCard,cardScales} from './board-card.mjs?v=20261209-boxedit1';
+import {mountCardControls} from './board-card-controls.mjs?v=20261209-boxedit1';
 import {mountCardEditor,showCardText} from './board-card-editor.mjs?v=20261209-box1';
 import {mountBoardZoom} from './board-zoom.mjs?v=20261209-box1';
 import {BoardPaper} from './board-paper.mjs?v=20261209-quadro1';
@@ -17,15 +18,20 @@ const wireEvent=e=>e.action.type==='tidy-ink'?{...e,action:toWireAction(e.action
 function readEvent(e){
  if(!e||!validEventId(e.id))return null;
  const action=fromWireAction(e.action);
- if(!validAction(action)||action.card&&e.isTeacher!==true)return null;
+ if(!validAction(action)||(action.card||isCardEdit(action.type))&&e.isTeacher!==true)return null;
  return action===e.action?e:{...e,action};
 }
 const validEventId=id=>typeof id==='string'&&id.length>0&&id.length<=80;
+const isCardEdit=kind=>kind==='card-change'||kind==='card-revert';
+const revision=n=>Number.isSafeInteger(n)&&n>=0;
+const validCardEntry=e=>e?.isTeacher===true&&validEventId(e.id)&&validEventId(e.author)&&revision(e.revision)&&
+ e.action?.type==='text'&&validCard(e.action.card)&&validAction(e.action);
 function normalize(a){
  if(a.type==='tidy-ink')return normalizeTidyInk(a);
  if(a.type==='math')return normalizeMathAction(a);
  if(a.type==='chat')return {type:a.type,text:a.text.trim()};
- if(a.type==='text')return {type:a.type,text:a.text.trim(),color:a.color,position:rounded(a.position),...(a.width===undefined?{}:{width:a.width}),...(a.card?{card:cleanCard(a.card),centered:a.centered===true}:{})};
+ if(a.type==='text')return {type:a.type,text:a.text.trim(),color:a.color,position:rounded(a.position),...(a.width===undefined?{}:{width:a.width}),...(a.card?{card:cleanCard(a.card),centered:a.centered===true,...(a.cardScale===undefined?{}:{cardScale:a.cardScale})}:{})};
+ if(a.type==='card-change')return {type:a.type,target:a.target,base:a.base,op:a.op,...(a.op==='move'?{position:rounded(a.position)}:a.op==='resize'?{scale:a.scale}:{})};
  if(a.type==='draw')return {type:a.type,stroke:a.stroke,color:a.color,width:a.width,points:a.points.map(rounded)};
  if(a.type==='permission')return {type:a.type,allowed:a.allowed};
  return {type:a.type};
@@ -36,7 +42,10 @@ export function validAction(a){
  if(a.type==='math')return validMathAction(a);
  if(a.type==='chat')return typeof a.text==='string'&&a.text.trim().length>0&&a.text.length<=2000;
  if(a.type==='draw')return typeof a.stroke==='string'&&a.stroke.length<=80&&colors.includes(a.color)&&[2,4,8,16].includes(a.width)&&Array.isArray(a.points)&&a.points.length>=1&&a.points.length<=64&&a.points.every(point);
- if(a.type==='text')return typeof a.text==='string'&&a.text.trim().length>0&&a.text.length<=160&&point(a.position)&&colors.includes(a.color)&&(a.card===undefined||validCard(a.card))&&(a.width===undefined||[2,4,8,16].includes(a.width));
+ if(a.type==='text')return typeof a.text==='string'&&a.text.trim().length>0&&a.text.length<=160&&point(a.position)&&colors.includes(a.color)&&(a.card===undefined||validCard(a.card))&&(a.cardScale===undefined||cardScales.includes(a.cardScale))&&(a.width===undefined||[2,4,8,16].includes(a.width));
+ if(a.type==='card-change')return validEventId(a.target)&&revision(a.base)&&(a.op==='delete'||a.op==='resize'&&cardScales.includes(a.scale)||a.op==='move'&&point(a.position));
+ if(a.type==='card-recover')return validEventId(a.target)&&revision(a.change);
+ if(a.type==='card-revert')return revision(a.change)&&validCardEntry(a.before);
  return ['clear','undo'].includes(a.type)||(a.type==='permission'&&typeof a.allowed==='boolean');
 }
 export class ClassroomCollaboration {
@@ -47,6 +56,7 @@ export class ClassroomCollaboration {
   this.paper=new BoardPaper(this,paperChanged);this.boardPoints=0;this.boardSlots=0;this.syncRetried=false;
   this.tidyPeers=new Set();this.legacyRevision=new Map();this.coordinatorTidy=false;this.clearRevision=0;
   this.snapshotFallback=new Map();this.sentSnapshot=new Set();this.waitingForSync=false;
+  this.cardEditPeers=new Set();this.cardHistory=[];
  }
  get isCoordinator(){return this.self.isTeacher&&this.self.id===this.coordinatorId;}
  clearSnapshotTimers(){
@@ -63,7 +73,7 @@ export class ClassroomCollaboration {
  notify(event){this.changed(this.state,this.ready,event);}
  askForSync(){
   this.waitingForSync=true;
-  if(!this.send(this.coordinatorId,{kind:'sync',tidyInk:1}))this.waitingForSync=false;
+  if(!this.send(this.coordinatorId,{kind:'sync',tidyInk:1,cardEdits:1}))this.waitingForSync=false;
  }
  requestSnapshot(){
   this.pending=null;this.ready=false;this.notify();
@@ -83,16 +93,20 @@ export class ClassroomCollaboration {
   clearTimeout(this.snapshotFallback.get(id));this.snapshotFallback.delete(id);this.sentSnapshot.add(id);
   const native=this.tidyPeers.has(id);
   if(!native)this.legacyRevision.set(id,this.state.revision);else this.legacyRevision.delete(id);
-  this.send(id,{kind:'begin',tidyInk:1,boardCards:1,revision:this.state.revision,clearRevision:this.clearRevision,allowed:this.state.allowed,boardCount:native?this.state.board.length:this.boardSlots,chatCount:this.state.chat.length});
+  this.send(id,{kind:'begin',tidyInk:1,boardCards:1,cardEdits:1,revision:this.state.revision,clearRevision:this.clearRevision,allowed:this.state.allowed,boardCount:native?this.state.board.length:this.boardSlots,chatCount:this.state.chat.length});
   this.paper.transmit(id,this.paper.value);
   for(const item of this.state.board){
    if(native)this.send(id,{kind:'board-item',item:wireEvent(item)});
    else for(const part of legacyItems(item))this.send(id,{kind:'board-item',item:part});
   }
   for(const item of this.state.chat)this.send(id,{kind:'chat-item',item});
+  if(this.cardEditPeers.has(id)&&this.peers().some(peer=>peer.id===id&&peer.isTeacher)){
+   for(const record of this.cardHistory)this.send(id,{kind:'card-history',record});
+  }
   this.send(id,{kind:'ready'});
  }
  closed(person){
+  this.cardEditPeers.delete(person.id);
   this.paper.incoming.delete(person.id);this.tidyPeers.delete(person.id);this.legacyRevision.delete(person.id);
   clearTimeout(this.snapshotFallback.get(person.id));this.snapshotFallback.delete(person.id);this.sentSnapshot.delete(person.id);
   if(person.id===this.coordinatorId){this.ready=false;this.pending=null;this.coordinatorTidy=false;this.waitingForSync=false;this.notify();}
@@ -100,10 +114,12 @@ export class ClassroomCollaboration {
  submit(action){
   if(!this.ready)throw Error('Aguarde o chat e o quadro conectarem ao professor.');
   if(!validAction(action))throw Error('Confira o conteúdo antes de enviar.');
+  if(action.type==='card-revert')return false;
+  if(['card-change','card-recover'].includes(action.type)&&!this.isCoordinator&&!this.coordinatorCardEdits)throw Error('Atualize o quadro no aparelho principal do professor para editar boxes.');
   if(action.card&&!this.isCoordinator&&!this.coordinatorCards)throw Error('Atualize a página do aparelho principal do professor para inserir boxes.');
   if(action.type==='tidy-ink'&&!this.isCoordinator&&!this.coordinatorTidy)throw Error('Peça ao professor para atualizar a página no aparelho principal e tente enviar a escrita novamente.');
   const request={kind:'request',id:crypto.randomUUID(),action};
-  if(boardKinds.includes(action.type)||action.type==='undo')request.clearRevision=this.clearRevision;
+  if(boardKinds.includes(action.type)||action.type==='card-change'||action.type==='undo')request.clearRevision=this.clearRevision;
   if(this.isCoordinator)return this.accept(this.self,request);
   else{
    const teacher=this.peers().find(p=>p.isTeacher&&p.id===this.coordinatorId);
@@ -117,6 +133,7 @@ export class ClassroomCollaboration {
   if(this.isCoordinator){
    if(msg.kind==='request')this.accept(person,msg,true);
    else if(msg.kind==='sync'){
+    if(msg.cardEdits===1)this.cardEditPeers.add(person.id);else this.cardEditPeers.delete(person.id);
     if(msg.tidyInk===1)this.tidyPeers.add(person.id);else this.tidyPeers.delete(person.id);
     this.sendSnapshot(person.id);
    }
@@ -128,13 +145,18 @@ export class ClassroomCollaboration {
   if(msg.kind==='error'){this.error(String(msg.message).slice(0,200));return;}
   if(msg.kind==='begin'&&Number.isSafeInteger(msg.revision)&&typeof msg.allowed==='boolean'){
    this.pending={revision:msg.revision,allowed:msg.allowed,board:[],chat:[]};this.ready=false;
-   this.coordinatorTidy=msg.tidyInk===1;this.coordinatorCards=msg.boardCards===1;this.waitingForSync=false;
+   this.coordinatorTidy=msg.tidyInk===1;this.coordinatorCards=msg.boardCards===1;this.coordinatorCardEdits=msg.cardEdits===1;this.waitingForSync=false;
+   this.pendingCardHistory=[];
    this.snapshot={boardCount:msg.boardCount,chatCount:msg.chatCount,points:0,slots:0,valid:true,
     clearRevision:Number.isSafeInteger(msg.clearRevision)&&msg.clearRevision>=0&&msg.clearRevision<=msg.revision?msg.clearRevision:this.clearRevision};
   }else if(msg.kind==='board-item'&&this.pending){
    const e=readEvent(msg.item);
    if(e&&boardKinds.includes(e.action.type)&&(this.snapshot.slots+=legacySlots(e.action))<=800&&(this.snapshot.points+=boardPointCount(e.action))<=maxBoardPoints)this.pending.board.push(e);
    else this.snapshot.valid=false;
+   return;
+  }else if(msg.kind==='card-history'&&this.pending&&this.self.isTeacher){
+   const r=msg.record;
+   if(this.pendingCardHistory.length<32&&revision(r?.change)&&r.change<=this.pending.revision&&validCardEntry(r.before))this.pendingCardHistory.push(r);
    return;
   }else if(msg.kind==='chat-item'&&this.pending){
    if(this.pending.chat.length<100&&msg.item?.action?.type==='chat'&&validAction(msg.item.action))this.pending.chat.push(msg.item);
@@ -145,6 +167,7 @@ export class ClassroomCollaboration {
    if(!valid||(boardCount!==undefined&&boardCount!==this.pending.board.length)||(chatCount!==undefined&&chatCount!==this.pending.chat.length)){this.requestSnapshot();return;}
    const cleared=this.clearRevision!==this.snapshot.clearRevision;
    this.clearRevision=this.snapshot.clearRevision;
+   this.cardHistory=this.pendingCardHistory;
    this.state=this.pending;this.pending=null;this.ready=true;this.boardPoints=points;this.boardSlots=this.snapshot.slots;this.syncRetried=false;
    if(cleared){this.notify({action:{type:'clear'},revision:this.clearRevision});return;}
   }else if(msg.kind==='event'&&this.ready){
@@ -166,17 +189,35 @@ export class ClassroomCollaboration {
   if(!person.isTeacher&&request.action.card)return reject('Somente o professor pode inserir boxes.');
   if(!person.isTeacher&&(['clear','permission'].includes(kind)||kind!=='chat'&&!this.state.allowed))return reject('O professor precisa liberar o quadro para os alunos.');
   const a=wire?fromWireAction(request.action):request.action;
-  if(!validAction(a))return false;
+  if(!validAction(a)||kind==='card-revert')return false;
+  let recover;
+  if(kind==='card-recover'){
+   if(!person.isTeacher)return reject('Somente o professor pode recuperar boxes.');
+   recover=this.cardHistory.find(r=>r.change===a.change&&r.op==='delete'&&r.before.id===a.target);
+   if(!recover||this.state.board.some(e=>e.id===a.target))return reject('O box já foi recuperado ou saiu do histórico.');
+   if(this.boardSlots>=800||this.boardPoints+boardPointCount(recover.before.action)>maxBoardPoints)return reject('Abra espaço no quadro antes de recuperar o box.');
+  }
+  if(kind==='card-change'){
+   if(!person.isTeacher)return reject('Somente o professor pode editar boxes.');
+   const item=this.state.board.find(e=>e.id===a.target&&e.action.card);
+   if(!item||(item.editedRevision??item.revision)!==a.base)return reject('Esse box já foi alterado. Selecione-o novamente.');
+  }
   // Ignore pen packets that were already on their way when the teacher cleared the board.
-  if(request.clearRevision!==undefined&&(boardKinds.includes(kind)||kind==='undo')&&request.clearRevision!==this.clearRevision)return false;
+  if(request.clearRevision!==undefined&&(boardKinds.includes(kind)||kind==='card-change'||kind==='undo')&&request.clearRevision!==this.clearRevision)return false;
   const cost=boardPointCount(a);
   if(kind==='tidy-ink'&&(bucket.points+=cost)>16384)return reject('Aguarde um pouco antes de enviar mais escrita.');
   if(boardKinds.includes(kind)&&(this.boardSlots+legacySlots(a)>800||this.boardPoints+cost>maxBoardPoints))return reject('O quadro está cheio. Peça ao professor para salvar e limpar.');
   this.seen.add(person.id+request.id);if(this.seen.size>3000)this.seen.delete(this.seen.values().next().value);
   const event={revision:this.state.revision+1,id:request.id,author:person.id,name:person.name,isTeacher:person.isTeacher===true,time:now,action:normalize(a)};
+  const previous=this.cardHistory.at(-1);
+  if(recover)event.action={type:'card-revert',change:recover.change,before:recover.before};
+  if(kind==='undo'&&person.isTeacher&&previous&&previous.change>(this.state.board.at(-1)?.revision??0)){
+   event.action={type:'card-revert',change:previous.change,before:previous.before};
+  }
   this.apply(event);this.notify(event);
   const packet={kind:'event',event:wireEvent(event)};
   for(const peer of this.peers()){
+   if(isCardEdit(event.action.type)&&!this.cardEditPeers.has(peer.id)){this.sendSnapshot(peer.id);continue;}
    if(this.tidyPeers.has(peer.id)){this.send(peer.id,packet);continue;}
    let revision=this.legacyRevision.get(peer.id)??event.revision-1;
    for(const part of legacyItems(event)){this.send(peer.id,{kind:'event',event:{...part,revision:++revision}});}
@@ -188,7 +229,33 @@ export class ClassroomCollaboration {
   const a=event.action;this.state.revision=event.revision;
   if(a.type==='chat'){this.state.chat.push(event);this.state.chat=this.state.chat.slice(-100);}
   if(boardKinds.includes(a.type)){this.state.board.push(event);this.boardPoints+=boardPointCount(a);this.boardSlots+=legacySlots(a);}
-  if(a.type==='clear'){this.clearRevision=event.revision;this.state.board=[];this.boardPoints=0;this.boardSlots=0;}
+  if(a.type==='clear'){this.clearRevision=event.revision;this.state.board=[];this.boardPoints=0;this.boardSlots=0;this.cardHistory=[];}
+  if(a.type==='card-change'){
+   const index=this.state.board.findIndex(e=>e.id===a.target&&e.action.card);
+   if(index<0)return;
+   const before=this.state.board[index];
+   if(this.self.isTeacher){
+    this.cardHistory.push({change:event.revision,op:a.op,before});
+    if(this.cardHistory.length>32)this.cardHistory.shift();
+   }
+   if(a.op==='delete'){
+    this.state.board.splice(index,1);this.boardPoints-=boardPointCount(before.action);this.boardSlots-=1;
+   }else{
+    const patch=a.op==='resize'?{cardScale:a.scale}:{position:a.position,centered:false};
+    this.state.board[index]={...before,editedRevision:event.revision,action:{...before.action,...patch}};
+   }
+  }
+  if(a.type==='card-revert'){
+   const restored={...a.before,editedRevision:event.revision};
+   const index=this.state.board.findIndex(e=>e.id===restored.id&&e.action.card);
+   if(index>=0)this.state.board[index]=restored;
+   else{
+    const next=this.state.board.findIndex(e=>e.revision>restored.revision);
+    this.state.board.splice(next<0?this.state.board.length:next,0,restored);
+    this.boardPoints+=boardPointCount(restored.action);this.boardSlots+=1;
+   }
+   this.cardHistory=this.cardHistory.filter(record=>record.change!==a.change);
+  }
   if(a.type==='permission')this.state.allowed=a.allowed;
   if(a.type==='undo'){
    const last=[...this.state.board].reverse().find(e=>event.isTeacher||e.author===event.author);
@@ -231,7 +298,7 @@ export function mountCollaboration(root,room,recognize,generateCard){
  }
  const self={id:room.self.member_id,name:room.self.name,isTeacher:room.self.isTeacher};
  let model,stroke=null,pending=[],lastPoint=null,lastFlush=0,chatRevision='',drawing=false,disposed=false;
- let cardEditor,ink,live,mathBoard,palette,pointerId=null,strokeStyle,paperImage=null;
+ let cardEditor,cardControls,ink,live,mathBoard,palette,pointerId=null,strokeStyle,paperImage=null;
  const canDraft=()=>self.isTeacher&&!room.closed&&$('board-tool').value==='ink-ai';
  const canDraw=()=>canDraft()||(model.ready&&(self.isTeacher||model.state.allowed));
  const updateCanvasAccess=()=>{const writable=canDraw();canvas.setAttribute('aria-disabled',String(!writable));canvas.style.cursor=writable?'crosshair':'not-allowed';};
@@ -239,10 +306,11 @@ export function mountCollaboration(root,room,recognize,generateCard){
  const send=action=>{try{return model.submit(action)!==false;}catch(e){error(e.message);return false;}};
  const clearDraft=()=>{drawing=false;pending=[];lastPoint=null;stroke=null;ink?.clear();live?.clear();};
  const paint=state=>{
+  const boxes=[];
   ctx.clearRect(0,0,canvas.width,canvas.height);ctx.lineCap='round';ctx.lineJoin='round';
   for(const item of state.board){const a=item.action;ctx.fillStyle=a.color;ctx.strokeStyle=a.color;
    ctx.globalCompositeOperation=a.type==='draw'&&a.color==='#ffffff'?'destination-out':'source-over';
-   if(a.card){drawCard(ctx,a,canvas.width,canvas.height);}
+   if(a.card){const bounds=drawCard(ctx,a,canvas.width,canvas.height);if(cardControls)boxes.push({entry:item,bounds});}
    else if(a.type==='tidy-ink'){paintTidyInk(ctx,a,canvas.width,canvas.height);}
    else if(a.type==='math'){drawMathAction(ctx,a,canvas.width,canvas.height);}
    else if(a.type==='text'){ctx.font=({2:24,4:32,8:48,16:64}[a.width]||24)+'px system-ui';ctx.fillText(a.text,a.position[0]*canvas.width,a.position[1]*canvas.height,canvas.width-a.position[0]*canvas.width);}
@@ -255,6 +323,7 @@ export function mountCollaboration(root,room,recognize,generateCard){
    ctx.drawImage(paperImage,(canvas.width-w)/2,(canvas.height-h)/2,w,h);
   }
   ctx.fillStyle='#ffffff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.globalCompositeOperation='source-over';
+  cardControls?.update(boxes,model.ready&&!room.closed);
  };
  const changePaper=paper=>{
   paperImage=null;
@@ -273,7 +342,7 @@ export function mountCollaboration(root,room,recognize,generateCard){
    }
    if(!event||event.action.type==='undo'||event.action.type==='draw'&&event.action.color==='#ffffff')ink?.invalidateContext();
    paint(state);cardEditor?.refresh();
-   if(!event||event.action.card||['undo','clear'].includes(event.action.type))updateReader(state.board);
+   if(!event||event.action.card||isCardEdit(event.action.type)||['undo','clear'].includes(event.action.type))updateReader(state.board);
    if(event?.action.type==='chat'&&event.author!==self.id){
     root.dispatchEvent(new root.ownerDocument.defaultView.Event('room-chat-received',{bubbles:true}));
    }
@@ -314,6 +383,7 @@ export function mountCollaboration(root,room,recognize,generateCard){
  live=new RoomInkPreview(room,{clearRevision:()=>model.clearRevision,changed:()=>ink.paintRemote(live?.remote)});
  ink.paintRemote(live.remote);
  if(self.isTeacher&&generateCard)cardEditor=mountCardEditor(root,{tool,generate:generateCard,publish:send,ready:()=>model.ready&&!room.closed,drawMode:zoom.drawMode});
+ if(self.isTeacher)cardControls=mountCardControls(root,{send,zoom,canvas,lastDeletion:()=>model.cardHistory.findLast(r=>r.op==='delete')});
  palette=mountBoardPalette(root,()=>ink.restyle());
  $('board-settings').hidden=!self.isTeacher;
  $('board-teacher').hidden=!self.isTeacher;$('board-clear').hidden=!self.isTeacher;
@@ -376,5 +446,5 @@ export function mountCollaboration(root,room,recognize,generateCard){
   drawing=false;pointerId=null;flush();
  };canvas.onpointerup=finish;canvas.onpointercancel=finish;canvas.onlostpointercapture=finish;
  model.notify();root.hidden=false;
- return ()=>{disposed=true;off();model.clearSnapshotTimers();tool.removeEventListener('change',showTextInput);cardEditor?.dispose();zoom.dispose();reader.hidden=true;reader.open=false;reader.querySelector('div').replaceChildren();palette.dispose();ink.dispose();live.dispose();mathBoard.dispose();model.paper.incoming.clear();model.paper.value=null;paperImage=null;$('board-remove-paper').hidden=true;root.hidden=true;room.collaboration=null;canvas.onpointerdown=canvas.onpointermove=canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=null;$('chat-messages').replaceChildren();$('chat-message').value='';$('board-text').value='';ctx.clearRect(0,0,canvas.width,canvas.height);};
+ return ()=>{disposed=true;off();model.clearSnapshotTimers();tool.removeEventListener('change',showTextInput);cardControls?.dispose();cardEditor?.dispose();zoom.dispose();reader.hidden=true;reader.open=false;reader.querySelector('div').replaceChildren();palette.dispose();ink.dispose();live.dispose();mathBoard.dispose();model.paper.incoming.clear();model.paper.value=null;paperImage=null;$('board-remove-paper').hidden=true;root.hidden=true;room.collaboration=null;canvas.onpointerdown=canvas.onpointermove=canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=null;$('chat-messages').replaceChildren();$('chat-message').value='';$('board-text').value='';ctx.clearRect(0,0,canvas.width,canvas.height);};
 }
