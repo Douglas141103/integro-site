@@ -46,14 +46,14 @@ function imagePart(bytes){
  for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));
  return {type:'image_url',image_url:{url:'data:image/png;base64,'+btoa(binary),detail:'high'}};
 }
-export function handwritingParts(strokes,image,bounds,makeImage){
+export function handwritingParts(strokes,image,bounds,makeImage,includeKey=true){
  const parts=[{type:'text',text:'Imagem principal. Leia apenas a tinta manuscrita, preservando a posição de cada grupo.'},imagePart(image)];
  if(strokes.length===1){parts.push({type:'text',text:'A imagem contém apenas o traço de ID 0.'});return parts;}
  const boxes=strokes.map(bounds),page=bounds(strokes.flat());
  const pct=(pos,min,span)=>Math.round(100*(pos-min)/Math.max(1,span));
  const coords=boxes.map((b,i)=>[i,pct(b.x0,page.x0,page.width),pct(b.y0,page.y0,page.height),pct(b.x1,page.x0,page.width),pct(b.y1,page.y0,page.height)].join(',')).join('\n');
  parts.push({type:'text',text:'Índice e limites de cada traço na imagem principal, em porcentagem a partir do canto superior esquerdo, no formato ID,esquerda,topo,direita,base:\n'+coords});
- const key=strokeKey(strokes,boxes,makeImage);
+ const key=includeKey&&strokeKey(strokes,boxes,makeImage);
  if(key)parts.push({type:'text',text:'Referência dos IDs. Cada célula mostra seu ID no canto superior e abaixo o traço isolado. Os IDs impressos não fazem parte da escrita.'},imagePart(key));
  return parts;
 }

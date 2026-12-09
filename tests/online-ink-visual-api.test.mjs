@@ -45,6 +45,18 @@ test('uma palavra escrita com hastes e barras de letra de forma pode receber cal
  const {result,calls}=await check(eu,[region('word',[0,1,2,3,4,5,6],'EU')]);
  assert.equal(calls,1);assert.equal(result.cursiveGroups[0]?.reading,'EU');
 });
+test('a API pode ler a palavra de forma inteira sem reconstruir IDs',async()=>{
+ const strokes=[[[301,151],[301,211]],[[301,151],[329,151]],[[301,181],[324,181]],[[301,211],[329,211]],
+  [[343,151],[343,211]],[[343,211],[372,211]],[[372,211],[372,151]]];
+ const result=await recognizeInk({mode:'visual-ink',strokes},{apiKey:'fixture',fetchImpl:async(url,init)=>{
+  const request=JSON.parse(init.body);
+  assert(request.response_format.json_schema.schema.required.includes('wholeWord'));
+  assert.equal(request.messages[1].content.filter(p=>p.type==='image_url').length,1);
+  assert(request.messages[1].content.some(p=>p.text?.includes('2 letras de forma separadas')));
+  return Response.json({choices:[{finish_reason:'stop',message:{content:JSON.stringify({wholeWord:'EU',regions:[]})}}]});
+ }});
+ assert.deepEqual(result.cursiveGroups,[{reading:'EU',strokeIndices:[0,1,2,3,4,5,6]}]);
+});
 test('leitura inequívoca de uma palavra sai como caligrafia, com IDs isolados da data',async()=>{
  const {result}=await check(dateInk,[region('word',[1],'Manaus'),region('preserve',[3])]);
  assert.deepEqual(result.cursiveGroups,[{reading:'Manaus',strokeIndices:[1]}]);
