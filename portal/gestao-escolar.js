@@ -196,7 +196,7 @@
     if (canSeeUsage && usagePanel) {
       usagePanel.hidden = false;
       document.getElementById('apiUsageLink').hidden = false;
-      import('./uso-api.mjs?v=20261209-1').then(({ mountUsage }) => mountUsage(usagePanel, client))
+      import('./uso-api.mjs?v=20261209-2').then(({ mountUsage }) => mountUsage(usagePanel, client))
         .catch(() => { usagePanel.querySelector('[data-api-status]').textContent = 'Não foi possível abrir os medidores. Recarregue a página.'; });
     }
     const meetingLink = document.getElementById('meetingRoomLink');

@@ -118,7 +118,16 @@ function render(container,data,unit,showZero) {
       node('p','',cycleDate ? (ended ? 'Ciclo encerrado em ' : 'Ciclo com vencimento em ') + cycleDate + ' · Registro interno do ciclo completo.' : 'Registro interno do ciclo completo.'));
     const figures=node('dl','api-finance');
     figures.append(detail('Crédito verificado no ciclo',money.format(n(cycle.limite))),detail('Valor liquidado',money.format(n(cycle.liquidado))),detail('Reservas registradas',money.format(n(cycle.reservado))));
-    history.append(figures); container.append(history);
+    if (n(cycle.limite) > 0) {
+      const limit=n(cycle.limite), paid=n(cycle.liquidado)/limit, held=n(cycle.reservado)/limit;
+      const balance=node('div','api-cycle-layout'), meter=node('div','api-cycle-meter');
+      meter.append(arcChart([{share:paid,color:'#24664e'},{share:held,color:'#a86b18'}],
+        'liquidado no ciclo',pct.format(paid)));
+      figures.children[1].classList.add('api-paid');
+      figures.children[2].classList.add('api-held');
+      balance.append(meter,figures); history.append(balance);
+    } else { history.append(figures); }
+    container.append(history);
   }
 }
 export function mountUsage(panel,client) {

@@ -46,3 +46,8 @@
   #painel-uso-api .api-filters select { width: 100%; }
 }
 @media(max-width: 350px) { .api-areas {grid-template-columns: 1fr;} }
+.api-cycle-layout { display: flex; align-items: center; gap: 18px 28px; flex-wrap: wrap; }
+.api-cycle-meter { width: 160px; }
+.api-cycle-meter .api-arc { margin: 10px auto 0; }
+.api-finance .api-paid dt::before, .api-finance .api-held dt::before { content: ''; display: inline-block; width: .7em; height: .7em; border-radius: 50%; margin-right: .4em; background: #24664e; }
+.api-finance .api-held dt::before { background: #a86b18; }
