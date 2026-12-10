@@ -51,3 +51,14 @@
 .api-cycle-meter .api-arc { margin: 10px auto 0; }
 .api-finance .api-paid dt::before, .api-finance .api-held dt::before { content: ''; display: inline-block; width: .7em; height: .7em; border-radius: 50%; margin-right: .4em; background: #24664e; }
 .api-finance .api-held dt::before { background: #a86b18; }
+
+#painel-uso-api [data-api-period-label][hidden],#painel-uso-api [data-api-entry][hidden]{display:none}
+.api-credit .api-overview{margin-top:12px}
+.api-credit .api-total{display:grid;align-items:center;min-height:150px}
+.api-credit .api-arc{width:min(100%,230px);margin:0 auto}
+.api-credit .api-arc-value strong{font-size:clamp(1.7rem,3vw,2.4rem)}
+.api-credit-link,.api-credit-entry summary{color:#165841;font-weight:650}
+.api-credit-entry{margin-top:20px;border-top:1px solid #d3e0d8;padding-top:14px}
+.api-credit-entry summary{cursor:pointer}.api-credit-entry .api-filters{margin:10px 0}
+#painel-uso-api .api-credit-entry p{margin:8px 0}
+#painel-uso-api .api-credit-entry input{min-height:44px;max-width:100%;box-sizing:border-box}

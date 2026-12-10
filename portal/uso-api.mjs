@@ -66,7 +66,50 @@ function detail(title,value) {
   block.append(node('dt','',title),node('dd','',value));
   return block;
 }
+const creditPct = new Intl.NumberFormat('pt-BR',{style:'percent',minimumFractionDigits:2,maximumFractionDigits:2});
+const shortDate = iso => iso.split('-').reverse().join('/');
+
+function renderCredit(container,data) {
+  const snapshot = data.conferencia, cycle = data.ciclo;
+  const cycleValid = cycle?.vence && Date.parse(cycle.vence) > Date.parse(data.atualizado);
+  const snapshotValid = snapshot && snapshot.validade >= data.fim;
+  const useSnapshot = snapshotValid || (snapshot && !cycleValid && (!cycle?.vence || snapshot.validade >= new Date(cycle.vence).toISOString().slice(0,10)));
+  const block = node('section','api-credit');
+  const official = node('a','api-credit-link','Consultar faturamento na OpenAI');
+  official.href='https://platform.openai.com/settings/organization/billing/overview';
+  official.target='_blank'; official.rel='noopener noreferrer';
+  if (!useSnapshot && !cycle) {
+    block.append(node('h3','','Cota sem valor confirmado'),node('p','api-note','É preciso registrar o crédito total e o saldo restante para calcular o percentual consumido.'),official);
+    container.replaceChildren(block); return;
+  }
+  const limit = n(useSnapshot ? snapshot.credito : cycle.limite);
+  const spent = useSnapshot ? Math.max(0,limit-n(snapshot.saldo)) : n(cycle.liquidado);
+  const reserved = useSnapshot ? 0 : n(cycle.reservado);
+  const active = useSnapshot ? snapshotValid : cycleValid;
+  const end = useSnapshot ? shortDate(snapshot.validade) : cycle.vence ? date.format(new Date(cycle.vence)) : '';
+  const title = active ? 'Consumo da cota' : 'Consumo do último ciclo registrado';
+  block.append(node('h3','',title));
+  if (!active) block.append(node('p','api-note','Cota atual sem saldo confirmado. ' + (end ? 'O ciclo abaixo encerrou em ' + end + '.' : 'A validade deste registro está sem confirmação.')));
+  else if (end) block.append(node('p','api-note','Cota com validade até ' + end + '.'));
+  const grid=node('div','api-overview'), meter=node('div','api-total'), figures=node('dl','api-details');
+  meter.append(arcChart(limit ? [{share:spent/limit,color:'#1e7153'}] : [],'da cota consumida',limit ? creditPct.format(spent/limit) : '—'));
+  figures.append(detail('Já consumido',money.format(spent)),detail('Crédito total do ciclo',money.format(limit)));
+  function balanceValue(value) {
+    return money.format(value) + (limit>0 ? ' · ' + creditPct.format(value/limit) : '');
+  }
+  if (useSnapshot) figures.append(detail(active ? 'Saldo na última conferência' : 'Saldo registrado na conferência',balanceValue(n(snapshot.saldo))));
+  else {
+    figures.append(detail('Valor reservado',money.format(reserved)));
+    if (limit>0) figures.append(detail(active ? 'Livre após reservas' : 'Livre ao encerrar o ciclo',balanceValue(Math.max(0,limit-spent-reserved))));
+  }
+  grid.append(meter,figures); block.append(grid);
+  const source = useSnapshot ? 'Saldo informado pela gestão em ' + date.format(new Date(snapshot.conferido)) + ', às ' + time.format(new Date(snapshot.conferido)) + ' (Manaus).' : 'Fonte: gastos liquidados das coordenações no Portal Integro. As reservas ficam separadas até a liquidação.';
+  block.append(node('p','api-note',source),official);
+  container.replaceChildren(block);
+}
+
 function render(container,data,unit,showZero) {
+  if (unit === 'credito') { renderCredit(container,data); return; }
   const tokenMode = unit === 'tokens';
   const source = new Map(data.areas.map(r => [r.area,r]));
   const keys = [...new Set([...Object.keys(areas), ...source.keys()])];
@@ -119,25 +162,7 @@ function render(container,data,unit,showZero) {
   if (n(data.pedidos_quadro_anteriores)) {
     container.append(node('p','api-note','O quadro recebeu ' + fmt.format(data.pedidos_quadro_anteriores) + ' solicitações antes da medição automática neste período. O histórico inclui operações resolvidas localmente e não identifica quais chegaram à OpenAI.'));
   }
-  if (data.ciclo) {
-    const cycle = data.ciclo, history = node('section','api-history');
-    const ended = cycle.vence && new Date(cycle.vence) <= new Date(data.atualizado);
-    const cycleDate = cycle.vence ? date.format(new Date(cycle.vence)) : '';
-    history.append(node('h3','','Crédito das coordenações'),
-      node('p','',cycleDate ? (ended ? 'Ciclo encerrado em ' : 'Ciclo com vencimento em ') + cycleDate + ' · Registro interno do ciclo completo.' : 'Registro interno do ciclo completo.'));
-    const figures=node('dl','api-finance');
-    figures.append(detail('Crédito verificado no ciclo',money.format(n(cycle.limite))),detail('Valor liquidado',money.format(n(cycle.liquidado))),detail('Reservas registradas',money.format(n(cycle.reservado))));
-    if (n(cycle.limite) > 0) {
-      const limit=n(cycle.limite), paid=n(cycle.liquidado)/limit, held=n(cycle.reservado)/limit;
-      const balance=node('div','api-cycle-layout'), meter=node('div','api-cycle-meter');
-      meter.append(arcChart([{share:paid,color:'#24664e'},{share:held,color:'#a86b18'}],
-        'liquidado no ciclo',pct.format(paid)));
-      figures.children[1].classList.add('api-paid');
-      figures.children[2].classList.add('api-held');
-      balance.append(meter,figures); history.append(balance);
-    } else { history.append(figures); }
-    container.append(history);
-  }
+
 }
 export function mountUsage(panel,client) {
   if (panel.dataset.usageMounted) return;
@@ -147,6 +172,31 @@ export function mountUsage(panel,client) {
   let serial=0, data=null, last=0, loading=false;
   const showZero={value:false};
   function visible() { return panel.classList.contains('active') && !panel.hidden && !document.hidden; }
+  const periodLabel=panel.querySelector('[data-api-period-label]'),entry=panel.querySelector('[data-api-entry]');
+  const form=panel.querySelector('[data-api-credit-form]'),saveStatus=panel.querySelector('[data-api-save-status]');
+  function paint() {
+    const financial=unit.value==='credito';
+    periodLabel.hidden=financial;
+    entry.hidden=!financial || !data?.pode_conferir;
+    if (!data) return;
+    render(report,data,unit.value,showZero);
+    status.textContent=(financial ? '' : shortDate(data.inicio)+' a '+shortDate(data.fim)+' · ') +
+      'Painel atualizado às ' + time.format(new Date(data.atualizado)) + ' (Manaus).';
+  }
+  form.addEventListener('submit',async e=>{
+    e.preventDefault();
+    const btn=form.querySelector('button');
+    if (btn.disabled) return;
+    const fields=new FormData(form), credito=Number(fields.get('credito')), saldo=Number(fields.get('saldo'));
+    if (!(credito>0 && saldo>=0 && saldo<=credito)) { saveStatus.textContent='O saldo deve ficar entre zero e o crédito total.'; return; }
+    btn.disabled=true;saveStatus.textContent='Salvando…';
+    try {
+      const res=await client.rpc('gestao_conferir_cota_api',{p_credito:credito,p_saldo:saldo,p_validade:fields.get('validade')});
+      if(res.error) throw new Error(res.error.message);
+      form.reset();saveStatus.textContent='Conferência registrada.';await update();
+    } catch(err) {saveStatus.textContent=err.message || 'Falha ao registrar a conferência.';}
+    finally { btn.disabled=false; }
+  });
   async function update() {
     const ticket=++serial;
     loading=true; reload.disabled=true;
@@ -156,9 +206,7 @@ export function mountUsage(panel,client) {
       if(ticket!==serial) return;
       if(result.error || !Array.isArray(result.data?.areas)) throw new Error();
       data=result.data; last=Date.now();
-      render(report,data,unit.value,showZero);
-      const br = day => day.split('-').reverse().join('/');
-      status.textContent=br(data.inicio) + ' a ' + br(data.fim) + ' · Atualizado às ' + time.format(new Date(data.atualizado)) + ' (Manaus).';
+      paint();
     } catch {
       if(ticket===serial) status.textContent=data ? 'Falha ao atualizar. Exibindo a última leitura deste período.' : 'Não foi possível carregar o consumo. Use Atualizar para tentar novamente.';
     } finally {
@@ -168,7 +216,7 @@ export function mountUsage(panel,client) {
   function refreshVisible() { if(visible() && !loading && Date.now()-last>=60000) void update(); }
   reload.addEventListener('click',update);
   select.addEventListener('change',() => { data=null; last=0; report.replaceChildren(); void update(); });
-  unit.addEventListener('change',() => { if(data) render(report,data,unit.value,showZero); });
+  unit.addEventListener('change',paint);
   new MutationObserver(refreshVisible).observe(panel,{attributes:true,attributeFilter:['class','hidden']});
   document.addEventListener('visibilitychange',refreshVisible);
   window.setInterval(refreshVisible,60000);
