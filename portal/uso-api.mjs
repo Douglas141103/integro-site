@@ -73,17 +73,18 @@ function render(container,data,unit,showZero) {
   const rows = keys.map(key => {
     const [label,color] = Object.hasOwn(areas,key) ? areas[key] : ['Outros serviços','#64746e'];
     const row = source.get(key) || {};
-    return {label,color,calls:n(row.chamadas),errors:n(row.falhas),tokens:n(row.tokens),reported:n(row.com_tokens),value:n(row[unit])};
+    return {label,color,calls:n(row.chamadas),errors:n(row.falhas),tokens:n(row.tokens),reported:n(row.com_tokens),recovered:n(row.recuperadas),value:n(row[unit])};
   }).sort((a,b) => b.value-a.value || b.calls-a.calls || a.label.localeCompare(b.label,'pt-BR'));
   const sum = field => rows.reduce((total,row) => total + row[field],0);
-  const total = sum('value'), calls = sum('calls');
+  const total = sum('value'), calls = sum('calls'), reported = sum('reported');
+  const noTokenData = tokenMode && calls > 0 && reported === 0;
   const part = r => ({share:total ? r.value/total : 0,color:r.color});
   const top = node('div','api-overview');
   const gauge = node('div','api-total');
-  gauge.append(node('h3','','Consumo total'),arcChart(rows.map(part),tokenMode ? 'tokens informados' : 'chamadas',fmt.format(total)));
+  gauge.append(node('h3','','Consumo total'),arcChart(rows.map(part),tokenMode ? 'tokens informados' : 'chamadas',noTokenData ? '—' : fmt.format(total)));
   const summary = node('dl','api-details');
   summary.append(detail('Chamadas registradas',fmt.format(calls)),detail('Chamadas com falha',fmt.format(sum('errors'))),
-    detail('Tokens informados',fmt.format(sum('tokens'))),detail('Chamadas com contagem de tokens',fmt.format(sum('reported')) + ' de ' + fmt.format(calls)));
+    detail('Tokens informados',calls && !reported ? 'Sem informação' : fmt.format(sum('tokens'))),detail('Chamadas com contagem de tokens',fmt.format(sum('reported')) + ' de ' + fmt.format(calls)));
   top.append(gauge,summary);
   const breakdown = node('section','api-breakdown');
   const head = node('div','api-breakdown-head');
@@ -99,17 +100,25 @@ function render(container,data,unit,showZero) {
       const item = node('div','api-area');
       item.style.setProperty('--area-color',row.color);
       const title = node('h4','',row.label);
-      const share = total ? pct.format(row.value/total) + ' do total' : 'Sem participação calculável';
-      item.append(title,arcChart([part(row)],tokenMode ? 'tokens' : 'chamadas',fmt.format(row.value)),node('p','api-share',share));
+      const unknown = tokenMode && row.calls > 0 && !row.reported;
+      const share = unknown ? 'Tokens sem informação' : total ? pct.format(row.value/total) + (tokenMode ? ' dos tokens informados' : ' do total') : 'Sem participação calculável';
+      item.append(title,arcChart([part(row)],tokenMode ? 'tokens' : 'chamadas',unknown ? '—' : fmt.format(row.value)),node('p','api-share',share));
       cards.append(item);
     }
-    if (!calls && !showZero.value) cards.append(node('p','api-empty','Nenhuma chamada registrada neste período.'));
+    if (!calls && !showZero.value) cards.append(node('p','api-empty','Nenhuma chamada registrada neste período.' + (data.ultimo_dia ? ' Último uso confirmado em ' + data.ultimo_dia.split('-').reverse().join('/') + '.' : '')));
   }
   check.addEventListener('change',() => { showZero.value=check.checked; drawAreas(); });
   drawAreas(); breakdown.append(cards);
-  const coverage = node('p','api-note','Medição por área desde ' + date.format(new Date(data.desde)) + ', às ' +
+  const coverage = node('p','api-note','Contagem automática desde ' + date.format(new Date(data.desde)) + ', às ' +
     time.format(new Date(data.desde)) + ' (Manaus). Tokens somam os dados de entrada e saída informados pela API.');
   container.replaceChildren(top,breakdown,coverage);
+  if (sum('recovered')) {
+    const count = sum('recovered');
+    container.append(node('p','api-note','O total inclui ' + fmt.format(count) + (count === 1 ? ' chamada confirmada' : ' chamadas confirmadas') + ' pelo histórico de atividades anterior à medição automática. Os registros antigos não informam tokens.'));
+  }
+  if (n(data.pedidos_quadro_anteriores)) {
+    container.append(node('p','api-note','O quadro recebeu ' + fmt.format(data.pedidos_quadro_anteriores) + ' solicitações antes da medição automática neste período. O histórico inclui operações resolvidas localmente e não identifica quais chegaram à OpenAI.'));
+  }
   if (data.ciclo) {
     const cycle = data.ciclo, history = node('section','api-history');
     const ended = cycle.vence && new Date(cycle.vence) <= new Date(data.atualizado);
