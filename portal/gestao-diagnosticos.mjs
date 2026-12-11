@@ -103,7 +103,9 @@ export function mount(panel,client){
       async function showPhoto(){
         releasePhoto();const nonce=photoSerial;const index=Number(select.value);
         const name=index===d.folhas+1?'Rascunho':'Folha '+index,file=String(index).padStart(2,'0')+'.jpg';
-        content.replaceChildren();const skills=d.habilidades?.[index-1];
+        content.replaceChildren();const page=d.habilidades?.[index-1];
+        if(page?.disciplina)content.append(el('p',page.disciplina));
+        const skills=Array.isArray(page)?page:page?.questoes;
         if(Array.isArray(skills) && skills.length){
           const ol=el('ol');skills.forEach(x=>ol.append(el('li',x)));content.append(el('h5','Habilidades por questão'),ol);
         }
@@ -128,7 +130,11 @@ export function mount(panel,client){
   form.onsubmit=async event=>{
     event.preventDefault();const send=form.querySelector('[type=submit]');if(send.disabled)return;send.disabled=true;
     const f=new FormData(form);const raw=String(f.get('habilidades')||'').trimEnd();
-    const skills=raw?raw.split(/\r?\n/).map(line=>line.split('|').map(x=>x.trim()).filter(Boolean)):null;
+    const skills=raw?raw.split(/\r?\n/).map(line=>{
+      const split=line.indexOf('>');
+      return {disciplina:split<0?'':line.slice(0,split).trim(),
+        questoes:line.slice(split+1).split('|').map(x=>x.trim()).filter(Boolean)};
+    }):null;
     try{const id=await rpc('criar',{p_ficha:createID,p_aluno:f.get('aluno').trim(),p_titulo:f.get('titulo').trim(),p_modalidade:f.get('modalidade'),
       p_folhas:Number(f.get('folhas')),p_responsavel:f.get('responsavel').trim()||null,p_nascimento:f.get('nascimento')||null,p_habilidades:skills});
       createID=crypto.randomUUID();form.reset();form.hidden=true;get('search').value='';get('mode').value='';selected=id;await reload();
