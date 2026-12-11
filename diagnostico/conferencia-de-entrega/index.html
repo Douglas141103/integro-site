@@ -1,0 +1,19 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer"><title>Conferência do diagnóstico | Instituto Integro</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#f3f3f1;color:#252624;font:17px/1.5 system-ui,sans-serif}main{max-width:36rem;margin:clamp(1rem,6vw,4rem) auto;background:#fff;padding:clamp(1.35rem,5vw,2.5rem);border:1px solid #b6b6b0;border-radius:14px}header{font-size:.85rem;font-weight:750;letter-spacing:.08em;color:#50514e}h1{font-size:clamp(1.75rem,7vw,2.4rem);line-height:1.1;margin:.65em 0 .45em}p{margin:.55rem 0 1rem}dl{margin:1.6rem 0 0}dt{border-top:1px solid #d8d9d5;padding-top:.7rem;color:#53554e;font-size:.87rem}dd{font-weight:600;margin:.1rem 0 .75rem}#dados[hidden]{display:none}</style></head>
+<body><main><header>INSTITUTO INTEGRO</header><h1>Seu diagnóstico chegou.</h1><p id="aviso" role="status">Abra esta página pelo QR da capa para conferir os dados do aluno.</p><dl id="dados" hidden><dt>Aluno</dt><dd></dd><dt>Data de nascimento</dt><dd></dd><dt>Mãe</dt><dd></dd><dt>CPF da mãe (final)</dt><dd></dd><dt>Material</dt><dd></dd></dl></main>
+<script>
+const bytes=value=>Uint8Array.from(atob(value.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+async function conferir(){
+ const code=location.hash.slice(1);
+ if(!/^[a-zA-Z0-9_-]{43}$/.test(code))return;
+ try{
+  const key=await crypto.subtle.importKey('raw',bytes(code),'AES-GCM',false,['decrypt']);
+  const data=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes('HerbYMWpLnrcDuxv')},key,bytes('GVGc8g4hBrsCiP1BSNZn9_YsY_03WC38eichBNv9r4kNeWVQanJNG4SD53RUhlj901Xl1oxJ_d6JHJcs4U7VAg2LeJCa9Rzg3F1NDxJCO6yNrIsafzMAvkxXjmILKuAnIhpIXGWegkQx3Rf3feJgf5NhqszeJ-nRVWk6zpzs-PQFrZ1MzvRf3jiS-KvFWN8Dolop4HGg7LIEUAXL_q_6yXVZ198L8Iw'));
+  const fields=JSON.parse(new TextDecoder().decode(data));
+  document.querySelectorAll('dd').forEach((item,i)=>item.textContent=fields[i]);
+  document.getElementById('dados').hidden=false;
+  document.getElementById('aviso').textContent='Antes de abrir o envelope, confira se estes são os dados do aluno.';
+ }catch{document.getElementById('aviso').textContent='Não foi possível abrir os dados. Leia novamente o QR da capa.'}
+}
+conferir();
+</script></body></html>
