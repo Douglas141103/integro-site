@@ -79,6 +79,13 @@ export function mount(panel,client){
             const a=el('a','Abrir aplicação','app-link');a.href=url.href;a.target='_blank';a.rel='noopener noreferrer';
             const copy=button('Copiar link',async()=>{try{await navigator.clipboard.writeText(url.href);say('Link copiado.')}catch{say('Use a opção de copiar endereço do link Abrir aplicação.')}});
             box.append(a,document.createTextNode(' '),copy);linkButton.hidden=true;
+            if(typeof window.qrcode==='function'){
+              const qr=window.qrcode(0,'M');qr.addData(url.href);qr.make();
+              const image=el('img');image.alt='QR para abrir esta aplicação';image.width=180;image.height=180;
+              image.src=qr.createDataURL(6,24);
+              const save=el('a','Baixar QR da aplicação');save.href=image.src;save.download='QR da aplicação.gif';
+              const line=el('p');line.append(image);box.append(line,save);
+            }
           }catch{say('Falha ao consultar o link. Tente novamente.')}finally{linkButton.disabled=false}
         });box.append(linkButton);
       }
