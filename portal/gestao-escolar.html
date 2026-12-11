@@ -8,7 +8,8 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./config.js"></script>
-  <script defer src="./gestao-escolar.js?v=20261210-credito"></script>
+  <script defer src="./gestao-escolar.js?v=20261211-diagnosticos"></script>
+  <link rel="stylesheet" href="./gestao-diagnosticos.css">
   <script type="module" src="./family-access.mjs?v=20261019-1"></script>
   <script type="module" src="./family-password.mjs?v=20261020-1"></script>
   <script defer src="./gestao-empresa.js?v=20260505"></script>
@@ -691,6 +692,10 @@
           <small>CNPJ/CPF, endereço e dados para documentos.</small>
         </button>
 
+        <button id="diag-link" class="gestao-nav-button" type="button" data-gestao-tab="painel-diagnosticos" hidden>
+          <span class="gestao-nav-icon" aria-hidden="true">▤</span><strong>Diagnósticos</strong>
+          <small>Aplicações, fotos das folhas e observações.</small>
+        </button>
         <button id="apiUsageLink" class="gestao-nav-button" type="button" hidden data-gestao-tab="painel-uso-api">
           <span class="gestao-nav-icon"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 18a9 9 0 0 1 18 0M12 16l5-6"/><circle cx="12" cy="17" r="1"/></svg></span>
           <strong>Uso da API</strong>
@@ -724,6 +729,27 @@
     </section>
 
     <section class="gestao-panel-grid">
+      <article id="painel-diagnosticos" class="card gestao-panel diag" hidden aria-labelledby="diag-title">
+        <div class="diag-head"><div><h2 id="diag-title">Diagnósticos</h2><p>Aplicações em casa e presenciais.</p></div>
+        <div><button type="button" id="diag-reload" class="btn-secondary">Atualizar</button> <button type="button" id="diag-new" class="btn-primary">Nova aplicação</button></div></div>
+        <form id="diag-form" hidden>
+          <h3>Nova aplicação</h3>
+          <div class="diag-fields">
+          <label>Nome completo do aluno<input required name="aluno" minlength="3" maxlength="160"></label>
+          <label>Avaliação e série<input required name="titulo" maxlength="140" minlength="3" placeholder="Ex.: Diagnóstico de entrada no 7º ano"></label>
+          <label>Modalidade<select name="modalidade"><option value="presencial">Presencial</option><option value="casa">Em casa</option></select></label>
+          <label>Folhas de avaliação, além do rascunho<input type="number" name="folhas" required min="1" max="50" value="10"></label>
+          <label>Nome do responsável (opcional)<input name="responsavel" maxlength="160"></label>
+          <label>Nascimento (opcional)<input name="nascimento" type="date"></label>
+          </div>
+          <details><summary>Informar habilidades por questão (opcional)</summary><label>Use uma linha por folha e separe as questões com |.<textarea rows="4" name="habilidades" maxlength="12000"></textarea></label></details>
+          <button type="submit" class="btn-primary">Criar ficha</button> <button type="button" id="diag-cancel" class="btn-secondary">Cancelar</button>
+        </form>
+        <div class="diag-fields"><label>Buscar aluno ou avaliação<input type="search" id="diag-search"></label>
+        <label>Modalidade<select id="diag-mode"><option value="">Todas</option><option value="presencial">Presencial</option><option value="casa">Em casa</option></select></label></div>
+        <p id="diag-status" role="status" aria-live="polite"></p>
+        <div id="diag-list"></div><section id="diag-detail" hidden aria-label="Ficha da aplicação"></section>
+      </article>
       <article id="painel-uso-api" class="card gestao-panel api-panel" hidden aria-labelledby="api-title">
         <header class="api-header">
           <div><h2 id="api-title">Uso da API</h2><p>Acompanhe quanto do crédito da API já foi consumido.</p></div>
@@ -1476,6 +1502,7 @@
         const hash = (window.location.hash || "").replace("#", "");
         const allowed = [
           "painel-professor",
+          "painel-diagnosticos",
           "painel-aluno",
           "painel-vinculo",
           "painel-professores",

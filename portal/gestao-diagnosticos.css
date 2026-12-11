@@ -1,0 +1,14 @@
+.diag [hidden],#diag-link[hidden],#painel-diagnosticos[hidden]{display:none!important}
+.diag-head,.diag-actions{display:flex;gap:.7rem;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.diag-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:.8rem;margin:1rem 0}
+.diag label{display:grid;gap:.25rem}.diag input,.diag select,.diag textarea{width:100%}
+.diag form,.diag #diag-detail{border:1px solid var(--line,#d2dfd5);border-radius:14px;padding:1rem;margin-block:1rem}
+.diag details{margin:.8rem 0}.diag summary{cursor:pointer}.diag #diag-list{display:grid;gap:.45rem;max-height:29rem;overflow:auto}
+.diag .diag-row{display:grid;gap:.22rem;text-align:left;background:#f4f8f5;color:#153d30;border:1px solid #cdded2;border-radius:10px;padding:.75rem 1rem;cursor:pointer;width:100%}
+.diag .diag-row[aria-pressed=true]{border:2px solid #316d4d}.diag .diag-row span{font-size:.92rem}
+.diag dl{margin:0;display:grid;grid-template-columns:minmax(7rem,1fr) 2fr;gap:.45rem .8rem}
+.diag dt,.diag dd{margin:0;overflow-wrap:anywhere}.diag dt{font-weight:600}.diag #diag-detail section{margin-block:1.2rem}
+.diag .photo-controls{display:flex;align-items:end;gap:.65rem;flex-wrap:wrap}.diag .photo-controls label{min-width:9rem}
+.diag .photo-open{display:block;margin:.8rem 0}.diag .photo-open img{display:block;width:auto;max-width:100%;max-height:65vh;border:1px solid #bdcabe;border-radius:5px}
+.diag .answer-list li{margin-bottom:.45rem}.diag .text-note{white-space:pre-wrap}.diag .app-link{overflow-wrap:anywhere}
+@media(max-width:520px){.diag dl{grid-template-columns:1fr}.diag dd{margin-bottom:.4rem}}
