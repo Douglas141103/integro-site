@@ -114,6 +114,7 @@ test('one channel to two students, original stays available, shutdown and error 
   assert.deepEqual(voice,['de']);assert.equal(deliveries.length,2);
   assert.equal(packets.filter(p=>p.live).length,2);
   assert.equal(packets.filter(p=>p.delta==='Hallo').length,2);
+  assert.equal(q('.it-flags').textContent,'DE↑');
   q('.it-button button').click();q('.it-dialog [data-off]').click();await delay(10);
   assert.equal(ticks[0].p_stop,true);assert.equal(deliveries.length,4);
   assert.equal(ops.at(-1).operation,'off');
@@ -133,4 +134,62 @@ test('Gestão presents voice minutes and token estimates separately',async()=>{
   assert.match(p.textContent,/Geometria/);assert.match(p.textContent,/0,0682/);assert.match(p.textContent,/2 min/);
   assert.match(p.textContent,/130 tokens/);
  }finally{w.close();}
+});
+test('teacher fixes one pupil’s language, switches to original and returns control',async()=>{
+ const {w,ctl,q,room,peers,ops}=mount(teacher);
+ let saved={...settings,fixed:{},choices:{b:'de',c:'de'}};
+ room.request=async(action,data)=>{
+  ops.push(data);
+  const fixed={...saved.fixed},choices={...saved.choices};
+  if(data.operation==='release_language')delete fixed[data.target_id];else fixed[data.target_id]=true;
+  if(data.language)choices[data.target_id]=data.language;else delete choices[data.target_id];
+  saved={...saved,fixed,choices};return {translation:saved};
+ };
+ try{
+  const people=q('#participants-list');
+  people.innerHTML='<article data-member="a"></article><article data-member="b"></article><article data-member="c"></article>';
+  for(const id of ['b','c'])peers.set(id,{person:{...pupil,id,name:id,protocol:5}});
+  ctl.sync(null);assert(!q('.it-person'));
+  ctl.sync(saved);assert(!q('[data-member="a"] .it-person'));
+  const b=q('[data-member="b"] select'),c=q('[data-member="c"] select');
+  assert.equal(b.value,'free');assert.equal(c.value,'free');
+  async function choose(value){
+   b.value=value;b.dispatchEvent(new Event('change',{bubbles:true}));await delay(5);
+   assert.equal(b.value,value);assert.equal(c.value,'free');
+   assert.equal(ops.at(-1).target_id,'b');assert.equal(ops.at(-1).epoch,'x');
+  }
+  await choose('en');assert.equal(saved.choices.b,'en');assert.equal(saved.choices.c,'de');
+  await choose('original');assert(!saved.choices.b);assert(saved.fixed.b);
+  await choose('free');assert.equal(ops.at(-1).operation,'release_language');
+  ctl.sync(null);assert(!q('.it-person'));
+ }finally{ctl.dispose();w.close();}
+});
+test('fixed language is read only, mic translation stays optional, live badge needs translated speech',async()=>{
+ const {w,ctl,q,room,peers,ops}=mount(student);
+ try{
+  const config={...settings,mode:'voice',fixed:{b:true},listenOnly:{b:true}};
+  const peer={person:prof,channel:{readyState:'open'}};peers.set('a',peer);
+  assert.equal(route(config,student,prof,true),'');
+  assert.equal(route(config,student,prof,false),'de');
+  assert.equal(route(config,teacher,pupil,true),'de');
+  q('#videos').innerHTML='<div class="video-tile" data-peer="a"></div>';
+  ctl.sync(config);q('.it-button button').click();
+  assert(q('.it-dialog [name=lang]').disabled);assert(!q('[name=reply]').checked);
+  globalThis.MediaStream=class {};
+  globalThis.Audio=class {play(){return Promise.resolve()}pause(){}};
+  ctl.receive(peer,{kind:'audio',readyState:'live',muted:false});
+  const message={kind:'class-interpret-v1',live:true,lang:'de',epoch:'x'};
+  room.listener.message(prof,message);
+  assert(!q('.it-live-lang'));
+  room.listener.message(prof,{...message,epoch:'stale',delta:'Hallo'});
+  assert(!q('.it-live-lang'));
+  room.listener.message(prof,{...message,delta:'Guten Tag'});
+  assert.match(q('.it-flags').textContent,/DE↓/);
+  assert(q('.video-tile .it-live-lang svg'));
+  room.listener.message(prof,{...message,live:false});
+  assert(!q('.it-live-lang'));
+  q('[name=reply]').checked=true;q('.it-dialog [type=submit]').click();await delay(5);
+  assert.equal(ops[0].operation,'reply');assert.equal(ops[0].enabled,true);
+  ctl.sync(settings);q('.it-button button').click();assert(!q('[name=lang]').disabled);
+ }finally{ctl.dispose();w.close();}
 });

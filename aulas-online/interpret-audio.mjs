@@ -4,6 +4,7 @@ export function route(settings,self,other,outgoing){
  const teacher=self.isTeacher?self.member_id:other.id;
  const student=self.isTeacher?other.id:self.member_id;
  const target=settings.choices[student];
+ if(self.isTeacher!==outgoing&&settings.listenOnly?.[student])return '';
  if(teacher!==settings.host||!target||(self.isTeacher!==outgoing&&(!self.isTeacher?self:other).micBlocked))return '';
  return self.isTeacher===outgoing?target:settings.lang;
 }
@@ -46,6 +47,7 @@ export function mountAudio(room,db,options){
   track.onunmute=mix;track.onmute=mix;track.onended=mix;
  }
  function clearCaption(id){
+  options.activity?.(id,'',false);
   clearTimeout(captions.get(id)?.timer);captions.delete(id);options.caption(id,'');
  }
  const off=room.onData({
@@ -53,13 +55,14 @@ export function mountAudio(room,db,options){
    if(msg?.kind!=='class-interpret-v1')return;
    const r=receivers.get(person.id);
    if(!r||!msg.lang||msg.epoch!==options.settings()?.epoch||msg.lang!==incoming(r.peer))return;
-   if(typeof msg.live==='boolean'){
-    const start=msg.live&&!r.live;
-    Object.assign(r,{live:msg.live,lang:msg.lang,epoch:msg.epoch});
+   if(typeof msg.live==='boolean'||(!r.live&&typeof msg.delta==='string'&&msg.delta.trim())){
+    const on=msg.live!==false,start=on&&!r.live;
+    Object.assign(r,{live:on,lang:msg.lang,epoch:msg.epoch});
     if(start)play();else mix();
-    if(!msg.live)clearCaption(person.id);
+    if(!on)clearCaption(person.id);
    }
    if(r.live&&typeof msg.delta==='string'&&msg.delta.length<=2500){
+    if(msg.delta.trim())options.activity?.(person.id,r.lang,false);
     const prev=captions.get(person.id);clearTimeout(prev?.timer);
     const text=((prev?.text||'')+msg.delta).slice(-200);
     captions.set(person.id,{text,timer:setTimeout(()=>clearCaption(person.id),8500)});
@@ -75,7 +78,7 @@ export function mountAudio(room,db,options){
  function detach(c,p){
   c.peers.delete(p);
   if(p.interpreting===c){
-   p.interpreting=null;
+   p.interpreting=null;options.activity?.(p.person.id,'',true);
    p.senders[3]?.replaceTrack(null).catch(()=>{});
    notify(p,{epoch:c.epoch,lang:c.lang,live:false});
   }
@@ -108,7 +111,11 @@ export function mountAudio(room,db,options){
     let m;try{m=JSON.parse(e.data);}catch{return;}
     if(['session.closed','error','session.error'].includes(m.type))return fail(c);
     if(m.type==='session.output_transcript.delta'&&typeof m.delta==='string'){
-     for(const p of c.peers)notify(p,{epoch:c.epoch,lang:c.lang,delta:m.delta.slice(0,2500)});
+     for(const p of c.peers){
+      if(p.interpreting!==c)continue;
+      if(m.delta.trim())options.activity?.(p.person.id,c.lang,true);
+      notify(p,{epoch:c.epoch,lang:c.lang,delta:m.delta.slice(0,2500)});
+     }
     }
    };
    events.onclose=()=>fail(c);
