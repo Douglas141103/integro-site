@@ -1,4 +1,7 @@
 const areas = {
+  traducao_voz: ['Tradução · Voz ao vivo', '#13705d'],
+  traducao_texto: ['Tradução · Textos', '#4266bc'],
+  traducao_quadro: ['Tradução · Quadro', '#634d92'],
   pedagogico: ['Coordenação pedagógica', '#1e785b'],
   financas: ['Finanças e investimentos', '#265fa3'],
   tecnologia: ['Tecnologia e desenvolvimento', '#6747a0'],
@@ -108,8 +111,57 @@ function renderCredit(container,data) {
   container.replaceChildren(block);
 }
 
+const dollars=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'USD',maximumFractionDigits:5});
+const minutes=s=>new Intl.NumberFormat('pt-BR',{maximumFractionDigits:2}).format(s/60)+' min';
+function translationSummary(container,data,compact=false){
+ const rows=data.traducao;
+ if(!Array.isArray(rows)){container.append(node('p','api-note','Medição das traduções indisponível.'));return;}
+ const sum=k=>rows.reduce((v,r)=>v+n(r[k]),0);
+ const voice=sum('voz_usd'),text=sum('texto_usd'),total=voice+text;
+ const block=node('section','api-translate');
+ const title=node('div','api-breakdown-head');
+ title.append(node('h3','','Tradução das aulas'),node('strong','',dollars.format(total)+' estimados'));
+ block.append(title);
+ if(compact){
+  const btn=node('button','api-view-translation','Ver por aula');
+  btn.type='button';btn.onclick=()=>{
+   const select=container.closest('[data-api-report]').parentElement.querySelector('[data-api-unit]');
+   select.value='traducao';select.dispatchEvent(new Event('change'));
+  };
+  block.append(node('p','api-note',shortDate(data.inicio)+' a '+shortDate(data.fim)+' · '+minutes(sum('segundos'))+' de voz · '+fmt.format(sum('tokens'))+' tokens de texto e quadro. Estimativa separada do saldo conferido.'),btn);
+  container.append(block);return;
+ }
+ const overview=node('div','api-overview'),figures=node('dl','api-details'),meter=node('div','api-total');
+ meter.append(arcChart(total?[{share:voice/total,color:'#1e7153'},{share:text/total,color:'#4266bc'}]:[],'do custo em voz',total?pct.format(voice/total):'—'));
+ figures.append(detail('Voz · '+minutes(sum('segundos')),dollars.format(voice)),detail('Textos e quadro · '+fmt.format(sum('tokens'))+' tokens',dollars.format(text)),detail('Canais iniciados',fmt.format(sum('canais'))),detail('Canais ativos',fmt.format(sum('ativos'))),detail('Pedidos de texto e quadro',fmt.format(sum('textos'))),detail('Falhas / sem medição completa',sum('falhas')+' / '+sum('pendentes')));
+ overview.append(meter,figures);block.append(overview);
+ block.append(node('p','api-note','Cada canal de voz acumula tempo enquanto conectado, inclusive nas pausas. Uma tradução compartilhada conta uma vez. O painel estima US$ 0,034 por minuto de canal e calcula texto e quadro pelos tokens informados. O faturamento final é o da OpenAI.'));
+ block.append(node('h3','','Detalhamento por aula'));
+ const filter=node('input','api-lesson-search');filter.type='search';filter.placeholder='Buscar por aula ou turma';filter.setAttribute('aria-label',filter.placeholder);
+ const list=node('div','api-lesson-list');
+ const draw=()=>{
+  list.replaceChildren();
+  const shown=rows.filter(r=>(r.aula+' '+(r.turma||'')).toLowerCase().includes(filter.value.trim().toLowerCase()));
+  for(const r of shown){
+   const line=node('article','api-lesson'),head=node('div','api-breakdown-head');
+   head.append(node('h4','',r.aula),node('strong','',dollars.format(n(r.voz_usd)+n(r.texto_usd))));
+   const started=new Date(r.started);
+   line.append(head,node('p','api-note',[r.turma,date.format(started)+' às '+time.format(started),r.ativos?r.ativos+' canal(is) ativo(s)':''].filter(Boolean).join(' · ')),
+     node('p','',minutes(n(r.segundos))+' de voz ('+dollars.format(n(r.voz_usd))+') · '+fmt.format(n(r.tokens))+' tokens ('+dollars.format(n(r.texto_usd))+')'));
+   if(r.pendentes||r.falhas)line.append(node('small','',r.falhas+' falha(s) · '+r.pendentes+' medição(ões) incompleta(s)'));
+   list.append(line);
+  }
+  if(!shown.length)list.append(node('p','api-note',rows.length?'Nenhuma aula corresponde à busca.':'Nenhuma tradução registrada neste período.'));
+ };
+ filter.value=container.querySelector('.api-lesson-search')?.value||'';
+ const focused=container.querySelector('.api-lesson-search')===document.activeElement;
+ filter.oninput=draw;if(rows.length)block.append(filter);block.append(list);draw();
+ container.replaceChildren(block);if(focused)filter.focus({preventScroll:true});
+}
+
 function render(container,data,unit,showZero) {
-  if (unit === 'credito') { renderCredit(container,data); return; }
+  if (unit === 'traducao') { translationSummary(container,data); return; }
+  if (unit === 'credito') { renderCredit(container,data); translationSummary(container,data,true); return; }
   const tokenMode = unit === 'tokens';
   const source = new Map(data.areas.map(r => [r.area,r]));
   const keys = [...new Set([...Object.keys(areas), ...source.keys()])];

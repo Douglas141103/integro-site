@@ -8,13 +8,13 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./config.js"></script>
-  <script defer src="./gestao-escolar.js?v=20261211-diagnosticos"></script>
+  <script defer src="./gestao-escolar.js?v=20261213-traducao"></script>
   <link rel="stylesheet" href="./gestao-diagnosticos.css">
   <script defer src="./vendor/qrcode-generator-1.4.4.js"></script>
   <script type="module" src="./family-access.mjs?v=20261019-1"></script>
   <script type="module" src="./family-password.mjs?v=20261020-1"></script>
   <script defer src="./gestao-empresa.js?v=20260505"></script>
-  <link rel="stylesheet" href="./uso-api.css?v=20261210-credito">
+  <link rel="stylesheet" href="./uso-api.css?v=20261213-traducao">
   <link rel="stylesheet" href="./gestao-pesquisa-satisfacao.css?v=20260807">
 
   <style>
@@ -756,7 +756,7 @@
           <div><h2 id="api-title">Uso da API</h2><p>Acompanhe quanto do crédito da API já foi consumido.</p></div>
           <div class="api-filters">
             <label data-api-period-label hidden>Período da atividade<select data-api-period><option value="1">Hoje</option><option value="7" selected>Últimos 7 dias</option><option value="30">Últimos 30 dias</option></select></label>
-            <label>Exibir<select data-api-unit><option value="credito" selected>Consumo da cota (%)</option><option value="chamadas">Chamadas</option><option value="tokens">Tokens informados</option></select></label>
+            <label>Exibir<select data-api-unit><option value="credito" selected>Consumo da cota (%)</option><option value="traducao">Tradução das aulas</option><option value="chamadas">Chamadas</option><option value="tokens">Tokens informados</option></select></label>
             <button type="button" data-api-reload>Atualizar</button>
           </div>
         </header>

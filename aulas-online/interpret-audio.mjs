@@ -1,0 +1,178 @@
+// One OpenAI connection per speaking device and destination language, not per listener.
+export function route(settings,self,other,outgoing){
+ if(!settings||!other||!(other.protocol>=4)||other.isTeacher===self.isTeacher)return '';
+ const teacher=self.isTeacher?self.member_id:other.id;
+ const student=self.isTeacher?other.id:self.member_id;
+ const target=settings.choices[student];
+ if(teacher!==settings.host||!target||(self.isTeacher!==outgoing&&(!self.isTeacher?self:other).micBlocked))return '';
+ return self.isTeacher===outgoing?target:settings.lang;
+}
+
+export function mountAudio(room,db,options){
+ const senders=new Map(),receivers=new Map(),failures=new Set(),captions=new Map();
+ const {client_id}=room.context;
+ let active=true;
+ const notify=(p,msg)=>room.sendData(p.person.id,{kind:'class-interpret-v1',...msg});
+ const live=c=>active&&senders.get(c.lang)===c;
+ const incoming=p=>route(options.settings(),room.self,p.person,false);
+ function mix(){
+  for(const [id,r] of receivers){
+   const cfg=options.settings();
+   const taking=Boolean(r.live&&cfg&&r.lang===incoming(r.peer)&&r.epoch===cfg.epoch&&!r.peer.person.micBlocked&&!r.track.muted&&r.track.readyState==='live'&&!r.blocked&&options.volume()>0);
+   const el=[...document.querySelectorAll('#audio audio')].find(a=>a.dataset.peer===id);
+   if(el){
+    el.volume=taking?options.original():1;
+    // Some mobile browsers only implement muted, not programmatic volume.
+    el.muted=Boolean(room.audioMuted||r.peer.person.micBlocked||(taking&&(options.original()===0||el.volume!==options.original()&&options.original()<0.5)));
+   }
+   r.audio.volume=options.volume();
+   r.audio.muted=!taking||room.audioMuted||!options.volume();
+  }
+ }
+ function play(){
+  for(const r of receivers.values()){
+   if(!r.live||room.audioMuted)continue;
+   r.audio.muted=!!r.peer.person.micBlocked||!options.volume();
+   r.audio.play().then(()=>{r.blocked=false;mix();}).catch(()=>{r.blocked=true;mix();options.unlock(true);});
+  }
+  mix();
+ }
+ function receive(peer,track){
+  const id=peer.person.id,old=receivers.get(id);
+  if(old){old.audio.pause();old.audio.srcObject=null;}
+  const audio=new Audio();
+  audio.autoplay=true;audio.muted=true;audio.srcObject=new MediaStream([track]);
+  receivers.set(id,{peer,audio,track,live:false});
+  track.onunmute=mix;track.onmute=mix;track.onended=mix;
+ }
+ function clearCaption(id){
+  clearTimeout(captions.get(id)?.timer);captions.delete(id);options.caption(id,'');
+ }
+ const off=room.onData({
+  message(person,msg){
+   if(msg?.kind!=='class-interpret-v1')return;
+   const r=receivers.get(person.id);
+   if(!r||!msg.lang||msg.epoch!==options.settings()?.epoch||msg.lang!==incoming(r.peer))return;
+   if(typeof msg.live==='boolean'){
+    const start=msg.live&&!r.live;
+    Object.assign(r,{live:msg.live,lang:msg.lang,epoch:msg.epoch});
+    if(start)play();else mix();
+    if(!msg.live)clearCaption(person.id);
+   }
+   if(r.live&&typeof msg.delta==='string'&&msg.delta.length<=2500){
+    const prev=captions.get(person.id);clearTimeout(prev?.timer);
+    const text=((prev?.text||'')+msg.delta).slice(-200);
+    captions.set(person.id,{text,timer:setTimeout(()=>clearCaption(person.id),8500)});
+    options.caption(person.id,person.name+' · '+text);
+   }
+  },
+  close(person){const r=receivers.get(person.id);if(r){r.live=false;mix();}clearCaption(person.id);}
+ });
+ function tick(ticket,stop){
+  return db.rpc('online_translate_tick',{p_ticket:ticket,p_client:client_id,p_stop:stop}).abortSignal(AbortSignal.timeout(7500))
+    .then(r=>!r.error&&r.data===true,()=>false);
+ }
+ function detach(c,p){
+  c.peers.delete(p);
+  if(p.interpreting===c){
+   p.interpreting=null;
+   p.senders[3]?.replaceTrack(null).catch(()=>{});
+   notify(p,{epoch:c.epoch,lang:c.lang,live:false});
+  }
+ }
+ function stop(c){
+  if(!live(c))return;
+  senders.delete(c.lang);clearInterval(c.pulse);clearTimeout(c.timeout);clearTimeout(c.disconnected);
+  for(const p of c.peers)detach(c,p);
+  c.pc.close();
+  if(c.ticket)void tick(c.ticket,true);
+ }
+ function fail(c){
+  if(!live(c))return;
+  failures.add(c.lang);stop(c);options.error(true);
+ }
+ function attach(c,p){
+  if(!c.track||!c.ready||p.interpreting===c||!p.senders[3])return;
+  p.interpreting=c;
+  p.senders[3].replaceTrack(c.track).then(()=>{
+   if(live(c)&&p.interpreting===c)notify(p,{epoch:c.epoch,lang:c.lang,live:true});
+  }).catch(()=>{if(p.interpreting===c)fail(c);});
+ }
+ async function open(c){
+  try{
+   const pc=c.pc;
+   pc.addTrack(c.mic,new MediaStream([c.mic]));
+   const events=pc.createDataChannel('oai-events');
+   events.onmessage=e=>{
+    if(!live(c))return;
+    let m;try{m=JSON.parse(e.data);}catch{return;}
+    if(['session.closed','error','session.error'].includes(m.type))return fail(c);
+    if(m.type==='session.output_transcript.delta'&&typeof m.delta==='string'){
+     for(const p of c.peers)notify(p,{epoch:c.epoch,lang:c.lang,delta:m.delta.slice(0,2500)});
+    }
+   };
+   events.onclose=()=>fail(c);
+   const ready=()=>{
+    if(!live(c)||!c.track||pc.connectionState!=='connected')return;
+    clearTimeout(c.timeout);c.ready=true;
+    for(const p of c.peers)attach(c,p);
+   };
+   // Realtime sessions can expire independently of the classroom.
+   pc.ontrack=e=>{if(e.track.kind==='audio'){c.track=e.track;c.track.onended=()=>fail(c);ready();}};
+   pc.onconnectionstatechange=()=>{
+    clearTimeout(c.disconnected);
+    if(pc.connectionState==='disconnected')c.disconnected=setTimeout(()=>fail(c),4000);
+    else if(['failed','closed'].includes(pc.connectionState))fail(c);else ready();
+   };
+   c.timeout=setTimeout(()=>fail(c),36000);
+   const offer=await pc.createOffer();await pc.setLocalDescription(offer);
+   if(!live(c))return;
+   const {answer,ticket}=await options.send({kind:'voice',lang:c.lang,offer:offer.sdp,epoch:c.epoch});
+   if(!live(c)){void tick(ticket,true);return;}
+   c.ticket=ticket;
+   c.pulse=setInterval(async()=>{
+    if(!await tick(ticket,false))fail(c);
+    else if(live(c)&&c.ready)for(const p of c.peers)if(p.interpreting===c)notify(p,{epoch:c.epoch,lang:c.lang,live:true});
+   },10000);
+   await pc.setRemoteDescription({type:'answer',sdp:answer});
+  }catch{fail(c);}
+ }
+ function refresh(){
+  if(!active)return;
+  const cfg=options.settings(),mic=room.tracks.audio,wanted=new Map();
+  for(const [id,r] of receivers){
+   if(room.peers.get(id)!==r.peer){
+    r.audio.pause();r.audio.srcObject=null;receivers.delete(id);clearCaption(id);
+   }else if(!cfg||cfg.epoch!==r.epoch||incoming(r.peer)!==r.lang||r.peer.channel.readyState!=='open'){
+    r.live=false;if(captions.has(id))clearCaption(id);
+   }
+  }
+  mix();
+  if(cfg&&mic?.readyState==='live'&&!room.self.micBlocked){
+   for(const p of room.peers.values()){
+    const lang=route(cfg,room.self,p.person,true);
+    if(!lang||!p.senders[3]||p.channel.readyState!=='open'||p.pc.connectionState!=='connected')continue;
+    if(!wanted.has(lang))wanted.set(lang,new Set());
+    wanted.get(lang).add(p);
+   }
+  }
+  for(const c of senders.values()){
+   const peers=wanted.get(c.lang);
+   if(!peers||mic!==c.mic||c.epoch!==cfg.epoch){stop(c);continue;}
+   for(const p of c.peers)if(!peers.has(p))detach(c,p);
+   c.peers=peers;for(const p of peers)attach(c,p);
+  }
+  for(const l of failures)if(!wanted.has(l))failures.delete(l);
+  if(!failures.size)options.error(false);
+  for(const [lang,peers] of wanted){
+   if(senders.has(lang)||failures.has(lang))continue;
+   const c={mic,lang,peers,epoch:cfg.epoch,pc:new RTCPeerConnection()};
+   senders.set(lang,c);void open(c);
+  }
+ }
+ return {refresh,receive,play,mix,retry(){failures.clear();refresh();},dispose(){
+  off();for(const c of senders.values())stop(c);active=false;
+  for(const r of receivers.values()){r.audio.pause();r.audio.srcObject=null;}
+  receivers.clear();for(const id of captions.keys())clearCaption(id);
+ }};
+}

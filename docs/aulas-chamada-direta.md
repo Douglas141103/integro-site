@@ -14,7 +14,7 @@ Use fones e mantenha a aba aberta e o computador acordado. Outra aba do mesmo pa
 
 ## Arquitetura e limites
 
-`aulas-online/direct-room.mjs` usa RTCPeerConnection, com conexões entre cada par de participantes. Máximo de cinco pessoas, incluindo professor; vídeo inicial de 640×360, 15 quadros/s. STUN público Cloudflare e Google auxilia a descoberta de conexão; não há TURN, túnel, aplicativo adicional, alteração de roteador ou nova assinatura. Áudio/vídeo ficam entre os navegadores e não são gravados automaticamente.
+`aulas-online/direct-room.mjs` usa RTCPeerConnection, com conexões entre cada par de participantes. Máximo de cinco pessoas, incluindo professor; vídeo inicial de 640×360, 15 quadros/s. STUN público Cloudflare e Google auxilia a descoberta de conexão; não há TURN, túnel, aplicativo adicional, alteração de roteador ou nova assinatura. No modo convencional, áudio e vídeo ficam entre os navegadores e não são gravados automaticamente.
 
 Algumas combinações de NAT/CGNAT e redes restritas não permitem comunicação direta. É necessário testar professor + aluno em redes diferentes (por exemplo, aluno em dados móveis), depois quatro alunos, antes de uso regular. Teste local com cinco participantes não comprova conectividade externa nem capacidade de upload. O serviço Supabase existente continua sujeito às cotas de seu plano.
 
@@ -48,3 +48,19 @@ Verificação: testes de papéis, identidade, sincronização, desfazer, limites
 - https://webrtc.org/getting-started/turn-server
 - https://developers.cloudflare.com/realtime/turn/faq/
 - https://supabase.com/docs/guides/database/functions
+
+## Tradução simultânea
+
+A aula começa em modo convencional. O professor abre **Tradução**, escolhe o idioma que vai falar, seleciona **Internacional** ou **Completa** e clica em **Liberar para a turma**. Use o microfone do aparelho que fez a liberação. O aluno abre **Idioma / Language**, escolhe o idioma que quer ouvir e toca em **Aplicar / Apply**. A opção Original mantém a chamada convencional para esse aluno. O professor pode desligar a tradução para todos. Alterar a modalidade ou o idioma do professor exige uma nova escolha de cada aluno.
+
+- **Internacional** traduz a fala do professor para os idiomas selecionados e as perguntas dos alunos que aderiram para o idioma do professor. A conversa de aluno para aluno permanece no original. Cada pessoa controla legendas e volumes. Alguns navegadores móveis limitam o controle de volume.
+- **Completa** também traduz mensagens recebidas, enunciados, opções, respostas e textos abertos do Caderno. Em **Quadro**, abra **Traduzir quadro** e solicite a leitura da folha atual. Repita após alterar a folha. Confira fórmulas e valores no original. Anexos inteiros e arquivos para download permanecem inalterados.
+- Avise a turma sobre o processamento pela OpenAI antes de liberar. A chamada original segue diretamente entre os navegadores. O áudio do microfone de quem participa da tradução também vai à OpenAI quando há um destino ativo. No modo completo, a OpenAI processa ainda os textos em uso e a imagem da folha solicitada. O medidor não grava áudio, transcrições, imagens ou textos.
+- Em **Gestão Escolar → Uso da API → Tradução das aulas**, escolha hoje, 7 ou 30 dias e pesquise a aula ou turma. O cálculo usa tempo conectado por canal, inclusive pausas, e tokens informados de texto e imagem. Os registros são agrupados pela data de abertura do canal em Manaus. A estimativa não altera o saldo confirmado. Uma desconexão abrupta pode interromper a contagem no último sinal recebido. A atualização automática da tela ocorre a cada minuto, e o botão Atualizar permite nova consulta.
+- Desligue o microfone ao terminar de falar para encerrar o canal de saída. Se não houver tradução, confira o volume original, o bloqueio de reprodução do navegador, as permissões e a conexão. **Tentar novamente** abre outra sessão após falha. Use fones para evitar eco.
+
+### Implantação
+
+A migração 20261213231701 estende a consulta de presença do protocolo 4 e a consulta de consumo da gestão. A função online-translate exige JWT do portal e OPENAI_API_KEY no servidor. O servidor negocia SDP com a API de tradução. As chaves permanecem no servidor. Uma quarta faixa WebRTC leva o áudio traduzido entre professor e aluno em aparelhos atualizados. Legendas usam o canal de dados da sala. O servidor autoriza a abertura de cada canal e recebe sinais de atividade a cada dez segundos. No modo completo a tradução textual utiliza gpt-4.1-mini-2025-04-14. Revise os preços da medição ao mudar o modelo.
+
+Para validar em dois aparelhos, escolha português no professor e alemão no aluno. Teste áudio nos dois sentidos, legendas, silenciamento, uma pergunta no chat e a leitura do quadro. Adicione um segundo aluno em alemão e confira que o professor mantém apenas um canal de saída para os dois. Ao desativar, confira o áudio original e os minutos na Gestão Escolar.

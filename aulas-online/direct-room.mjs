@@ -1,5 +1,5 @@
 import {mountScreenExpansion} from './room-viewport.mjs?v=20261022-layout4';
-// Media stays between browsers. The authenticated RPC carries only connection descriptions.
+// Direct media stays peer to peer. Optional interpretation uses a separate audio slot.
 const slots=['audio','camera','screen'];
 export class DirectRoom {
  constructor({call,admission,context,view,rtcFactory=config=>new RTCPeerConnection(config),mediaDevices=navigator.mediaDevices}){
@@ -30,7 +30,7 @@ export class DirectRoom {
   const started=Date.now();
   try{
    const data=await this.request('poll',{after:this.cursor});
-   await this.sync(data);this.pollFailureSince=null;
+   await this.sync(data,started);this.pollFailureSince=null;
   }catch(error){
    if(this.closed)return;
    this.pollFailureSince??=started;
@@ -39,7 +39,7 @@ export class DirectRoom {
   }
   finally{if(!this.closed)this.timer=setTimeout(()=>this.poll(),2000);}
  }
- async sync(data){
+ async sync(data,started=Date.now()){
   if(this.closed)return;
   const blocked=Boolean(data.micBlocked);
   if(blocked!==Boolean(this.self.micBlocked)){
@@ -71,6 +71,7 @@ export class DirectRoom {
     this.enqueue(peer,()=>this.sendSignal(peer,pending));
    }
   }
+  this.interpreter?.sync(data.translation,started);
   this.showStatus();
  }
  enqueue(peer,fn){
@@ -81,6 +82,7 @@ export class DirectRoom {
  addPeer(person){
   const pc=this.rtcFactory({iceServers:[{urls:'stun:stun.cloudflare.com:3478'},{urls:'stun:stun.l.google.com:19302'}],bundlePolicy:'max-bundle'});
   const peer={pc,person,queue:Promise.resolve(),senders:[],failed:false,retries:0};
+  peer.slots=this.interpreter&&person.protocol>=4&&Boolean(person.isTeacher)!==Boolean(this.self.isTeacher)?[...slots,"interpreted"]:slots;
   this.peers.set(person.id,peer);this.view.participant(person.id,person.name,false);
   // Negotiated, ordered channel uses the same authenticated DTLS peer connection.
   peer.channel=pc.createDataChannel('integro-classroom-v1',{negotiated:true,id:0,ordered:true});peer.outbox=[];peer.queuedBytes=0;
@@ -99,14 +101,18 @@ export class DirectRoom {
    try{const message=JSON.parse(event.data);for(const listener of this.dataListeners)listener.message?.(person,message);}catch{/* Ignore malformed data, not media. */}
   };
   // Fixed media slots permit camera/mic/share switches without renegotiation.
-  for(const slot of this.self.member_id<person.id?slots:[]){
-   const transceiver=pc.addTransceiver(slot==='audio'?'audio':'video',{direction:'sendrecv',sendEncodings:[slot==='audio'?{maxBitrate:40000}:{maxBitrate:slot==='screen'?600000:350000,maxFramerate:slot==='screen'?10:15}]});
+  for(const slot of this.self.member_id<person.id?peer.slots:[]){
+   const transceiver=pc.addTransceiver((slot==='audio'||slot==='interpreted')?'audio':'video',{direction:'sendrecv',sendEncodings:[(slot==='audio'||slot==='interpreted')?{maxBitrate:40000}:{maxBitrate:slot==='screen'?600000:350000,maxFramerate:slot==='screen'?10:15}]});
    peer.senders.push(transceiver.sender);
    if(this.tracks[slot])this.enqueue(peer,()=>transceiver.sender.replaceTrack(this.tracks[slot]));
   }
   pc.ontrack=event=>{
    if(this.closed||this.peers.get(person.id)!==peer)return;
    const index=pc.getTransceivers().indexOf(event.transceiver);
+   if(index===3&&peer.slots.length===4&&event.track.kind==='audio'){
+    this.interpreter?.receive(peer,event.track);return;
+   }
+   if(index<0||index>=3)return;
    if(index===2&&!person.isTeacher)return;
    this.view.track(person.id,slots[index]||'camera',event.track,false);
   };
@@ -161,16 +167,16 @@ export class DirectRoom {
    // The answerer must use the transceivers created by the remote offer.
    // Pre-creating its own leaves extra, unassociated senders (one-way media).
    const transceivers=peer.pc.getTransceivers();
-   peer.senders=transceivers.slice(0,3).map(t=>t.sender);
+   peer.senders=transceivers.slice(0,peer.slots.length).map(t=>t.sender);
    for(let i=0;i<peer.senders.length;i++){
     transceivers[i].direction='sendrecv';
-    await peer.senders[i].replaceTrack(this.tracks[slots[i]]||null);
+    if(i<3)await peer.senders[i].replaceTrack(this.tracks[slots[i]]||null);
    }
    await this.describe(peer,await peer.pc.createAnswer());
    peer.lastAnsweredOffer=description.sdp;
    for(let i=0;i<peer.senders.length;i++){
     const sender=peer.senders[i],params=sender.getParameters();
-    if(params.encodings?.length){params.encodings[0].maxBitrate=i===0?40000:i===2?600000:350000;await sender.setParameters(params);}
+    if(params.encodings?.length){params.encodings[0].maxBitrate=i===0||i===3?40000:i===2?600000:350000;await sender.setParameters(params);}
    }
   }else if(description.type==='answer'&&peer.pc.signalingState==='have-local-offer'){
    await peer.pc.setRemoteDescription(description);
@@ -201,6 +207,7 @@ export class DirectRoom {
   }
   const previous=this.tracks[slot];this.tracks[slot]=track;
   previous?.stop();
+  if(slot==="audio")this.interpreter?.refresh();
   const results=await Promise.allSettled([...this.peers.values()].map(p=>p.senders[slots.indexOf(slot)]?.replaceTrack(track)));
   if(this.closed||this.mediaRevision[slot]!==revision)return;
   this.view.track(this.self.member_id,slot,track,true);
@@ -209,7 +216,7 @@ export class DirectRoom {
   if(track)track.onended=()=>{if(this.tracks[slot]===track)this.setMedia(slot,false).catch(()=>{});};
   if(results.some(r=>r.status==='rejected'))this.view.status('Um participante perdeu a conexão. Saia e entre na aula novamente.');
  }
- async startAudio(){await this.view.audio();}
+ async startAudio(){this.interpreter?.play();await this.view.audio();}
  async moderate(targetId,operation){
   if(!this.self.isTeacher)throw Error('Somente o professor pode administrar participantes.');
   if(!['mute','release','remove'].includes(operation))throw Error('Controle inválido.');
@@ -222,9 +229,10 @@ export class DirectRoom {
    peer.pc.close();clearTimeout(peer.timeout);this.peers.delete(targetId);this.view.remove(targetId);
    for(const listener of this.dataListeners)listener.close?.(peer.person);
   }else{peer.person.micBlocked=operation==='mute';this.view.blockAudio?.(targetId,peer.person.micBlocked);}
+  this.interpreter?.refresh();
   this.view.roster?.([{id:this.self.member_id,name:this.self.name,isTeacher:this.self.isTeacher,micBlocked:this.self.micBlocked},...[...this.peers.values()].map(p=>p.person)],this.self.member_id);
  }
- async setAudioMuted(muted){await this.view.muteAudio(muted);this.audioMuted=muted;}
+ async setAudioMuted(muted){this.audioMuted=muted;await this.view.muteAudio(muted);this.interpreter?.mix();if(!muted)this.interpreter?.play();}
  onData(listener){this.dataListeners.add(listener);for(const peer of this.peers.values())if(peer.channel?.readyState==='open')listener.open?.(peer.person);return ()=>this.dataListeners.delete(listener);}
  // A live pen frame supersedes the previous one. Leave the ordered outbox to
  // durable board actions and retry just the latest frame if the channel is busy.
@@ -241,7 +249,7 @@ export class DirectRoom {
   peer.outbox.push(text);peer.queuedBytes+=text.length;peer.flush();return true;
  }
  async disconnect(reason='Você saiu da sala. As atividades continuam disponíveis.'){
-  if(this.closed)return;this.closed=true;clearTimeout(this.timer);
+  if(this.closed)return;this.closed=true;clearTimeout(this.timer);this.interpreter?.dispose();
   for(const p of this.peers.values()){clearTimeout(p.timeout);p.pc.close();}
   this.peers.clear();this.dataListeners.clear();Object.values(this.tracks).forEach(t=>t?.stop());this.tracks={};
   Object.assign(this.localParticipant,{isMicrophoneEnabled:false,isCameraEnabled:false,isScreenShareEnabled:false});
@@ -271,7 +279,7 @@ export function directView({videos,audio,status,controls,closed,roster,moderatio
    const container=slot==='audio'?audio:slot==='screen'?screens.get(id):tiles.get(id);if(!container||slot==='audio'&&local)return;
    const existing=[...container.querySelectorAll('video,audio')].find(el=>el.dataset.slot===slot&&el.dataset.peer===id);existing?.remove();
    if(!track)return;
-   const el=document.createElement(slot==='audio'?'audio':'video');el.dataset.peer=id;el.dataset.slot=slot;
+   const el=document.createElement((slot==='audio'||slot==='interpreted')?'audio':'video');el.dataset.peer=id;el.dataset.slot=slot;
    el.autoplay=true;el.playsInline=true;el.muted=local||slot!=='audio'||audioMuted||blockedAudio.has(id);el.srcObject=new MediaStream([track]);container.append(el);
    if(slot!=='audio'){
     const target=slot==='screen'?container:el;target.hidden=track.muted;
