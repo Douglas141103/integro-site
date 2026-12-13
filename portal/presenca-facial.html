@@ -3,17 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>Presença Facial | INTEGRO</title>
+  <title>Presença facial e NFC | INTEGRO</title>
   <meta name="theme-color" content="#083c2d" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="/manifest.webmanifest" />
   <link rel="apple-touch-icon" href="/assets/pwa/icon-192.png" />
-  <link rel="stylesheet" href="./presenca-facial.css?v=20260721-2" />
+  <link rel="stylesheet" href="./presenca-facial.css?v=20261213-nfc1" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./config.js"></script>
-  <script type="module" src="./presenca-facial.js?v=20260721-3"></script>
+  <script type="module" src="./presenca-facial.js?v=20261213-nfc1"></script>
   <link rel="stylesheet" href="/assets/portal-ui.css?v=20261008-ui2" />
   <script defer src="/assets/portal-ui.js?v=20261012-box4"></script>
 </head>
@@ -24,7 +24,7 @@
       <img src="../logo-whatsapp.png" alt="Instituto Integro" />
       <span>
         <small>INSTITUTO INTEGRO</small>
-        <strong>Presença Facial</strong>
+        <strong>Presença facial e NFC</strong>
       </span>
     </a>
 
@@ -39,9 +39,9 @@
   <main class="app-shell">
     <section class="intro-card">
       <div>
-        <span class="eyebrow">TERMINAL PARA TABLET</span>
-        <h1>Presença automática com confirmação facial</h1>
-        <p>O reconhecimento acontece no próprio tablet. Fotografias e vídeos não são enviados nem armazenados.</p>
+        <span class="eyebrow">FREQUÊNCIA ESCOLAR</span>
+        <h1>Presença facial e por cartão NFC</h1>
+        <p>Use a câmera ou o leitor USB. Os dois métodos registram a presença na mesma chamada.</p>
       </div>
 
       <div class="clock-card" aria-live="polite">
@@ -55,12 +55,70 @@
       <span>Execute o arquivo <code>supabase/migrations/20260721_presenca_facial.sql</code> no Editor SQL do Supabase.</span>
     </div>
 
-    <nav class="tab-bar" aria-label="Áreas da presença facial">
-      <button class="tab-button active" type="button" data-tab="terminal">Terminal</button>
+    <nav class="tab-bar" aria-label="Áreas da frequência">
+      <button class="tab-button active" type="button" data-tab="terminal">Facial</button>
+      <button class="tab-button" type="button" data-tab="nfc">Cartão NFC</button>
       <button class="tab-button" type="button" data-tab="cadastro">Cadastrar rosto</button>
       <button class="tab-button" type="button" data-tab="gestao">Gestão</button>
       <button class="tab-button" type="button" data-tab="privacidade">Privacidade</button>
     </nav>
+
+    <section id="panel-nfc" class="tab-panel" aria-label="Cartão NFC">
+      <div class="nfc-layout">
+        <article class="content-card nfc-console">
+          <div class="card-heading">
+            <h2>Leitor USB</h2>
+            <span id="nfcBadge" class="status-pill neutral">Parado</span>
+          </div>
+          <div class="nfc-modes" aria-label="Modo de leitura" role="group">
+            <button type="button" data-nfc-mode="scan" aria-pressed="true">Frequência</button>
+            <button type="button" data-nfc-mode="assign" aria-pressed="false" hidden>Cadastro</button>
+            <button type="button" data-nfc-mode="test" aria-pressed="false">Teste</button>
+          </div>
+          <div id="nfcManage" hidden>
+            <label><span>Aluno da unidade</span><select id="nfcStudent"></select></label>
+            <div class="nfc-row">
+              <span id="nfcCardInfo"></span>
+              <button type="button" id="nfcRevoke" hidden>Desativar cartão</button>
+            </div>
+          </div>
+          <div id="nfcFeedback" role="status" aria-live="polite" aria-atomic="true">
+            <svg viewBox="0 0 96 70" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" aria-hidden="true">
+              <rect x="4" y="6" width="88" height="58" rx="10"/>
+              <path d="M18 47h19M18 37h9M48 29q4 6 0 12m8-18q8 12 0 24m8-30q12 18 0 36"/>
+            </svg>
+            <h2 id="nfcTitle">Preparando o terminal</h2>
+            <p id="nfcText">Aguarde a confirmação de acesso.</p>
+          </div>
+          <div id="nfcReader" hidden>
+            <label><span>Leitura do cartão</span>
+              <input id="nfcCode" type="password" inputmode="none" autocomplete="off" spellcheck="false" placeholder="Aproxime o cartão do leitor USB" disabled />
+            </label>
+          </div>
+          <div class="nfc-buttons">
+            <button class="button primary" type="button" id="nfcStart" disabled>Iniciar leitura</button>
+            <button class="button secondary" type="button" id="nfcStop" hidden>Parar leitura</button>
+            <button class="button primary" type="button" id="nfcConfirm" hidden>Confirmar vínculo</button>
+            <button class="button secondary" type="button" id="nfcCancel" hidden>Cancelar</button>
+          </div>
+          <p class="nfc-hint">Use o leitor USB em modo teclado. Mantenha o campo de leitura selecionado e aguarde a confirmação antes do próximo cartão.</p>
+        </article>
+        <aside class="terminal-side">
+          <article class="today-card">
+            <div class="card-heading">
+              <div><span class="eyebrow">HOJE · MANAUS</span><h2>Presenças registradas</h2></div>
+              <strong id="nfcTodayCount" class="count-badge">0</strong>
+            </div>
+            <div class="attendance-list" id="nfcTodayList"></div>
+          </article>
+          <article class="content-card" id="nfcInventory" hidden>
+            <div class="card-heading"><h2>Cartões ativos</h2><strong id="nfcTotal" class="count-badge">0</strong></div>
+            <button class="button secondary" type="button" id="nfcRefresh">Atualizar vínculos</button>
+            <p class="nfc-hint">Selecione o aluno em Cadastro para trocar ou desativar o cartão. A troca só acontece após sua confirmação.</p>
+          </article>
+        </aside>
+      </div>
+    </section>
 
     <section id="panel-terminal" class="tab-panel active" aria-labelledby="Terminal">
       <div class="terminal-grid">
@@ -122,7 +180,7 @@
               <strong id="todayCount" class="count-badge">0</strong>
             </div>
             <div id="todayAttendanceList" class="attendance-list">
-              <p class="empty-state">Nenhuma presença facial registrada hoje.</p>
+              <p class="empty-state">Nenhuma presença registrada hoje.</p>
             </div>
           </article>
 
@@ -253,6 +311,7 @@
         <span class="eyebrow">PRIVACIDADE POR PADRÃO</span>
         <h2>Proteções incorporadas ao sistema</h2>
         <div class="privacy-grid">
+          <div><strong>Cartão NFC</strong><p>O código é transformado antes do envio. A equipe pode desativar o cartão perdido sem apagar a frequência.</p></div>
           <div><strong>Sem fotografias armazenadas</strong><p>A imagem existe somente durante o processamento da câmera e é descartada.</p></div>
           <div><strong>Acesso restrito</strong><p>Somente usuários autorizados da mesma unidade conseguem acessar as assinaturas faciais.</p></div>
           <div><strong>Exclusão imediata</strong><p>Direção e coordenação podem remover definitivamente o cadastro facial do aluno.</p></div>

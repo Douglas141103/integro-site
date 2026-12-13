@@ -255,7 +255,7 @@ a {
   margin: 18px 0;
   padding: 6px;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   gap: 7px;
   position: sticky;
   top: 86px;
@@ -1221,4 +1221,93 @@ select:focus {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* Terminal de cartão */
+.nfc-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(300px, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.nfc-layout [hidden] { display: none !important; }
+.nfc-layout > *, .nfc-layout select { min-width: 0; max-width: 100%; }
+.nfc-modes {
+  display: flex;
+  background: var(--green-050);
+  padding: 5px;
+  border-radius: 16px;
+  margin-bottom: 20px;
+}
+.nfc-modes button, #nfcRevoke {
+  border: 0;
+  background: transparent;
+  color: var(--green-900);
+  padding: 10px 5px;
+  min-height: 44px;
+  font-weight: 750;
+  cursor: pointer;
+}
+.nfc-modes button { flex: 1; border-radius: 12px; }
+.nfc-modes button[aria-pressed=true] { background: var(--green-800); color: white; }
+#nfcRevoke { color: var(--danger); text-decoration: underline; }
+.nfc-row, .nfc-buttons {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 12px;
+}
+.nfc-buttons > button { flex: 1 1 140px; }
+#nfcFeedback {
+  margin: 18px 0;
+  text-align: center;
+  padding: clamp(18px, 4vw, 34px) 16px;
+  border-radius: 19px;
+  background: var(--green-050);
+  color: var(--green-800);
+  overflow-wrap: anywhere;
+}
+#nfcFeedback svg { width: 70px; margin-bottom: 8px; }
+#nfcFeedback h2 { color: inherit; font-size: clamp(1.25rem, 3vw, 1.85rem); margin: 0; }
+#nfcFeedback p { margin: 8px 0 0; }
+#nfcFeedback[data-kind=ok] { background: var(--green-900); color: white; }
+#nfcFeedback[data-kind=error] { background: var(--danger-soft); color: var(--danger); }
+#nfcFeedback[data-kind=warn] { background: var(--warning-soft); color: var(--warning); }
+.nfc-hint, #nfcCardInfo { color: var(--muted); font-size: .92rem; }
+.nfc-hint { margin: 16px 0 0; }
+#nfcTodayList { max-height: 470px; overflow-y: auto; }
+@media (max-width: 900px) {
+  .nfc-layout { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 760px) {
+  .tab-bar { position: static; }
+  .tab-bar .tab-button:last-child { grid-column: 1 / -1; }
+  .nfc-console { padding: 14px; }
+  .nfc-modes button { font-size: .88rem; }
+}
+
+body[data-portal-ui] .intro-card h1 { color: #fff; font-size: clamp(1.5rem, 2.4vw, 2.25rem); }
+body[data-portal-ui] .app-header .brand small { color: var(--green-800); }
+body[data-portal-ui] .app-header :is(.user-pill,.button.ghost), .app-shell .status-pill.neutral,
+.app-header .status-pill.neutral { color: var(--green-900); background: #eef3ef; }
+body[data-portal-ui] .status-pill.online { color: #125837; }
+body[data-portal-ui] .status-pill.offline { color: #764c00; }
+body[data-portal-ui] .nfc-layout .card-heading { flex-direction: row; align-items: center; }
+.nfc-layout .count-badge { width: auto; }
+@media (max-width: 1120px) {
+  body[data-portal-ui="workspace"] > header.app-header { position: relative; }
+  body[data-portal-ui] .app-shell .tab-bar { position: static; }
+}
+@media (max-width: 760px) {
+  body[data-portal-ui] .app-shell:has(#panel-nfc.active) .intro-card { display: none; }
+  body[data-portal-ui] .app-shell .tab-bar {
+    display: flex;
+    flex-wrap: wrap;
+    padding: 5px;
+    margin: 0 0 12px;
+  }
+  body[data-portal-ui] .app-shell .tab-button { flex: 1 1 28%; min-height: 42px; padding: 6px; font-size: .82rem; }
+  .header-actions .user-pill { display: none; }
 }

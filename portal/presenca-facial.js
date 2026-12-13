@@ -1,4 +1,6 @@
-import { Human } from 'https://cdn.jsdelivr.net/npm/@vladmandic/human@3.3.6/dist/human.esm.js';
+import { setupNfc } from './presenca-nfc.mjs?v=20261213-1';
+const loadHuman = () => import('https://cdn.jsdelivr.net/npm/@vladmandic/human@3.3.6/dist/human.esm.js');
+let nfc;
 import {
   FACE_MODEL_VERSION,
   DEFAULT_MATCH_MARGIN,
@@ -140,8 +142,9 @@ function setConnectionBadge() {
 
 function updateClock() {
   const now = new Date();
-  $('clockTime').textContent = now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  $('clockTime').textContent = now.toLocaleTimeString('pt-BR', { timeZone: 'America/Manaus', hour: '2-digit', minute: '2-digit' });
   $('clockDate').textContent = now.toLocaleDateString('pt-BR', {
+    timeZone: 'America/Manaus',
     weekday: 'long',
     day: '2-digit',
     month: 'long',
@@ -225,6 +228,7 @@ function hideLoader() {
 }
 
 function switchTab(tabName) {
+  if (tabName !== 'nfc') nfc?.stop();
   document.querySelectorAll('.tab-button').forEach(button => {
     button.classList.toggle('active', button.dataset.tab === tabName);
   });
@@ -252,7 +256,7 @@ async function requireAuthorizedSession() {
 
   const { data: profile, error: profileError } = await client
     .from('profiles')
-    .select('id, full_name, role, school_id')
+    .select('id, full_name, role, school_id, active')
     .eq('id', state.session.user.id)
     .limit(1)
     .maybeSingle();
@@ -261,8 +265,8 @@ async function requireAuthorizedSession() {
   if (!profile) throw new Error('Perfil do usuário não encontrado.');
 
   const allowedRoles = ['integro_admin', 'diretor', 'coordenacao', 'professor'];
-  if (!allowedRoles.includes(profile.role)) {
-    alert('Este usuário não tem permissão para acessar a presença facial.');
+  if (profile.active === false || !allowedRoles.includes(profile.role)) {
+    alert('Este usuário não tem permissão para acessar a frequência.');
     window.location.href = './dashboard.html';
     return false;
   }
@@ -298,7 +302,8 @@ async function loadStudents() {
     .order('full_name', { ascending: true });
 
   if (error) throw error;
-  state.students = (data || []).filter(studentIsEnrolled);
+  state.unitStudents = data || [];
+  state.students = state.unitStudents.filter(studentIsEnrolled);
   renderStudentSelects();
 }
 
@@ -315,16 +320,13 @@ async function loadTemplates() {
 }
 
 async function loadTodayEvents() {
-  const today = getLocalISODate();
-  const start = `${today}T00:00:00-04:00`;
-  const end = `${today}T23:59:59.999-04:00`;
+  const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Manaus' }).format(new Date());
 
   const { data, error } = await client
     .from('student_attendance_events')
     .select('id, student_id, scanned_at, source, similarity, liveness_score, device_id')
     .eq('school_id', state.profile.school_id)
-    .gte('scanned_at', start)
-    .lte('scanned_at', end)
+    .eq('attendance_date', today)
     .order('scanned_at', { ascending: false });
 
   if (error) throw error;
@@ -373,15 +375,17 @@ function renderTodayEvents() {
   $('todayCount').textContent = String(count);
   $('attendanceMetric').textContent = String(count);
 
+  $('nfcTodayCount').textContent = String(count);
   if (!state.todayEvents.length) {
     list.innerHTML = '<p class="empty-state">Nenhuma presença registrada hoje.</p>';
+    $('nfcTodayList').innerHTML = list.innerHTML;
     return;
   }
 
   list.innerHTML = state.todayEvents.map(event => {
     const student = studentById(event.student_id);
-    const time = new Date(event.scanned_at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-    const method = event.source === 'manual' ? 'Registro manual' : 'Reconhecimento facial';
+    const time = new Date(event.scanned_at).toLocaleTimeString('pt-BR', { timeZone: 'America/Manaus', hour: '2-digit', minute: '2-digit' });
+    const method = { manual: 'Registro manual', nfc: 'Cartão NFC', facial: 'Reconhecimento facial' }[event.source] || 'Presença';
     return `
       <div class="attendance-item">
         <div>
@@ -392,6 +396,7 @@ function renderTodayEvents() {
       </div>
     `;
   }).join('');
+  $('nfcTodayList').innerHTML = list.innerHTML;
 }
 
 function renderTemplates() {
@@ -444,6 +449,7 @@ async function ensureHumanReady() {
 
   state.humanLoading = (async () => {
     try {
+      const { Human } = await loadHuman();
       state.human = new Human(HUMAN_CONFIG);
       await state.human.load();
       await state.human.warmup();
@@ -1218,6 +1224,7 @@ function bindEvents() {
   $('refreshDataButton').addEventListener('click', () => loadAllData().catch(error => alert(error.message)));
   $('logoutButton').addEventListener('click', async () => {
     stopCamera();
+    nfc?.stop();
     await client.auth.signOut();
     window.location.href = './index.html';
   });
@@ -1253,12 +1260,13 @@ async function init() {
   state.deviceId = getDeviceId();
   $('guardianConsentDate').value = getLocalISODate();
   const requestedTab = window.location.hash.slice(1);
-  if (['terminal', 'cadastro', 'gestao', 'privacidade'].includes(requestedTab)) switchTab(requestedTab);
+  if (['terminal', 'nfc', 'cadastro', 'gestao', 'privacidade'].includes(requestedTab)) switchTab(requestedTab);
 
   try {
     const authorized = await requireAuthorizedSession();
     if (!authorized) return;
     await loadAllData();
+    nfc = setupNfc({ client, state, canManage: roleCanManageBiometrics(), loadTodayEvents, studentById, speak });
     await syncPendingAttendances();
     setResult('waiting', 'PRONTO PARA COMEÇAR', 'Terminal ainda não iniciado', 'Toque em “Iniciar terminal” e permita o uso da câmera.');
 
@@ -1268,6 +1276,8 @@ async function init() {
     }
   } catch (error) {
     console.error(error);
+    $('nfcTitle').textContent = 'Terminal indisponível';
+    $('nfcText').textContent = error.message || 'Confira a conexão e reabra o portal.';
     setResult('error', 'ERRO DE CONFIGURAÇÃO', 'Não foi possível abrir o terminal', error.message || 'Erro inesperado.');
   }
 }
