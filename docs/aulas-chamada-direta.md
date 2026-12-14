@@ -67,6 +67,15 @@ A definição do idioma não liga o microfone. Quem ainda não escolheu traduzir
 
 Durante a fala traduzida, um globo com a sigla do idioma aparece na faixa da aula e no vídeo do participante correspondente. A seta para baixo indica tradução recebida e a seta para cima indica tradução enviada. Por exemplo, EN ↓ significa que a pessoa recebe inglês e PT ↑ indica envio em português. O sinal acompanha a saída da tradução mesmo com as legendas ocultas e some nas pausas. Não comprova que o fone do outro participante esteja reproduzindo áudio.
 
+### Conversa ao vivo e atraso
+
+Ao ativar a tradução ou mudar o idioma, verifique o aviso **Canal pronto** antes de falar. Ele indica que o canal de saída conectou. A voz traduzida pode levar alguns segundos para começar, conforme a frase, os idiomas e a rede.
+
+- O volume original começa em 0% durante a tradução. Na chamada convencional ou em caso de falha, o áudio original permanece disponível.
+- Com **Priorizar minha fala**, o aparelho silencia a reprodução da tradução enquanto detecta sua voz. As legendas continuam chegando. Ao parar de falar, você ouve o ponto atual da conversa e perde o áudio traduzido que coincidiu com sua fala. Desmarque a opção para ouvir todo o áudio mesmo ao interromper. Use fones para evitar que a saída de som acione o microfone.
+- Em aparelhos compatíveis, **Atraso estimado** mede dois inícios de áudio recebidos no mesmo aparelho depois de uma pausa. A estimativa usa níveis sonoros, sem gravar a voz. Ruídos, falas sobrepostas e a ordem das palavras podem afetar a medição. Ela não inclui o tempo de abertura da conexão e não mede o atraso até o fone Bluetooth.
+- O protocolo 6 separa as legendas do envio de arquivos do quadro. Avisos de alteração de idioma provocam uma consulta autenticada. O canal de áudio permanece contínuo, sem reenviar trechos.
+
 ### Implantação
 
 O protocolo 5 acrescenta o controle individual. Aparelhos com protocolo 4 podem continuar a escolher o idioma até atualizar a página. A migração 20261213231701 estende a consulta de presença do protocolo 4 e a consulta de consumo da gestão. A função online-translate exige JWT do portal e OPENAI_API_KEY no servidor. O servidor negocia SDP com a API de tradução. As chaves permanecem no servidor. Uma quarta faixa WebRTC leva o áudio traduzido entre professor e aluno em aparelhos atualizados. Legendas usam o canal de dados da sala. O servidor autoriza a abertura de cada canal e recebe sinais de atividade a cada dez segundos. No modo completo a tradução textual utiliza gpt-4.1-mini-2025-04-14. Revise os preços da medição ao mudar o modelo.

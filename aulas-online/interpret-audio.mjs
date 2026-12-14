@@ -1,3 +1,4 @@
+import {lowDelay,preferVoice,makeOnsetMeter,monitorSpeech} from './interpret-timing.mjs?v=20261214-1';
 // One OpenAI connection per speaking device and destination language, not per listener.
 export function route(settings,self,other,outgoing){
  if(!settings||!other||!(other.protocol>=4)||other.isTeacher===self.isTeacher)return '';
@@ -12,8 +13,22 @@ export function route(settings,self,other,outgoing){
 export function mountAudio(room,db,options){
  const senders=new Map(),receivers=new Map(),failures=new Set(),captions=new Map();
  const {client_id}=room.context;
- let active=true;
- const notify=(p,msg)=>room.sendData(p.person.id,{kind:'class-interpret-v1',...msg});
+ let active=true,talking=false;
+ const monitor=monitorSpeech(room,receivers,{
+  priority:()=>options.priority?.()!==false,
+  onSpeech(value){talking=value;mix();options.speaking?.(value);},
+  onDelay(person,ms){options.delay?.(person,ms);}
+ });
+ function status(){
+  const channels=[...senders.values()];
+  options.state?.(channels.filter(c=>c.ready).length,channels.length);
+ }
+ function unlive(r){
+  r.live=false;r.measure=null;r.measuredAt=-Infinity;
+  options.delay?.(r.peer.person,null);
+ }
+
+ const notify=(p,msg)=>(room.sendInterpretation||room.sendData).call(room,p.person.id,{kind:'class-interpret-v1',...msg});
  const live=c=>active&&senders.get(c.lang)===c;
  const incoming=p=>route(options.settings(),room.self,p.person,false);
  function mix(){
@@ -27,49 +42,62 @@ export function mountAudio(room,db,options){
     el.muted=Boolean(room.audioMuted||r.peer.person.micBlocked||(taking&&(options.original()===0||el.volume!==options.original()&&options.original()<0.5)));
    }
    r.audio.volume=options.volume();
-   r.audio.muted=!taking||room.audioMuted||!options.volume();
+   r.audio.muted=!taking||room.audioMuted||talking||!options.volume();
   }
  }
  function play(){
   for(const r of receivers.values()){
    if(!r.live||room.audioMuted)continue;
-   r.audio.muted=!!r.peer.person.micBlocked||!options.volume();
+   r.audio.muted=talking||!!r.peer.person.micBlocked||!options.volume();
    r.audio.play().then(()=>{r.blocked=false;mix();}).catch(()=>{r.blocked=true;mix();options.unlock(true);});
   }
   mix();
  }
- function receive(peer,track){
+ function receive(peer,track,receiver){
+  lowDelay(receiver);
   const id=peer.person.id,old=receivers.get(id);
   if(old){old.audio.pause();old.audio.srcObject=null;}
   const audio=new Audio();
   audio.autoplay=true;audio.muted=true;audio.srcObject=new MediaStream([track]);
-  receivers.set(id,{peer,audio,track,live:false});
-  track.onunmute=mix;track.onmute=mix;track.onended=mix;
+  const original=peer.pc?.getTransceivers?.()[0]?.receiver;
+  const r={peer,audio,track,live:false,original,translated:receiver,measuredAt:-Infinity};
+  receivers.set(id,r);
+  track.onunmute=mix;track.onmute=mix;track.onended=()=>{
+   if(!active||receivers.get(id)!==r)return;
+   unlive(r);mix();monitor.update();clearCaption(id);
+  };
  }
  function clearCaption(id){
   options.activity?.(id,'',false);
   clearTimeout(captions.get(id)?.timer);captions.delete(id);options.caption(id,'');
  }
  const off=room.onData({
+  open(){if(active)refresh();},
   message(person,msg){
+   if(msg?.kind==='class-interpret-sync'){
+    if(room.self.isTeacher||person.isTeacher)options.checkNow?.();
+    return;
+   }
    if(msg?.kind!=='class-interpret-v1')return;
    const r=receivers.get(person.id);
    if(!r||!msg.lang||msg.epoch!==options.settings()?.epoch||msg.lang!==incoming(r.peer))return;
    if(typeof msg.live==='boolean'||(!r.live&&typeof msg.delta==='string'&&msg.delta.trim())){
     const on=msg.live!==false,start=on&&!r.live;
     Object.assign(r,{live:on,lang:msg.lang,epoch:msg.epoch});
-    if(start)play();else mix();
-    if(!on)clearCaption(person.id);
+    if(start){r.measure=makeOnsetMeter();play();}
+    else mix();
+    if(!on){unlive(r);clearCaption(person.id);}
+    monitor.update();
    }
    if(r.live&&typeof msg.delta==='string'&&msg.delta.length<=2500){
     if(msg.delta.trim())options.activity?.(person.id,r.lang,false);
     const prev=captions.get(person.id);clearTimeout(prev?.timer);
     const text=((prev?.text||'')+msg.delta).slice(-200);
-    captions.set(person.id,{text,timer:setTimeout(()=>clearCaption(person.id),8500)});
+    captions.set(person.id,{text,timer:setTimeout(()=>clearCaption(person.id),4000)});
     options.caption(person.id,person.name+' · '+text);
    }
   },
-  close(person){const r=receivers.get(person.id);if(r){r.live=false;mix();}clearCaption(person.id);}
+  close(person){const r=receivers.get(person.id);if(r){unlive(r);mix();monitor.update();}clearCaption(person.id);if(active)refresh();}
  });
  function tick(ticket,stop){
   return db.rpc('online_translate_tick',{p_ticket:ticket,p_client:client_id,p_stop:stop}).abortSignal(AbortSignal.timeout(7500))
@@ -87,7 +115,7 @@ export function mountAudio(room,db,options){
   if(!live(c))return;
   senders.delete(c.lang);clearInterval(c.pulse);clearTimeout(c.timeout);clearTimeout(c.disconnected);
   for(const p of c.peers)detach(c,p);
-  c.pc.close();
+  c.pc.close();status();
   if(c.ticket)void tick(c.ticket,true);
  }
  function fail(c){
@@ -98,13 +126,18 @@ export function mountAudio(room,db,options){
   if(!c.track||!c.ready||p.interpreting===c||!p.senders[3])return;
   p.interpreting=c;
   p.senders[3].replaceTrack(c.track).then(()=>{
-   if(live(c)&&p.interpreting===c)notify(p,{epoch:c.epoch,lang:c.lang,live:true});
+   if(live(c)&&p.interpreting===c){
+    notify(p,{epoch:c.epoch,lang:c.lang,live:true});
+    void preferVoice(p.senders[3]);
+   }
   }).catch(()=>{if(p.interpreting===c)fail(c);});
  }
  async function open(c){
   try{
    const pc=c.pc;
-   pc.addTrack(c.mic,new MediaStream([c.mic]));
+   const input=pc.addTrack(c.mic,new MediaStream([c.mic]));
+   // The source goes straight into the translation session, with no silence gate.
+   for(const t of pc.getTransceivers?.()||[])lowDelay(t.receiver);
    const events=pc.createDataChannel('oai-events');
    events.onmessage=e=>{
     if(!live(c))return;
@@ -121,11 +154,11 @@ export function mountAudio(room,db,options){
    events.onclose=()=>fail(c);
    const ready=()=>{
     if(!live(c)||!c.track||pc.connectionState!=='connected')return;
-    clearTimeout(c.timeout);c.ready=true;
+    clearTimeout(c.timeout);c.ready=true;status();if(input)void preferVoice(input);
     for(const p of c.peers)attach(c,p);
    };
    // Realtime sessions can expire independently of the classroom.
-   pc.ontrack=e=>{if(e.track.kind==='audio'){c.track=e.track;c.track.onended=()=>fail(c);ready();}};
+   pc.ontrack=e=>{if(e.track.kind==='audio'){lowDelay(e.receiver);c.track=e.track;c.track.onended=()=>fail(c);ready();}};
    pc.onconnectionstatechange=()=>{
     clearTimeout(c.disconnected);
     if(pc.connectionState==='disconnected')c.disconnected=setTimeout(()=>fail(c),4000);
@@ -149,12 +182,12 @@ export function mountAudio(room,db,options){
   const cfg=options.settings(),mic=room.tracks.audio,wanted=new Map();
   for(const [id,r] of receivers){
    if(room.peers.get(id)!==r.peer){
-    r.audio.pause();r.audio.srcObject=null;receivers.delete(id);clearCaption(id);
+    unlive(r);r.audio.pause();r.audio.srcObject=null;receivers.delete(id);clearCaption(id);
    }else if(!cfg||cfg.epoch!==r.epoch||incoming(r.peer)!==r.lang||r.peer.channel.readyState!=='open'){
-    r.live=false;if(captions.has(id))clearCaption(id);
+    if(r.live)unlive(r);if(captions.has(id))clearCaption(id);
    }
   }
-  mix();
+  mix();monitor.update();
   if(cfg&&mic?.readyState==='live'&&!room.self.micBlocked){
    for(const p of room.peers.values()){
     const lang=route(cfg,room.self,p.person,true);
@@ -174,12 +207,12 @@ export function mountAudio(room,db,options){
   for(const [lang,peers] of wanted){
    if(senders.has(lang)||failures.has(lang))continue;
    const c={mic,lang,peers,epoch:cfg.epoch,pc:new RTCPeerConnection()};
-   senders.set(lang,c);void open(c);
+   senders.set(lang,c);status();void open(c);
   }
  }
- return {refresh,receive,play,mix,retry(){failures.clear();refresh();},dispose(){
-  off();for(const c of senders.values())stop(c);active=false;
-  for(const r of receivers.values()){r.audio.pause();r.audio.srcObject=null;}
+ return {refresh,receive,play,mix(){mix();monitor.update();},retry(){failures.clear();refresh();},dispose(){
+  off();monitor.dispose();for(const c of senders.values())stop(c);active=false;
+  for(const r of receivers.values()){r.track.onunmute=r.track.onmute=r.track.onended=null;r.audio.pause();r.audio.srcObject=null;}
   receivers.clear();for(const id of captions.keys())clearCaption(id);
  }};
 }

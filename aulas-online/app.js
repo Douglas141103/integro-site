@@ -1,8 +1,8 @@
 import {mountNotebook} from './notebook-pages.mjs?v=20261209-pag1';
 import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.95.3/+esm';
 import {zipSync} from 'https://cdn.jsdelivr.net/npm/fflate@0.8.2/esm/browser.js';
-import {DirectRoom,directView} from './direct-room.mjs?v=20261213-talk1';
-import {mountInterpreter} from './interpreter.mjs?v=20261213-talk2';
+import {DirectRoom,directView} from './direct-room.mjs?v=20261214-1';
+import {mountInterpreter} from './interpreter.mjs?v=20261214-1';
 import {mountCollaboration} from './collaboration.mjs?v=20261209-boxedit1';
 import {requestBoardCard} from './board-card.mjs?v=20261209-box1';
 import {recognizeRoomInk} from './ink-service.mjs?v=20261209-letras2';
@@ -21,7 +21,7 @@ const server=local?'http://127.0.0.1:8787':window.INTEGRO_ONLINE?.serverUrl?.rep
 const direct=window.INTEGRO_ONLINE?.mode==='direct';
 const clientId=crypto.randomUUID();
 let Room,RoomEvent,Track,VideoPresets;
-async function callDirect(action,data={}){const {data:result,error}=await db.rpc('online_call',{p_action:action,p_data:{client_id:clientId,...data,protocol:5}}).abortSignal(AbortSignal.timeout(12000));if(error)throw error;return result;}
+async function callDirect(action,data={}){const {data:result,error}=await db.rpc('online_call',{p_action:action,p_data:{client_id:clientId,...data,protocol:6}}).abortSignal(AbortSignal.timeout(12000));if(error)throw error;return result;}
 const labels={scheduled:'Agendada',live:'Sala aberta',ended:'Encerrada',cancelled:'Cancelada',received:'Recebida',reviewing:'Em correção',returned:'Devolvida'};
 const state={classes:[],options:null,role:null,view:'agenda',delivery:null,room:null,roomLesson:null,teacher:false,online:false};
 let activeRefresh,queuedRefresh;

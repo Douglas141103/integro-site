@@ -95,11 +95,25 @@ export class DirectRoom {
   };
   peer.channel.onbufferedamountlow=peer.flush;
   peer.channel.onopen=()=>{for(const listener of this.dataListeners)listener.open?.(person);peer.flush();};
-  peer.channel.onclose=()=>{peer.outbox=[];peer.queuedBytes=0;for(const listener of this.dataListeners)listener.close?.(person);};
+  peer.channel.onclose=()=>{peer.outbox=[];peer.queuedBytes=0;if(this.closed||this.peers.get(person.id)!==peer)return;for(const listener of this.dataListeners)listener.close?.(person);};
   peer.channel.onmessage=event=>{
    if(this.closed||this.peers.get(person.id)!==peer||typeof event.data!=='string'||event.data.length>16384)return;
    try{const message=JSON.parse(event.data);for(const listener of this.dataListeners)listener.message?.(person,message);}catch{/* Ignore malformed data, not media. */}
   };
+  // Keep translation status and captions independent of large board transfers.
+  if(peer.slots.length===4&&person.protocol>=6){
+   try{
+    const fast=pc.createDataChannel('integro-translation-v1',{negotiated:true,id:2,ordered:true});
+    peer.translationChannel=fast;
+    fast.onmessage=event=>{
+     if(typeof event.data!=='string'||event.data.length>16384)return;
+     try{
+      const {kind}=JSON.parse(event.data);
+      if(kind==='class-interpret-v1'||kind==='class-interpret-sync')peer.channel.onmessage(event);
+     }catch{}
+    };
+   }catch{/* Earlier browsers keep using the main data channel. */}
+  }
   // Fixed media slots permit camera/mic/share switches without renegotiation.
   for(const slot of this.self.member_id<person.id?peer.slots:[]){
    const transceiver=pc.addTransceiver((slot==='audio'||slot==='interpreted')?'audio':'video',{direction:'sendrecv',sendEncodings:[(slot==='audio'||slot==='interpreted')?{maxBitrate:40000}:{maxBitrate:slot==='screen'?600000:350000,maxFramerate:slot==='screen'?10:15}]});
@@ -110,7 +124,7 @@ export class DirectRoom {
    if(this.closed||this.peers.get(person.id)!==peer)return;
    const index=pc.getTransceivers().indexOf(event.transceiver);
    if(index===3&&peer.slots.length===4&&event.track.kind==='audio'){
-    this.interpreter?.receive(peer,event.track);return;
+    this.interpreter?.receive(peer,event.track,event.receiver);return;
    }
    if(index<0||index>=3)return;
    if(index===2&&!person.isTeacher)return;
@@ -118,7 +132,7 @@ export class DirectRoom {
   };
   pc.onconnectionstatechange=()=>{
    if(this.closed||this.peers.get(person.id)!==peer)return;
-   if(pc.connectionState==='connected'){peer.failed=false;clearTimeout(peer.timeout);}
+   if(pc.connectionState==='connected'){peer.failed=false;clearTimeout(peer.timeout);this.interpreter?.refresh();}
    if(pc.connectionState==='failed'){
     peer.failed=true;
     if(this.self.member_id<person.id&&peer.retries++<1)this.enqueue(peer,()=>this.offer(peer,true));
@@ -200,7 +214,7 @@ export class DirectRoom {
   if(enabled){
    let stream;
    try{
-    stream=slot==='screen'?await this.mediaDevices.getDisplayMedia({video:{frameRate:10},audio:false}):await this.mediaDevices.getUserMedia(slot==='audio'?{audio:{echoCancellation:true,noiseSuppression:true},video:false}:{audio:false,video:{width:{ideal:640},height:{ideal:360},frameRate:{ideal:15,max:15}}});
+    stream=slot==='screen'?await this.mediaDevices.getDisplayMedia({video:{frameRate:10},audio:false}):await this.mediaDevices.getUserMedia(slot==='audio'?{audio:{echoCancellation:true,noiseSuppression:true,channelCount:{ideal:1},latency:{ideal:0.01}},video:false}:{audio:false,video:{width:{ideal:640},height:{ideal:360},frameRate:{ideal:15,max:15}}});
    }catch(error){throw Error(error.name==='NotAllowedError'?'A permissão foi recusada ou cancelada. Permita o acesso no navegador e tente novamente.':'Não foi possível acessar o dispositivo. Confira se está conectado e livre para uso.');}
    track=stream.getTracks()[0];
    if(this.closed||this.mediaRevision[slot]!==revision||(slot==='audio'&&this.self.micBlocked)){stream.getTracks().forEach(t=>t.stop());return;}
@@ -241,6 +255,15 @@ export class DirectRoom {
   if(this.closed||peer?.channel?.readyState!=='open'||peer.outbox.length||peer.channel.bufferedAmount>32768)return false;
   const text=JSON.stringify(message);if(text.length>16384)return false;
   try{peer.channel.send(text);return true;}catch{return false;}
+ }
+ sendInterpretation(id,message){
+  const channel=this.peers.get(id)?.translationChannel;
+  if(!this.closed&&channel?.readyState==='open'){
+   const raw=JSON.stringify(message);
+   if(raw.length>16384)return false;
+   try{channel.send(raw);return true;}catch{/* Fall back on the classroom channel. */}
+  }
+  return this.sendData(id,message);
  }
  sendData(id,message){
   const peer=this.peers.get(id);if(this.closed||peer?.channel?.readyState!=='open')return false;

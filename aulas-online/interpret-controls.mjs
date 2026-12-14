@@ -38,7 +38,7 @@ export function mountLanguageControls(root,room,bar,{languages,globe,assign}){
    active.set(key,a);flags();
   }
   clearTimeout(a.timer);
-  a.timer=setTimeout(()=>remove(key),4200);
+  a.timer=setTimeout(()=>remove(key),1200);
  }
  function fill(){
   if(!teacher||disposed)return;

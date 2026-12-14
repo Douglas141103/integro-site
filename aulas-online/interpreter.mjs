@@ -1,5 +1,5 @@
-import {mountAudio} from './interpret-audio.mjs?v=20261213-talk2';
-import {mountLanguageControls} from './interpret-controls.mjs?v=20261213-talk2';
+import {mountAudio} from './interpret-audio.mjs?v=20261214-1';
+import {mountLanguageControls} from './interpret-controls.mjs?v=20261214-1';
 import {mountMaterial} from './interpret-material.mjs?v=20261213-talk1';
 const languages={pt:'Português',en:'English',es:'Español',de:'Deutsch',fr:'Français',it:'Italiano',ja:'日本語',ko:'한국어',zh:'中文',hi:'हिन्दी',ru:'Русский',vi:'Tiếng Việt',id:'Bahasa Indonesia'};
 const globe='<svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="1.7" fill="none"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>';
@@ -23,14 +23,16 @@ export function mountInterpreter(room,db,root,notebookOpen){
  <label class="it-return" hidden><input name="reply" type="checkbox"> Traduzir minha voz para o professor · Translate my voice</label>
  <fieldset><legend>Meu áudio · My audio</legend>
  <label class="it-check"><input name="cc" type="checkbox" checked> Legendas · Captions</label>
- <label>Original <input name="original" type="range" min="0" max="100" value="10"><output>10%</output></label>
+ <label class="it-check"><input name="priority" type="checkbox" checked> Priorizar minha fala · Voice priority</label>
+ <small>Enquanto você fala, a voz traduzida fica em silêncio. As legendas continuam e o áudio volta ao vivo, sem repetir o trecho.</small>
+ <label>Original <input name="original" type="range" min="0" max="100" value="0"><output>0%</output></label>
  <label>Tradução · Translation <input name="volume" type="range" min="0" max="100" value="100"><output>100%</output></label>
  </fieldset>
  <p role="alert" data-msg></p>
  <div class="it-actions"><button type="button" class="danger" data-off>Desativar para todos</button><button type="submit"></button></div></form>`;
  root.append(dialog);
  strip.className='it-strip';
- strip.innerHTML='<div class="it-bar"><span role="status"></span><button type="button" data-pick>Escolher idioma · Choose language</button><button type="button" data-unlock hidden>Ouvir / Play</button><button type="button" data-again hidden>Falha na voz · Tentar novamente</button></div><div class="it-captions" aria-live="off"></div>';
+ strip.innerHTML='<div class="it-bar"><span role="status"></span><div class="it-speed"><b data-stage hidden></b><b data-local hidden>Sua fala · Tradução em silêncio</b><small data-delay hidden title="Intervalo aproximado entre o início da fala original e a voz traduzida recebidas neste aparelho"></small></div><button type="button" data-pick>Escolher idioma · Choose language</button><button type="button" data-unlock hidden>Ouvir / Play</button><button type="button" data-again hidden>Falha na voz · Tentar novamente</button></div><div class="it-captions" aria-live="off"></div>';
  root.querySelector('.room-dock').before(strip);
  const find=q=>dialog.querySelector(q),bar=q=>strip.querySelector(q),form=find('form'),fields=form.elements;
  const lang=fields.namedItem('lang'),mode=fields.namedItem('mode'),msg=find('[data-msg]'),submit=find('[type=submit]'),off=find('[data-off]'),cc=fields.namedItem('cc');
@@ -44,7 +46,47 @@ export function mountInterpreter(room,db,root,notebookOpen){
  };
  const material=mountMaterial(root,notebookOpen,send);
  const controls=mountLanguageControls(root,room,bar('.it-bar'),{languages,globe,assign});
- const audio=mountAudio(room,db,{settings:()=>cfg,send,activity:controls.activity,
+ const priority=fields.namedItem('priority');
+ const stage=bar('[data-stage]'),delay=bar('[data-delay]'),local=bar('[data-local]');
+ let delayTimer,checkTimer,checking=false,checkAgain=false,earliest=0;
+ function resetDelay(){clearTimeout(delayTimer);delay.hidden=true;delay.textContent='';}
+ // A hint only triggers an authenticated read. Never accept a peer's configuration.
+ function checkNow(){
+  if(closed||typeof room.request!=='function')return;
+  if(checking){checkAgain=true;return;}
+  if(checkTimer)return;
+  checkTimer=setTimeout(async()=>{
+   checkTimer=null;if(closed)return;
+   checking=true;const started=Date.now();earliest=started+600;
+   try{
+    const result=await room.request('poll',{after:room.cursor||0});
+    if(!closed&&!result.closed&&started>=lastChange&&'translation' in result){
+     lastChange=started;sync(result.translation,started);
+    }
+   }catch{/* The next presence poll retries the authoritative read. */}
+   finally{checking=false;if(checkAgain){checkAgain=false;checkNow();}}
+  },Math.max(0,earliest-Date.now()));
+ }
+ function signal(){
+  for(const p of room.peers.values()){
+   if(p.person.protocol>=6&&(teacher||p.person.isTeacher))room.sendInterpretation?.(p.person.id,{kind:'class-interpret-sync'});
+  }
+ }
+ const audio=mountAudio(room,db,{settings:()=>cfg,send,activity:controls.activity,checkNow,
+  priority:()=>priority.checked,
+  speaking:value=>{local.hidden=!value;},
+  state(ready,total){
+   stage.hidden=!total;
+   stage.textContent=total?(ready===total?'Canal pronto':'Conectando voz…'+(total>1?' '+ready+'/'+total:'')):'';
+   stage.dataset.busy=String(ready!==total);
+  },
+  delay(person,ms){
+   if(ms==null){if(delay.dataset.id===person.id)resetDelay();return;}
+   clearTimeout(delayTimer);delay.dataset.id=person.id;
+   delay.textContent='Atraso estimado ≈ '+(ms/1000).toFixed(1).replace('.',',')+' s';
+   delay.title='Último intervalo entre os inícios da fala original e da tradução de '+person.name+' neste aparelho.';
+   delay.hidden=false;delayTimer=setTimeout(resetDelay,30000);
+  },
   original:()=>Number(fields.namedItem('original').value)/100,volume:()=>Number(fields.namedItem('volume').value)/100,
   error:show=>{bar('[data-again]').hidden=!show;},unlock:show=>{bar('[data-unlock]').hidden=!show;},
   caption(id,text){
@@ -86,6 +128,7 @@ export function mountInterpreter(room,db,root,notebookOpen){
  button.onclick=bar('[data-pick]').onclick=open;
  find('[data-x]').onclick=()=>dialog.close();
  mode?.addEventListener('change',formState);lang.onchange=formState;
+ priority.onchange=()=>audio.mix();
  cc.onchange=()=>{bar('.it-captions').hidden=!cc.checked;};
  for(const slider of form.querySelectorAll('[type=range]'))slider.oninput=()=>{
   slider.nextElementSibling.textContent=slider.value+'%';audio.mix();
@@ -111,14 +154,14 @@ export function mountInterpreter(room,db,root,notebookOpen){
  }
  function sync(value,started=Date.now()){
   if(closed||started<lastChange)return;
-  clearTimeout(deadline);
+  lastChange=started;clearTimeout(deadline);
   if(value)deadline=setTimeout(()=>sync(null),16000);
   const next=JSON.stringify(value??null);
   if(signature!==next){
    const old=cfg;cfg=value??null;signature=next;
    if(old?.epoch!==cfg?.epoch||old?.choices?.[me]!==cfg?.choices?.[me]||
       old?.fixed?.[me]!==cfg?.fixed?.[me]||old?.listenOnly?.[me]!==cfg?.listenOnly?.[me]){
-    bar('.it-captions').replaceChildren();
+    resetDelay();bar('.it-captions').replaceChildren();
     if(dialog.open&&!submitting){if(!cfg&&!teacher)dialog.close();else edit();}
    }
    redraw();
@@ -131,7 +174,7 @@ export function mountInterpreter(room,db,root,notebookOpen){
   const commit=async()=>{
    if(closed||cfg?.epoch!==epoch||!teacher)throw Error('Confira a configuração da aula.');
    const data=await room.request('interpret',{operation,language,epoch,target_id:id});
-   if(!closed&&cfg?.epoch===epoch){lastChange=Date.now();sync(data.translation,lastChange);}
+   if(!closed&&cfg?.epoch===epoch){lastChange=Date.now();sync(data.translation,lastChange);signal();}
   };
   const result=edits.then(commit);edits=result.catch(()=>{});return result;
  }
@@ -143,7 +186,7 @@ export function mountInterpreter(room,db,root,notebookOpen){
   submitting=submit.disabled=off.disabled=true;msg.textContent='';
   try{
    const data=await room.request('interpret',{operation,language,epoch:cfg?.epoch??null,...(operation==='reply'?{enabled:replies.checked}:{})});
-   lastChange=Date.now();sync(data.translation,lastChange);dialog.close();
+   lastChange=Date.now();sync(data.translation,lastChange);signal();dialog.close();
   }catch(e){msg.textContent=e.message||'Não foi possível salvar. Tente novamente.';}
   finally{submitting=submit.disabled=off.disabled=false;}
  }
@@ -151,6 +194,6 @@ export function mountInterpreter(room,db,root,notebookOpen){
  form.onsubmit=e=>{e.preventDefault();void update(teacher?mode.value:locked()?'reply':'listen',lang.value);};
  redraw();
  return {...audio,sync,dispose(){
-  closed=true;clearTimeout(deadline);audio.dispose();controls.dispose();material.dispose();dialog.close();dialog.remove();widget.remove();strip.remove();
+  closed=true;clearTimeout(deadline);clearTimeout(checkTimer);resetDelay();audio.dispose();controls.dispose();material.dispose();dialog.close();dialog.remove();widget.remove();strip.remove();
  }};
 }

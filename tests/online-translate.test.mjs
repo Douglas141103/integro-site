@@ -193,3 +193,108 @@ test('fixed language is read only, mic translation stays optional, live badge ne
   ctl.sync(settings);q('.it-button button').click();assert(!q('[name=lang]').disabled);
  }finally{ctl.dispose();w.close();}
 });
+
+import {makeSpeechGate,makeOnsetMeter,lowDelay,preferVoice} from '../aulas-online/interpret-timing.mjs';
+import {DirectRoom} from '../aulas-online/direct-room.mjs';
+
+test('delay meter only pairs independent original and translated onsets',()=>{
+ const onset=makeOnsetMeter();
+ for(let t=0;t<2400;t+=100)assert.equal(onset(t,t<800 ? .08 : 0,0),undefined);
+ assert.equal(onset(2400,0,.04),2400);
+ assert.equal(onset(2500,.07,.05),undefined);
+ assert.equal(onset(2600,0,.05),undefined);
+ assert.equal(onset(4600,0,.06),undefined);
+ const stale=makeOnsetMeter();stale(0,.04,0);
+ assert.equal(stale(4100,0,.04),undefined);
+});
+test('voice priority rejects a click and releases without pausing the stream',()=>{
+ const gate=makeSpeechGate();
+ assert.equal(gate(0,.12),false);
+ assert.equal(gate(100,.002),false);
+ assert.equal(gate(200,.09),false);
+ assert.equal(gate(300,.05),true);
+ assert.equal(gate(400,.001),true);
+ assert.equal(gate(500,.02),true);
+ assert.equal(gate(900,.001),false);
+});
+test('short jitter target is optional, with fallback in seconds',()=>{
+ const current={jitterBufferTarget:null},legacy={playoutDelayHint:null};
+ lowDelay(current);lowDelay(legacy);
+ assert.equal(current.jitterBufferTarget,20);assert.equal(legacy.playoutDelayHint,.02);
+ assert.doesNotThrow(()=>lowDelay(Object.freeze({jitterBufferTarget:null})));
+ assert.doesNotThrow(()=>lowDelay(null));
+});
+test('conversation keeps captions current during local speech, returns live and measures the two incoming signals',async()=>{
+ const {w,ctl,q,room,peers,tracks}=mount(student);
+ let out,original=0,translated=0,local=0,pauses=0;
+ globalThis.MediaStream=class {};
+ globalThis.Audio=class {constructor(){out=this}play(){return Promise.resolve()}pause(){pauses++}};
+ const receiver=fn=>({jitterBufferTarget:null,getSynchronizationSources(){return [{audioLevel:fn(),timestamp:performance.now()}]}});
+ const source=receiver(()=>original),dest=receiver(()=>translated);
+ const track=tracks.audio={readyState:'live'};
+ const sender={track,async getStats(){return new Map([['a',{type:'media-source',kind:'audio',audioLevel:local}]])}};
+ const peer={person:prof,channel:{readyState:'open'},pc:{getTransceivers:()=>[{receiver:source}]},senders:[sender]};
+ peers.set('a',peer);
+ try{
+  ctl.sync({...settings,mode:'voice',listenOnly:{b:true}});
+  q('#audio').innerHTML='<audio data-peer="a"></audio>';
+  ctl.receive(peer,{kind:'audio',readyState:'live',muted:false},dest);
+  const msg={kind:'class-interpret-v1',lang:'de',epoch:'x'};
+  original=.12;room.listener.message(prof,{...msg,live:true});
+  await delay(280);translated=.1;original=0;await delay(210);
+  assert.match(q('[data-delay]').textContent,/Atraso estimado/);
+  assert.equal(q('#audio audio').volume,0);assert.equal(out.muted,false);
+  local=.1;await delay(350);
+  assert.equal(out.muted,true);assert(!q('[data-local]').hidden);
+  room.listener.message(prof,{...msg,delta:'Hallo'});
+  assert.match(q('.it-captions').textContent,/Hallo/);
+  local=0;await delay(530);assert.equal(out.muted,false);assert.equal(pauses,0);
+  q('[name=priority]').click();local=.1;await delay(300);assert.equal(out.muted,false);
+  ctl.sync(null);assert.equal(q('#audio audio').volume,1);assert.equal(out.muted,true);
+  assert(q('[data-delay]').hidden);
+ }finally{ctl.dispose();w.close();}
+});
+test('an early notification can refresh a verified choice but never supply it',async()=>{
+ const {w,ctl,room,q}=mount(student);let polls=0;
+ room.request=async op=>{assert.equal(op,'poll');polls++;return {translation:settings}};
+ try{
+  ctl.sync(null);
+  room.listener.message(pupil,{kind:'class-interpret-sync',translation:settings});await delay(30);
+  assert.equal(polls,0);assert(q('.it-button').hidden);
+  room.listener.message(prof,{kind:'class-interpret-sync',translation:{...settings,choices:{b:'en'}}});
+  await delay(30);assert.equal(polls,1);assert.match(q('.it-button').textContent,/Deutsch/);
+  assert(!q('.it-button').hidden);
+ }finally{ctl.dispose();w.close();}
+});
+test('captions bypass congested board transfers and older rooms retain the original data channel',async()=>{
+ for(const protocol of [5,6]){
+  const packets=[],pc={
+   createDataChannel(label){return {readyState:'open',bufferedAmount:0,send(text){packets.push([label,JSON.parse(text)])}}},
+   addTransceiver:()=>({sender:{}}),close(){}
+  };
+  const room=new DirectRoom({admission:teacher,context:{},view:{participant(){},closed(){}},rtcFactory:()=>pc,mediaDevices:{},call:async()=>({})});
+  room.interpreter={dispose(){}};
+  try{
+   const other=room.addPeer({...pupil,protocol});
+   if(protocol===6)other.channel.bufferedAmount=200000;
+   const event={kind:'class-interpret-v1',delta:'hallo'};
+   room.sendInterpretation('b',event);
+   assert.deepEqual(packets,[[protocol===6?'integro-translation-v1':'integro-classroom-v1',event]]);
+   if(protocol===6){
+    const input=[];room.onData({message:(p,d)=>input.push(d)});
+    other.translationChannel.onmessage({data:JSON.stringify({kind:'board-paper'})});
+    other.translationChannel.onmessage({data:JSON.stringify(event)});
+    assert.deepEqual(input,[event]);
+   }
+  }finally{await room.disconnect();}
+ }
+});
+
+test('voice priority preserves the negotiated bitrate, even with unsupported browsers',async()=>{
+ const params={encodings:[{maxBitrate:40000,priority:'low',networkPriority:'low'}]};
+ let next;
+ await preferVoice({getParameters:()=>params,setParameters:value=>{next=value;}});
+ assert.deepEqual(next.encodings,[{maxBitrate:40000,priority:'high',networkPriority:'high'}]);
+ await preferVoice({getParameters(){throw Error('not implemented')}});
+ await preferVoice({});
+});

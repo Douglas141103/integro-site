@@ -59,3 +59,12 @@
  .video-tile .it-live-lang[data-direction=out]{left:4px}
  .video-tile .it-live-lang svg{width:13px;height:13px}
 }
+
+.it-speed{display:flex;gap:5px 10px;align-items:center;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+.it-speed:not(:has(> :not([hidden]))){display:none}
+.it-speed [data-stage]{color:#24563c;font-size:12px}
+.it-speed [data-stage][data-busy=true],.it-speed [data-local]{color:#774a16;font-size:12px}
+.it-speed [data-delay]{font-size:12px;font-weight:600;color:#33594d}
+.it-dialog fieldset small{font-size:12px;color:#405b50;line-height:1.4}
+.it-dialog .it-check input{flex:none}
+.it-dialog input[type=range]{width:0}
