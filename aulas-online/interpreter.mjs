@@ -1,7 +1,24 @@
-import {mountAudio} from './interpret-audio.mjs?v=20261214-1';
-import {mountLanguageControls} from './interpret-controls.mjs?v=20261214-1';
+import {mountAudio} from './interpret-audio.mjs?v=20261214-2';
+import {mountLanguageControls} from './interpret-controls.mjs?v=20261214-2';
 import {mountMaterial} from './interpret-material.mjs?v=20261213-talk1';
 const languages={pt:'Português',en:'English',es:'Español',de:'Deutsch',fr:'Français',it:'Italiano',ja:'日本語',ko:'한국어',zh:'中文',hi:'हिन्दी',ru:'Русский',vi:'Tiếng Việt',id:'Bahasa Indonesia'};
+// Only show a pause after voice output and quiet on both tracks. The cues help
+// with turn-taking and never grant or revoke microphone access.
+const cues={
+ pt:['Falando','Aguarde a tradução','Tradução em andamento','Pausa na tradução','Recebendo sua tradução','Conexão instável','Falas simultâneas'],
+ en:['Speaking','Waiting for translation','Translation playing','Translation paused','Receiving your translation','Unstable connection','Speaking at the same time'],
+ de:['Spricht','Auf Übersetzung warten','Übersetzung läuft','Sprechpause','Empfängt deine Übersetzung','Instabile Verbindung','Gleichzeitiges Sprechen'],
+ es:['Hablando','Espera la traducción','Traducción en curso','Pausa en la traducción','Recibiendo tu traducción','Conexión inestable','Voces superpuestas'],
+ fr:['En train de parler','Attendez la traduction','Traduction en cours','Pause','Reçoit votre traduction','Connexion instable','Voix simultanées'],
+ it:['Sta parlando','Attendi la traduzione','Traduzione in corso','Pausa','Riceve la tua traduzione','Connessione instabile','Voci sovrapposte'],
+ ja:['発話中','翻訳をお待ちください','翻訳音声を再生中','発話の合間','翻訳を受信中','接続が不安定です','発話が重なっています'],
+ ko:['말하는 중','번역 대기 중','번역 재생 중','잠시 멈춤','번역 수신 중','연결 불안정','동시에 말하는 중'],
+ zh:['正在说话','请等待翻译','正在播放翻译','说话停顿','正在接收你的翻译','网络不稳定','同时说话'],
+ hi:['बोल रहे हैं','अनुवाद की प्रतीक्षा करें','अनुवाद जारी है','विराम','आपका अनुवाद मिल रहा है','कनेक्शन अस्थिर है','एक साथ बोल रहे हैं'],
+ ru:['Говорит','Ожидание перевода','Звучит перевод','Пауза','Получает ваш перевод','Нестабильная связь','Одновременная речь'],
+ vi:['Đang nói','Chờ bản dịch','Đang phát bản dịch','Tạm ngừng nói','Đang nhận bản dịch','Kết nối không ổn định','Nói cùng lúc'],
+ id:['Sedang berbicara','Tunggu terjemahan','Terjemahan diputar','Jeda','Menerima terjemahan Anda','Koneksi tidak stabil','Bicara bersamaan']
+};
 const globe='<svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="1.7" fill="none"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>';
 export function mountInterpreter(room,db,root,notebookOpen){
  const {isTeacher:teacher,member_id:me}=room.self;
@@ -23,8 +40,10 @@ export function mountInterpreter(room,db,root,notebookOpen){
  <label class="it-return" hidden><input name="reply" type="checkbox"> Traduzir minha voz para o professor · Translate my voice</label>
  <fieldset><legend>Meu áudio · My audio</legend>
  <label class="it-check"><input name="cc" type="checkbox" checked> Legendas · Captions</label>
- <label class="it-check"><input name="priority" type="checkbox" checked> Priorizar minha fala · Voice priority</label>
- <small>Enquanto você fala, a voz traduzida fica em silêncio. As legendas continuam e o áudio volta ao vivo, sem repetir o trecho.</small>
+ <label class="it-check"><input name="priority" type="checkbox" checked> Modo diálogo · Conversation mode</label>
+ <label class="it-overlap">Enquanto falo · While I speak
+ <select name="overlap"><option value="0.35">Reduzir para 35% · Lower volume</option><option value="1">Manter o volume · Keep volume</option><option value="0">Silenciar a tradução · Mute</option></select></label>
+ <small data-overlap-note>Se as falas coincidirem, a legenda fica mais tempo na tela. Use fones. Ao silenciar, você perde o trecho que deixou de ouvir.</small>
  <label>Original <input name="original" type="range" min="0" max="100" value="0"><output>0%</output></label>
  <label>Tradução · Translation <input name="volume" type="range" min="0" max="100" value="100"><output>100%</output></label>
  </fieldset>
@@ -32,7 +51,7 @@ export function mountInterpreter(room,db,root,notebookOpen){
  <div class="it-actions"><button type="button" class="danger" data-off>Desativar para todos</button><button type="submit"></button></div></form>`;
  root.append(dialog);
  strip.className='it-strip';
- strip.innerHTML='<div class="it-bar"><span role="status"></span><div class="it-speed"><b data-stage hidden></b><b data-local hidden>Sua fala · Tradução em silêncio</b><small data-delay hidden title="Intervalo aproximado entre o início da fala original e a voz traduzida recebidas neste aparelho"></small></div><button type="button" data-pick>Escolher idioma · Choose language</button><button type="button" data-unlock hidden>Ouvir / Play</button><button type="button" data-again hidden>Falha na voz · Tentar novamente</button></div><div class="it-captions" aria-live="off"></div>';
+ strip.innerHTML='<div class="it-bar"><span role="status"></span><div class="it-speed"><b data-stage hidden></b><b data-turn hidden></b><b data-receipt hidden></b><b data-network hidden></b><small data-delay hidden title="Intervalo aproximado entre o início da fala original e a voz traduzida recebidas neste aparelho"></small></div><button type="button" data-pick>Escolher idioma · Choose language</button><button type="button" data-unlock hidden>Ouvir / Play</button><button type="button" data-again hidden>Falha na voz · Tentar novamente</button></div><div class="it-captions" aria-live="off"></div>';
  root.querySelector('.room-dock').before(strip);
  const find=q=>dialog.querySelector(q),bar=q=>strip.querySelector(q),form=find('form'),fields=form.elements;
  const lang=fields.namedItem('lang'),mode=fields.namedItem('mode'),msg=find('[data-msg]'),submit=find('[type=submit]'),off=find('[data-off]'),cc=fields.namedItem('cc');
@@ -46,8 +65,30 @@ export function mountInterpreter(room,db,root,notebookOpen){
  };
  const material=mountMaterial(root,notebookOpen,send);
  const controls=mountLanguageControls(root,room,bar('.it-bar'),{languages,globe,assign});
- const priority=fields.namedItem('priority');
- const stage=bar('[data-stage]'),delay=bar('[data-delay]'),local=bar('[data-local]');
+ const priority=fields.namedItem('priority'),overlap=fields.namedItem('overlap');
+ const stage=bar('[data-stage]'),delay=bar('[data-delay]'),turn=bar('[data-turn]'),receipt=bar('[data-receipt]'),network=bar('[data-network]');
+ const phases=new Map(),delivering=new Map();
+ let speaking=false,weak=false;
+ function drawTurns(){
+  const code=playing()||'pt',labels=cues[code]||cues.pt;
+  const ordered=['talk','voice','wait','pause'];
+  const list=[...phases.values()].sort((x,y)=>ordered.indexOf(x.phase)-ordered.indexOf(y.phase));
+  const live=list.filter(p=>p.phase!=='pause');
+  const who=entry=>entry?.person?.name||'';
+  const caption=(name,label)=>name?name+' · '+label:label;
+  const visible=priority.checked&&list.length>0;
+  turn.hidden=!visible;
+  if(visible){
+   const concurrent=live.filter(entry=>entry.phase!=='wait');
+   const multiple=concurrent.length>1||speaking&&concurrent.length>0;
+   turn.dataset.phase=multiple?'overlap':list[0].phase;
+   turn.textContent=multiple?labels[6]:caption(who(list[0]),labels[{talk:0,wait:1,voice:2,pause:3}[list[0].phase]]);
+  }else turn.textContent='';
+  receipt.hidden=!priority.checked||!delivering.size;
+  receipt.textContent=receipt.hidden?'':caption(delivering.size===1?[...delivering.values()][0].name:String(delivering.size),labels[4]);
+  network.hidden=!weak;network.textContent=weak?labels[5]:'';
+  for(const node of [turn,receipt,network])node.lang=code;
+ }
  let delayTimer,checkTimer,checking=false,checkAgain=false,earliest=0;
  function resetDelay(){clearTimeout(delayTimer);delay.hidden=true;delay.textContent='';}
  // A hint only triggers an authenticated read. Never accept a peer's configuration.
@@ -74,18 +115,36 @@ export function mountInterpreter(room,db,root,notebookOpen){
  }
  const audio=mountAudio(room,db,{settings:()=>cfg,send,activity:controls.activity,checkNow,
   priority:()=>priority.checked,
-  speaking:value=>{local.hidden=!value;},
+  overlap:()=>Number(overlap.value),
+  speaking(value){speaking=value;drawTurns();},
+  turn(person,phase){
+   if(phase)phases.set(person.id,{person,phase});else phases.delete(person.id);
+   drawTurns();
+  },
+  delivering(person,active){
+   if(active)delivering.set(person.id,person);else delivering.delete(person.id);
+   drawTurns();
+  },
+  network(value){weak=value;drawTurns();},
   state(ready,total){
    stage.hidden=!total;
    stage.textContent=total?(ready===total?'Canal pronto':'Conectando voz…'+(total>1?' '+ready+'/'+total:'')):'';
    stage.dataset.busy=String(ready!==total);
   },
-  delay(person,ms){
-   if(ms==null){if(delay.dataset.id===person.id)resetDelay();return;}
-   clearTimeout(delayTimer);delay.dataset.id=person.id;
-   delay.textContent='Atraso estimado ≈ '+(ms/1000).toFixed(1).replace('.',',')+' s';
-   delay.title='Último intervalo entre os inícios da fala original e da tradução de '+person.name+' neste aparelho.';
-   delay.hidden=false;delayTimer=setTimeout(resetDelay,30000);
+  delay(person,state){
+   if(!state){if(delay.dataset.id===person.id)resetDelay();return;}
+   const code=playing()||'pt';
+   const seconds=n=>(n/1000).toLocaleString(code,{minimumFractionDigits:1,maximumFractionDigits:1})+' s';
+   const terms=code==='pt'?['Início','Após a fala']:code==='de'?['Beginn','Nachlauf']:code==='es'?['Inicio','Al terminar']:['Start','After speech'];
+   if(state.onset!=null){
+    delay.dataset.id=person.id;
+    delay.dataset.start=seconds(state.onset);
+   }else if(delay.hidden||delay.dataset.id!==person.id)return;
+   clearTimeout(delayTimer);
+   delay.lang=['de','pt','es'].includes(code)?code:'en';
+   delay.textContent=terms[0]+' ≈ '+delay.dataset.start+(state.tail!=null?' · '+terms[1]+' ≈ '+seconds(state.tail):'');
+   delay.title='Atraso estimado de '+(person.name||'quem fala')+'. Início compara a chegada das duas vozes. Após a fala indica quanto a tradução continuou depois da voz original.';
+   delay.hidden=false;delayTimer=setTimeout(resetDelay,60000);
   },
   original:()=>Number(fields.namedItem('original').value)/100,volume:()=>Number(fields.namedItem('volume').value)/100,
   error:show=>{bar('[data-again]').hidden=!show;},unlock:show=>{bar('[data-unlock]').hidden=!show;},
@@ -128,7 +187,11 @@ export function mountInterpreter(room,db,root,notebookOpen){
  button.onclick=bar('[data-pick]').onclick=open;
  find('[data-x]').onclick=()=>dialog.close();
  mode?.addEventListener('change',formState);lang.onchange=formState;
- priority.onchange=()=>audio.mix();
+ priority.onchange=()=>{
+  find('.it-overlap').hidden=find('[data-overlap-note]').hidden=!priority.checked;
+  audio.mix();drawTurns();
+ };
+ overlap.onchange=()=>audio.mix();
  cc.onchange=()=>{bar('.it-captions').hidden=!cc.checked;};
  for(const slider of form.querySelectorAll('[type=range]'))slider.oninput=()=>{
   slider.nextElementSibling.textContent=slider.value+'%';audio.mix();
@@ -136,6 +199,7 @@ export function mountInterpreter(room,db,root,notebookOpen){
  bar('[data-again]').onclick=audio.retry;
  bar('[data-unlock]').onclick=()=>{bar('[data-unlock]').hidden=true;audio.play();};
  function redraw(){
+  drawTurns();
   const selected=playing(),owner=cfg?.host===me;
   widget.hidden=!teacher&&!cfg;strip.hidden=!cfg;
   button.dataset.on=String(Boolean(cfg));button.querySelector('span').textContent=teacher?'Tradução'+(cfg?' · ativa':''):selected?languages[selected]:'Idioma / Language';

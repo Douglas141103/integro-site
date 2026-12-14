@@ -97,7 +97,7 @@ test('student choice, transcript, material copies and removal',async()=>{
  }finally{ctl.dispose();w.close();}
 });
 test('one channel to two students, original stays available, shutdown and error recovery',async()=>{
- const {ctl,w,q,ops,peers,tracks,voice,packets,ticks}=mount(teacher);
+ const {ctl,w,q,ops,peers,tracks,voice,packets,ticks,room}=mount(teacher);
  try{
   const deliveries=[];
   globalThis.MediaStream=class {};
@@ -115,9 +115,14 @@ test('one channel to two students, original stays available, shutdown and error 
   assert.equal(packets.filter(p=>p.live).length,2);
   assert.equal(packets.filter(p=>p.delta==='Hallo').length,2);
   assert.equal(q('.it-flags').textContent,'DE↑');
+  const notify=(id,receiving,epoch=settings.epoch)=>room.listener.message(peers.get(id).person,{kind:'class-interpret-v1',lang:'de',epoch,receiving});
+  notify('b',true,'old');assert(q('[data-receipt]').hidden);
+  notify('b',true);assert.match(q('[data-receipt]').textContent,/Recebendo sua tradução/);
+  notify('c',true);assert.match(q('[data-receipt]').textContent,/^2 /);
+  notify('b',false);assert(!q('[data-receipt]').hidden);
   q('.it-button button').click();q('.it-dialog [data-off]').click();await delay(10);
   assert.equal(ticks[0].p_stop,true);assert.equal(deliveries.length,4);
-  assert.equal(ops.at(-1).operation,'off');
+  assert.equal(ops.at(-1).operation,'off');assert(q('[data-receipt]').hidden);
   globalThis.RTCPeerConnection.prototype.createOffer=()=>Promise.reject(Error('offline'));
   ctl.sync(settings);await delay(10);assert(!q('[data-again]').hidden);
   ctl.refresh();assert.equal(voice.length,1);
@@ -194,18 +199,51 @@ test('fixed language is read only, mic translation stays optional, live badge ne
  }finally{ctl.dispose();w.close();}
 });
 
-import {makeSpeechGate,makeOnsetMeter,lowDelay,preferVoice} from '../aulas-online/interpret-timing.mjs';
+import {makeSpeechGate,makeTurnMeter,lowDelay,preferVoice,playoutPolicy,followPlayout} from '../aulas-online/interpret-timing.mjs';
 import {DirectRoom} from '../aulas-online/direct-room.mjs';
 
-test('delay meter only pairs independent original and translated onsets',()=>{
- const onset=makeOnsetMeter();
- for(let t=0;t<2400;t+=100)assert.equal(onset(t,t<800 ? .08 : 0,0),undefined);
- assert.equal(onset(2400,0,.04),2400);
- assert.equal(onset(2500,.07,.05),undefined);
- assert.equal(onset(2600,0,.05),undefined);
- assert.equal(onset(4600,0,.06),undefined);
- const stale=makeOnsetMeter();stale(0,.04,0);
- assert.equal(stale(4100,0,.04),undefined);
+test('estimate first word and trailing audio separately, ignoring isolated noise in 400 turns',()=>{
+ for(const onset of [650,1000,1850,2500,3310])
+ for(const tail of [450,1000,2500,4200])
+ for(const tap of [true,false])
+ for(let phase=0;phase<100;phase+=10){
+  const measure=makeTurnMeter(),starts=[],ends=[];
+  for(let t=0;t<14000;t+=100){
+   const ms=t-3000-phase;
+   const a=ms>=0&&ms<4000||tap&&t===1500;
+   const b=ms>=onset&&ms<4000+tail||tap&&t===3200;
+   const x=measure(t,a ? .07 : 0,b ? .05 : 0);
+   if(x.onset!=null)starts.push(x.onset);
+   if(x.tail!=null)ends.push(x.tail);
+  }
+  assert.equal(starts.length,1);assert.equal(ends.length,1);
+  assert(Math.abs(starts[0]-onset)<100);
+  assert(Math.abs(ends[0]-tail)<100);
+ }
+});
+test('short question waits for translated audio, survives mid-sentence pauses and expires',()=>{
+ const measure=makeTurnMeter(),output=[];
+ for(let t=0;t<=7000;t+=100)output.push(measure(t,t<600 ? .08 : 0,(t>=2500&&t<2800||t>=3200&&t<3700) ? .04 : 0));
+ assert.equal(output[0].phase,'');assert.equal(output[1].phase,'talk');
+ assert.equal(output[10].phase,'wait');assert.equal(output[24].phase,'wait');
+ assert.equal(output[26].onset,2500);assert(output[27].receiving);
+ assert.equal(output[31].phase,'voice');assert.equal(output[44].phase,'voice');
+ assert.equal(output[45].phase,'pause');assert.equal(output[45].tail,3100);
+ assert.equal(output[70].phase,'');
+ const stale=makeTurnMeter();stale(0,.08,0);stale(100,.08,0);stale(4000,0,.04);
+ assert.equal(stale(4100,0,.04).onset,undefined);
+ const empty=makeTurnMeter();for(let t=0;t<=8000;t+=100)assert.equal(empty(t,t<500 ? .08 : 0,0).tail,undefined);
+ assert.equal(empty(8100,0,0).phase,'');
+});
+test('adaptive playout asks for minimal delay only on a stable path and backs off on loss',async()=>{
+ const target=playoutPolicy(),s=(packetsReceived,packetsLost=0,jitter=.008)=>target({packetsReceived,packetsLost,jitter,ssrc:123});
+ assert.equal(s(100),20);assert.equal(s(200),20);assert.equal(s(300),0);
+ assert.equal(s(380,12),40);assert.equal(s(500,12),40);assert.equal(s(620,12),0);
+ assert.equal(s(720,12,.09),40);assert.equal(s(820,12,.03),20);
+ assert.equal(s(1),20);assert.equal(target({}),undefined);
+ let release;const receiver={jitterBufferTarget:0,getStats:()=>new Promise(r=>{release=r;})};
+ const off=followPlayout(receiver,()=>assert.fail('late network callback'));off();
+ release(new Map());await delay(0);assert.equal(receiver.jitterBufferTarget,20);
 });
 test('voice priority rejects a click and releases without pausing the stream',()=>{
  const gate=makeSpeechGate();
@@ -225,7 +263,7 @@ test('short jitter target is optional, with fallback in seconds',()=>{
  assert.doesNotThrow(()=>lowDelay(null));
 });
 test('conversation keeps captions current during local speech, returns live and measures the two incoming signals',async()=>{
- const {w,ctl,q,room,peers,tracks}=mount(student);
+ const {w,ctl,q,room,peers,tracks,packets}=mount(student);
  let out,original=0,translated=0,local=0,pauses=0;
  globalThis.MediaStream=class {};
  globalThis.Audio=class {constructor(){out=this}play(){return Promise.resolve()}pause(){pauses++}};
@@ -233,7 +271,7 @@ test('conversation keeps captions current during local speech, returns live and 
  const source=receiver(()=>original),dest=receiver(()=>translated);
  const track=tracks.audio={readyState:'live'};
  const sender={track,async getStats(){return new Map([['a',{type:'media-source',kind:'audio',audioLevel:local}]])}};
- const peer={person:prof,channel:{readyState:'open'},pc:{getTransceivers:()=>[{receiver:source}]},senders:[sender]};
+ const peer={person:{...prof,protocol:6},channel:{readyState:'open'},pc:{getTransceivers:()=>[{receiver:source}]},senders:[sender]};
  peers.set('a',peer);
  try{
   ctl.sync({...settings,mode:'voice',listenOnly:{b:true}});
@@ -242,14 +280,23 @@ test('conversation keeps captions current during local speech, returns live and 
   const msg={kind:'class-interpret-v1',lang:'de',epoch:'x'};
   original=.12;room.listener.message(prof,{...msg,live:true});
   await delay(280);translated=.1;original=0;await delay(210);
-  assert.match(q('[data-delay]').textContent,/Atraso estimado/);
+  assert.match(q('[data-delay]').textContent,/Beginn/);
+  assert.deepEqual(packets.filter(p=>p.receiving).map(p=>p.lang),['de']);
+  assert.equal(q('[data-turn]').lang,'de');
   assert.equal(q('#audio audio').volume,0);assert.equal(out.muted,false);
   local=.1;await delay(350);
-  assert.equal(out.muted,true);assert(!q('[data-local]').hidden);
+  assert.equal(out.muted,false);assert.equal(out.volume,.35);
+  assert.equal(q('[data-turn]').dataset.phase,'overlap');
+  const choice=q('[name=overlap]');choice.value='0';choice.onchange();assert.equal(out.muted,true);
+  choice.value='1';choice.onchange();assert.equal(out.muted,false);assert.equal(out.volume,1);
+  choice.value='0.35';choice.onchange();assert.equal(out.volume,.35);
   room.listener.message(prof,{...msg,delta:'Hallo'});
   assert.match(q('.it-captions').textContent,/Hallo/);
-  local=0;await delay(530);assert.equal(out.muted,false);assert.equal(pauses,0);
-  q('[name=priority]').click();local=.1;await delay(300);assert.equal(out.muted,false);
+  local=0;translated=0;await delay(530);assert.equal(out.muted,false);assert.equal(pauses,0);assert.equal(out.volume,1);
+  q('[name=priority]').click();local=.1;await delay(610);assert.equal(out.muted,false);assert.equal(out.volume,1);
+  assert(q('[data-turn]').hidden);
+  assert.match(q('[data-delay]').textContent,/Nachlauf/);
+  assert.equal(packets.at(-1).receiving,false);
   ctl.sync(null);assert.equal(q('#audio audio').volume,1);assert.equal(out.muted,true);
   assert(q('[data-delay]').hidden);
  }finally{ctl.dispose();w.close();}
@@ -297,4 +344,19 @@ test('voice priority preserves the negotiated bitrate, even with unsupported bro
  assert.deepEqual(next.encodings,[{maxBitrate:40000,priority:'high',networkPriority:'high'}]);
  await preferVoice({getParameters(){throw Error('not implemented')}});
  await preferVoice({});
+});
+
+
+test('separate speakers, late first audio, same-language silence and uncertain pairs',()=>{
+ const first=makeTurnMeter(),second=makeTurnMeter(),unclear=makeTurnMeter();
+ const starts=[];
+ for(let t=0;t<7200;t+=80){
+  const a=first(t,t<480 ? .1 : 0,t<2480?undefined:t<3120 ? .2 : 0);
+  const b=second(t,t>=480&&t<1200 ? .1 : 0,t>=1600&&t<2120 ? .2 : 0);
+  const c=unclear(t,t<480||t>=3600&&t<4160 ? .1 : 0,t>=4400 ? .2 : 0);
+  if(a.onset!=null)starts.push(['a',a.onset]);
+  if(b.onset!=null)starts.push(['b',b.onset]);
+  assert.equal(c.onset,undefined);
+ }
+ assert.deepEqual(starts,[['b',1120],['a',2480]]);
 });

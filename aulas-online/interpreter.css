@@ -63,8 +63,16 @@
 .it-speed{display:flex;gap:5px 10px;align-items:center;flex-wrap:wrap;font-variant-numeric:tabular-nums}
 .it-speed:not(:has(> :not([hidden]))){display:none}
 .it-speed [data-stage]{color:#24563c;font-size:12px}
-.it-speed [data-stage][data-busy=true],.it-speed [data-local]{color:#774a16;font-size:12px}
+.it-speed [data-stage][data-busy=true],.it-speed [data-network]{color:#774a16;font-size:12px}
 .it-speed [data-delay]{font-size:12px;font-weight:600;color:#33594d}
 .it-dialog fieldset small{font-size:12px;color:#405b50;line-height:1.4}
 .it-dialog .it-check input{flex:none}
 .it-dialog input[type=range]{width:0}
+
+.it-dialog fieldset .it-overlap{display:grid;gap:5px;font-weight:600}
+.it-dialog .it-overlap select{width:100%;font-size:14px}
+.it-speed{max-width:100%;min-width:0;overflow-wrap:anywhere}
+.it-speed [data-turn],.it-speed [data-receipt]{border-radius:7px;padding:4px 8px;font-size:12px;line-height:1.35;background:#fceed5;color:#76400f}
+.it-speed [data-turn][data-phase="overlap"]{background:#ffe2d9;color:#912f14}
+.it-speed [data-turn][data-phase="pause"]{background:#ceeccc;color:#12422a}
+.it-speed [data-receipt]{background:#d8ecfa;color:#133e5b}
