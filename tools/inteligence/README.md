@@ -1,4 +1,4 @@
-# Integro Intelligence 1.1.1
+# Integro Intelligence 1.1.2
 
 A aplicação publicada em /intelligence/ e o APK compartilham a interface e a conta. A URL /inteligence/ redireciona para o endereço atualizado. O esquema PostgreSQL, a função e o pacote do Android mantêm os nomes internos anteriores para preservar as contas, o histórico e as atualizações.
 
@@ -27,3 +27,9 @@ O Android usa os recursos de web localmente e se comunica por HTTPS com a funç�
 ## Verificação
 
 Confira o modo visitante, os quatro idiomas, o cadastro, a recuperação, o isolamento do histórico e a exibição das cotas. Abra os documentos em um editor e confira os cálculos. Para testar o pagamento, use o ambiente de homologação ou uma transação autorizada. Nunca marque um pedido real como pago manualmente para testar a liberação.
+
+## Testes de arquivos na versão 1.1.2
+
+Em Ajuda e privacidade, abra Testar arquivos. Os exemplos são processados localmente, sem login ou consumo de mensagens. Abra a pauta no Word e confira o título, o destaque em negrito e os dois itens. A planilha de materiais deve abrir com total de R$ 78,00. Altere B2 de 4 para 5 no Excel. A célula D4 deve passar a R$ 90,00. Verifique também o cancelamento e uma nova tentativa no seletor de arquivos do Android.
+
+Use node --test spreadsheet.test.mjs para validar o conversor. As planilhas mantêm as fórmulas e gravam os resultados calculáveis para leitores sem recálculo automático. Os valores com ponto ou vírgula são interpretados conforme a moeda, o idioma e o agrupamento dos dígitos. Use números sem separador de milhar para evitar ambiguidades. Funções desconhecidas e links externos em fórmulas são mantidos como texto. O documento do Word preserva links HTTP e HTTPS, negrito, itálico e listas. No navegador e no Android o título sugere o nome do arquivo.

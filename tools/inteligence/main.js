@@ -162,7 +162,7 @@ function account(){
  btn('meter','Uso mensal','message-circle')+btn('shop','Recarregar','plus')+btn('orders','Histórico de recargas','history')+btn('logout','Sair deste dispositivo','log-out')+btn('deleteAccount','Excluir conta','trash-2','listbtn danger'))
 }
 function about(){
- panel('Ajuda e privacidade','<p>O Intelligence escolhe o modelo e prepara uma descrição antes de criar a imagem. Toque no medidor para ver as cotas.</p><p>Visitantes não têm histórico salvo. O Instituto guarda os dados da conta e as conversas de usuários cadastrados. Fotos anexadas não ficam no histórico. Os pagamentos são processados pelo Asaas.</p><p>Esses dados servem para recuperar o acesso e conferir a matrícula. As mensagens e fotos são processadas pela OpenAI.</p>'+btn('intro','Rever abertura','rotate-ccw')+'<a class="listbtn" href="licencas.txt" target="_blank" rel="noopener">Créditos e licenças '+icon('external-link')+'</a>')
+ panel('Ajuda e privacidade','<p>O Intelligence escolhe o modelo e prepara uma descrição antes de criar a imagem. Toque no medidor para ver as cotas.</p><p>Visitantes não têm histórico salvo. O Instituto guarda os dados da conta e as conversas de usuários cadastrados. Fotos anexadas não ficam no histórico. Os pagamentos são processados pelo Asaas.</p><p>Esses dados servem para recuperar o acesso e conferir a matrícula. As mensagens e fotos são processadas pela OpenAI.</p>'+btn('testFiles','Testar arquivos','file-text')+btn('intro','Rever abertura','rotate-ccw')+'<a class="listbtn" href="licencas.txt" target="_blank" rel="noopener">Créditos e licenças '+icon('external-link')+'</a>')
 }
 const brl=n=>'R$ '+(n/100).toFixed(2).replace('.',',')
 function bundle(m,i,all=false){
@@ -245,22 +245,33 @@ function selectFile(kind=''){
 function filesMenu(){
  panel('Criar arquivo','<p>O arquivo editável usa uma mensagem. Baixá-lo novamente é grátis.</p>'+btn('docx','Documento do Word','file-text')+btn('xlsx','Planilha do Excel','layout-grid')+btn('plain','Somente texto','message-square'))
 }
+async function download(answer,type,b){
+ if(b.disabled)return
+ try{b.disabled=true;await saveDocument(answer,type,tr('Planilha'),lang)}
+ catch{toast('Erro ao criar o arquivo. Tente novamente.')}
+ finally{b.disabled=false}
+}
+function testFiles(){
+ const doc=['# '+tr('Pauta de reunião'),'**'+tr('Objetivo')+'**  '+tr('Organizar a feira de ciências.'),'1. '+tr('Escolher os temas dos projetos.')+'\n2. '+tr('Definir o prazo de entrega.')].join('\n\n')
+ const sheet=['## '+tr('Materiais escolares'),'','| '+tr('Item')+' | '+tr('Quantidade')+' | '+tr('Preço')+' (R$) | Subtotal (R$) |',
+ '|---|---:|---:|---:|','| '+tr('Caderno')+' | 4 | 12 | =B2*C2 |','| '+tr('Caneta')+' | 10 | 3 | =B3*C3 |','| **'+(lang==='de'?'Summe':'Total')+'** | | | =SUM(D2:D3) |'].join('\n')
+ panel('Testar arquivos','<p>Baixe os exemplos para testar o salvamento neste dispositivo. Eles não usam mensagens da sua cota.</p>'+
+  btn('sampleWord','Documento do Word','file-text')+btn('sampleExcel','Planilha do Excel','layout-grid')+
+  '<small>O total na planilha deve ser R$ 78,00. Altere a quantidade de cadernos de 4 para 5 e o total passará a R$ 90,00.</small>'+btn('about','Voltar','arrow-left','link'))
+ $('#modal [data-act=sampleWord]').onclick=e=>download(doc,'docx',e.currentTarget)
+ $('#modal [data-act=sampleExcel]').onclick=e=>download(sheet,'xlsx',e.currentTarget)
+}
 function downloads(root,x,actions){
- const download=async (type,b)=>{
-  try{b.disabled=true;await saveDocument(x.answer,type,tr('Planilha'))}
-  catch{toast('Erro ao criar o arquivo. Tente novamente.')}
-  finally{b.disabled=false}
- }
  if(x.kind==='docx'||x.kind==='xlsx'){
   const box=el('downloadBox',root,icon(x.kind==='docx'?'file-text':'layout-grid')+'<div><strong>'+(x.kind==='docx'?'Documento do Word':'Planilha do Excel')+'</strong><small>.'+x.kind+'</small></div>'+btn('convert','Baixar arquivo','download','primary'))
-  box.querySelector('button').onclick=e=>download(x.kind,e.currentTarget)
+  box.querySelector('button').onclick=e=>download(x.answer,x.kind,e.currentTarget)
   root.insertBefore(box,actions)
  }
  const exp=document.createElement('button')
  exp.innerHTML=icon('download')+'Exportar'
  exp.onclick=()=>{
   panel('Exportar',btn('convert','Documento do Word','file-text')+btn('convert','Planilha do Excel','layout-grid'))
-  $$('#modal [data-act=convert]').forEach((b,i)=>b.onclick=()=>download(i?'xlsx':'docx',b))
+  $$('#modal [data-act=convert]').forEach((b,i)=>b.onclick=()=>download(x.answer,i?'xlsx':'docx',b))
  }
  actions.insertBefore(exp,actions.lastChild)
 }
@@ -460,7 +471,7 @@ field.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&!matchMedia
 $('#compose').onsubmit=send
 if(!window.IntegroApp){
  const apk=document.createElement('a')
- apk.href='Integro-Intelligence-1.1.1.apk';apk.download='Integro-Intelligence-1.1.1.apk'
+ apk.href='Integro-Intelligence-1.1.2.apk';apk.download='Integro-Intelligence-1.1.2.apk'
  apk.innerHTML=icon('download')+'Baixar para Android'
  $('.sidefoot').prepend(apk)
 }
@@ -503,6 +514,7 @@ document.addEventListener('click',async e=>{
    case 'requestmail':authForm('forgot');break
    case 'contact':case 'emailreset':case 'emailverify':case 'legacy':case 'login':case 'recover':case 'signup':authForm(op);break
    case 'about':about();break
+   case 'testFiles':testFiles();break
    case 'account':account();break
    case 'intro':modal.close();app.classList.remove('open');splash();break
    case 'meter':meter();break

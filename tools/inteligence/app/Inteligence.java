@@ -17,7 +17,7 @@ public final class Inteligence extends Activity {
  private WebView web;
  private ValueCallback<Uri[]> picker;
  private byte[] bytes;
- private String language="pt-BR";
+ private volatile String language="pt-BR";
  private String local(String pt,String es,String de,String en){
   return "es".equals(language)?es:"de".equals(language)?de:"en".equals(language)?en:pt;
  }
@@ -86,8 +86,12 @@ public final class Inteligence extends Activity {
  }
  public final class SaveImage {
   @JavascriptInterface public void language(String lang){if(lang!=null&&lang.matches("pt-BR|es|de|en"))language=lang;}
-  @JavascriptInterface public void document(String data,String ext){
-   if(!("docx".equals(ext)||"xlsx".equals(ext))||data==null||data.length()>15000000||!data.startsWith("UEsDB"))return;
+  @JavascriptInterface public void document(String data,String ext,String title){
+   if(!("docx".equals(ext)||"xlsx".equals(ext))||data==null||data.length()>15000000||!data.startsWith("UEsDB")){
+    note(local("Arquivo inválido.","Archivo no válido.","Ungültige Datei.","Invalid file."));return;
+   }
+   String clean=title==null?"":title.replaceAll("[^\\p{L}\\p{N} _-]"," ").replaceAll("\\s+"," ").trim();
+   final String filename=(clean.isEmpty()||clean.length()>100?"Integro-Intelligence-"+System.currentTimeMillis():clean)+"."+ext;
    try{
     final byte[] decoded=Base64.decode(data,Base64.DEFAULT);
     runOnUiThread(()->{
@@ -95,7 +99,7 @@ public final class Inteligence extends Activity {
      bytes=decoded;
      String mime="application/vnd.openxmlformats-officedocument."+("docx".equals(ext)?"wordprocessingml.document":"spreadsheetml.sheet");
      Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(mime);
-     i.putExtra(Intent.EXTRA_TITLE,"Integro-Intelligence-"+System.currentTimeMillis()+"."+ext);
+     i.putExtra(Intent.EXTRA_TITLE,filename);
      try{startActivityForResult(i,8);}catch(Exception ex){bytes=null;note(local("Não foi possível salvar.","No se pudo guardar.","Speichern fehlgeschlagen.","Could not save."));}
     });
    }catch(IllegalArgumentException e){note(local("Arquivo inválido.","Archivo no válido.","Ungültige Datei.","Invalid file."));}
@@ -122,9 +126,15 @@ public final class Inteligence extends Activity {
   if(request==7&&picker!=null){picker.onReceiveValue(uri==null?null:new Uri[]{uri});picker=null;}
   if(request==8){
    final Uri dest=uri;final byte[] payload=bytes;bytes=null;
-   if(dest!=null&&payload!=null)new Thread(()->{
-    try(OutputStream out=getContentResolver().openOutputStream(dest)){out.write(payload);note(local("Arquivo salvo.","Archivo guardado.","Datei gespeichert.","File saved."));}
-    catch(Exception ex){note(local("Não foi possível salvar.","No se pudo guardar.","Speichern fehlgeschlagen.","Could not save."));}
+   if(result!=RESULT_OK)return;
+   String problem=local("Não foi possível salvar. Tente baixar de novo.","No se pudo guardar. Inténtalo de nuevo.","Speichern fehlgeschlagen. Bitte erneut herunterladen.","Could not save. Try downloading again.");
+   if(dest==null||payload==null){note(problem);return;}
+   new Thread(()->{
+    try(OutputStream out=getContentResolver().openOutputStream(dest)){
+     if(out==null)throw new IOException();
+     out.write(payload);
+    }catch(Exception ex){note(problem);return;}
+    note(local("Arquivo salvo.","Archivo guardado.","Datei gespeichert.","File saved."));
    }).start();
   }
  }

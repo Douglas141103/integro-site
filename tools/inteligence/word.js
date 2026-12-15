@@ -1,1 +1,1 @@
-export {Document,Paragraph,TextRun,HeadingLevel,TableRow,TableCell,WidthType,Table,Packer} from 'docx'
+export {Document,Paragraph,TextRun,HeadingLevel,TableRow,TableCell,WidthType,Table,Packer,ExternalHyperlink} from 'docx'

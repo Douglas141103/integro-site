@@ -1,34 +1,21 @@
 // Downloads stay on this device. No third-party conversion or uploaded files.
 import {marked} from 'marked'
-function text(tokens){return (tokens||[]).map(t=>t.type==='br'?'\n':t.tokens?text(t.tokens):t.text||'').join('').trim()}
+import {sheetValues} from './spreadsheet.mjs'
+function text(tokens){return (tokens||[]).map(t=>t.type==='br'||(t.type==='html'&&/^<br\s*\/?\s*>$/i.test(t.text))?'\n':t.tokens?text(t.tokens):t.text||'').join('').trim()}
 function parse(s){return marked.lexer(s.replace(/\r\n/g,'\n').replace(/^\x60{3}(?:md|markdown)?\n([\s\S]*)\n\x60{3}$/,'$1')).filter(t=>t.type!=='space')}
 const tableData=t=>[t.header,...t.rows].map(row=>row.map(cell=>text(cell.tokens)))
 const dark='142A20',green='006C46'
-function column(i){return (i>=26?column(Math.floor(i/26)-1):'')+String.fromCharCode(65+i%26)}
-function cellValue(v,ref){
- const raw=v.replace(/^(R\$|US\$|€|\$)\s*/,'').replace(/%$/,'').trim()
- if(/^-?\d+(?:[.,]\d+)*$/.test(raw)&&!/^0\d/.test(raw)&&raw.length<16){
-  const n=raw.includes(',')&&raw.includes('.')?(raw.lastIndexOf(',')>raw.lastIndexOf('.')?raw.replaceAll('.','').replace(',','.'):raw.replaceAll(',','')):raw.replace(',','.')
-  if(Number.isFinite(+n))return Number(n)/(v.endsWith('%')?100:1)
- }
- if(!v.startsWith('=')||v.length>420)return v
- let exp=v.slice(1).toUpperCase().replace(/\s/g,'').replaceAll(';',',').replaceAll('SOMA(','SUM(').replaceAll('MÉDIA(','AVERAGE(').replaceAll('SUMME(','SUM(').replaceAll('SUMA(','SUM(')
- // Restrict computational cells to simple arithmetic and local numeric functions.
- if(!exp||!/^[A-Z0-9.$+*,():/^%-]+$/.test(exp)||/(\d|\$)[(]/.test(exp))return v
- const rest=exp.replace(/\b(?:SUM|MIN|MAX|AVERAGE|COUNT|ROUND|ABS|PRODUCT|IFERROR)(?=\()/g,'').replace(/\$?[A-Z]{1,3}\$?[1-9]\d{0,5}/g,'')
- if(/[A-Z$]/.test(rest)||new RegExp('(^|[^A-Z])'+ref+'(?![0-9])').test(exp.replaceAll('$','')))return v
- return {formula:exp}
-}
 const scripts={}
 function loadLib(lib){
  if(!scripts[lib])scripts[lib]=new Promise((ok,fail)=>{
-  const tag=document.createElement('script');tag.src=lib+'.js'
-  tag.onload=()=>ok(window[lib]);tag.onerror=()=>{delete scripts[lib];fail(Error(lib))}
+  const tag=document.createElement('script');tag.src=lib+'.js?v=112'
+  tag.onerror=()=>{delete scripts[lib];tag.remove();fail(Error(lib))}
+  tag.onload=()=>window[lib]?ok(window[lib]):tag.onerror()
   document.head.append(tag)
  })
  return scripts[lib]
 }
-async function book(s,label){
+async function book(s,label,lang){
  const lib=await loadLib('ExcelJS'),wb=new lib.Workbook();wb.creator='Integro Intelligence';wb.calcProperties.fullCalcOnLoad=true
  const pages=[];let title=''
  for(const t of parse(s)){
@@ -44,8 +31,9 @@ async function book(s,label){
   ws.properties.tabColor={argb:'FF008454'}
   const widths=data[0].map((_,j)=>Math.max(16,Math.min(58,Math.max(...data.map(row=>(row[j]||'').length))*1.17+4)))
   widths.forEach((width,j)=>ws.getColumn(j+1).width=width)
+  const values=sheetValues(data,lang)
   data.forEach((row,i)=>{
-   const excel=ws.addRow(row.map((v,j)=>i?cellValue(v,column(j)+(i+1)):v))
+   const excel=ws.addRow(values[i])
    excel.height=Math.min(390,Math.max(i?25:34,...row.map((v,j)=>Math.ceil((v.length+1)/Math.max(10,widths[j]*.8))*17+8)))
    excel.eachCell({includeEmpty:true},(c,k)=>{
     const f=!!c.formula
@@ -54,8 +42,11 @@ async function book(s,label){
     c.alignment={vertical:'middle',wrapText:true,indent:1}
     if(i&&(typeof c.value==='number'||f)){
      const cell=row[k-1]||'',title=data[0][k-1]||''
-     if(/%$/.test(cell)||title.includes('%'))c.numFmt='0.00%'
-     else if(/R\$|\$|€/.test(title+cell)||f||/[.,]\d\d$/.test(cell))c.numFmt='#,##0.00'
+     if((!f&&/%$/.test(cell))||title.includes('%'))c.numFmt='0.00%'
+     else if(/R\$|\bBRL\b/i.test(title+cell))c.numFmt='"R$" #,##0.00'
+     else if(/€|\bEUR\b/i.test(title+cell))c.numFmt='"€" #,##0.00'
+     else if(/\$|\bUSD\b/i.test(title+(f?'':cell)))c.numFmt='"$" #,##0.00'
+     else if(f||/[.,]\d\d$/.test(cell))c.numFmt='#,##0.00####'
     }
    })
   })
@@ -65,26 +56,73 @@ async function book(s,label){
 }
 async function word(s){
  const d=await loadLib('WordLib'),body=[]
- const para=(v,size=23,color=dark,bold=false,extra={})=>new d.Paragraph({spacing:{after:145,line:300},...extra,children:v.split(/(\*\*[^*]+\*\*|\n)/g).filter(Boolean).map(f=>new d.TextRun({text:f==='\n'?'':f.replace(/\*\*|\x60/g,''),break:f==='\n'?1:undefined,font:'Calibri',bold:bold||f.startsWith('**'),size,color}))})
- for(const t of parse(s)){
-  if(t.type==='heading')body.push(para(text(t.tokens),!body.length?40:t.depth<=2?30:26,green,true,{heading:!body.length?d.HeadingLevel.TITLE:t.depth<=2?d.HeadingLevel.HEADING_1:d.HeadingLevel.HEADING_2,keepNext:true,spacing:{before:body.length?215:0,after:185}}))
-  else if(t.type==='list')body.push(...t.items.map((item,k)=>para((t.ordered?Number(t.start||1)+k+'. ':'')+item.text,23,dark,false,t.ordered?{indent:{left:310,hanging:310}}:{bullet:{level:0}})))
-  else if(t.type==='table'){
-   const rows=tableData(t),width=Math.floor(9360/rows[0].length)
-   const tableRows=rows.map((row,i)=>new d.TableRow({tableHeader:!i,cantSplit:true,children:row.map(v=>new d.TableCell({width:{size:width,type:d.WidthType.DXA},margins:{top:80,left:108,right:108,bottom:45},shading:{fill:!i?green:i%2?'E8F6EE':'F8FBFA'},children:[para(v,20,!i?'FFFFFF':dark,!i,{spacing:{after:55}})]}))}))
-   body.push(new d.Table({width:{size:9360,type:d.WidthType.DXA},columnWidths:rows[0].map(()=>width),rows:tableRows}),para('',10))
-  }else if(t.text)body.push(para(t.text))
+ const glyphs=(value,style)=>String(value).split('\n').map((text,i)=>new d.TextRun({...style,text,break:i?1:undefined}))
+ function inline(tokens,style){
+  return tokens.flatMap(t=>{
+   if(t.type==='br'||(t.type==='html'&&/^<br\s*\/?\s*>$/i.test(t.text)))return [new d.TextRun({...style,break:1})]
+   if(t.type==='html')return []
+   if(t.type==='codespan'||t.type==='code')return glyphs(t.text,{...style,font:'Consolas'})
+   if(t.type==='link'&&/^https?:\/\//i.test(t.href)&&t.href.length<=2048){
+    try{
+     const link=new URL(t.href)
+     if(!link.username&&!link.password)return [new d.ExternalHyperlink({link:link.href,children:inline(t.tokens,{...style,color:style.color==='FFFFFF'?'FFFFFF':green,underline:{}})})]
+    }catch{}
+   }
+   const extra=t.type==='strong'?{bold:true}:t.type==='em'?{italics:true}:t.type==='del'?{strike:true}:{}
+   if(t.tokens)return inline(t.tokens,{...style,...extra})
+   return glyphs(t.text||'',style)
+  })
  }
+ function para(tokens,extra={},style={}){
+  return new d.Paragraph({spacing:{after:145,line:300},...extra,children:inline(tokens,{font:'Calibri',size:23,color:dark,...style})})
+ }
+ function append(tokens,level=0){
+  for(const t of tokens){
+   if(t.type==='heading'){
+    const first=!body.length
+    body.push(para(t.tokens,{heading:first?d.HeadingLevel.TITLE:t.depth<=2?d.HeadingLevel.HEADING_1:d.HeadingLevel.HEADING_2,keepNext:true,spacing:{before:first?0:215,after:185}},{size:first?40:t.depth<=2?30:26,color:green,bold:true}))
+   }else if(t.type==='list'){
+    for(const [i,item] of t.items.entries()){
+     const mark=item.task?(item.checked?'☑  ':'☐  '):t.ordered?(Number(t.start||1)+i)+'.  ':'•  '
+     let first=true
+     for(const part of item.tokens){
+      if(part.type==='space')continue
+      if(part.type==='list'){append([part],level+1);continue}
+      if(part.type==='table'){append([part],level);continue}
+      const lead=first?[{type:'text',text:mark}]:[]
+      body.push(para([...lead,...(part.tokens||[part])],{indent:{left:390*(level+1),hanging:first?390:0}}))
+      first=false
+     }
+    }
+   }else if(t.type==='table'){
+    const rows=[t.header,...t.rows],width=Math.floor(9360/rows[0].length)
+    const tableRows=rows.map((row,i)=>new d.TableRow({tableHeader:!i,cantSplit:true,children:row.map(cell=>new d.TableCell({
+     width:{size:width,type:d.WidthType.DXA},margins:{top:80,left:108,right:108,bottom:45},shading:{fill:!i?green:i%2?'E8F6EE':'F8FBFA'},
+     children:[para(cell.tokens,{spacing:{after:55},alignment:cell.align||'left'},{size:20,color:!i?'FFFFFF':dark,bold:!i})]
+    }))}))
+    body.push(new d.Table({width:{size:9360,type:d.WidthType.DXA},columnWidths:rows[0].map(()=>width),rows:tableRows}),para([]))
+   }else if(t.type==='blockquote'){
+    for(const part of t.tokens)if(part.type==='list'||part.type==='table')append([part],level)
+     else if(part.type!=='space')body.push(para(part.tokens||[part],{indent:{left:390}},{italics:true,color:green}))
+   }else if(t.type==='html'){
+    const plain=t.text.replace(/<br\s*\/?>/gi,'\n').replace(/<[^>]+>/g,'').trim()
+    if(plain)body.push(para([{type:'text',text:plain}]))
+   }else if(t.text)body.push(para(t.tokens||[t]))
+  }
+ }
+ append(parse(s))
  const doc=new d.Document({creator:'Integro Intelligence',sections:[{properties:{page:{margin:{top:1160,bottom:1160,left:1260,right:1260}}},children:body}]})
  return new Uint8Array(await (await d.Packer.toBlob(doc)).arrayBuffer())
 }
-export async function saveDocument(s,type,label){
- const bytes=await (type==='docx'?word(s):book(s,label))
- const name='Integro-Intelligence-'+Date.now()+'.'+type
+export async function saveDocument(s,type,label,lang='pt-BR'){
+ const bytes=await (type==='docx'?word(s):book(s,label,lang))
+ const title=parse(s).find(t=>t.type==='heading')
+ const clean=(title?text(title.tokens):'').normalize('NFC').replace(/[^\p{L}\p{N} _-]/gu,' ').replace(/\s+/g,' ').slice(0,76).trim()
+ const base=clean&&!/^(con|prn|aux|nul|com\d|lpt\d)$/i.test(clean)?clean:'Integro-Intelligence-'+Date.now()
  if(window.IntegroApp?.document){
   let raw='';for(let i=0;i<bytes.length;i+=16384)raw+=String.fromCharCode(...bytes.subarray(i,i+16384))
-  window.IntegroApp.document(btoa(raw),type);return
+  window.IntegroApp.document(btoa(raw),type,base);return
  }
  const url=URL.createObjectURL(new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.'+(type==='docx'?'wordprocessingml.document':'spreadsheetml.sheet')}))
- const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),60000)
+ const a=document.createElement('a');a.href=url;a.download=base+'.'+type;a.click();setTimeout(()=>URL.revokeObjectURL(url),60000)
 }

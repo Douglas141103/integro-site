@@ -196,3 +196,19 @@ O e-mail do responsável e a data de nascimento do aluno devem coincidir com o c
 Abrir portal|Abrir portal|Schulportal öffnen|Open portal
 Já confirmei|Ya confirmé|Schon bestätigt|I’ve confirmed
 Aguardando a confirmação do responsável.|Esperando la confirmación del responsable.|Bestätigung durch die Eltern steht noch aus.|Waiting for the guardian’s confirmation.
+
+Testar arquivos|Probar archivos|Dateien testen|Test files
+Baixe os exemplos para testar o salvamento neste dispositivo. Eles não usam mensagens da sua cota.|Descarga los ejemplos para probar cómo se guardan en este dispositivo. No consumen mensajes de tu cuota.|Lade die Beispiele herunter, um das Speichern auf diesem Gerät zu testen. Dabei wird dein Nachrichtenkontingent nicht verbraucht.|Download the samples to test saving on this device. They won’t use your message allowance.
+Pauta de reunião|Agenda de la reunión|Tagesordnung|Meeting agenda
+Objetivo|Objetivo|Ziel|Goal
+Organizar a feira de ciências.|Organizar la feria de ciencias.|Die Wissenschaftsmesse organisieren.|Organize the science fair.
+Escolher os temas dos projetos.|Elegir los temas de los proyectos.|Projektthemen auswählen.|Choose project topics.
+Definir o prazo de entrega.|Fijar la fecha de entrega.|Den Abgabetermin festlegen.|Set the deadline.
+Materiais escolares|Materiales escolares|Schulmaterial|School supplies
+Item|Artículo|Artikel|Item
+Quantidade|Cantidad|Menge|Quantity
+Preço|Precio|Preis|Price
+Caderno|Cuaderno|Heft|Notebook
+Caneta|Bolígrafo|Kugelschreiber|Pen
+O total na planilha deve ser R$ 78,00. Altere a quantidade de cadernos de 4 para 5 e o total passará a R$ 90,00.|El total debe ser de R$ 78,00. Cambia la cantidad de cuadernos de 4 a 5 y el total será de R$ 90,00.|Die Summe sollte 78,00 R$ betragen. Ändere die Anzahl der Hefte von 4 auf 5, dann steigt die Summe auf 90,00 R$.|The spreadsheet total should be R$78.00. Change the notebook quantity from 4 to 5 and the total will become R$90.00.
+Voltar|Volver|Zurück|Back
