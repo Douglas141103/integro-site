@@ -39,6 +39,7 @@ function safePostLoginTarget() {
   const allowed = new Set([
     '/pesquisa-satisfacao/resultados.html',
     '/portal/dashboard.html',
+    '/portal/intelligence.html',
     '/portal/gestao-escolar.html'
   ]);
 

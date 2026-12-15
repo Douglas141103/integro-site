@@ -54,7 +54,7 @@ public final class Inteligence extends Activity {
    @Override public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest r){
     String u=r.getUrl().toString();
     if(u.equals(HOME))return false;
-    if(r.hasGesture()&&r.isForMainFrame())openOutside(u);
+    if(r.isForMainFrame()&&(r.hasGesture()||u.startsWith("https://www.institutointegro.com.br/portal/intelligence.html#")))openOutside(u);
     return true;
    }
    @Override public WebResourceResponse shouldInterceptRequest(WebView w,WebResourceRequest r){

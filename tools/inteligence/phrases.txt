@@ -191,3 +191,8 @@ Alterar formato|Cambiar formato|Format ändern|Change format
 Somente texto|Solo texto|Nur Text|Text only
 Arquivo|Archivo|Datei|File
 Seu pedido de imagem usa apenas a cota de imagens.|Tu solicitud de imagen solo consume el cupo de imágenes.|Die Bildanfrage zählt nur für das Bildkontingent.|Image requests only use your image allowance.
+O responsável deve entrar no portal da escola e confirmar o vínculo desta conta em até 10 minutos.|El responsable debe entrar en el portal de la escuela y confirmar la vinculación de esta cuenta en 10 minutos.|Eine erziehungsberechtigte Person muss sich innerhalb von 10 Minuten im Schulportal anmelden und die Verknüpfung dieses Kontos bestätigen.|A guardian must sign in to the school portal and confirm this account within 10 minutes.
+O e-mail do responsável e a data de nascimento do aluno devem coincidir com o cadastro escolar.|El correo del responsable y la fecha de nacimiento del estudiante deben coincidir con el registro escolar.|Die E-Mail-Adresse der Eltern und das Geburtsdatum des Kindes müssen mit den Schuldaten übereinstimmen.|The guardian’s email and the student’s date of birth must match the school records.
+Abrir portal|Abrir portal|Schulportal öffnen|Open portal
+Já confirmei|Ya confirmé|Schon bestätigt|I’ve confirmed
+Aguardando a confirmação do responsável.|Esperando la confirmación del responsable.|Bestätigung durch die Eltern steht noch aus.|Waiting for the guardian’s confirmation.

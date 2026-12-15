@@ -91,7 +91,7 @@ async function provider(){
  const cfg=await rpc('credentials',{school_id:'da5d33a5-616a-4abc-8f88-78f5ecb85cd4'},'finance_asaas_service')
  if(!cfg.enabled||!cfg.api_key)throw Error('pix')
  return async(path:string,body?:Obj)=>{
-  const response=await fetch('https://api.asaas.com/v3'+path,{method:body?'POST':'GET',redirect:'error',headers:{access_token:cfg.api_key,'Content-Type':'application/json','User-Agent':'InstitutoIntegro-Intelligence/1.1'},body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(14000)})
+  const response=await fetch('https://api.asaas.com/v3'+path,{method:body?'POST':'GET',redirect:'error',headers:{access_token:cfg.api_key,'Content-Type':'application/json','User-Agent':'InstitutoIntegro-Intelligence/1.1.1'},body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(14000)})
   if(!response.ok){console.warn('Asaas',response.status);throw Error('pix')}
   return await response.json()
  }
@@ -263,7 +263,9 @@ Deno.serve(async req=>{
   if(b.token)p.token=await sha(str(b.token,100))
   else if(uuid(b.visitor))p.visitor=await sha(b.visitor)
   else return json({err:'session'})
-  if(op==='mail')return json(await startMail(p,b))
+  if(op==='school')return json(p.token?await rpc('start',{token:p.token},'intelligence_school'):{err:'session'})
+  if(op==='mail')return json(Deno.env.get('INTELLIGENCE_EMAIL_ENABLED')==='true'?await startMail(p,b):{err:'mail'})
+  if(op==='status')return json({...await rpc('status',p),mailEnabled:Deno.env.get('INTELLIGENCE_EMAIL_ENABLED')==='true'})
   if(op==='contact'){
    if(!p.token||!contact(b).email||enc.encode(str(b.password,100)).length>72)return json({err:'contact'})
    return json(await rpc('contact',{...p,...contact(b),password:str(b.password,100)}))
@@ -280,7 +282,7 @@ Deno.serve(async req=>{
    p.thread=b.thread
   }
   if(op==='ask')return json(await ask(p,b))
-  if(!['status','history','turns','gallery','picture','pin','rename','remove','logout','deleteAccount'].includes(op))return json({err:'input'})
+  if(!['history','turns','gallery','picture','pin','rename','remove','logout','deleteAccount'].includes(op))return json({err:'input'})
   if(op==='picture'){if(!uuid(b.id))return json({err:'missing'});p.id=b.id}
   if(op==='rename'){p.title=str(b.title,86).trim();if(!p.title)return json({err:'input'})}
   if(op==='turns'&&b.before&&Number.isFinite(Date.parse(b.before)))p.before=new Date(b.before).toISOString()

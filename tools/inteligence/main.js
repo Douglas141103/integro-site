@@ -40,7 +40,9 @@ async function call(op,info={}){
  if(token!==auth)throw Error('A conta foi alterada.')
  return data
 }
+let canMail=false
 function state(d){
+ if('mailEnabled' in d)canMail=d.mailEnabled
  user=d.user;usage=d.usage;$('#shopLink').hidden=!user;$('#topup').hidden=!user
  $('#count').textContent=usage.used+' / '+usage.limit
  $('.track span').style.width=Math.min(100,100*usage.used/usage.limit)+'%'
@@ -106,7 +108,7 @@ function authForm(op='login',lead=''){
  '<button class="primary">'+title+'</button></form><div class="bottom">'+
  (op==='login'?btn('signup','Criar conta','','link')+btn('forgot','Esqueci minha senha','','link'):
  update?btn('account','Minha conta','','link'):btn('login','Voltar para entrar','','link')+
- (request?btn('recover','Usar código de recuperação','','link'):backup?btn('legacy','Conta antiga sem e-mail?','','link'):verify?btn('emailreset','Redefinir senha','','link'):reset?btn('emailverify','Confirmar e-mail','','link'):''))+'</div>')
+ (request?btn('recover','Usar código de recuperação','','link'):backup?btn('legacy','Conta antiga sem e-mail?','','link')+(canMail?btn('requestmail','Enviar link','','link'):''):verify?btn('emailreset','Redefinir senha','','link'):reset?btn('emailverify','Confirmar e-mail','','link'):''))+'</div>')
  $('#sign').onsubmit=async e=>{
   e.preventDefault();const form=e.currentTarget,b=form.querySelector('.primary')
   b.disabled=true
@@ -120,12 +122,28 @@ function authForm(op='login',lead=''){
    const draft=field.value
    token=d.token;put('session',token);modal.close();clearChat();fieldOfChat(draft);state(d);list()
    if(d.code){
-    panel('Guarde seu código','<p>Usuário <strong class="raw">'+esc(user.handle)+'</strong></p><p>Esse código permite recuperar sua senha e só aparece agora. Guarde-o em local seguro.</p><code>'+esc(d.code)+'</code>'+btn('copycode','Copiar código','copy')+btn('close','Já guardei','','primary')+(user.contact&&!user.verified?btn('verify','Verificar e-mail','shield-check'):''))
+    panel('Guarde seu código','<p>Usuário <strong class="raw">'+esc(user.handle)+'</strong></p><p>Esse código permite recuperar sua senha e só aparece agora. Guarde-o em local seguro.</p><code>'+esc(d.code)+'</code>'+btn('copycode','Copiar código','copy')+btn('close','Já guardei','','primary')+(user.contact&&!user.verified?btn('verify','Verificar matrícula','graduation-cap'):''))
     $('[data-act=copycode]').onclick=()=>copy(d.code)
    }else if(verify)toast(user.student?'Vínculo escolar confirmado':'E-mail confirmado')
    else if(!user.contact)authForm('contact')
   }catch(err){toast(reset||verify?errors.link:err.message)}finally{b.disabled=false}
  }
+}
+async function family(){
+ const d=await call('school')
+ if(d.linked)return enrollment(true)
+ if(!/^[0-9a-f]{64}$/.test(d.nonce))throw Error(errors.service)
+ const url='https://www.institutointegro.com.br/portal/intelligence.html#'+[lang,user.handle,d.nonce].join('/')
+ panel('Verificar matrícula','<p>O responsável deve entrar no portal da escola e confirmar o vínculo desta conta em até 10 minutos.</p><strong class="raw">@'+esc(user.handle)+'</strong><p>O e-mail do responsável e a data de nascimento do aluno devem coincidir com o cadastro escolar.</p><a id="family" class="primary" href="'+url+'" target="_blank" rel="noreferrer noopener">'+icon('external-link')+'Abrir portal</a>'+btn('checked','Já confirmei','check')+btn('close','Fechar','','link'))
+}
+async function enrollment(manual){
+ if(!user)return
+ const d=await call('status')
+ state(d)
+ if(d.user?.student){
+  if(modal.open&&($('#family')||manual))modal.close()
+  toast('Vínculo escolar confirmado')
+ }else if(manual)toast('Aguardando a confirmação do responsável.')
 }
 async function mail(purpose,data={}){
  await call('mail',{purpose,...data})
@@ -140,7 +158,7 @@ function meter(){
 function account(){
  panel('Minha conta','<div class="row"><b class="avatar">'+esc(user.name[0].toUpperCase())+'</b><div class="elide"><strong>'+esc(user.name)+'</strong><small>@'+esc(user.handle)+'</small></div></div>'+
  (user.verified?'<div class="alert">'+(user.student?'Vínculo escolar confirmado':'E-mail confirmado')+'</div>':btn('contact','Atualizar dados','user-round'))+
- (user.contact&&!user.student?btn('verify',user.verified?'Verificar matrícula':'Verificar e-mail','shield-check'):'')+
+ (user.contact&&!user.student?btn('verify','Verificar matrícula','graduation-cap')+(canMail&&!user.verified?btn('sendmail','Verificar e-mail','shield-check'):''):'')+
  btn('meter','Uso mensal','message-circle')+btn('shop','Recarregar','plus')+btn('orders','Histórico de recargas','history')+btn('logout','Sair deste dispositivo','log-out')+btn('deleteAccount','Excluir conta','trash-2','listbtn danger'))
 }
 function about(){
@@ -442,7 +460,7 @@ field.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&!matchMedia
 $('#compose').onsubmit=send
 if(!window.IntegroApp){
  const apk=document.createElement('a')
- apk.href='Integro-Intelligence-1.1.apk';apk.download='Integro-Intelligence-1.1.apk'
+ apk.href='Integro-Intelligence-1.1.1.apk';apk.download='Integro-Intelligence-1.1.1.apk'
  apk.innerHTML=icon('download')+'Baixar para Android'
  $('.sidefoot').prepend(apk)
 }
@@ -478,8 +496,12 @@ document.addEventListener('click',async e=>{
    case 'tab':await shop(b.dataset.tab,false);break
    case 'pack':review(b.dataset.pack);break
    case 'view':await pix(await call('view',{id:b.dataset.order}));break
-   case 'verify':b.disabled=true;try{await mail('verify')}finally{b.disabled=false}break
-   case 'forgot':case 'contact':case 'emailreset':case 'emailverify':case 'legacy':case 'login':case 'recover':case 'signup':authForm(op);break
+   case 'verify':b.disabled=true;try{await family()}finally{b.disabled=false}break
+   case 'checked':await enrollment(true);break
+   case 'sendmail':b.disabled=true;try{await mail('verify')}finally{b.disabled=false}break
+   case 'forgot':authForm('recover');break
+   case 'requestmail':authForm('forgot');break
+   case 'contact':case 'emailreset':case 'emailverify':case 'legacy':case 'login':case 'recover':case 'signup':authForm(op);break
    case 'about':about();break
    case 'account':account();break
    case 'intro':modal.close();app.classList.remove('open');splash();break
@@ -501,7 +523,7 @@ document.addEventListener('click',async e=>{
 })
 window.addEventListener('storage',e=>{if(e.key==='ii.session'&&e.newValue!==token)location.reload()})
 let lastRefresh=Date.now()
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-lastRefresh>120000&&!active){lastRefresh=Date.now();load()}})
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&modal.open&&$('#family')&&!active){enrollment(false).catch(e=>toast(e.message));return}if(!document.hidden&&Date.now()-lastRefresh>120000&&!active){lastRefresh=Date.now();load()}})
 translateUI()
 $('#language').onchange=e=>{language(e.target.value);setImage(image);if(fileKind)selectFile(fileKind);size()}
 if(proof)authForm(purpose==='verify'?'emailverify':'emailreset')

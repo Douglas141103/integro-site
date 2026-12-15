@@ -1,4 +1,4 @@
-# Integro Intelligence 1.1
+# Integro Intelligence 1.1.1
 
 A aplicação publicada em /intelligence/ e o APK compartilham a interface e a conta. A URL /inteligence/ redireciona para o endereço atualizado. O esquema PostgreSQL, a função e o pacote do Android mantêm os nomes internos anteriores para preservar as contas, o histórico e as atualizações.
 
@@ -6,7 +6,7 @@ A aplicação publicada em /intelligence/ e o APK compartilham a interface e a c
 
 Aplique as migrações de supabase/migrations em ordem no projeto do Instituto e publique supabase/functions/integro-inteligence. A função recebe visitantes com verify_jwt desligado, valida a própria sessão e restringe cada operação ao dono dos dados. O banco privado usa permissões separadas dos portais escolares. Mantenha OPENAI_API_KEY, SUPABASE_SERVICE_ROLE_KEY e as credenciais do Asaas fora da interface, do APK e do repositório.
 
-Para a confirmação de e-mail e a redefinição de senha, o Supabase Auth utiliza links de acesso de uso único. A configuração de redirecionamento deve permitir https://www.institutointegro.com.br/intelligence/**. Confira a entrega no SMTP do Instituto. A verificação expira em 30 minutos. O usuário também pode redefinir a senha com seu código de recuperação, que é substituído após o uso. O acesso do aluno depende do contato verificado do responsável, da data de nascimento e da matrícula ativa.
+A recuperação padrão exige usuário, e-mail, data de nascimento e código de uso único. Para ativar também a entrega por e-mail ao público, configure SMTP próprio, teste a entrega e defina INTELLIGENCE_EMAIL_ENABLED como true na função. O remetente padrão do Supabase é limitado à equipe. Para a confirmação de e-mail e a redefinição de senha, o Supabase Auth utiliza links de acesso de uso único. A configuração de redirecionamento deve permitir https://www.institutointegro.com.br/intelligence/**. Confira a entrega no SMTP do Instituto. A verificação expira em 30 minutos. O usuário também pode redefinir a senha com seu código de recuperação, que é substituído após o uso. A conta do responsável pode confirmar a matrícula ativa em /portal/intelligence.html com uma autorização de 10 minutos. O portal confere a sessão do responsável, a matrícula, o e-mail e a data de nascimento. Não é preciso configurar o envio de e-mail para usar essa opção.
 
 ## Uso e pagamentos
 
