@@ -1,4 +1,4 @@
-// Supabase Edge Function • Integro Inteligence
+// Supabase Edge Function • Integro Intelligence
 const url=Deno.env.get('SUPABASE_URL')!, key=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, ai=Deno.env.get('OPENAI_API_KEY')
 const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'content-type','Access-Control-Allow-Methods':'POST, OPTIONS','Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}
 const json=(v:unknown)=>new Response(JSON.stringify(v),{headers})
@@ -8,8 +8,9 @@ const str=(x:unknown,max=500)=>typeof x==='string'?x.slice(0,max):''
 const sha=async(s:string)=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(s))),v=>v.toString(16).padStart(2,'0')).join('')
 const secret=()=>crypto.randomUUID().replaceAll('-','')
 const uuid=(x:any)=>typeof x==='string'&&/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(x)
-async function rpc(cmd:string,p:Obj){
- const r=await fetch(url+'/rest/v1/rpc/inteligence_app',{method:'POST',headers:{apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({cmd,p}),signal:AbortSignal.timeout(16000)})
+async function rpc(cmd:string,p:Obj,func='inteligence_app'){
+ const body=func==='finance_asaas_service'?{p_action:cmd,p_data:p}:{cmd,p}
+ const r=await fetch(url+'/rest/v1/rpc/'+func,{method:'POST',headers:{apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(16000)})
  if(!r.ok){console.error('rpc',cmd,r.status,(await r.json().catch(()=>({}))).code);throw Error('db')}
  return await r.json()
 }
@@ -37,18 +38,129 @@ function localRoute(s:string,visual:boolean):Route{
  if(s.length>2000||/analise detalhada|implemente|desenvolva|programacao|algoritmo|depure|resolva|calculo integral|planejamento estrategico/.test(t))return 'hard'
  return visual||s.length>140||/planeje|elabore|compare|roteiro|passo a passo|explique|analise/.test(t)?'normal':'easy'
 }
+const locales:Record<string,string>={'pt-BR':'português do Brasil',es:'espanhol',de:'alemão',en:'inglês'}
+const ready:Record<string,string>={'pt-BR':'Sua imagem está pronta.',es:'Tu imagen está lista.',de:'Dein Bild ist fertig.',en:'Your image is ready.'}
+const endText:Record<string,string>={'pt-BR':'Limite desta resposta atingido. Peça para continuar.',es:'Pide que continúe para ver el resto.',de:'Bitte mich, die Antwort fortzusetzen.',en:'Ask me to continue to see the rest.'}
+function contact(b:Obj){
+ const email=str(b.email,300).trim().toLowerCase(), birth=str(b.birth,20)
+ if(email.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||!/^\d{4}-\d\d-\d\d$/.test(birth)||!Number.isFinite(Date.parse(birth))||new Date(birth).toISOString().slice(0,10)!==birth)return {}
+ return {email,birth}
+}
+const authHeaders={apikey:Deno.env.get('SUPABASE_ANON_KEY')!,'Content-Type':'application/json'}
+async function startMail(p:Obj,b:Obj){
+ const purpose=b.purpose==='verify'?'verify':'reset'
+ if(purpose==='verify'&&!p.token)return {err:'session'}
+ const rec=await rpc('mail',{...p,handle:str(b.handle,64),purpose,...contact(b)})
+ if(rec.err)return rec
+ if(rec.destination){
+  const redirect='https://www.institutointegro.com.br/intelligence/?ii='+purpose+'&lang='+b.lang
+  const res=await fetch(url+'/auth/v1/otp?redirect_to='+encodeURIComponent(redirect),{method:'POST',headers:authHeaders,
+    body:JSON.stringify({email:rec.destination,create_user:true}),signal:AbortSignal.timeout(15000)}).catch(()=>null)
+  if(!res?.ok){console.warn('intelligence mail',res?.status);if(purpose==='verify')return {err:'mail'} }
+  else await res.body?.cancel()
+ }
+ return {ok:true}
+}
+async function verifyMail(b:Obj){
+ const proof=str(b.proof,8000)
+ if(!/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(proof))return null
+ const r=await fetch(url+'/auth/v1/user',{headers:{...authHeaders,Authorization:'Bearer '+proof},signal:AbortSignal.timeout(12000)})
+ if(!r.ok)return null
+ const who=await r.json(),payload=JSON.parse(atob(proof.split('.')[1].replaceAll('-','+').replaceAll('_','/')))
+ if(!who.email_confirmed_at||!who.email||who.id!==payload.sub||!Number.isInteger(payload.iat)||Date.now()/1000-payload.iat>1800||!payload.amr?.some((x:Obj)=>['otp','magiclink','email'].includes(x.method)))return null
+ return {email:who.email.toLowerCase(),issued:payload.iat}
+}
+async function account(b:Obj,network:string){
+ const op=b.op,token=secret()+secret(),code=secret().match(/.{8}/g)!.join('-')
+ let details:Obj=contact(b)
+ if(op==='signup'&&!details.email)return {err:'contact'}
+ if(op==='emailreset'||op==='emailverify'){
+  const verified=await verifyMail(b)
+  if(!verified||!details.birth||verified.email!==details.email)return {err:'code'}
+  details={...details,...verified}
+ }
+ const data=await rpc(op,{network,session:await sha(token),newRecovery:await sha(code),handle:str(b.handle,64),password:str(b.password,150),name:str(b.name,55),recovery:await sha(str(b.code,100).trim().toLowerCase()),...details})
+ if(data.err)return data
+ if(op==='emailreset'||op==='emailverify'){
+  await fetch(url+'/auth/v1/logout?scope=local',{method:'POST',headers:{...authHeaders,Authorization:'Bearer '+b.proof},signal:AbortSignal.timeout(5000)}).catch(()=>null)
+ }
+ return {...data,token,code:['login','emailverify'].includes(op)?undefined:code}
+}
+const payments=(cmd:string,p:Obj)=>rpc(cmd,p,'intelligence_pay')
+async function provider(){
+ const cfg=await rpc('credentials',{school_id:'da5d33a5-616a-4abc-8f88-78f5ecb85cd4'},'finance_asaas_service')
+ if(!cfg.enabled||!cfg.api_key)throw Error('pix')
+ return async(path:string,body?:Obj)=>{
+  const response=await fetch('https://api.asaas.com/v3'+path,{method:body?'POST':'GET',redirect:'error',headers:{access_token:cfg.api_key,'Content-Type':'application/json','User-Agent':'InstitutoIntegro-Intelligence/1.1'},body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(14000)})
+  if(!response.ok){console.warn('Asaas',response.status);throw Error('pix')}
+  return await response.json()
+ }
+}
+async function buy(p:Obj,b:Obj){
+ if(!uuid(b.request)||!Number.isSafeInteger(b.amount)||!p.token)return {err:'input'}
+ const order=await payments('create',{token:p.token,request:b.request,amount:b.amount,pack:str(b.pack,25)})
+ if(!order.create)return order
+ try{
+  const api=await provider(),keys=await api('/pix/addressKeys?status=ACTIVE&limit=100')
+  const active=keys.data?.filter((k:Obj)=>k.status==='ACTIVE'&&typeof k.key==='string')||[]
+  const address=(active.find((k:Obj)=>k.type==='EVP')||active[0])?.key
+  if(!address)throw Error('pix')
+  const ref='intelligence:'+order.id,expires=new Date(Date.now()+1800000).toISOString()
+  const data=await api('/pix/qrCodes/static',{addressKey:address,value:order.amount/100,description:'Recarga Integro Intelligence',format:'ALL',expirationSeconds:1800,allowsMultiplePayments:false,externalReference:ref})
+  if(data.externalReference!==ref||data.allowsMultiplePayments!==false||!/^[a-zA-Z0-9]{16,64}$/.test(data.id)||!/^000201/.test(data.payload)||data.payload.length>4096||!/^iVBORw0KGgo[A-Za-z0-9+/=\r\n]+$/.test(data.encodedImage))throw Error('pix')
+  return await payments('store',{id:order.id,qr:data.id,payload:data.payload,png:data.encodedImage.replace(/\s/g,''),expires})
+ }catch{
+  await payments('failed',{id:order.id})
+  return {err:'pix'}
+ }
+}
+function paymentMatches(o:Obj,x:Obj){
+ return Boolean(x&&x.id&&/^pay_[a-zA-Z0-9]{6,80}$/.test(x.id)&&x.status==='RECEIVED'&&x.billingType==='PIX'&&x.pixQrCodeId===o.qr&&(!x.externalReference||x.externalReference==='intelligence:'+o.id)&&!x.deleted&&!x.refunds?.length&&Math.abs(Number(x.value)*100-o.amount)<1e-5)
+}
+async function checkPix(p:Obj,api?:Awaited<ReturnType<typeof provider>>){
+ const order=await payments(api?'cron_check':'check',p)
+ if(!order.check)return order
+ const fetchPix=api||await provider()
+ const d=await fetchPix('/payments?pixQrCodeId='+encodeURIComponent(order.qr)+'&limit=100')
+ if(!Array.isArray(d.data)||d.hasMore)return {err:'pix'}
+ const matches=d.data.filter((x:Obj)=>paymentMatches(order,x))
+ if(matches.length!==1)return {status:Date.parse(order.expires)<Date.now()?'expired':'pending'}
+ const x=matches[0]
+ return await payments('settle',{id:order.id,qr:order.qr,amount:order.amount,payment:x.id,net:Number.isFinite(x.netValue)?Math.round(100*x.netValue):null})
+}
+async function background(once:string){
+ const result=await payments('background',{once})
+ if(result.err||!result.pending?.length)return {}
+ const api=await provider()
+ await Promise.allSettled(result.pending.map((id:string)=>checkPix({id},api)))
+ return {ok:true}
+}
+async function planImage(prompt:string,lang:string,photo:boolean){
+ const data=await open('responses',{model:models.easy[0],store:false,max_output_tokens:260,
+  instructions:'Direção de arte. Planeje uma única imagem conforme o pedido. Escreva apenas instruções visuais curtas e concretas, até 80 palavras. Sugira composição, posição, luz, cor e legibilidade. Respeite todos os textos literais, identidades e restrições. Não invente textos, fatos ou pessoas. Não exponha raciocínio nem repita o pedido. O pedido original irá junto. Idioma padrão de eventuais textos solicitados: '+locales[lang]+(photo?'. A referência é fornecida diretamente ao editor. Preserve o que não foi solicitado alterar.':''),
+  input:prompt.slice(0,3600)},11500).catch(()=>null)
+ if(!data||data.error)return {extra:'',cost:0,inc:0,out:0}
+ const inc=data.usage?.input_tokens||0,out=data.usage?.output_tokens||0
+ const extra=data.status==='incomplete'?'':(data.output||[]).flatMap((o:Obj)=>o.content||[]).filter((v:Obj)=>v.type==='output_text').map((v:Obj)=>v.text).join(' ').slice(0,720)
+ return {extra,inc,out,cost:Math.ceil(inc*.1+out*.5)}
+}
+
 async function ask(p:Obj,b:Obj){
+ const lang=b.lang
  const q=str(b.question,9000).trim(),guest=!p.token
  if(!ai)return {err:'provider'}
  if(!q||q.length>(guest?1000:8000))return {err:'length'}
- const imageMode=b.image===true||wantsImage(q),photo=str(b.photo,1950000)
+ const kind=b.file==='docx'||b.file==='xlsx'?b.file:(!b.image&&/\b(?:crie|faca|elabore|monte|gere|gere-me|prepare|quero|exporte|create|make|generate|write|crea|haz|genera|erstelle|schreibe|erzeuge)\b/.test(clean(q))?
+  /\b(?:xlsx|excel|planilha|spreadsheet|hoja de calculo|tabelle|kalkulation)\b/.test(clean(q))?'xlsx':/\b(?:docx|word|documento|dokument|document)\b/.test(clean(q))?'docx':'':'')
+ if(guest&&kind)return {err:'member'}
+ const imageMode=!kind&&(b.image===true||wantsImage(q)||/^(?:genera|crea|dibuja|dibuja una|erstelle|zeichne|generiere|make|generate|create)\b.{0,38}\b(imagen|ilustracion|foto|bild|grafik|zeichnung|illustration|photo|portrait|logo|dibujo)\b/.test(clean(q))),photo=str(b.photo,1950000)
  if(guest&&(photo||imageMode))return {err:'member'}
  if(photo&&!/^data:image\/jpeg;base64,\/9j\/[a-zA-Z0-9+/=]+$/.test(photo))return {err:'photo'}
  const cap=imageMode?350000:guest?22000:500000
  const res=await rpc('reserve',{...p,imageMode,amount:cap})
  if(res.err)return res
- let spent=0,model='',pending=false
- const settle=(cmd:string,data:Obj={})=>rpc(cmd,{...p,ticket:res.ticket,amount:pending?cap:Math.ceil(spent),model,...data})
+ let spent=0,model='',pending=false,planCost=0,planIn=0,planOut=0
+ const settle=(cmd:string,data:Obj={})=>rpc(cmd,{...p,ticket:res.ticket,amount:pending?cap:Math.ceil(spent),model,planCost,planIn,planOut,...data})
  try{
   let answer='',picture
   const history:Obj[]=(guest&&Array.isArray(b.context)?b.context.slice(-3):res.context||[])
@@ -61,7 +173,10 @@ async function ask(p:Obj,b:Obj){
    input.unshift({role:'user',content:u},{role:'assistant',content:a})
   }
   if(imageMode){
-   const prompt=(q.length<250&&input.length?'Contexto anterior para referência, se pertinente: '+input.at(-1)?.content.slice(0,1000)+'\n':'')+q
+   const original=(q.length<250&&input.length?'Contexto anterior para referência, se pertinente: '+input.at(-1)?.content.slice(0,1000)+'\n':'')+q
+   const plan=await planImage(original,lang,!!photo)
+   planCost=plan.cost;planIn=plan.inc;planOut=plan.out;spent+=planCost
+   const prompt=original+(plan.extra?'\n\nDireção visual adicional, só se compatível com o pedido original: '+plan.extra:'')
    for(const m of ['gpt-image-2.6-flare','gpt-image-2','gpt-image-1.5']){
     model=m
     const opt={model,prompt,quality:'medium',size:'1024x1024',output_format:'jpeg'}
@@ -79,10 +194,10 @@ async function ask(p:Obj,b:Obj){
      if([403,404].includes(d.status)||d.error==='model_not_found')continue
      throw Error('provider')
     }
-    spent+=d.usage?.output_tokens?d.usage.output_tokens*30+d.usage.input_tokens*10:cap
+    spent+=d.usage?.output_tokens?d.usage.output_tokens*30+(d.usage.input_tokens||0)*5+(d.usage.input_tokens_details?.image_tokens||0)*3:cap
     picture=d.data?.[0]?.b64_json
     if(!picture)throw Error('provider')
-    answer='Sua imagem está pronta.'
+    answer=ready[lang]
     break
    }
   }else{
@@ -95,12 +210,19 @@ async function ask(p:Obj,b:Obj){
      if(defaults.includes(pick))route=pick
     }
    }
+   if(kind&&route==='easy')route='normal'
    input.push({role:'user',content:photo?[{type:'input_text',text:q},{type:'input_image',image_url:photo,detail:'auto'}]:q})
+   if(res.economy&&!photo)route='easy'
    const tries:Route[]=route==='hard'||route==='expert'?[route,'strong','mini','lite']:[route,'mini','lite']
    for(const name of tries){
     const [id,priceIn,priceOut]=models[name]
     model=id
-    const opts:Obj={model,store:false,input,max_output_tokens:guest?750:route==='easy'?1500:3500,instructions:'Você é o Integro Inteligence, assistente de IA do Instituto Integro para o público geral. Responda no idioma do usuário, por padrão português brasileiro. Seja preciso, direto e gentil. Use Markdown legível, sem repetir a pergunta. Apresente soluções e justificativas úteis, sem expor raciocínio privado. Não alegue ter navegado na internet, criado arquivos, enviado mensagens ou acessado cadastros. Para gerar imagens existe a ferramenta Criar imagem na interface para usuários cadastrados. Hoje é '+new Date().toLocaleDateString('pt-BR',{timeZone:'America/Manaus'})+'.'}
+    const opts:Obj={model,store:false,input,max_output_tokens:guest?750:route==='easy'?1500:3500,instructions:'Você é o Integro Intelligence, assistente de IA do Instituto Integro para o público geral. Responda em '+locales[lang]+', salvo quando o usuário pedir outro idioma. Seja preciso, direto e gentil. Use Markdown legível, sem repetir a pergunta. Apresente soluções e justificativas úteis, sem expor raciocínio privado. Não alegue ter navegado na internet, criado arquivos, enviado mensagens ou acessado cadastros. Para gerar imagens existe a ferramenta Criar imagem na interface para usuários cadastrados. Hoje é '+new Date().toLocaleDateString('pt-BR',{timeZone:'America/Manaus'})+'.'}
+    if(kind){
+     opts.max_output_tokens=4200
+     opts.instructions+=' A interface converte sua resposta em '+kind+' editável e fornece o download. Gere apenas o conteúdo final, sem introduções, links de download, cercas de código ou comentários sobre arquivos. '
+     opts.instructions+=kind==='docx'?'Documento em Markdown, comece por # Título, seções com ##, parágrafos, listas e tabelas quando úteis. Evite inventar dados pessoais.':'Use apenas tabelas Markdown válidas com barras verticais e linha separadora, uma por aba. Comece cada aba com ## Nome curto. Linha 1 é o cabeçalho da tabela, dados começam na linha 2. Use números simples sem separador de milhar. Coloque as unidades monetárias no cabeçalho. Para totais e cálculos use fórmulas Excel reais começando por =, por exemplo =B2*C2 ou =SUM(D2:D6). Use somente operadores + - * /, referências locais e funções SUM, COUNT, ROUND, IFERROR, MAX, MIN, AVERAGE. Confira índices e intervalos. Sem referências externas.'
+    }
     if(name==='lite'||name==='mini'||name==='strong')opts.reasoning={effort:name==='strong'?'medium':'low'}
     pending=true
     const d=await open('responses',opts,85000)
@@ -111,14 +233,14 @@ async function ask(p:Obj,b:Obj){
     }
     spent+=d.usage?d.usage.input_tokens*priceIn+d.usage.output_tokens*priceOut:cap
     answer=(d.output||[]).flatMap((o:Obj)=>o.content||[]).map((part:Obj)=>part.type==='output_text'?part.text:part.refusal||'').join('\n').trim()
-    if(answer&&d.status==='incomplete')answer+='\n\n*Limite desta resposta atingido. Peça para continuar.*'
+    if(answer&&d.status==='incomplete')answer+='\n\n*'+endText[lang]+'*'
     break
    }
   }
   if(!answer)throw Error('provider')
-  const state=await settle('finish',{question:q,answer,picture})
+  const state=await settle('finish',{question:q,answer,picture,kind})
   if(state.err)throw Error('db')
-  return {...state,answer,model,picture}
+  return {...state,answer,model,picture,kind}
  }catch(e){
   await settle('fail',{thread:null}).catch(()=>{})
   return {err:e instanceof Error&&e.message==='safety'?'safety':'provider'}
@@ -129,20 +251,30 @@ Deno.serve(async req=>{
  if(req.method!=='POST'||!req.headers.get('content-type')?.startsWith('application/json'))return json({err:'input'})
  try{
   if(Number(req.headers.get('content-length'))>2100000)return json({err:'length'})
+  const b=await req.json() as Obj,op=b.op
+  b.lang=Object.hasOwn(locales,b.lang)?b.lang:'pt-BR'
+  if(op==='background')return json(await background(str(b.once,70)))
   const ip=(req.headers.get('cf-connecting-ip')||req.headers.get('x-forwarded-for')?.split(',').at(-1)||req.headers.get('x-real-ip')||'shared').trim()
   const network=await sha(key+'integro-net'+ip)
   const lim=await rpc('limit',{network})
   if(lim.err)return json(lim)
-  const b=await req.json() as Obj,op=b.op
-  if(['signup','login','recover'].includes(op)){
-   const token=secret()+secret(),code=secret().match(/.{8}/g)!.join('-')
-   const data=await rpc(op,{network,session:await sha(token),newRecovery:await sha(code),handle:str(b.handle,64),password:str(b.password,150),name:str(b.name,55),recovery:await sha(str(b.code,100).trim().toLowerCase())})
-   return json(data.err?data:{...data,token,code:op==='login'?undefined:code})
-  }
+  if(['signup','login','recover','emailreset','emailverify'].includes(op))return json(await account(b,network))
   const p:Obj={network}
   if(b.token)p.token=await sha(str(b.token,100))
   else if(uuid(b.visitor))p.visitor=await sha(b.visitor)
   else return json({err:'session'})
+  if(op==='mail')return json(await startMail(p,b))
+  if(op==='contact'){
+   if(!p.token||!contact(b).email||enc.encode(str(b.password,100)).length>72)return json({err:'contact'})
+   return json(await rpc('contact',{...p,...contact(b),password:str(b.password,100)}))
+  }
+  if(op==='shop')return json(await payments('list',{token:p.token}))
+  if(op==='buy')return json(await buy(p,b))
+  if(['check','view'].includes(op)){
+   if(!uuid(b.id)||!p.token)return json({err:'input'})
+   const info={id:b.id,token:p.token}
+   return json(op==='view'?await payments('view',info):await checkPix(info))
+  }
   if(['turns','rename','remove','pin'].includes(op)||(op==='ask'&&b.thread)){
    if(!uuid(b.thread))return json({err:'missing'})
    p.thread=b.thread

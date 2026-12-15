@@ -1,19 +1,29 @@
-# Integro Inteligence
+# Integro Intelligence 1.1
 
-O site em /inteligence/ e o APK compartilham a interface. As contas são específicas do Inteligence. O banco privado no projeto Supabase do Instituto usa a mesma base PostgreSQL, com permissões separadas dos portais escolares. Os visitantes têm conversas temporárias no dispositivo.
+A aplicação publicada em /intelligence/ e o APK compartilham a interface e a conta. A URL /inteligence/ redireciona para o endereço atualizado. O esquema PostgreSQL, a função e o pacote do Android mantêm os nomes internos anteriores para preservar as contas, o histórico e as atualizações.
 
-## Servidor
+## Servidor e acesso
 
-A migração em supabase/migrations cria o esquema inteligence e a função restrita ao papel service_role. A função Supabase integro-inteligence aceita visitantes com verify_jwt desligado. Ela valida a própria sessão e o proprietário das operações no banco. Configure OPENAI_API_KEY somente no ambiente da função. SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY vêm do ambiente do projeto. Nunca inclua segredos na interface, no APK ou no repositório.
+Aplique as migrações de supabase/migrations em ordem no projeto do Instituto e publique supabase/functions/integro-inteligence. A função recebe visitantes com verify_jwt desligado, valida a própria sessão e restringe cada operação ao dono dos dados. O banco privado usa permissões separadas dos portais escolares. Mantenha OPENAI_API_KEY, SUPABASE_SERVICE_ROLE_KEY e as credenciais do Asaas fora da interface, do APK e do repositório.
 
-Os campos guest, messages e images da linha 1 de inteligence.settings controlam as cotas mensais no horário de Manaus. cap e image_cap são limites internos em milionésimos de dólar. O primeiro cobre tudo, o segundo é a parcela máxima de imagens. O gasto é estimado com uso de tokens e as tarifas configuradas no servidor. Compare com a fatura e atualize as tarifas quando necessário. Há reserva de saldo antes da chamada, com acerto ao final. Se a conexão com o provedor falhar de forma inconclusiva, o custo permanece reservado como precaução. A cota do usuário é devolvida na falha tratada. Monitore solicitações pendentes em inteligence.requests. Não há recarga automática nem pagamento no aplicativo.
+Para a confirmação de e-mail e a redefinição de senha, o Supabase Auth utiliza links de acesso de uso único. A configuração de redirecionamento deve permitir https://www.institutointegro.com.br/intelligence/**. Confira a entrega no SMTP do Instituto. A verificação expira em 30 minutos. O usuário também pode redefinir a senha com seu código de recuperação, que é substituído após o uso. O acesso do aluno depende do contato verificado do responsável, da data de nascimento e da matrícula ativa.
+
+## Uso e pagamentos
+
+Em inteligence.settings, guest define a cota de visitante. messages e images definem a cota da conta comum. student_messages e student_images definem a cota de alunos. O ciclo mensal segue o horário de Manaus. Os valores cap, image_cap e monthly_total limitam respectivamente as franquias, as imagens gratuitas e o gasto total estimado em milionésimos de dólar. Há reservas temporárias antes das chamadas. Confira o custo de cada geração em inteligence.requests. plan_cost registra a estimativa da etapa de planejamento de imagem, já incluída em cost. Revise preços e despesas conforme a fatura do provedor.
+
+As recargas em reais vêm de inteligence.packages. A função usa a integração financeira do Instituto com o Asaas para emitir um Pix de valor fixo. A consulta do próprio provedor precisa confirmar o recebimento. O servidor verifica o QR, o valor e o identificador do pagamento, e credita o saldo uma única vez. A tela verifica periodicamente e o agendamento intelligence-pix-reconcile continua a conciliação em segundo plano. Para acompanhamento, verifique inteligence.orders e finance_error. Os créditos extras são consumidos depois da cota mensal e passam para os meses seguintes. A compra é avulsa.
+
+## Arquivos
+
+No chat, o ícone de arquivo permite pedir Word ou Excel. O roteador também reconhece pedidos por escrito. A resposta armazenada contém o conteúdo e o formato. A conversão em DOCX ou XLSX é local, com as bibliotecas do aplicativo carregadas sob demanda. O histórico permite gerar o download outra vez sem chamada de IA. Cada tabela Markdown vira uma aba de Excel, com cabeçalho na linha 1. Somente fórmulas aritméticas locais e funções simples são convertidas em fórmulas executáveis. No Android o seletor do sistema salva o arquivo.
 
 ## Compilação
 
-Em tools/inteligence, instale os pacotes com npm ci. Copie index.html, estilo.css e marca.svg da pasta publicada para a subpasta web. Execute npm run build para gerar os demais arquivos. Copie o conteúdo de web para a pasta inteligence na raiz do site. Mantenha o APK fora de web. Ao atualizar arquivos no site, verifique também os links da página inicial.
+Na pasta tools/inteligence, instale as dependências com npm ci. Copie index.html, estilo.css e marca.svg da pasta publicada para uma subpasta web. Execute npm run build. Copie o conteúdo de web para a pasta intelligence na raiz do site. Mantenha o APK fora de web.
 
-O Android usa os recursos de web localmente e se comunica por HTTPS com a função. Instale a plataforma Android 35 em sdk/android-35 e Build Tools 35 em sdk/android-15. O script usa Java 21 e o compilador Eclipse ECJ em sdk/ecj.jar. A chave de lançamento PKCS12 e sua senha ficam em private/integro.p12 e private/pass, fora do Git. Crie dist e execute bash build.sh. Em nova versão, aumente versionCode e ajuste versionName, os links e o nome do arquivo. Confira a assinatura antes da distribuição.
+O Android usa os recursos de web localmente e se comunica por HTTPS com a função. Instale a plataforma Android 35 em sdk/android-35 e Build Tools 35 em sdk/android-15. O script usa Java 21 e o compilador Eclipse ECJ em sdk/ecj.jar. A chave de lançamento PKCS12 e sua senha ficam em private/integro.p12 e private/pass, fora do Git. Execute bash build.sh e confira a assinatura antes da distribuição. Em novas versões, aumente versionCode e ajuste versionName, o nome do arquivo e os links no site.
 
 ## Verificação
 
-Teste o acesso de visitante e o limite de imagens. Em uma conta temporária valide cadastro, redefinição da senha com código e abertura do histórico depois de recarregar. Verifique a recusa de acesso a uma conversa com outra conta. Para validar imagens, confirme a criação, o download e a recusa de nova geração ao esgotar a cota. Os testes de geração consomem saldo. Remova apenas os dados de teste criados para essas verificações.
+Confira o modo visitante, os quatro idiomas, o cadastro, a recuperação, o isolamento do histórico e a exibição das cotas. Abra os documentos em um editor e confira os cálculos. Para testar o pagamento, use o ambiente de homologação ou uma transação autorizada. Nunca marque um pedido real como pago manualmente para testar a liberação.

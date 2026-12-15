@@ -14,8 +14,10 @@ for(const name of 'plus panel-left menu pencil-line search images message-square
 }
 fs.writeFileSync('icons.js','export default '+JSON.stringify(icons))
 for(const f of ['inter','manrope'])fs.copyFileSync('node_modules/@fontsource-variable/'+f+'/files/'+f+'-latin-wght-normal.woff2','web/'+f+'.woff2')
-fs.writeFileSync('web/licencas.txt',['@fontsource-variable/inter','@fontsource-variable/manrope','world-atlas','lucide-static','marked','dompurify','temml'].map(f=>f+'\n'+read(f+'/'+fs.readdirSync('node_modules/'+f).find(k=>k.startsWith("LICENSE")))).join('\n\n'))
+fs.writeFileSync('web/licencas.txt',['@fontsource-variable/inter','@fontsource-variable/manrope','world-atlas','lucide-static','marked','dompurify','temml','docx','exceljs'].map(f=>f+'\n'+read(f+'/'+fs.readdirSync('node_modules/'+f).find(k=>k.startsWith("LICENSE")))).join('\n\n'))
 
 fs.copyFileSync('node_modules/temml/dist/temml.min.js','web/temml.js')
 fs.copyFileSync('node_modules/temml/dist/Temml.woff2','web/temml.woff2')
 fs.writeFileSync('web/math.css',read('temml/dist/Temml-Local.css').replaceAll('Temml.woff2','temml.woff2'))
+
+fs.copyFileSync("node_modules/exceljs/dist/exceljs.min.js","web/ExcelJS.js")

@@ -1,0 +1,193 @@
+Pular abertura|Saltar intro|Intro überspringen|Skip intro
+Fechar menu|Cerrar menú|Menü schließen|Close menu
+Recolher menu|Ocultar menú|Menü einklappen|Collapse menu
+Abrir menu|Abrir menú|Menü öffnen|Open menu
+Nova conversa|Nuevo chat|Neuer Chat|New chat
+Pesquisar conversas|Buscar chats|Chats durchsuchen|Search chats
+Minhas imagens|Mis imágenes|Meine Bilder|My images
+Histórico|Historial|Verlauf|History
+Ajuda e privacidade|Ayuda y privacidad|Hilfe und Datenschutz|Help and privacy
+Uso mensal|Uso mensual|Monatsnutzung|Monthly use
+Entrar|Entrar|Anmelden|Sign in
+Criar conta|Crear cuenta|Registrieren|Sign up
+Como posso ajudar hoje?|¿Cómo puedo ayudarte hoy?|Wie kann ich heute helfen?|How can I help today?
+Conversa|Conversación|Unterhaltung|Conversation
+Anexo|Adjunto|Anhang|Attachment
+Remover foto|Quitar foto|Foto entfernen|Remove photo
+Sua mensagem|Tu mensaje|Deine Nachricht|Your message
+Pergunte ao Intelligence…|Pregunta a Intelligence…|Frag Intelligence…|Ask Intelligence…
+Anexar foto|Adjuntar foto|Foto anhängen|Attach photo
+Criar imagem|Crear imagen|Bild erstellen|Create image
+Escolha automática de modelo|Selección automática del modelo|Automatische Modellauswahl|Automatic model selection
+Enviar mensagem|Enviar mensaje|Nachricht senden|Send message
+Escrever|Escribir|Schreiben|Write
+Estudar|Estudiar|Lernen|Study
+Planejar|Planificar|Planen|Plan
+Ter ideias|Buscar ideas|Ideen finden|Brainstorm
+O Intelligence pode cometer erros. Confira informações importantes.|Intelligence puede equivocarse. Verifica la información importante.|Intelligence kann Fehler machen. Prüfe wichtige Angaben.|Intelligence can make mistakes. Check important information.
+Mensagens usadas neste mês. Toque para ver detalhes.|Mensajes de este mes. Toca para ver los detalles.|Nachrichten in diesem Monat. Tippe für Details.|Messages used this month. Tap for details.
+Minha conta|Mi cuenta|Mein Konto|My account
+Opções da conversa|Opciones del chat|Chatoptionen|Chat options
+Entre para salvar conversas e acessar seu histórico em outros dispositivos.|Inicia sesión para guardar chats y ver tu historial en otros dispositivos.|Melde dich an, um Chats zu speichern und auf anderen Geräten abzurufen.|Sign in to save chats and see your history on other devices.
+Criar uma conta|Crear una cuenta|Konto erstellen|Create an account
+Suas conversas vão aparecer aqui.|Tus chats aparecerán aquí.|Hier erscheinen deine Chats.|Your chats will appear here.
+Fechar|Cerrar|Schließen|Close
+Idioma|Idioma|Sprache|Language
+Baixar para Android|Descargar para Android|Für Android herunterladen|Download for Android
+Seus dados|Tus datos|Deine Daten|Your details
+Seu nome|Tu nombre|Dein Name|Your name
+Usuário|Usuario|Benutzername|Username
+Ex. maria.silva|Ej. maria.silva|Z. B. maria.schmidt|E.g. maria.smith
+Senha|Contraseña|Passwort|Password
+Nova senha|Nueva contraseña|Neues Passwort|New password
+Mínimo de 8 caracteres.|Mínimo 8 caracteres.|Mindestens 8 Zeichen.|At least 8 characters.
+E-mail|Correo electrónico|E-Mail|Email
+Data de nascimento|Fecha de nacimiento|Geburtsdatum|Date of birth
+Esqueci minha senha|Olvidé mi contraseña|Passwort vergessen|Forgot password
+Redefinir senha|Restablecer contraseña|Passwort zurücksetzen|Reset password
+Enviar link|Enviar enlace|Link senden|Send link
+Verificar e-mail|Verificar correo|E-Mail bestätigen|Verify email
+Confirmar e-mail|Confirmar correo|E-Mail bestätigen|Confirm email
+Usar código de recuperação|Usar código de recuperación|Wiederherstellungscode verwenden|Use recovery code
+Código de recuperação|Código de recuperación|Wiederherstellungscode|Recovery code
+Voltar para entrar|Volver a iniciar sesión|Zur Anmeldung|Back to sign in
+Conta antiga sem e-mail?|¿Cuenta antigua sin correo?|Altes Konto ohne E-Mail?|Older account without email?
+Use seu usuário do Integro Intelligence.|Usa tu usuario de Integro Intelligence.|Verwende deinen Benutzernamen für Integro Intelligence.|Use your Integro Intelligence username.
+Com uma conta gratuita, você salva conversas, cria imagens e baixa arquivos.|Con una cuenta gratuita puedes guardar chats, crear imágenes y descargar archivos.|Mit einem kostenlosen Konto kannst du Chats speichern, Bilder erstellen und Dateien herunterladen.|A free account lets you save chats, create images and download files.
+Para alunos, use o e-mail do responsável cadastrado na escola e a data de nascimento do aluno.|Para estudiantes, usa el correo del responsable registrado en la escuela y la fecha de nacimiento del estudiante.|Für Schüler bitte die hinterlegte E-Mail der erziehungsberechtigten Person und das Geburtsdatum des Kindes verwenden.|For students, use the guardian’s email on file with the school and the student’s date of birth.
+Esses dados servem para recuperar o acesso e conferir a matrícula. As mensagens e fotos são processadas pela OpenAI.|Estos datos permiten recuperar el acceso y verificar la matrícula. OpenAI procesa los mensajes y las fotos.|Diese Angaben dienen der Kontowiederherstellung und der Prüfung der Einschreibung. OpenAI verarbeitet Nachrichten und Fotos.|These details support account recovery and enrollment checks. OpenAI processes messages and photos.
+Use letras sem acento, números, ponto, hífen ou sublinhado.|Usa letras sin acentos, números, punto, guion o guion bajo.|Buchstaben ohne Akzente, Zahlen, Punkt, Bindestrich oder Unterstrich verwenden.|Use letters without accents, numbers, periods, hyphens or underscores.
+Confira seu e-mail|Revisa tu correo|Prüfe dein Postfach|Check your email
+Se os dados corresponderem, você receberá um link de uso único do Instituto. Abra-o em até 30 minutos. Confira também o spam.|Si los datos coinciden, recibirás un enlace de un solo uso del Instituto. Ábrelo en 30 minutos. Revisa también el correo no deseado.|Wenn die Angaben stimmen, erhältst du einen einmaligen Link vom Institut. Öffne ihn innerhalb von 30 Minuten. Prüfe auch den Spamordner.|If the details match, you’ll receive a single-use link from the Institute. Open it within 30 minutes. Check your spam folder too.
+O link de verificação será enviado pelo sistema de contas do Instituto. Confirme os dados ao abrir o link.|El sistema de cuentas del Instituto enviará el enlace. Confirma tus datos al abrirlo.|Das Kontosystem des Instituts sendet dir einen Link. Bestätige deine Angaben nach dem Öffnen.|The Institute’s account system will send the link. Confirm your details after opening it.
+Use o código que você guardou ao criar a conta.|Usa el código que guardaste al registrarte.|Gib den Code ein, den du bei der Registrierung gespeichert hast.|Use the code you saved at sign-up.
+Guarde seu código|Guarda tu código|Code aufbewahren|Save your code
+Esse código permite recuperar sua senha e só aparece agora. Guarde-o em local seguro.|Este código permite recuperar tu contraseña y solo se muestra ahora. Guárdalo en un lugar seguro.|Mit diesem Code kannst du dein Passwort zurücksetzen. Er wird nur einmal angezeigt. Bewahre ihn sicher auf.|Use this code to recover your password. You’ll only see it once. Keep it safe.
+Copiar código|Copiar código|Code kopieren|Copy code
+Já guardei|Ya lo guardé|Gespeichert|I’ve saved it
+E-mail confirmado|Correo verificado|E-Mail bestätigt|Email verified
+Vínculo escolar confirmado|Matrícula verificada|Einschreibung bestätigt|Enrollment verified
+Verificar matrícula|Verificar matrícula|Einschreibung prüfen|Verify enrollment
+Atualizar dados|Actualizar datos|Daten aktualisieren|Update details
+Sair deste dispositivo|Cerrar sesión en este dispositivo|Auf diesem Gerät abmelden|Sign out on this device
+Excluir conta|Eliminar cuenta|Konto löschen|Delete account
+Excluir conta?|¿Eliminar cuenta?|Konto löschen?|Delete account?
+Excluir conversa?|¿Eliminar chat?|Chat löschen?|Delete chat?
+Sua conta, as conversas e as imagens serão excluídas de forma permanente. Confirme com a senha.|Tu cuenta, chats e imágenes se eliminarán para siempre. Confirma con tu contraseña.|Dein Konto, deine Chats und Bilder werden endgültig gelöscht. Bestätige mit deinem Passwort.|Your account, chats and images will be permanently deleted. Confirm with your password.
+A conversa e suas imagens serão excluídas de forma permanente.|El chat y sus imágenes se eliminarán permanentemente.|Der Chat und die zugehörigen Bilder werden endgültig gelöscht.|This chat and its images will be permanently deleted.
+Os créditos restantes também serão perdidos.|También perderás los créditos restantes.|Verbleibendes Guthaben geht ebenfalls verloren.|Any remaining credits will also be lost.
+Cancelar|Cancelar|Abbrechen|Cancel
+Salvar|Guardar|Speichern|Save
+Excluir definitivamente|Eliminar para siempre|Endgültig löschen|Delete permanently
+Buscar pelo título|Buscar por título|Nach Titel suchen|Search by title
+Nenhuma conversa encontrada.|No se encontró ningún chat.|Keine Chats gefunden.|No chats found.
+Carregando…|Cargando…|Wird geladen…|Loading…
+Selecione uma imagem para abrir a conversa e baixar o arquivo.|Elige una imagen para abrir el chat y descargarla.|Wähle ein Bild, um den Chat zu öffnen und es herunterzuladen.|Select an image to open its chat and download it.
+Suas imagens geradas vão aparecer aqui.|Tus imágenes aparecerán aquí.|Hier erscheinen deine erstellten Bilder.|Your generated images will appear here.
+Desafixar|Desfijar|Loslösen|Unpin
+Fixar no início|Fijar arriba|Oben anheften|Pin to top
+Renomear|Renombrar|Umbenennen|Rename
+Renomear conversa|Renombrar chat|Chat umbenennen|Rename chat
+Novo título|Nuevo título|Neuer Titel|New title
+Excluir conversa|Eliminar chat|Chat löschen|Delete chat
+Copiado.|Copiado.|Kopiert.|Copied.
+Selecione o texto para copiar.|Selecciona el texto para copiar.|Wähle den Text zum Kopieren aus.|Select the text to copy.
+Descreva a imagem que você quer criar…|Describe la imagen que quieres crear…|Beschreibe dein Bild…|Describe the image you want to create…
+Foto anexada|Foto adjunta|Angehängtes Foto|Attached photo
+Imagem gerada pelo Integro Intelligence|Imagen creada por Integro Intelligence|Von Integro Intelligence erstelltes Bild|Image generated by Integro Intelligence
+Copiar|Copiar|Kopieren|Copy
+Reutilizar|Reutilizar|Erneut verwenden|Reuse
+Carregando imagem…|Cargando imagen…|Bild wird geladen…|Loading image…
+Abrindo conversa…|Abriendo chat…|Chat wird geöffnet…|Opening chat…
+Carregar anteriores|Cargar anteriores|Ältere laden|Load older messages
+Aguarde a conexão com sua conta.|Espera a que se conecte tu cuenta.|Warte auf die Verbindung zu deinem Konto.|Wait for your account to connect.
+Planejando a imagem…|Planificando la imagen…|Bild wird geplant…|Planning the image…
+Gerando sua imagem…|Creando tu imagen…|Bild wird erzeugt…|Generating your image…
+Analisando a foto…|Analizando la foto…|Foto wird analysiert…|Analyzing the photo…
+Selecionando o modelo…|Seleccionando el modelo…|Modell wird ausgewählt…|Selecting the model…
+Preparando a resposta…|Preparando la respuesta…|Antwort wird erstellt…|Preparing the answer…
+Aguarde a resposta.|Espera la respuesta.|Warte auf die Antwort.|Wait for the answer.
+Aguarde a resposta atual.|Espera la respuesta actual.|Warte auf die aktuelle Antwort.|Wait for the current answer.
+Ajude-me a escrever um texto sobre|Ayúdame a escribir sobre|Hilf mir beim Schreiben über|Help me write about
+Explique com exemplos e exercícios o tema|Explica con ejemplos y ejercicios el tema|Erkläre mit Beispielen und Übungen das Thema|Explain with examples and exercises the topic of
+Monte um plano passo a passo para|Crea un plan paso a paso para|Erstelle einen Schritt-für-Schritt-Plan für|Make a step-by-step plan for
+Sugira cinco ideias criativas para|Sugiere cinco ideas creativas para|Nenne fünf kreative Ideen für|Suggest five creative ideas for
+Seleção automática|Selección automática|Automatische Auswahl|Automatic selection
+O Intelligence escolhe o modelo de acordo com a pergunta, o contexto e os anexos. O nome do modelo aparece abaixo da resposta.|Intelligence elige el modelo según la pregunta, el contexto y los archivos. El nombre aparece debajo de la respuesta.|Intelligence wählt das Modell je nach Frage, Kontext und Anhängen. Der Modellname erscheint unter der Antwort.|Intelligence selects the model based on your question, context and attachments. Its name appears below the answer.
+Entendi|Entendido|Verstanden|Got it
+Rever abertura|Ver introducción|Intro erneut ansehen|Replay intro
+Créditos e licenças|Créditos y licencias|Quellen und Lizenzen|Credits and licenses
+Consultando o uso mensal…|Consultando el uso mensual…|Monatsnutzung wird abgerufen…|Checking monthly use…
+Mensagens|Mensajes|Nachrichten|Messages
+Imagens|Imágenes|Bilder|Images
+Franquia mensal|Cupo mensual|Monatskontingent|Monthly allowance
+Aluno do Instituto|Estudiante del Instituto|Schüler des Instituts|Institute student
+Conta gratuita|Cuenta gratuita|Kostenloses Konto|Free account
+Visitante|Visitante|Gast|Guest
+Créditos comprados|Créditos comprados|Gekauftes Guthaben|Purchased credits
+Primeiro usamos a franquia gratuita. Ela renova no dia 1º, pelo horário de Manaus. Créditos comprados acumulam.|Primero se usa el cupo gratuito. Se renueva el día 1, hora de Manaos. Los créditos comprados se acumulan.|Zuerst gilt das kostenlose Kontingent. Es erneuert sich am Monatsersten nach Manaus-Zeit. Gekauftes Guthaben bleibt erhalten.|Your free allowance is used first. It resets on the first of the month, Manaus time. Purchased credits roll over.
+O serviço tem limite mensal compartilhado. Créditos não usados permanecem na conta.|El servicio tiene un límite mensual compartido. Tus créditos sin usar se conservan.|Für den Dienst gilt ein gemeinsames Monatslimit. Ungenutztes Guthaben bleibt erhalten.|The service has a shared monthly limit. Unused credits stay in your account.
+Criar conta gratuita|Crear cuenta gratuita|Kostenlos registrieren|Create free account
+Já tenho uma conta|Ya tengo una cuenta|Ich habe ein Konto|I have an account
+Histórico de recargas|Historial de recargas|Aufladeverlauf|Top-up history
+Recarregar|Recargar|Aufladen|Top up
+Combos|Combos|Pakete|Bundles
+Essencial|Esencial|Basis|Essential
+Pagar com Pix|Pagar con Pix|Mit Pix zahlen|Pay with Pix
+Confirmar recarga|Confirmar recarga|Aufladung bestätigen|Confirm top-up
+Pagamento único em reais. Sem renovação automática.|Pago único en reales brasileños. Sin renovación automática.|Einmalige Zahlung in brasilianischen Real. Keine automatische Verlängerung.|One-time payment in Brazilian reais. No automatic renewal.
+Gerando Pix…|Generando Pix…|Pix wird erstellt…|Preparing Pix…
+Copiar Pix|Copiar Pix|Pix-Code kopieren|Copy Pix code
+Já paguei|Ya pagué|Bereits bezahlt|I’ve paid
+Escaneie ou copie o código e pague no aplicativo do seu banco.|Escanea o copia el código y paga en la aplicación de tu banco.|Scanne oder kopiere den Code und zahle in deiner Banking-App.|Scan or copy the code and pay in your banking app.
+A confirmação é automática. Você pode voltar ao histórico a qualquer momento.|La confirmación es automática. Puedes volver al historial cuando quieras.|Die Bestätigung erfolgt automatisch. Du kannst jederzeit zum Verlauf zurückkehren.|Confirmation is automatic. You can return to your history at any time.
+Aguardando pagamento|Esperando pago|Zahlung ausstehend|Awaiting payment
+Pagamento confirmado|Pago confirmado|Zahlung bestätigt|Payment confirmed
+Os créditos já estão na sua conta.|Los créditos ya están en tu cuenta.|Dein Guthaben wurde gutgeschrieben.|Your credits are now available.
+Expirado|Caducado|Abgelaufen|Expired
+Falhou|Fallido|Fehlgeschlagen|Failed
+Nenhuma recarga ainda.|Todavía no hay recargas.|Noch keine Aufladungen.|No top-ups yet.
+Criar arquivo|Crear archivo|Datei erstellen|Create file
+Criar documento|Crear documento|Dokument erstellen|Create document
+Documento do Word|Documento de Word|Word-Dokument|Word document
+Planilha do Excel|Hoja de Excel|Excel-Tabelle|Excel spreadsheet
+Descreva o documento…|Describe el documento…|Beschreibe das Dokument…|Describe the document…
+Descreva a planilha…|Describe la hoja de cálculo…|Beschreibe die Tabelle…|Describe the spreadsheet…
+Preparando o arquivo…|Preparando el archivo…|Datei wird vorbereitet…|Preparing the file…
+Planilha|Hoja|Tabelle|Sheet
+Baixar arquivo|Descargar archivo|Datei herunterladen|Download file
+Exportar|Exportar|Exportieren|Export
+Erro ao criar o arquivo. Tente novamente.|No se pudo crear el archivo. Inténtalo de nuevo.|Datei konnte nicht erstellt werden. Bitte versuche es erneut.|Could not create the file. Try again.
+O arquivo editável usa uma mensagem. Baixá-lo novamente é grátis.|El archivo editable usa un mensaje. Volver a descargarlo es gratis.|Eine bearbeitbare Datei zählt als Nachricht. Erneutes Herunterladen ist kostenlos.|Creating an editable file uses one message. Downloading it again is free.
+O Intelligence escolhe o modelo e prepara uma descrição antes de criar a imagem. Toque no medidor para ver as cotas.|Intelligence elige el modelo y prepara una descripción antes de crear la imagen. Toca el medidor para ver tus límites.|Intelligence wählt das Modell und plant das Bild vor der Erstellung. Tippe auf die Anzeige, um dein Kontingent zu sehen.|Intelligence selects a model and prepares a description before creating the image. Tap the meter to see your allowance.
+Visitantes não têm histórico salvo. O Instituto guarda os dados da conta e as conversas de usuários cadastrados. Fotos anexadas não ficam no histórico. Os pagamentos são processados pelo Asaas.|Los chats de visitantes no se guardan. El Instituto almacena la cuenta y las conversaciones de usuarios registrados. No se conservan las fotos adjuntas. Asaas procesa los pagos.|Gastchats werden nicht gespeichert. Das Institut speichert Kontodaten und Chats registrierter Nutzer. Angehängte Fotos bleiben nicht im Verlauf. Asaas verarbeitet Zahlungen.|Guest chats are not saved. The Institute stores account information and registered users’ chats. Attached photos are not kept in your history. Asaas processes payments.
+Você usou a cota mensal deste recurso.|Has usado el cupo mensual de esta función.|Dein Monatskontingent ist aufgebraucht.|You’ve used your monthly allowance for this feature.
+Informe seu nome.|Escribe tu nombre.|Gib deinen Namen ein.|Enter your name.
+Verifique os campos.|Revisa los campos.|Prüfe die Eingaben.|Check the fields.
+Entre ou crie uma conta para usar este recurso.|Inicia sesión o crea una cuenta para usar esta función.|Melde dich an oder erstelle ein Konto für diese Funktion.|Sign in or create an account to use this feature.
+Use de 3 a 32 caracteres no usuário e pelo menos 8 na senha (até 72 bytes).|Usa de 3 a 32 caracteres para el usuario y al menos 8 para la contraseña (máx. 72 bytes).|Benutzername mit 3 bis 32 Zeichen und Passwort mit mindestens 8 Zeichen (max. 72 Byte).|Use 3–32 characters for your username and at least 8 for your password (up to 72 bytes).
+Usuário ou senha incorretos.|Usuario o contraseña incorrectos.|Benutzername oder Passwort falsch.|Incorrect username or password.
+Este nome de usuário já está em uso.|Este usuario ya existe.|Dieser Benutzername ist vergeben.|That username is taken.
+Verifique o usuário e o código de recuperação.|Revisa los datos y el código de recuperación.|Prüfe die Angaben und den Wiederherstellungscode.|Check your details and recovery code.
+Muitas tentativas nesta rede. Tente mais tarde.|Demasiados intentos. Inténtalo más tarde.|Zu viele Versuche. Versuche es später erneut.|Too many attempts. Try again later.
+Há um pedido em andamento. Aguarde a conclusão.|Ya hay una solicitud en curso.|Eine Anfrage läuft bereits.|A request is already in progress.
+Sua sessão expirou. Entre novamente.|La sesión caducó. Vuelve a entrar.|Sitzung abgelaufen. Bitte erneut anmelden.|Your session expired. Sign in again.
+Conversa ou imagem indisponível.|Chat o imagen no disponible.|Chat oder Bild nicht verfügbar.|Chat or image unavailable.
+Sua mensagem ultrapassou o limite. Reduza o texto e tente outra vez.|El mensaje es demasiado largo. Acórtalo.|Deine Nachricht ist zu lang. Kürze sie bitte.|Your message is too long. Please shorten it.
+Escolha uma imagem JPG, PNG ou WebP menor.|Elige una imagen JPG, PNG o WebP más pequeña.|Wähle ein kleineres JPG-, PNG- oder WebP-Bild.|Choose a smaller JPG, PNG or WebP image.
+O limite compartilhado para este recurso foi atingido neste mês.|Se alcanzó el límite mensual compartido de esta función.|Das gemeinsame Monatslimit für diese Funktion ist erreicht.|The shared monthly limit for this feature has been reached.
+Não foi possível gerar a resposta. Tente de novo em instantes.|No se pudo generar la respuesta. Inténtalo de nuevo.|Antwort konnte nicht erstellt werden. Versuche es erneut.|Could not generate a response. Please try again.
+O serviço está indisponível no momento. Tente novamente.|El servicio no está disponible. Inténtalo de nuevo.|Der Dienst ist derzeit nicht verfügbar. Versuche es erneut.|The service is unavailable. Try again.
+Esse pedido foi recusado. Tente outra descrição.|Solicitud rechazada. Prueba otra descripción.|Anfrage abgelehnt. Versuche eine andere Beschreibung.|Request declined. Try a different description.
+Não foi possível conectar. Verifique sua internet e tente novamente.|No hay conexión. Comprueba tu internet.|Keine Verbindung. Prüfe deine Internetverbindung.|Could not connect. Check your connection and try again.
+Confira o e-mail e a data de nascimento.|Revisa el correo y la fecha de nacimiento.|Prüfe E-Mail und Geburtsdatum.|Check email and date of birth.
+Não foi possível enviar o link. Tente mais tarde ou use seu código.|No pudimos enviar el enlace. Inténtalo más tarde o usa tu código.|Link konnte nicht gesendet werden. Versuche es später oder verwende den Code.|Could not send the link. Try later or use your code.
+Não foi possível consultar o Pix. Confira o histórico antes de tentar novamente.|No pudimos consultar Pix. Revisa el historial antes de reintentar.|Pix konnte nicht geprüft werden. Prüfe zuerst deinen Verlauf.|Could not check Pix. Check your history before trying again.
+Há um Pix em aberto. Aguarde a confirmação ou a expiração.|Hay un Pix pendiente. Espera a que se confirme o caduque.|Eine Pix-Zahlung ist offen. Warte auf die Bestätigung oder den Ablauf.|There’s a pending Pix. Wait for confirmation or expiry.
+O limite de custo da franquia foi atingido.|Se alcanzó el límite de costo del plan.|Das Kostenlimit des Kontingents ist erreicht.|The allowance cost limit was reached.
+O link expirou ou os dados não conferem.|El enlace caducó o los datos no coinciden.|Der Link ist abgelaufen oder die Angaben stimmen nicht.|Link expired or details do not match.
+A conta foi alterada.|Se cambió la cuenta.|Das Konto wurde gewechselt.|Account changed.
+Alterar formato|Cambiar formato|Format ändern|Change format
+Somente texto|Solo texto|Nur Text|Text only
+Arquivo|Archivo|Datei|File
+Seu pedido de imagem usa apenas a cota de imagens.|Tu solicitud de imagen solo consume el cupo de imágenes.|Die Bildanfrage zählt nur für das Bildkontingent.|Image requests only use your image allowance.

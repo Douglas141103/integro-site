@@ -1,3 +1,5 @@
+import {saveDocument} from './office.js'
+import {lang,language,translateUI,tr,proof,purpose,forgetProof} from './locale.js'
 import {globe,splash} from './globe.js'
 import icons from './icons.js'
 import {marked} from 'marked'
@@ -12,12 +14,13 @@ const phone=()=>matchMedia('(max-width:900px)').matches
 const app=$('#app'),modal=$('#modal'),field=$('#question'),log=$('#turns'),chat=$('#conversation'),history=$('#history'),access=$('#access'),guestAccess=access.innerHTML
 const get=k=>{try{return localStorage.getItem('ii.'+k)}catch{}}
 const put=(k,v)=>{try{localStorage.setItem('ii.'+k,v)}catch{}}
-const visitor=get('id')||(crypto.randomUUID?.()||'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{let r=crypto.getRandomValues(new Uint8Array(1))[0]%16;return (c==='x'?r:(r&3)|8).toString(16)}))
+const randomId=()=>(crypto.randomUUID?.()||'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{let r=crypto.getRandomValues(new Uint8Array(1))[0]%16;return (c==='x'?r:(r&3)|8).toString(16)}))
+const visitor=get('id')||randomId()
 put('id',visitor)
 let token=get('session')||'',user=null,usage=null,thread=null,threads=[],context=[],active=false,image=false,photo='',toastTimer,gen=0,loaded=true
 let stopGlobe=globe($('#earth'))
-if(!matchMedia('(prefers-reduced-motion:reduce)').matches)splash()
-const errors={quota:'Você usou a cota mensal deste recurso.',name:'Informe seu nome.',input:'Verifique os campos.',member:'Entre ou crie uma conta para usar este recurso.',fields:'Use de 3 a 32 caracteres no usuário e pelo menos 8 na senha (até 72 bytes).',login:'Usuário ou senha incorretos.',taken:'Este nome de usuário já está em uso.',code:'Verifique o usuário e o código de recuperação.',rate:'Muitas tentativas nesta rede. Tente mais tarde.',busy:'Há um pedido em andamento. Aguarde a conclusão.',session:'Sua sessão expirou. Entre novamente.',missing:'Conversa ou imagem indisponível.',length:'Sua mensagem ultrapassou o limite. Reduza o texto e tente outra vez.',photo:'Escolha uma imagem JPG, PNG ou WebP menor.',budget:'O limite compartilhado para este recurso foi atingido neste mês.',provider:'Não foi possível gerar a resposta. Tente de novo em instantes.',service:'O serviço está indisponível no momento. Tente novamente.',safety:'Esse pedido foi recusado. Tente outra descrição.',network:'Não foi possível conectar. Verifique sua internet e tente novamente.'}
+if(!proof&&!matchMedia('(prefers-reduced-motion:reduce)').matches)splash()
+const errors={contact:'Confira o e-mail e a data de nascimento.',link:'O link expirou ou os dados não conferem.',mail:'Não foi possível enviar o link. Tente mais tarde ou use seu código.',pix:'Não foi possível consultar o Pix. Confira o histórico antes de tentar novamente.',pending:'Há um Pix em aberto. Aguarde a confirmação ou a expiração.',limitcost:'O limite de custo da franquia foi atingido.',quota:'Você usou a cota mensal deste recurso.',name:'Informe seu nome.',input:'Verifique os campos.',member:'Entre ou crie uma conta para usar este recurso.',fields:'Use de 3 a 32 caracteres no usuário e pelo menos 8 na senha (até 72 bytes).',login:'Usuário ou senha incorretos.',taken:'Este nome de usuário já está em uso.',code:'Verifique o usuário e o código de recuperação.',rate:'Muitas tentativas nesta rede. Tente mais tarde.',busy:'Há um pedido em andamento. Aguarde a conclusão.',session:'Sua sessão expirou. Entre novamente.',missing:'Conversa ou imagem indisponível.',length:'Sua mensagem ultrapassou o limite. Reduza o texto e tente outra vez.',photo:'Escolha uma imagem JPG, PNG ou WebP menor.',budget:'O limite compartilhado para este recurso foi atingido neste mês.',provider:'Não foi possível gerar a resposta. Tente de novo em instantes.',service:'O serviço está indisponível no momento. Tente novamente.',safety:'Esse pedido foi recusado. Tente outra descrição.',network:'Não foi possível conectar. Verifique sua internet e tente novamente.'}
 function toast(text){
  const e=$('#toast');clearTimeout(toastTimer)
  if(modal.open){let a=$('#notice')||el('alert',modal);a.id='notice';a.role='alert';a.textContent=text;return}
@@ -27,7 +30,7 @@ async function call(op,info={}){
  const auth=token
  let data
  try{
-  const r=await fetch('https://kvdfnmwuxmpalsyuytwt.supabase.co/functions/v1/integro-inteligence',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({op,visitor,token:auth,...info}),cache:'no-store'})
+  const r=await fetch('https://kvdfnmwuxmpalsyuytwt.supabase.co/functions/v1/integro-inteligence',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({op,visitor,lang,token:auth,...info}),cache:'no-store'})
   data=await r.json()
  }catch{throw Error(errors.network)}
  if(data.err){
@@ -38,7 +41,7 @@ async function call(op,info={}){
  return data
 }
 function state(d){
- user=d.user;usage=d.usage
+ user=d.user;usage=d.usage;$('#shopLink').hidden=!user;$('#topup').hidden=!user
  $('#count').textContent=usage.used+' / '+usage.limit
  $('.track span').style.width=Math.min(100,100*usage.used/usage.limit)+'%'
  $('#meter').title='Mensagens usadas neste mês. Toque para ver detalhes.'
@@ -70,12 +73,12 @@ async function load(){
  catch(e){if(!user)list();toast(e.message)}
 }
 function resetAuth(){
- token='';put('session','');user=null;usage=null;access.innerHTML=guestAccess
+ token='';put('session','');shopData=null;$('#shopLink').hidden=true;$('#topup').hidden=true;user=null;usage=null;access.innerHTML=guestAccess
  history.replaceChildren();threads=[];$('#count').textContent='— / —';$('.track span').style.width='0'
  modal.close();clearChat();list()
 }
 function clearChat(){
- gen++;loaded=true;thread=null;context=[];log.replaceChildren();app.classList.remove('chat','open');setPhoto('');setImage(false);field.value='';size()
+ gen++;loaded=true;thread=null;context=[];log.replaceChildren();app.classList.remove('chat','open');setPhoto('');setImage(false);selectFile();field.value='';size()
  if(!stopGlobe)stopGlobe=globe($('#earth'))
  if(user&&threads.length)recents(threads)
 }
@@ -83,42 +86,167 @@ function panel(title,content){
  modal.innerHTML='<div class="pophead"><h2 id="modalTitle">'+esc(title)+'</h2>'+small('close','x','Fechar')+'</div>'+content
  if(!modal.open)modal.showModal()
 }
+let pixInterval,shopData,fileKind='',pendingFormat=null
 function authForm(op='login',lead=''){
- const signup=op==='signup',recover=op==='recover',title=signup?'Criar conta':recover?'Redefinir senha':'Entrar'
- const field=(label,name,type,more='')=>'<label>'+label+'<input name="'+name+'" type="'+type+'" required '+more+'></label>'
- panel(title,(lead?'<p>'+esc(lead)+'</p>':'')+'<p>'+(signup?'Com uma conta gratuita, você salva o histórico, envia fotos e cria imagens.':recover?'Use o código que você guardou ao criar a conta.':'Use seu usuário do Integro Inteligence.')+'</p><form id="sign">'+
- (signup?field('Seu nome','name','text','autocomplete="name" maxlength="55" minlength="2"'):'')+
- field('Usuário','handle','text','autocomplete="username" placeholder="Ex. maria.silva" minlength="3" maxlength="32" autocapitalize="none" spellcheck="false"')+
- (signup?'<small>Use letras sem acento, números, ponto, hífen ou sublinhado.</small>':'')+
- (recover?field('Código de recuperação','code','text','autocapitalize="none" spellcheck="false"'):'')+
- field((recover?'Nova senha':'Senha')+(signup||recover?' · mínimo de 8 caracteres':''),'password','password','minlength="8" maxlength="72" autocomplete="'+(signup||recover?'new-password':'current-password')+'"')+
- (signup?'<small>As mensagens e imagens são processadas pela OpenAI. Você pode excluir conversas ou a conta quando quiser. Evite enviar dados sensíveis.</small>':'')+
- '<button class="primary">'+title+'</button></form><div class="bottom">'+(signup||recover?btn('login','Voltar para entrar','','link'):btn('signup','Criar conta','','link')+btn('recover','Esqueci minha senha','','link'))+'</div>')
+ const signup=op==='signup',backup=op==='recover',request=op==='forgot',legacy=op==='legacy',verify=op==='emailverify',reset=op==='emailreset',update=op==='contact',recover=backup||legacy||reset
+ const title=signup?'Criar conta':request?'Enviar link':verify?'Confirmar e-mail':recover?'Redefinir senha':update?'Atualizar dados':'Entrar'
+ const input=(label,name,type,more='')=>'<label>'+label+'<input name="'+name+'" type="'+type+'" required '+more+'></label>'
+ const contact=signup||request||backup||update||verify||reset
+ const help=signup?'Com uma conta gratuita, você salva conversas, cria imagens e baixa arquivos.':backup||legacy?'Use o código que você guardou ao criar a conta.':request?'O link de verificação será enviado pelo sistema de contas do Instituto. Confirme os dados ao abrir o link.':'Use seu usuário do Integro Intelligence.'
+ const loginName=input('Usuário','handle','text','autocomplete="username" placeholder="Ex. maria.silva" minlength="3" maxlength="32" autocapitalize="none" spellcheck="false"')
+ const fields=input('E-mail','email','email','autocomplete="email" maxlength="254" autocapitalize="none" spellcheck="false"')+input('Data de nascimento','birth','date','autocomplete="bday" min="1900-01-01" max="'+new Date().toISOString().slice(0,10)+'"')
+ panel(title,(lead?'<p>'+esc(lead)+'</p>':'')+'<p>'+help+'</p><form id="sign">'+
+ (signup?input('Seu nome','name','text','autocomplete="name" maxlength="55" minlength="2"'):'')+
+ (update?'':loginName)+(signup?'<small>Use letras sem acento, números, ponto, hífen ou sublinhado.</small>':'')+
+ (contact?fields:'')+((signup||update)?'<small>Para alunos, use o e-mail do responsável cadastrado na escola e a data de nascimento do aluno.</small>':'')+
+ (backup||legacy?input('Código de recuperação','code','text','autocapitalize="none" spellcheck="false"'):'')+
+ (request?'':input(recover?'Nova senha':'Senha','password','password','minlength="8" maxlength="72" autocomplete="'+(signup||recover?'new-password':'current-password')+'"'))+
+ (signup||recover?'<small>Mínimo de 8 caracteres.</small>':'')+
+ (signup||update?'<small>Esses dados servem para recuperar o acesso e conferir a matrícula. As mensagens e fotos são processadas pela OpenAI.</small>':'')+
+ '<button class="primary">'+title+'</button></form><div class="bottom">'+
+ (op==='login'?btn('signup','Criar conta','','link')+btn('forgot','Esqueci minha senha','','link'):
+ update?btn('account','Minha conta','','link'):btn('login','Voltar para entrar','','link')+
+ (request?btn('recover','Usar código de recuperação','','link'):backup?btn('legacy','Conta antiga sem e-mail?','','link'):verify?btn('emailreset','Redefinir senha','','link'):reset?btn('emailverify','Confirmar e-mail','','link'):''))+'</div>')
  $('#sign').onsubmit=async e=>{
   e.preventDefault();const form=e.currentTarget,b=form.querySelector('.primary')
   b.disabled=true
   try{
-   let d=await call(op,Object.fromEntries(new FormData(form)))
-   const draft=$('#question').value
+   const data=Object.fromEntries(new FormData(form))
+   if(request)return await mail('reset',data)
+   if(verify||reset)data.proof=proof
+   const d=await call(legacy?'recover':op,data)
+   if(update){state(d);account();return}
+   if(reset||verify)forgetProof()
+   const draft=field.value
    token=d.token;put('session',token);modal.close();clearChat();fieldOfChat(draft);state(d);list()
    if(d.code){
-    panel('Guarde seu código','<p>Usuário <strong>'+esc(user.handle)+'</strong>. Este código permite recuperar sua senha. Guarde-o em local seguro. Ele só aparece agora.</p><code>'+esc(d.code)+'</code>'+btn('copycode','Copiar código','copy','listbtn')+btn('close','Já guardei','','primary'))
+    panel('Guarde seu código','<p>Usuário <strong class="raw">'+esc(user.handle)+'</strong></p><p>Esse código permite recuperar sua senha e só aparece agora. Guarde-o em local seguro.</p><code>'+esc(d.code)+'</code>'+btn('copycode','Copiar código','copy')+btn('close','Já guardei','','primary')+(user.contact&&!user.verified?btn('verify','Verificar e-mail','shield-check'):''))
     $('[data-act=copycode]').onclick=()=>copy(d.code)
-   }
-  }catch(e){toast(e.message)}finally{b.disabled=false}
+   }else if(verify)toast(user.student?'Vínculo escolar confirmado':'E-mail confirmado')
+   else if(!user.contact)authForm('contact')
+  }catch(err){toast(reset||verify?errors.link:err.message)}finally{b.disabled=false}
  }
+}
+async function mail(purpose,data={}){
+ await call('mail',{purpose,...data})
+ panel('Confira seu e-mail','<p>Se os dados corresponderem, você receberá um link de uso único do Instituto. Abra-o em até 30 minutos. Confira também o spam.</p>'+btn('close','Entendi','','primary')+btn('recover','Usar código de recuperação','','link'))
 }
 function fieldOfChat(s){field.value=s;size()}
 function meter(){
  if(!usage){load();return toast('Consultando o uso mensal…')}
- panel('Uso mensal','<div class="row">'+icon('message-circle')+'<strong>'+usage.used+' de '+usage.limit+' mensagens</strong></div><div class="row">'+icon('image')+'<strong>'+(user?usage.images+' de '+usage.maxImages+(usage.maxImages===1?' imagem':' imagens'):'Imagens disponíveis com conta')+'</strong></div><div class="alert">A cota é renovada no dia 1º de cada mês, pelo horário de Manaus. A geração de imagens tem cota separada. O serviço também depende do saldo mensal compartilhado.</div>'+(user?'':btn('signup','Criar conta gratuita','','primary')+btn('login','Já tenho uma conta','','link')))
-}
-function about(){
- panel('Ajuda e privacidade','<p>O Integro Inteligence escolhe o modelo conforme o pedido. Toque em Uso mensal para ver seu saldo ou em Criar imagem para gerar uma arte.</p><p>Em modo visitante, o texto fica nesta tela até iniciar outra conversa ou sair. Um identificador local é usado para calcular a cota. Com uma conta, o histórico e as imagens geradas ficam no banco do Instituto até você excluí-los. A foto anexada é enviada para análise e não fica no histórico.</p><p>Textos e fotos são processados pela OpenAI. Evite enviar informações sensíveis. Os contadores técnicos ajudam a controlar custos e abuso.</p>'+btn('intro','Rever abertura','rotate-ccw')+'<a class="listbtn" href="licencas.txt" target="_blank" rel="noopener">Créditos e licenças '+icon('external-link')+'</a>')
+ const meterRow=(label,used,max)=>'<div class="usageLine"><span>'+label+'</span><b>'+used+' / '+max+'</b></div><div class="bar"><div style="width:'+Math.min(100,100*used/max)+'%"></div></div>'
+ panel('Uso mensal','<strong>'+(user?user.student?'Aluno do Instituto':'Conta gratuita':'Visitante')+'</strong>'+meterRow('Mensagens',usage.used,usage.limit)+(user?meterRow('Imagens',usage.images,usage.maxImages)+'<div class="credit"><small>Créditos comprados</small>'+bundle(usage.extraMessages||0,usage.extraImages||0,true)+'</div><small>Primeiro usamos a franquia gratuita. Ela renova no dia 1º, pelo horário de Manaus. Créditos comprados acumulam.</small>'+btn('shop','Recarregar','plus','primary')+btn('orders','Histórico de recargas','history')+(user.contact&&!user.student?btn('verify','Verificar matrícula','graduation-cap'):''):btn('signup','Criar conta gratuita','','primary')+btn('login','Já tenho uma conta','','link'))+'<small>O serviço tem limite mensal compartilhado. Créditos não usados permanecem na conta.</small>')
 }
 function account(){
- panel('Minha conta','<div class="row"><b class="avatar">'+esc(user.name[0].toUpperCase())+'</b><div class="elide"><strong>'+esc(user.name)+'</strong><small>@'+esc(user.handle)+'</small></div></div>'+btn('meter','Uso mensal','message-circle')+btn('logout','Sair deste dispositivo','log-out')+btn('deleteAccount','Excluir conta','trash-2','listbtn danger'))
+ panel('Minha conta','<div class="row"><b class="avatar">'+esc(user.name[0].toUpperCase())+'</b><div class="elide"><strong>'+esc(user.name)+'</strong><small>@'+esc(user.handle)+'</small></div></div>'+
+ (user.verified?'<div class="alert">'+(user.student?'Vínculo escolar confirmado':'E-mail confirmado')+'</div>':btn('contact','Atualizar dados','user-round'))+
+ (user.contact&&!user.student?btn('verify',user.verified?'Verificar matrícula':'Verificar e-mail','shield-check'):'')+
+ btn('meter','Uso mensal','message-circle')+btn('shop','Recarregar','plus')+btn('orders','Histórico de recargas','history')+btn('logout','Sair deste dispositivo','log-out')+btn('deleteAccount','Excluir conta','trash-2','listbtn danger'))
 }
+function about(){
+ panel('Ajuda e privacidade','<p>O Intelligence escolhe o modelo e prepara uma descrição antes de criar a imagem. Toque no medidor para ver as cotas.</p><p>Visitantes não têm histórico salvo. O Instituto guarda os dados da conta e as conversas de usuários cadastrados. Fotos anexadas não ficam no histórico. Os pagamentos são processados pelo Asaas.</p><p>Esses dados servem para recuperar o acesso e conferir a matrícula. As mensagens e fotos são processadas pela OpenAI.</p>'+btn('intro','Rever abertura','rotate-ccw')+'<a class="listbtn" href="licencas.txt" target="_blank" rel="noopener">Créditos e licenças '+icon('external-link')+'</a>')
+}
+const brl=n=>'R$ '+(n/100).toFixed(2).replace('.',',')
+function bundle(m,i,all=false){
+ const unit=(n,key,name)=>'<span>'+icon(key)+'<b>'+n+'</b> '+tr(name).toLocaleLowerCase(lang)+'</span>'
+ return '<div class="bundle">'+(m||all?unit(m,'message-square','Mensagens'):'')+(i||all?unit(i,'image','Imagens'):'')+'</div>'
+}
+async function shop(mode='combos',refresh=true){
+ if(!user)return authForm('signup')
+ if(refresh||!shopData){
+  panel('Recarregar','<p id="busyShop">Carregando…</p>')
+  const mark=$('#busyShop')
+  shopData=await call('shop')
+  if(!mark.isConnected||!modal.open)return
+ }
+ const titles={mini:'Mini',essential:'Essencial',plus:'Plus',max:'Max'}
+ const states={creating:'Gerando Pix…',pending:'Aguardando pagamento',paid:'Pagamento confirmado',expired:'Expirado',failed:'Falhou'}
+ if(mode==='orders'){
+  panel('Histórico de recargas',btn('shop','Recarregar','plus','primary')+(shopData.orders.length?'<div class="orderlist">'+shopData.orders.map(o=>'<button class="pack" type="button" data-act="view" data-order="'+o.id+'"><div><small>'+new Date(o.created).toLocaleString(lang)+'</small>'+bundle(o.messages,o.images)+'<strong>'+states[o.status]+'</strong></div><b>'+brl(o.amount)+'</b></button>').join('')+'</div>':'<p>Nenhuma recarga ainda.</p>'))
+  return
+ }
+ const selected=shopData.catalog.filter(c=>mode==='combos'?c.images&&c.messages:mode==='text'?!c.images:!c.messages)
+ panel('Recarregar','<div class="tabs">'+[['combos','Combos'],['text','Mensagens'],['pictures','Imagens']].map(([id,label])=>btn('tab',label,'',mode===id?'chosen':'','data-tab="'+id+'"')).join('')+'</div><div class="offers">'+selected.map(c=>'<button type="button" class="pack '+(c.code==='plus'?'plus':'')+'" data-act="pack" data-pack="'+c.code+'"><div>'+(titles[c.code]?'<strong>'+titles[c.code]+'</strong>':'')+bundle(c.messages,c.images)+'</div><b>'+brl(c.cents)+'</b></button>').join('')+'</div><small>Pagamento único em reais. Sem renovação automática.</small>'+btn('orders','Histórico de recargas','history'))
+}
+function review(pack){
+ const c=shopData.catalog.find(z=>z.code===pack)
+ if(!c)return
+ const req=randomId()
+ panel('Confirmar recarga','<div class="credit">'+bundle(c.messages,c.images)+'<h2>'+brl(c.cents)+'</h2></div><p>Primeiro usamos a franquia gratuita. Ela renova no dia 1º, pelo horário de Manaus. Créditos comprados acumulam.</p><p>O serviço tem limite mensal compartilhado. Créditos não usados permanecem na conta.</p><small>Pagamento único em reais. Sem renovação automática.</small>'+btn('pix','Pagar com Pix','shield-check','primary')+btn('shop','Cancelar','','link'))
+ const pay=$('[data-act=pix]')
+ pay.onclick=async()=>{
+  pay.disabled=true;pay.textContent='Gerando Pix…'
+  try{
+   let data=await call('buy',{request:req,pack,amount:c.cents})
+   if(pay.isConnected&&modal.open)pix(data)
+  }catch(e){toast(e.message)}
+  finally{pay.disabled=false;pay.textContent='Pagar com Pix'}
+ }
+}
+async function paid(){
+ clearInterval(pixInterval)
+ panel('Pagamento confirmado','<div class="alert">Os créditos já estão na sua conta.</div>'+btn('meter','Uso mensal','check','primary'))
+ const d=await call('status');state(d)
+}
+function pix(d){
+ if(d.status==='paid')return paid()
+ if(d.status!=='pending'||!d.png)return panel(d.status==='failed'?'Falhou':d.status==='creating'?'Gerando Pix…':'Expirado',btn('orders','Histórico de recargas','history'))
+ panel('Pagar com Pix','<div class="pixbox"><strong>'+brl(d.amount)+'</strong><small>Escaneie ou copie o código e pague no aplicativo do seu banco.</small><img id="qr" alt="Pix"><input id="payload" readonly aria-label="Pix"><div class="row"><span>Aguardando pagamento</span><b id="timer"></b></div></div>'+btn('copyPix','Copiar Pix','copy','primary')+btn('checkPix','Já paguei','refresh-cw','listbtn')+'<small>A confirmação é automática. Você pode voltar ao histórico a qualquer momento.</small>'+btn('orders','Histórico de recargas','','link'))
+ const ref=$('#qr'),timer=$('#timer'),check=$('[data-act=checkPix]')
+ ref.src='data:image/png;base64,'+d.png;$('#payload').value=d.payload
+ $('[data-act=copyPix]').onclick=()=>copy(d.payload)
+ let last=0,busy=false
+ async function verify(manual=false){
+  if(busy||!ref.isConnected||!modal.open)return
+  busy=true;check.disabled=true;last=Date.now()
+  try{
+   const res=await call('check',{id:d.id})
+   if(!ref.isConnected||!modal.open)return
+   if(res.status==='paid')await paid()
+   else if(res.status==='expired'||Date.now()>=Date.parse(d.expires))pix({status:'expired'})
+   else if(manual)toast('Aguardando pagamento')
+  }catch(e){if(manual)toast(e.message)}
+  finally{check.disabled=false;busy=false}
+ }
+ check.onclick=()=>verify(true)
+ function tick(){
+  if(!ref.isConnected||!modal.open){clearInterval(pixInterval);return}
+  let s=Math.max(0,Math.ceil((Date.parse(d.expires)-Date.now())/1000))
+  timer.textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0')
+  if(!document.hidden&&(Date.now()-last>15000||!s))verify()
+ }
+ clearInterval(pixInterval);last=Date.now();pixInterval=setInterval(tick,1000);tick()
+}
+function selectFile(kind=''){
+ fileKind=kind
+ $('#fileMode').hidden=!kind
+ $('#fileMode span').textContent=kind==='docx'?'Word · DOCX':'Excel · XLSX'
+ if(kind)setImage(false)
+ field.placeholder=kind==='docx'?'Descreva o documento…':kind==='xlsx'?'Descreva a planilha…':image?'Descreva a imagem que você quer criar…':'Pergunte ao Intelligence…'
+}
+function filesMenu(){
+ panel('Criar arquivo','<p>O arquivo editável usa uma mensagem. Baixá-lo novamente é grátis.</p>'+btn('docx','Documento do Word','file-text')+btn('xlsx','Planilha do Excel','layout-grid')+btn('plain','Somente texto','message-square'))
+}
+function downloads(root,x,actions){
+ const download=async (type,b)=>{
+  try{b.disabled=true;await saveDocument(x.answer,type,tr('Planilha'))}
+  catch{toast('Erro ao criar o arquivo. Tente novamente.')}
+  finally{b.disabled=false}
+ }
+ if(x.kind==='docx'||x.kind==='xlsx'){
+  const box=el('downloadBox',root,icon(x.kind==='docx'?'file-text':'layout-grid')+'<div><strong>'+(x.kind==='docx'?'Documento do Word':'Planilha do Excel')+'</strong><small>.'+x.kind+'</small></div>'+btn('convert','Baixar arquivo','download','primary'))
+  box.querySelector('button').onclick=e=>download(x.kind,e.currentTarget)
+  root.insertBefore(box,actions)
+ }
+ const exp=document.createElement('button')
+ exp.innerHTML=icon('download')+'Exportar'
+ exp.onclick=()=>{
+  panel('Exportar',btn('convert','Documento do Word','file-text')+btn('convert','Planilha do Excel','layout-grid'))
+  $$('#modal [data-act=convert]').forEach((b,i)=>b.onclick=()=>download(i?'xlsx':'docx',b))
+ }
+ actions.insertBefore(exp,actions.lastChild)
+}
+
 function search(){
  panel('Pesquisar conversas','<input id="filter" placeholder="Buscar pelo título" aria-label="Buscar pelo título"><div class="list"></div>')
  let f=$('#filter')
@@ -128,16 +256,16 @@ function search(){
 async function gallery(){
  panel('Minhas imagens','<p>Carregando…</p>')
  let images=(await call('gallery')).images
- if(!modal.open||$('#modalTitle').textContent!=='Minhas imagens')return
+ if(!modal.open||$('#modalTitle').textContent!==tr('Minhas imagens'))return
  panel('Minhas imagens',images.length?'<p>Selecione uma imagem para abrir a conversa e baixar o arquivo.</p><div class="list">'+images.map(x=>btn('open','<span class="elide">'+esc(x.question)+'</span>','image','listbtn','data-id="'+x.thread_id+'" data-picture="'+x.id+'"')).join('')+'</div>':'<p>Suas imagens geradas vão aparecer aqui.</p>'+btn('make','Criar imagem','image-plus','primary'))
 }
 function options(t){
- panel('Opções da conversa','<p>'+esc(t.title)+'</p>'+btn('pin',t.pinned?'Desafixar':'Fixar no início','pin')+btn('rename','Renomear','pen-line')+btn('remove','Excluir conversa','trash-2','listbtn danger'))
+ panel('Opções da conversa','<p class="raw">'+esc(t.title)+'</p>'+btn('pin',t.pinned?'Desafixar':'Fixar no início','pin')+btn('rename','Renomear','pen-line')+btn('remove','Excluir conversa','trash-2','listbtn danger'))
  modal.dataset.thread=t.id
 }
 function confirmOp(op,t){
  const del=op==='deleteAccount',rename=op==='rename'
- panel(rename?'Renomear conversa':del?'Excluir conta?':'Excluir conversa?',(rename?'':'<p>'+(del?'Sua conta, as conversas e as imagens serão excluídas de forma permanente. Confirme com a senha.':'A conversa e suas imagens serão excluídas de forma permanente.')+'</p>')+'<form id="confirm">'+(rename?'<input aria-label="Novo título" name="title" maxlength="86" required value="'+esc(t.title)+'">':del?'<input type="password" aria-label="Senha" name="password" placeholder="Senha" required autocomplete="current-password">':'')+'<div class="bottom">'+btn('close','Cancelar','','link')+'<button class="'+(rename?'link':'danger')+'">'+(rename?'Salvar':'Excluir definitivamente')+'</button></div></form>')
+ panel(rename?'Renomear conversa':del?'Excluir conta?':'Excluir conversa?',(rename?'':'<p>'+(del?'Sua conta, as conversas e as imagens serão excluídas de forma permanente. Confirme com a senha.':'A conversa e suas imagens serão excluídas de forma permanente.')+'</p>')+(del?'<small>Os créditos restantes também serão perdidos.</small>':'')+'<form id="confirm">'+(rename?'<input aria-label="Novo título" name="title" maxlength="86" required value="'+esc(t.title)+'">':del?'<input type="password" aria-label="Senha" name="password" placeholder="Senha" required autocomplete="current-password">':'')+'<div class="bottom">'+btn('close','Cancelar','','link')+'<button class="'+(rename?'link':'danger')+'">'+(rename?'Salvar':'Excluir definitivamente')+'</button></div></form>')
  $('#confirm').onsubmit=async e=>{
   e.preventDefault()
   try{
@@ -161,8 +289,8 @@ function setPhoto(s){
  if(s)$('#preview img').src=s;else $('#preview img').removeAttribute('src')
 }
 function setImage(on){
- image=on;$('[data-act=image]').setAttribute('aria-pressed',String(on))
- field.placeholder=on?'Descreva a imagem que você quer criar…':'Pergunte ao Inteligence…'
+ if(on){fileKind='';$('#fileMode').hidden=true}image=on;$('[data-act=image]').setAttribute('aria-pressed',String(on))
+ field.placeholder=on?'Descreva a imagem que você quer criar…':'Pergunte ao Intelligence…'
 }
 $('#file').onchange=async e=>{
  const file=e.target.files[0];e.target.value='';if(!file)return
@@ -187,19 +315,19 @@ function question(q,src){
 }
 function showImage(parent,data,actions){
  const mime=data.startsWith('iVBOR')?'png':'jpeg'
- const pic=new Image();pic.src='data:image/'+mime+';base64,'+data;pic.className='result';pic.alt='Imagem gerada pelo Integro Inteligence'
+ const pic=new Image();pic.src='data:image/'+mime+';base64,'+data;pic.className='result';pic.alt='Imagem gerada pelo Integro Intelligence'
  parent.insertBefore(pic,actions)
  const save=document.createElement('button')
  save.innerHTML=icon('download')+'Salvar'
  save.onclick=()=>{
   if(window.IntegroApp?.save){window.IntegroApp.save(data);return}
-  let a=document.createElement('a');a.href=pic.src;a.download='Inteligence-'+Date.now()+'.'+mime;a.click()
+  let a=document.createElement('a');a.href=pic.src;a.download='Intelligence-'+Date.now()+'.'+mime;a.click()
  }
  actions.prepend(save)
 }
 function formatted(source,parent){
  const formulas=[]
- const md=source.replace(/\x60{3}[\s\S]*?\x60{3}|\x60[^\n\x60]*\x60|\\\[([\s\S]*?)\\\]|\\\((.+?)\\\)|\$\$([\s\S]*?)\$\$|\$(?!\s)([^$\n]*?\S)\$(?!\d)/g,(s,a,b,c,d)=>{
+ const md=source.replace(/\x60{3}[\s\S]*?\x60{3}|\x60[^\n\x60]*\x60|\\\[([\s\S]*?)\\\]|\\\((.+?)\\\)|\$\$([\s\S]*?)\$\$|(?<![A-Za-z0-9\\])\$(?!\s)([^$\n]*?\S)\$(?!\d)/g,(s,a,b,c,d)=>{
   if(s[0]==='\x60'||s.length>3200||formulas.length>160)return s
   const n=formulas.push({formula:a??b??c??d,display:a!=null||c!=null})
   return '⟬II'+n+'⟭'
@@ -231,7 +359,7 @@ function modelName(model){
 }
 
 function render(x){
- const root=el('ans',log,'<div class="author"><img src="marca.svg" alt="">Inteligence</div>')
+ const root=el('ans',log,'<div class="author"><img src="marca.svg" alt="">Intelligence</div>')
  root.dataset.turn=x.id||''
  const prose=formatted(x.answer,root)
  for(let a of prose.querySelectorAll('a')){
@@ -240,18 +368,21 @@ function render(x){
  }
  const act=el('actions',root,btn('copy','Copiar','copy','')+btn('again','Reutilizar','rotate-ccw','')+'<span>'+esc(modelName(x.model))+'</span>')
  act.children[0].onclick=()=>copy(x.answer)
- act.children[1].onclick=()=>{if(!active){fieldOfChat(x.question);setImage(!!x.picture);field.focus()}}
+ act.children[1].onclick=()=>{if(!active){fieldOfChat(x.question);setImage(!!x.picture);selectFile(x.kind||'');field.focus()}}
  if(typeof x.picture==='string')showImage(root,x.picture,act)
  else if(x.picture){
-  let pending=el('phase',root,'Carregando imagem…')
-  call('picture',{id:x.id}).then(d=>{pending.remove();showImage(root,d.image,act)}).catch(e=>pending.textContent=e.message)
+  let pending=el('phase',root,'<canvas aria-hidden="true"></canvas><span role="status">Carregando imagem…</span>')
+  const stopImage=globe(pending.firstChild,'loop')
+  call('picture',{id:x.id}).then(d=>{pending.remove();showImage(root,d.image,act)}).catch(e=>pending.textContent=e.message).finally(stopImage)
  }
+ if(user&&!x.picture)downloads(root,x,act)
  return root
 }
 async function showThread(id,before,pictureId){
  if(!before){modal.close();clearChat();thread=id;start();recents(threads)}
  const epoch=gen;loaded=false
- const loading=el('phase',log,'<img src="marca.svg" alt="">Abrindo conversa…')
+ const loading=el('phase',log,'<canvas aria-hidden="true"></canvas><span role="status">Abrindo conversa…</span>')
+ const stopLoading=globe(loading.firstChild,'loop')
  try{
   const data=await call('turns',{thread:id,before})
   if(epoch!==gen)return
@@ -267,7 +398,7 @@ async function showThread(id,before,pictureId){
   else scroll()
   if(pictureId)log.querySelector('[data-turn="'+pictureId+'"]')?.scrollIntoView({block:'center'})
  }catch(e){if(epoch===gen){loading.remove();toast(e.message);if(!before)clearChat()}}
- finally{if(epoch===gen)loaded=true}
+ finally{stopLoading();if(epoch===gen)loaded=true}
 }
 function setActive(v){
  active=v;$('#send').disabled=v;field.readOnly=v;$$('.tools button').forEach(b=>b.disabled=v)
@@ -279,20 +410,21 @@ async function send(e){
  if(active||!loaded)return
  if(!user&&token)return toast('Aguarde a conexão com sua conta.')
  if(!user&&usage?.used>=usage?.limit)return meter()
- const epoch=gen,pic=photo,make=image
+ const epoch=gen,pic=photo,make=image||(!fileKind&&/^(?:desenhe|ilustre|(?:gere|crie|faça|create|crea|erstelle|genera|draw)\b.{0,35}\b(?:imagem|image|imagen|foto|bild|logo|cartaz|ilustraç[aã]o))\b/i.test(q))
  setActive(true);start()
  field.blur();fieldOfChat('');setPhoto('')
  const box=question(q,pic)
- let phase=el('phase',log,'<img src="marca.svg" alt=""><span role="status">'+(make?'Preparando sua imagem…':pic?'Analisando a foto…':'Selecionando o modelo…')+'</span>')
+ let phase=el('phase',log,'<canvas aria-hidden="true"></canvas><span role="status">'+(make?'Planejando a imagem…':pic?'Analisando a foto…':'Selecionando o modelo…')+'</span>')
+ const stop=globe(phase.firstChild,'loop')
  scroll()
- const timer=setTimeout(()=>phase.lastChild.textContent=make?'Gerando sua imagem…':'Preparando a resposta…',1600)
+ const timer=setTimeout(()=>phase.lastChild.textContent=make?'Gerando sua imagem…':fileKind?'Preparando o arquivo…':'Preparando a resposta…',make?4000:1600)
  try{
-  let d=await call('ask',{question:q,thread,image:make,photo:pic,context:user?undefined:context})
+  let d=await call('ask',{question:q,thread,image:make,file:fileKind,photo:pic,context:user?undefined:context})
   if(epoch!==gen)return
   state(d);thread=d.thread||null
   if(!user)context=[...context,{question:q,answer:d.answer}].slice(-3)
   phase.remove()
-  render({...d,question:q,id:d.turn});setImage(false)
+  render({...d,question:q,id:d.turn});setImage(false);selectFile()
   if(user)list()
   chat.scrollTop=Math.min(chat.scrollHeight-chat.clientHeight,box.getBoundingClientRect().top-chat.getBoundingClientRect().top+chat.scrollTop-18)
  }catch(err){
@@ -303,14 +435,14 @@ async function send(e){
    else toast(err.message)
    if(err.message===errors.quota){meter();load()}
   }
- }finally{clearTimeout(timer);setActive(false)}
+ }finally{stop();clearTimeout(timer);setActive(false)}
 }
 field.oninput=size
 field.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&!matchMedia('(pointer:coarse)').matches){e.preventDefault();send(e)}}
 $('#compose').onsubmit=send
 if(!window.IntegroApp){
  const apk=document.createElement('a')
- apk.href='Integro-Inteligence-1.0.apk';apk.download='Integro-Inteligence-1.0.apk'
+ apk.href='Integro-Intelligence-1.1.apk';apk.download='Integro-Intelligence-1.1.apk'
  apk.innerHTML=icon('download')+'Baixar para Android'
  $('.sidefoot').prepend(apk)
 }
@@ -333,18 +465,26 @@ document.addEventListener('click',async e=>{
  if(op==='menu'){app.classList.toggle(phone()?'open':'collapsed');return}
  if(op==='close'){modal.close();return}
  if(active&&!['auto','meter','about','copy'].includes(op))return toast('Aguarde a resposta atual.')
- if(['search','gallery','image','attach'].includes(op)&&!user)return authForm('signup','Entre ou crie sua conta para desbloquear imagens e histórico.')
+ if(['search','gallery','image','attach','files','shop','orders','docx','xlsx'].includes(op)&&!user)return authForm('signup','Entre ou crie uma conta para usar este recurso.')
  const id=b.closest('[data-id]')?.dataset.id||modal.dataset.thread,t=threads.find(t=>t.id===id)
  try{
-  if(op in templates){fieldOfChat(templates[op]);setImage(false);field.focus();return}
+  if(op in templates){fieldOfChat(tr(templates[op]));selectFile();setImage(false);field.focus();return}
   switch(op){
    case 'new':clearChat();loaded=true;field.focus();break
-   case 'login':case 'recover':case 'signup':authForm(op);break
+   case 'files':filesMenu();break
+   case 'docx':case 'xlsx':case 'plain':modal.close();selectFile(op==='plain'?'':op);field.focus();break
+   case 'shop':await shop();break
+   case 'orders':await shop('orders');break
+   case 'tab':await shop(b.dataset.tab,false);break
+   case 'pack':review(b.dataset.pack);break
+   case 'view':await pix(await call('view',{id:b.dataset.order}));break
+   case 'verify':b.disabled=true;try{await mail('verify')}finally{b.disabled=false}break
+   case 'forgot':case 'contact':case 'emailreset':case 'emailverify':case 'legacy':case 'login':case 'recover':case 'signup':authForm(op);break
    case 'about':about();break
    case 'account':account();break
    case 'intro':modal.close();app.classList.remove('open');splash();break
    case 'meter':meter();break
-   case 'auto':panel('Seleção automática','<p>O Inteligence escolhe um modelo de acordo com a complexidade da pergunta, o contexto e os anexos. O modelo usado aparece abaixo da resposta.</p><p>Visitantes usam a opção econômica. Contas cadastradas também podem fazer análises mais avançadas e criar imagens.</p>'+btn('close','Entendi','','primary'));break
+   case 'auto':panel('Seleção automática','<p>O Intelligence escolhe o modelo de acordo com a pergunta, o contexto e os anexos. O nome do modelo aparece abaixo da resposta.</p><p>Seu pedido de imagem usa apenas a cota de imagens.</p>'+btn('close','Entendi','','primary'));break
    case 'search':search();break
    case 'gallery':await gallery();break
    case 'open':await showThread(id,null,b.dataset.picture);break
@@ -352,7 +492,7 @@ document.addEventListener('click',async e=>{
    case 'pin':await call('pin',{thread:id});modal.close();await list();break
    case 'remove':case 'rename':case 'deleteAccount':confirmOp(op,t);break
    case 'logout':await call('logout');resetAuth();load();break
-   case 'image':if(!image&&usage.images>=usage.maxImages)return meter();setImage(!image);field.focus();break
+   case 'image':if(!image&&usage.images>=usage.maxImages&&!usage.extraImages)return meter();setImage(!image);field.focus();break
    case 'make':modal.close();app.classList.remove('open');setImage(true);field.focus();break
    case 'attach':$('#file').click();break
    case 'clearphoto':setPhoto('');break
@@ -362,4 +502,7 @@ document.addEventListener('click',async e=>{
 window.addEventListener('storage',e=>{if(e.key==='ii.session'&&e.newValue!==token)location.reload()})
 let lastRefresh=Date.now()
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-lastRefresh>120000&&!active){lastRefresh=Date.now();load()}})
-load()
+translateUI()
+$('#language').onchange=e=>{language(e.target.value);setImage(image);if(fileKind)selectFile(fileKind);size()}
+if(proof)authForm(purpose==='verify'?'emailverify':'emailreset')
+else load()

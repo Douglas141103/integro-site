@@ -22,15 +22,16 @@ export function globe(canvas,intro=false){
  function draw(now){
   if(!canvas.isConnected)return
   let t=(now-start)/1000
-  if(!reduced&&(!intro||t<3.25))frame=requestAnimationFrame(draw)
+  const loop=intro==='loop';if(loop)t=t%4.2
+  if(!reduced&&(!intro||loop||t<3.25))frame=requestAnimationFrame(draw)
   if(now-last<(intro?23:48)&&last)return
   last=now
   if(!canvas.clientWidth)return
   const px=Math.min(devicePixelRatio||1,2.5),w=Math.round(canvas.clientWidth*px),h=Math.round(canvas.clientHeight*px)
   if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
-  const m=intro?ease((t-.85)/1.08):0,collapse=intro?ease((t-2.35)/.65):0,r=h*.392*(1-collapse*.91)
+  const m=intro?ease((t-.85)/1.08)*(loop?1-ease((t-2.8)/1.05):1):0,collapse=intro&&!loop?ease((t-2.35)/.65):0,r=h*.392*(1-collapse*.91)
   c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,w,h);c.translate(w/2,h/2);c.scale(r,r)
-  const phi=.84+t*(intro?1.02:.135)
+  const phi=.84+t*(loop?turn/4.2:intro?1.02:.135)
   function line(x,y,X,Y,col,b=.006){c.strokeStyle=col;c.lineWidth=b;c.beginPath();c.moveTo(x,y);c.lineTo(X,Y);c.stroke()}
   function dot(x,y,r,col){c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,turn);c.fill()}
   if(m<1){
