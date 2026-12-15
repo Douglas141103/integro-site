@@ -30,6 +30,18 @@
   <link rel="apple-touch-icon" href="/assets/pwa/icon-192.png" />
   <link rel="stylesheet" href="/assets/home-menu-2027.css?v=20261117-public" />
   <script defer src="/assets/home-menu-2027.js?v=20261117-public"></script>
+  <style>
+    .ii-home{display:flex;align-items:center;gap:18px;padding:23px 25px;border:1px solid #cce8d8;border-radius:20px;background:linear-gradient(112deg,#effaf2, #e2f7eb);margin:0 0 18px;color:#101d16}
+    .ii-home>div:first-of-type{flex:1;min-width:0}
+    .ii-home strong{display:block;font-weight:700;line-height:1.25;letter-spacing:-.04em;font-size:21px}
+    .ii-home p{margin:5px 0 0;font-size:14px;line-height:1.55;color:#3f574b}
+    .ii-actions{display:flex;flex-wrap:wrap;gap:10px}
+    .ii-actions a{border-radius:28px;background:white;color:#07643e;display:inline-flex;align-items:center;justify-content:center;font-size:13px;line-height:1.35;font-weight:600;padding:13px 19px;border:1px solid #bfdfce}
+    .ii-actions a:first-child{background:#008454;color:white;border-color:#008454}
+    .ii-actions a:hover{text-decoration:underline}
+    @media(max-width:1100px) and (min-width:901px){.home-public .home-links{gap:11px}.home-public .home-links a{font-size:12px}}
+    @media(max-width:850px){.ii-home{flex-wrap:wrap;gap:13px;padding:18px}.ii-home img{width:36px}.ii-home strong{font-size:18px}.ii-home p{font-size:13px}.ii-actions{width:100%}.ii-actions a{padding:12px 14px;font-size:12px;flex:auto}}
+  </style>
 </head>
 <body class="home-public" data-home-design="2026">
   <a class="home-skip" href="#conteudo">Ir para o conteúdo</a>
@@ -41,6 +53,7 @@
       <nav class="home-links" id="home-navigation" aria-label="Navegação principal">
         <a href="#menu-integro">Explorar o Integro</a>
         <a href="#pre-matricula">Pré-matrícula 2027</a>
+        <a href="/inteligence/">Inteligence</a>
         <a href="/integro-box/">Integro Box</a>
         <a href="#portais">Portais</a>
         <a href="#faq">Dúvidas</a>
@@ -76,6 +89,11 @@
     <section id="menu-integro" class="explore-menu" aria-labelledby="explore-title">
       <div class="container">
         <div class="explore-heading"><div><h2 id="explore-title">Explore o Instituto</h2></div></div>
+        <div class="ii-home">
+          <img src="/inteligence/marca.svg" alt="" width="48" height="58" />
+          <div><strong>Integro Inteligence</strong><p>Converse com a IA do Instituto. Escreva, estude e crie imagens.</p></div>
+          <div class="ii-actions"><a href="/inteligence/">Abrir o chat</a><a href="/inteligence/Integro-Inteligence-1.0.apk" download>Baixar para Android</a></div>
+        </div>
         <nav class="explore-grid" aria-label="Explore o Instituto Integro">
           <a class="explore-tile" href="#servicos" data-explore-link="apoio"><span class="explore-icon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M24 14Q13 6 4 12v29q10-7 20 0 10-7 20 0V12q-9-6-20 2v27M11 20h7m-7 7h7m12-7h7m-7 7h7"/></svg></span><span><strong>Atendimentos</strong><small>Reforço, diagnóstico e atendimento individualizado</small></span><b aria-hidden="true"><svg class="menu-arrow" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 18 18 6M6 6h12v12"/></svg></b></a>
           <a class="explore-tile" href="#como-funciona" data-explore-link="metodo"><span class="explore-icon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 33h14m-13 6h12m-10 5h8M16 30c-11-11-5-25 8-25s19 14 8 25l-2 3H18zM24 1v-1M5 9l-3-3m41 3 3-3M1 22h4m38 0h4"/></svg></span><span><strong>Como aprendemos</strong><small>Nosso método, atividades e dia a dia</small></span><b aria-hidden="true"><svg class="menu-arrow" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 18 18 6M6 6h12v12"/></svg></b></a>

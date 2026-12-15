@@ -1,0 +1,12 @@
+private/
+*.p12
+*.jks
+*.keystore
+.env*
+sdk/
+node_modules/
+web/
+dist/
+build/
+grid.js
+icons.js
