@@ -28,7 +28,7 @@
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    [data-etelvina-survey][hidden], #panelRetry[hidden], #boxManagementCard[hidden], #meetingRoomCard[hidden] { display: none !important; }
+    [data-etelvina-survey][hidden], #panelRetry[hidden], #boxManagementCard[hidden] { display: none !important; }
     #panelStatus:not(:empty) { margin: 12px 0; }
 
     body {
@@ -263,7 +263,7 @@
   <meta name="apple-mobile-web-app-title" content="INTEGRO" />
   <link rel="apple-touch-icon" href="/assets/pwa/icon-192.png" />
   <link rel="stylesheet" href="/assets/portal-ui.css?v=20261008-ui2" />
-  <script defer src="/assets/portal-ui.js?v=20261012-box4"></script>
+  <script defer src="/assets/portal-ui.js?v=20261215"></script>
 </head>
 <body data-portal-ui="workspace">
   <div class="topbar">Portal do Parceiro INTEGRO • gestão pedagógica, financeira, cursos e acompanhamento institucional</div>
@@ -314,21 +314,6 @@
       </div>
 
       <div class="grid">
-        <article class="module-card" id="meetingRoomCard" hidden>
-          <div class="module-top">
-            <div class="icon" aria-hidden="true">
-              <svg viewBox="0 0 100 100" fill="none">
-                <rect x="7" y="7" width="86" height="86" rx="21" fill="#105c46"/>
-                <path d="M23 27h42a5 5 0 015 5v17a5 5 0 01-5 5H45L31 65V54h-8a5 5 0 01-5-5V32a5 5 0 015-5Z" fill="#e6f3ec"/>
-                <path d="M74 41h5a4 4 0 014 4v19a4 4 0 01-4 4h-5v10L60 68H45" stroke="#e9c46e" stroke-width="4" stroke-linejoin="round"/>
-                <path d="M30 36h26m-26 9h18" stroke="#18694e" stroke-width="3" stroke-linecap="round"/>
-              </svg>
-            </div>
-            <h3>Sala de reunião</h3>
-          </div>
-          <p>Reúna as coordenações de Finanças e Tecnologia, registre decisões e acompanhe as tarefas.</p>
-          <div class="module-actions"><a class="btn btn-primary" href="./sala-reuniao.html">Entrar na sala</a></div>
-        </article>
         <article class="module-card" id="boxManagementCard" hidden><div class="module-top"><div class="icon" aria-hidden="true">↗</div><span>INTEGRO BOX</span></div><h3>Gestão dos jogos</h3><p>Acessos, tempo de uso, jogos e salas multiplayer por perfil.</p><a class="btn" href="./integro-box.html">Abrir gestão do Integro Box</a></article>
         <article class="module-card">
           <div class="module-top">
@@ -503,40 +488,6 @@
           </div>
         </article>
 
-        <article class="module-card">
-          <div class="module-top">
-            <div class="icon" aria-hidden="true">
-              <svg viewBox="0 0 140 140" role="img">
-                <defs>
-                  <linearGradient id="gradDiag" x1="10%" y1="10%" x2="90%" y2="90%">
-                    <stop offset="0%" stop-color="#169c63" />
-                    <stop offset="100%" stop-color="#bed63a" />
-                  </linearGradient>
-                </defs>
-                <polygon points="83,28 128,73 83,118 38,73" fill="#6d9c14" opacity="0.85"/>
-                <polygon points="78,20 123,65 78,110 33,65" fill="#4d8d11" opacity="0.92"/>
-                <polygon points="70,12 115,57 70,102 25,57" fill="url(#gradDiag)"/>
-                <polygon points="104,14 108,22 116,26 108,30 104,38 100,30 92,26 100,22" fill="#e3bb2b"/>
-                <polygon points="116,26 119,31 124,34 119,37 116,42 113,37 108,34 113,31" fill="#e3bb2b"/>
-                <g>
-                  <circle cx="66" cy="62" r="28" fill="#fff"/>
-                  <circle cx="66" cy="62" r="20" fill="none" stroke="#0e6c46" stroke-width="5"/>
-                  <rect x="80" y="78" width="12" height="28" rx="6" transform="rotate(-45 86 92)" fill="#fff"/>
-                  <rect x="57" y="64" width="7" height="10" rx="2" fill="#0e6c46"/>
-                  <rect x="67" y="56" width="7" height="18" rx="2" fill="#0e6c46"/>
-                  <rect x="77" y="48" width="7" height="26" rx="2" fill="#0e6c46"/>
-                </g>
-              </svg>
-            </div>
-            <h3>Diagnóstico INTEGRO</h3>
-          </div>
-          <p>Gere mapeamentos profundos de aprendizagem e analise os resultados para produzir relatórios de intervenção pedagógica.</p>
-          <div class="module-actions">
-            <a class="btn btn-primary" href="./mapeamento-ia.html">Gerar mapeamento</a>
-            <a class="btn btn-light" href="./analise-mapeamento-ia.html">Analisar mapeamento</a>
-          </div>
-        </article>
-
         <article class="module-card" data-etelvina-survey hidden>
           <div class="module-top">
             <div class="icon" aria-hidden="true">
@@ -594,8 +545,6 @@
           <a class="quick-link" href="./cursos.html#documentos">Boletim e certificado</a>
           <a class="quick-link" href="./financeiro.html#frente-caixa">Frente de caixa</a>
           <a class="quick-link" href="./financeiro.html#relatorios">Relatórios</a>
-          <a class="quick-link" href="./mapeamento-ia.html">Gerar mapeamento</a>
-          <a class="quick-link" href="./analise-mapeamento-ia.html">Analisar mapeamento</a>
           <a class="quick-link" data-etelvina-survey hidden href="./gestao-escolar.html#painel-pesquisa">Apuração da pesquisa</a>
           <a class="quick-link" data-etelvina-survey hidden href="../pesquisa-satisfacao/index.html" target="_blank" rel="noopener">Link para os responsáveis</a>
         </div>
@@ -663,7 +612,6 @@
       loading = true;
       retryBtn.hidden = true;
       managementCard.hidden = true;
-      document.getElementById('meetingRoomCard').hidden = true;
       setEtelvinaSurveyVisibility(false);
       userNameEl.textContent = 'Carregando perfil…';
       userRoleEl.textContent = schoolNameEl.textContent = 'Aguardando perfil…';
@@ -692,7 +640,6 @@
         }
 
         profileReady = true;
-        document.getElementById('meetingRoomCard').hidden = !(profile.active && profile.school_id === 'da5d33a5-616a-4abc-8f88-78f5ecb85cd4');
         userNameEl.textContent = profile.full_name || session.user.email || 'Usuário';
         userRoleEl.textContent = roleLabel(profile.role);
         managementCard.hidden = !['integro_admin', 'diretor'].includes(profile.role);

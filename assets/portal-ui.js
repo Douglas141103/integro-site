@@ -77,9 +77,7 @@
   if (teacher) routes.push(['/portal-professor/planejador-ia.html', 'Planejador com IA', 'spark']);
   if (!family && !teacher) routes.push(
     ['/portal/gestao-escolar.html', 'Gestão escolar', 'school'], ['/portal/financeiro.html', 'Financeiro', 'money'],
-    ['/portal/cursos.html', 'Cursos e turmas', 'book'], ['/portal/presenca-facial.html', 'Presença facial e NFC', 'scan'],
-    ['/portal/documentos-memorandos.html', 'Documentos', 'file'], ['/portal/mapeamento-ia.html', 'Mapeamento com IA', 'spark'],
-    ['/portal/analise-mapeamento-ia.html', 'Análise pedagógica', 'spark']);
+    ['/portal/cursos.html', 'Cursos e turmas', 'book'], ['/portal/presenca-facial.html', 'Presença facial e NFC', 'scan']);
   if(page==='/portal/integro-box.html')routes.push(['/portal/integro-box.html','Gestão do Integro Box','grid']);
   const commands = [];
   routes.forEach(([href, label, glyph]) => {

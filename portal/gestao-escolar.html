@@ -8,7 +8,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./config.js"></script>
-  <script defer src="./gestao-escolar.js?v=20261213-traducao"></script>
+  <script defer src="./gestao-escolar.js?v=20261215"></script>
   <link rel="stylesheet" href="./gestao-diagnosticos.css">
   <script defer src="./vendor/qrcode-generator-1.4.4.js"></script>
   <script type="module" src="./family-access.mjs?v=20261019-1"></script>
@@ -46,7 +46,6 @@
       background: linear-gradient(180deg, #f8fcfa 0%, var(--bg) 100%);
     }
 
-    #meetingRoomLink[hidden] { display: none; }
 
     .topbar {
       display: flex;
@@ -593,7 +592,7 @@
   <link rel="apple-touch-icon" href="/assets/pwa/icon-192.png" />
   <link rel="stylesheet" href="/assets/portal-ui.css?v=20261008-ui2" />
   <link rel="stylesheet" href="/assets/gestao-layout.css?v=20261011-1" />
-  <script defer src="/assets/portal-ui.js?v=20261012-box4"></script>
+  <script defer src="/assets/portal-ui.js?v=20261215"></script>
 </head>
 
 <body data-portal-ui="workspace" data-portal-page="gestao">
@@ -703,26 +702,14 @@
           <small>Veja a porcentagem da cota consumida e o gasto em dólares.</small>
         </button>
 
-        <a class="gestao-nav-button gestao-nav-link" id="meetingRoomLink" hidden href="./sala-reuniao.html">
-          <span class="gestao-nav-icon" aria-hidden="true">✦</span>
-          <strong>Painel</strong>
-          <small>Coordenações e Secretaria-Geral. Acompanhe os protocolos, as revisões e as reuniões.</small>
-        </a>
-
-        <a class="gestao-nav-button gestao-nav-link" href="./documentos-memorandos.html">
-          <span class="gestao-nav-icon">8</span>
-          <strong>Memorandos personalizados</strong>
-          <small>Crie memorandos com IA e gere em Word no modelo timbrado.</small>
-        </a>
-
         <a class="gestao-nav-button gestao-nav-link" href="./presenca-facial.html#nfc">
-          <span class="gestao-nav-icon">9</span>
+          <span class="gestao-nav-icon">8</span>
           <strong>Presença facial e NFC</strong>
           <small>Cadastre rostos e cartões ou registre a frequência.</small>
         </a>
 
         <button class="gestao-nav-button" type="button" data-etelvina-survey hidden data-gestao-tab="painel-pesquisa">
-          <span class="gestao-nav-icon">10</span>
+          <span class="gestao-nav-icon">9</span>
           <strong>Pesquisa de satisfação</strong>
           <small>Acompanhe gráficos, prioridades e respostas das famílias.</small>
         </button>

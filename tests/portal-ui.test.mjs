@@ -17,8 +17,8 @@ function setup(path, mobile = false) {
   w.eval(script);
   return { dom, w, d: w.document, originalControls };
 }
-test('all 17 pages initialize with one shell; existing forms, controls and inline scripts stay intact', () => {
-  assert.equal(pages.length, 17);
+test('all 14 pages initialize with one shell; existing forms, controls and inline scripts stay intact', () => {
+  assert.equal(pages.length, 14);
   for (const page of pages) {
     const { dom, d, w, originalControls } = setup(page);
     const ids = [...d.querySelectorAll('[id]')].map(el => el.id);
@@ -113,4 +113,14 @@ test('all new destinations resolve to repo pages; presentation has no data/netwo
   assert.match(loader, /location.pathname === "\/index.html"/);
   assert.doesNotMatch(loader, /location.pathname.endsWith\("\/index.html"\)/, 'public-site styles must not load on portal sign-in pages');
   dom.window.close();
+});
+
+test('retired workspaces stay out of navigation and quick links', () => {
+  for (const path of ['portal/dashboard.html', 'portal/gestao-escolar.html']) {
+    const {dom,d} = setup(path);
+    for (const a of d.querySelectorAll('a[href]')) {
+      assert.doesNotMatch(a.pathname,/\/(?:sala-reuniao|(?:analise-)?mapeamento-ia|documentos-memorandos)\.html$/);
+    }
+    dom.window.close();
+  }
 });

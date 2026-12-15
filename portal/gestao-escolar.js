@@ -196,18 +196,9 @@
     if (canSeeUsage && usagePanel) {
       usagePanel.hidden = false;
       document.getElementById('apiUsageLink').hidden = false;
-      import('./uso-api.mjs?v=20261213-traducao').then(({ mountUsage }) => mountUsage(usagePanel, client))
+      import('./uso-api.mjs?v=20261215').then(({ mountUsage }) => mountUsage(usagePanel, client))
         .catch(() => { usagePanel.querySelector('[data-api-status]').textContent = 'Não foi possível abrir os medidores. Recarregue a página.'; });
     }
-    const meetingLink = document.getElementById('meetingRoomLink');
-    if (profile.active && profile.school_id) {
-      const panel = document.getElementById('painel-diagnosticos');
-      document.getElementById('diag-link').hidden = false;
-      panel.hidden = false;
-      import('./gestao-diagnosticos.mjs').then(({ mount }) => mount(panel, client))
-        .catch(() => { document.getElementById('diag-status').textContent = 'Não foi possível abrir os diagnósticos. Recarregue a página.'; });
-    }
-    if (meetingLink) meetingLink.hidden = !(profile.active && profile.school_id === 'da5d33a5-616a-4abc-8f88-78f5ecb85cd4');
 
     return true;
   }

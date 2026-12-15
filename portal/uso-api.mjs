@@ -2,12 +2,6 @@ const areas = {
   traducao_voz: ['Tradução · Voz ao vivo', '#13705d'],
   traducao_texto: ['Tradução · Textos', '#4266bc'],
   traducao_quadro: ['Tradução · Quadro', '#634d92'],
-  pedagogico: ['Coordenação pedagógica', '#1e785b'],
-  financas: ['Finanças e investimentos', '#265fa3'],
-  tecnologia: ['Tecnologia e desenvolvimento', '#6747a0'],
-  juridico: ['Jurídico', '#745635'],
-  qualidade: ['Qualidade', '#a23f66'],
-  secretaria_geral: ['Secretaria-geral', '#56712c'],
   quadro_escrita: ['Quadro · Escrita', '#087e84'],
   quadro_equacoes: ['Quadro · Equações', '#4266bc'],
   quadro_resumos: ['Quadro · Resumos', '#91630c'],
@@ -16,8 +10,6 @@ const areas = {
   planejamento: ['Planejamento pedagógico', '#265e65'],
   plano_individual: ['Plano individual do aluno', '#91613a'],
   acompanhamento: ['Perfil e evolução do aluno', '#8a4275'],
-  mapeamento: ['Mapeamento pedagógico', '#576a94'],
-  memorandos: ['Documentos e memorandos', '#916018'],
   satisfacao: ['Pesquisa de satisfação', '#5c772e'],
   jogo_descubra: ['Integro Box · Descubra!', '#a64f51'],
   chat_jogos: ['Integro Box · Moderação', '#35759e']
@@ -73,23 +65,19 @@ const creditPct = new Intl.NumberFormat('pt-BR',{style:'percent',minimumFraction
 const shortDate = iso => iso.split('-').reverse().join('/');
 
 function renderCredit(container,data) {
-  const snapshot = data.conferencia, cycle = data.ciclo;
-  const cycleValid = cycle?.vence && Date.parse(cycle.vence) > Date.parse(data.atualizado);
-  const snapshotValid = snapshot && snapshot.validade >= data.fim;
-  const useSnapshot = snapshotValid || (snapshot && !cycleValid && (!cycle?.vence || snapshot.validade >= new Date(cycle.vence).toISOString().slice(0,10)));
+  const snapshot = data.conferencia;
   const block = node('section','api-credit');
   const official = node('a','api-credit-link','Consultar faturamento na OpenAI');
   official.href='https://platform.openai.com/settings/organization/billing/overview';
   official.target='_blank'; official.rel='noopener noreferrer';
-  if (!useSnapshot && !cycle) {
+  if (!snapshot) {
     block.append(node('h3','','Cota sem valor confirmado'),node('p','api-note','É preciso registrar o crédito total e o saldo restante para calcular o percentual consumido.'),official);
     container.replaceChildren(block); return;
   }
-  const limit = n(useSnapshot ? snapshot.credito : cycle.limite);
-  const spent = useSnapshot ? Math.max(0,limit-n(snapshot.saldo)) : n(cycle.liquidado);
-  const reserved = useSnapshot ? 0 : n(cycle.reservado);
-  const active = useSnapshot ? snapshotValid : cycleValid;
-  const end = useSnapshot ? shortDate(snapshot.validade) : cycle.vence ? date.format(new Date(cycle.vence)) : '';
+  const limit = n(snapshot.credito);
+  const spent = Math.max(0,limit-n(snapshot.saldo));
+  const active = snapshot.validade >= data.fim;
+  const end = shortDate(snapshot.validade);
   const title = active ? 'Consumo da cota' : 'Consumo do último ciclo registrado';
   block.append(node('h3','',title));
   if (!active) block.append(node('p','api-note','Cota atual sem saldo confirmado. ' + (end ? 'O ciclo abaixo encerrou em ' + end + '.' : 'A validade deste registro está sem confirmação.')));
@@ -100,13 +88,9 @@ function renderCredit(container,data) {
   function balanceValue(value) {
     return money.format(value) + (limit>0 ? ' · ' + creditPct.format(value/limit) : '');
   }
-  if (useSnapshot) figures.append(detail(active ? 'Saldo na última conferência' : 'Saldo registrado na conferência',balanceValue(n(snapshot.saldo))));
-  else {
-    figures.append(detail('Valor reservado',money.format(reserved)));
-    if (limit>0) figures.append(detail(active ? 'Livre após reservas' : 'Livre ao encerrar o ciclo',balanceValue(Math.max(0,limit-spent-reserved))));
-  }
+  figures.append(detail(active ? 'Saldo na última conferência' : 'Saldo registrado na conferência',balanceValue(n(snapshot.saldo))));
   grid.append(meter,figures); block.append(grid);
-  const source = useSnapshot ? 'Saldo informado pela gestão em ' + date.format(new Date(snapshot.conferido)) + ', às ' + time.format(new Date(snapshot.conferido)) + ' (Manaus).' : 'Fonte: gastos liquidados das coordenações no Portal Integro. As reservas ficam separadas até a liquidação.';
+  const source = 'Saldo informado pela gestão em ' + date.format(new Date(snapshot.conferido)) + ', às ' + time.format(new Date(snapshot.conferido)) + ' (Manaus).';
   block.append(node('p','api-note',source),official);
   container.replaceChildren(block);
 }
