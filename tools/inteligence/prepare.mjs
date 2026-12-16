@@ -25,3 +25,9 @@ fs.copyFileSync("node_modules/exceljs/dist/exceljs.min.js","web/ExcelJS.js")
 fs.copyFileSync('node_modules/pdf-lib/dist/pdf-lib.min.js','web/PDFLib.js')
 fs.copyFileSync('node_modules/@pdf-lib/fontkit/dist/fontkit.umd.min.js','web/fontkit.js')
 fs.appendFileSync('web/licencas.txt','\n\npdf-lib\n'+read('pdf-lib/LICENSE.md')+'\n\n@pdf-lib/fontkit (MIT)\n'+read('pdf-lib/LICENSE.md').replace('2019 Andrew Dillon','Devon Govett and fontkit contributors')+'\n\nInter\n'+fs.readFileSync('fonts/OFL.txt','utf8'))
+fs.copyFileSync('node_modules/pdfjs-dist/build/pdf.min.mjs','web/ReadPDF.js')
+fs.copyFileSync('node_modules/pdfjs-dist/build/pdf.worker.min.mjs','web/ReadWorker.js')
+for(const lib of ['mathjax-full','pdfjs-dist','mhchemparser','fflate']){
+ const license=fs.readdirSync('node_modules/'+lib).find(n=>/^licen[cs]e/i.test(n))
+ if(license)fs.appendFileSync('web/licencas.txt','\n\n'+lib+'\n'+read(lib+'/'+license))
+}

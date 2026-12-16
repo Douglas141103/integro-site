@@ -380,3 +380,60 @@ header{gap:10px}
 }
 @media(max-height:690px) and (min-height:576px){#ideas{margin-top:12px;gap:6px}#earth{height:94px;width:178px}#body{padding-bottom:10px}#ideas button{height:34px}}
 @media(max-width:365px){.fileBar button,.fileBar .primary{font-size:11.5px;padding:9px 6px}#lesson h3{font-size:17px}#ideas button{gap:5px;padding:0 7px}}
+.formula{max-width:100%;color:#101e22;overflow-x:auto;overflow-y:hidden;vertical-align:middle;scrollbar-width:thin;line-height:1.2;letter-spacing:normal;cursor:pointer}
+.formula.inlineMath{display:inline-block;padding:3px 1px;max-width:100%}
+.formula.blockMath{display:block;padding:9px 0;margin:4px 0}
+.formula img,.ask .formula img{max-width:none;display:block;object-fit:contain;flex:none;margin:0;border-radius:0}
+.blockMath img,.ask .blockMath img{margin:auto}
+.formula.invalidMath{font-family:monospace;white-space:pre-wrap}
+.ask .formula{max-width:100%;white-space:normal}
+.tools button.fx{padding:0 9px;font-family:Georgia,serif;font-style:italic;color:var(--dark);font-size:18px;font-weight:700}
+#texInput{margin-top:18px;min-height:85px;padding:12px;border-radius:12px;border:1px solid var(--border);font-family:monospace;letter-spacing:0;font-size:14px}
+#texView{min-height:88px;background:#f3faf7;display:grid;grid-template-columns:minmax(0,1fr);align-items:center;margin:12px 0;padding:10px 14px;border-radius:12px;font-size:17px}
+@media(max-width:770px){.tools [data-act=auto]{display:none}.tools .fx{margin-left:auto;margin-right:4px}.tools [data-act=files] span{display:none}.tools [data-act=files]{width:33px;justify-content:center;padding-inline:4px}}
+#meter{width:auto;min-width:82px;padding:3px 5px;gap:5px;flex-flow:row nowrap;align-items:center;justify-content:center}
+#meter>span{display:flex;flex-flow:column;align-items:flex-start;gap:1px;line-height:1.1}
+#meter>span>span:first-child{font-size:11px;color:#52655d;font-weight:600}
+#meter #count{font-size:14px;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+#meter .dial{width:51px;height:33px;fill:none;stroke:none;stroke-width:7;stroke-linecap:butt}
+#arm{transform-origin:40px 41px;transform:rotate(-90deg);transition:transform .45s ease}
+#body{justify-content:safe center}
+#modeRow,.eduLine,.modeBar,.modelRow,.modelPick{display:flex;align-items:center;min-width:0;gap:7px}
+#modeRow,.eduLine{justify-content:space-between;margin:0 1px 8px}
+.modeBar{background:#f0f5f2;border:1px solid #e3ebe6;border-radius:24px;padding:3px;gap:1px;flex:none}
+#modeRow button,.eduLine button,.modelPick{font-size:13px;font-weight:570;gap:6px;min-width:0;white-space:nowrap;border-radius:20px;padding:8px 12px;color:#436256}
+#modeRow svg,.eduLine svg{width:16px;height:16px;flex:none}
+#modeRow [aria-pressed=true]{background:var(--dark);color:white;box-shadow:0 1px 4px #06583424}
+#modeRow #modelsLink,#eduSettings{color:var(--dark);background:#eef8f3;max-width:50%}
+#modelLabel,#typeLabel,#eduGrade{overflow:hidden;text-overflow:ellipsis}
+#eduGrade{font-weight:450;opacity:.85}
+#eduCost{font-size:12px;color:#50645a}
+.pedagogy #earth{max-height:122px;max-width:224px}
+.pedagogy .tools [data-act=image],.pedagogy .tools [data-act=files],.pedagogy #ideas button:not([data-act=activity]){display:none}
+.pedagogy #compose{border-color:#afd7c2}
+#modal #modelForm,#modal #pedForm,.modelList{display:grid;grid-template-columns:minmax(0,1fr);gap:13px;margin-block:13px}
+#modelForm label,#pedForm label{display:flex;flex-direction:column;gap:6px;font-weight:560;font-size:13px}
+#modelForm select,#pedForm select,#modelForm textarea{font:inherit;font-size:15px;font-weight:400;color:var(--ink);background:#fff;border:1px solid #c9d8ce;border-radius:11px;padding:11px;width:100%;min-width:0;resize:vertical}
+#modal label.checkline{flex-direction:row;align-items:center;gap:9px;cursor:pointer}
+#modal .checkline input{width:18px;height:18px;margin:0;accent-color:var(--dark)}
+.modelList{gap:4px}
+.modelRow .modelPick,.modelList>.modelPick{flex:1;justify-content:flex-start;text-align:left;white-space:normal;padding:12px;border-radius:13px;gap:9px}
+.modelPick strong,.modelPick small{display:block;overflow-wrap:anywhere}
+.modelPick.chosen{background:#e2f5ec;color:#005e3e}
+.modelPick svg{flex:none}
+.teacherKey .fileBar{margin:12px 0 3px}
+.guidance strong.raw{display:block;margin-top:12px}
+.noArt{font-size:13px;color:#875300}
+@media(max-width:600px){
+ #modeRow button,.eduLine button{padding:7px 9px;font-size:12px;gap:4px}
+ .eduLine{flex-wrap:wrap;gap:5px}
+ #eduSettings{max-width:100%;padding:5px 6px}
+ #eduCost{font-size:11.5px;padding-left:3px}
+ .pedagogy #earth{max-height:92px;max-width:175px}
+ #meter{gap:3px;padding:2px}
+ #meter .dial{width:45px;height:30px}
+}
+@media(max-width:375px){#modeChat svg,.modeBar #modeEdu svg{display:none}#modeRow button{padding-inline:7px}}
+@media(max-height:510px){.chat #modeRow{margin-bottom:3px}.chat #modeRow button{padding-block:4px}.chat .eduLine{flex-wrap:nowrap;margin-bottom:3px}.chat #eduCost{font-size:10px;max-width:50%}.chat footer{display:none}}
+
+.dialHelp{display:block;margin-bottom:16px}

@@ -196,7 +196,6 @@ O e-mail do responsável e a data de nascimento do aluno devem coincidir com o c
 Abrir portal|Abrir portal|Schulportal öffnen|Open portal
 Já confirmei|Ya confirmé|Schon bestätigt|I’ve confirmed
 Aguardando a confirmação do responsável.|Esperando la confirmación del responsable.|Bestätigung durch die Eltern steht noch aus.|Waiting for the guardian’s confirmation.
-
 Testar arquivos|Probar archivos|Dateien testen|Test files
 Baixe os exemplos para testar o salvamento neste dispositivo. Eles não usam mensagens da sua cota.|Descarga los ejemplos para probar cómo se guardan en este dispositivo. No consumen mensajes de tu cuota.|Lade die Beispiele herunter, um das Speichern auf diesem Gerät zu testen. Dabei wird dein Nachrichtenkontingent nicht verbraucht.|Download the samples to test saving on this device. They won’t use your message allowance.
 Pauta de reunião|Agenda de la reunión|Tagesordnung|Meeting agenda
@@ -257,7 +256,7 @@ Ensino Médio|Bachillerato|Oberstufe|High school
 EJA|Educación de adultos|Erwachsenenbildung|Adult education
 Digite a etapa da sua turma ou escolha uma sugestão.|Escribe tu curso o selecciona una sugerencia.|Gib eine Stufe ein oder wähle einen Vorschlag.|Type a grade or choose a suggestion.
 De 1 a 15 questões.|De 1 a 15 preguntas.|1 bis 15 Aufgaben.|1 to 15 questions.
-O PDF inclui espaço para resolver as questões. A análise pedagógica fica só no chat. A geração usa uma mensagem.|El PDF incluye espacio para resolver las preguntas. El análisis queda en el chat. Se consume un mensaje.|Das PDF enthält Platz für Lösungen. Die didaktische Analyse bleibt im Chat. Es wird eine Nachricht verwendet.|The PDF includes space for answers. Teaching notes stay in the chat. This uses one message.
+O PDF inclui espaço para resolver as questões. A análise pedagógica fica só no chat. A geração usa 3 mensagens.|El PDF incluye espacio para resolver las preguntas. El análisis queda en el chat. Se consumen 3 mensajes.|Das PDF enthält Platz für Lösungen. Die didaktische Analyse bleibt im Chat. Es werden 3 Nachrichten verwendet.|The PDF includes space for answers. Teaching notes stay in the chat. This uses 3 messages.
 Etapa|Paso|Schritt|Step
 Continuar|Continuar|Weiter|Continue
 Gerar atividade|Generar actividad|Erstellen|Generate worksheet
@@ -266,3 +265,73 @@ Aumentar|Aumentar|Erhöhen|Increase
 Digite pelo menos dois caracteres.|Escribe al menos dos caracteres.|Gib mindestens zwei Zeichen ein.|Enter at least two characters.
 questão|pregunta|Aufgabe|question
 questões|preguntas|Aufgaben|questions
+Uso|Uso|Nutzung|Usage
+O ponteiro mostra a maior porcentagem usada entre mensagens e imagens.|El indicador muestra el mayor porcentaje de uso entre mensajes e imágenes.|Der Zeiger zeigt den höheren Verbrauch von Nachrichten und Bildern in Prozent.|The needle shows the higher percentage used for messages or images.
+Chat|Chat|Chat|Chat
+Pedagógico|Pedagógico|Unterricht|Teaching
+Meus modelos|Mis plantillas|Meine Vorlagen|My templates
+Material pedagógico|Material didáctico|Unterrichtsmaterial|Teaching material
+3 mensagens por documento|3 mensajes por documento|3 Nachrichten pro Dokument|3 messages per document
+Cada ilustração gerada usa uma imagem.|Cada ilustración usa una imagen.|Jede erstellte Illustration zählt als ein Bild.|Each illustration uses one image.
+Cada documento usa 3 mensagens. Cada ilustração gerada usa 1 imagem. Baixar novamente é grátis.|Cada documento usa 3 mensajes. Cada ilustración usa 1 imagen. Volver a descargar es gratis.|Jedes Dokument kostet 3 Nachrichten. Jede Illustration zählt als 1 Bild. Weitere Downloads sind kostenlos.|Each document uses 3 messages. Each illustration uses 1 image. Repeat downloads are free.
+Automático|Automático|Automatisch|Automatic
+Plano de aula|Plan de clase|Unterrichtsplan|Lesson plan
+Sequência didática|Secuencia didáctica|Unterrichtsreihe|Teaching sequence
+Explicação|Explicación|Erklärung|Explanation
+Exemplos resolvidos|Ejemplos resueltos|Lösungsbeispiele|Worked examples
+Explicação e exercícios|Explicación y ejercicios|Erklärung und Übungen|Explanation and practice
+Avaliação|Evaluación|Lernkontrolle|Assessment
+Gabarito comentado|Solucionario comentado|Kommentierte Lösungen|Annotated answer key
+Rubrica de avaliação|Rúbrica de evaluación|Bewertungsraster|Assessment rubric
+Adaptação pedagógica|Adaptación didáctica|Differenzierung|Learning adaptations
+Projeto|Proyecto|Projekt|Project
+Relatório pedagógico|Informe pedagógico|Lernbericht|Learning report
+Série ou etapa|Grado o etapa|Klasse oder Stufe|Grade or level
+Tipo de material|Tipo de material|Materialart|Material type
+Ilustração|Ilustración|Abbildung|Illustration
+Sem imagem|Sin imagen|Ohne Bild|No image
+1 imagem|1 imagen|1 Bild|1 image
+Imagem se necessária|Imagen si hace falta|Bild bei Bedarf|Image if needed
+Incluir ilustração|Incluir ilustración|Mit Abbildung|Include illustration
+Gabarito em arquivo separado|Solucionario por separado|Lösungen in separater Datei|Separate answer key
+Aplicar|Aplicar|Übernehmen|Apply
+Descreva o material para sua turma…|Describe el material para tu clase…|Beschreibe das Material für deine Klasse…|Describe the material for your class…
+Fixe um modelo para usar sempre ou permita que o Intelligence escolha conforme o pedido.|Fija una plantilla o deja que Intelligence elija según tu solicitud.|Lege eine Vorlage fest oder lass Intelligence passend zur Anfrage wählen.|Pin a template or let Intelligence choose one based on the request.
+Escolha automática|Selección automática|Automatische Auswahl|Automatic selection
+Editar modelo|Editar plantilla|Vorlage bearbeiten|Edit template
+Criar ou importar modelo|Crear o importar plantilla|Vorlage erstellen oder importieren|Create or import template
+Os modelos ficam na sua conta. Revise os dados pessoais antes de salvar.|Las plantillas se guardan en tu cuenta. Revisa los datos personales antes de guardar.|Vorlagen sind in deinem Konto gespeichert. Prüfe persönliche Daten vor dem Speichern.|Templates are stored in your account. Check for personal data before saving.
+Novo modelo|Nueva plantilla|Neue Vorlage|New template
+Importar PDF, Word ou texto|Importar PDF, Word o texto|PDF, Word oder Text importieren|Import PDF, Word or text
+O app extrai o texto e a sequência das seções. Confira o conteúdo e ajuste a aparência abaixo.|La aplicación extrae el texto y el orden de las secciones. Revisa el contenido y ajusta el aspecto.|Die App liest Text und Abschnittsfolge aus. Prüfe den Inhalt und passe die Gestaltung an.|The app extracts text and section order. Review the content and adjust the appearance below.
+Nome do modelo|Nombre de plantilla|Name der Vorlage|Template name
+Cabeçalho|Encabezado|Kopfzeile|Header
+Estrutura e orientações|Estructura e instrucciones|Struktur und Hinweise|Structure and instructions
+Ex. Objetivo, explicação breve, dois exemplos e exercícios.|Ej. Objetivo, explicación breve, dos ejemplos y ejercicios.|Z. B. Lernziel, kurze Erklärung, zwei Beispiele und Übungen.|E.g. Objective, short explanation, two examples and exercises.
+Rodapé|Pie de página|Fußzeile|Footer
+Cor do PDF|Color del PDF|PDF-Farbe|PDF color
+Verde|Verde|Grün|Green
+Azul|Azul|Blau|Blue
+Preto e branco|Blanco y negro|Schwarzweiß|Black and white
+Usar sempre neste modo|Usar siempre en este modo|In diesem Modus immer verwenden|Always use in this mode
+Salvar modelo|Guardar plantilla|Vorlage speichern|Save template
+Excluir modelo|Eliminar plantilla|Vorlage löschen|Delete template
+Excluir modelo?|¿Eliminar plantilla?|Vorlage löschen?|Delete template?
+Importei os primeiros 9.500 caracteres. Revise o modelo.|Importé los primeros 9500 caracteres. Revisa la plantilla.|Die ersten 9.500 Zeichen wurden importiert. Prüfe die Vorlage.|Imported the first 9,500 characters. Review the template.
+Use um DOCX, PDF com texto, TXT ou MD de até 10 MB.|Usa DOCX, PDF con texto, TXT o MD de hasta 10 MB.|Verwende DOCX, PDF mit Text, TXT oder MD bis 10 MB.|Use a DOCX, text-based PDF, TXT or MD up to 10 MB.
+Modelo salvo.|Plantilla guardada.|Vorlage gespeichert.|Template saved.
+Você pode salvar até 35 modelos.|Puedes guardar hasta 35 plantillas.|Du kannst bis zu 35 Vorlagen speichern.|You can save up to 35 templates.
+Gabarito do professor|Solucionario docente|Lösungen für Lehrkräfte|Teacher answer key
+Salvar PDF|Guardar PDF|PDF speichern|Save PDF
+Cota de imagens esgotada. O documento foi gerado sem ilustração.|Cuota agotada. Se creó el documento sin ilustración.|Bildkontingent verbraucht. Das Dokument wurde ohne Abbildung erstellt.|Image quota reached. The document was created without an illustration.
+A ilustração não ficou disponível. Nenhuma imagem foi descontada.|La ilustración no está disponible. No se descontó ninguna imagen.|Die Illustration war nicht verfügbar. Kein Bild wurde abgezogen.|The illustration was unavailable. No image credit was used.
+Preparando o material…|Preparando el material…|Material wird vorbereitet…|Preparing material…
+Fórmula em LaTeX|Fórmula en LaTeX|LaTeX-Formel|LaTeX formula
+Matemática|Matemáticas|Mathematik|Math
+Física|Física|Physik|Physics
+Química|Química|Chemie|Chemistry
+Digite a fórmula…|Escribe la fórmula…|Formel eingeben…|Enter a formula…
+Copiar LaTeX|Copiar LaTeX|LaTeX kopieren|Copy LaTeX
+Inserir na mensagem|Insertar en el mensaje|In Nachricht einfügen|Insert in message
+Confira a fórmula e os delimitadores.|Revisa la fórmula y los delimitadores.|Prüfe die Formel und die Begrenzungszeichen.|Check the formula and its delimiters.
+No Chat, cada arquivo usa 1 mensagem. Uma atividade no modo Pedagógico usa 3. Salvar e compartilhar são gratuitos.|En el chat, cada archivo usa 1 mensaje. Una actividad pedagógica usa 3. Guardar y compartir es gratis.|Im Chat kostet eine Datei 1 Nachricht. Ein Arbeitsblatt im Unterrichtsmodus kostet 3. Speichern und Teilen sind kostenlos.|In Chat each file uses 1 message. A worksheet in Teaching mode uses 3. Saving and sharing are free.

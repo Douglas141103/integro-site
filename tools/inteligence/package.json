@@ -11,13 +11,15 @@
     "fflate": "^0.8.4",
     "lucide-static": "^1.92.0",
     "marked": "^16.4.2",
+    "mathjax-full": "^3.2.2",
     "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^4.10.38",
     "temml": "^0.14.1",
     "topojson-client": "^3.1.0",
     "world-atlas": "^2.0.2"
   },
   "private": true,
   "scripts": {
-    "build": "node prepare.mjs && esbuild pdf.js --loader:.ttf=binary --bundle --minify --target=chrome95 --global-name=PrintLib --outfile=web/PrintLib.js && esbuild word.js --bundle --minify --target=chrome95 --global-name=WordLib --outfile=web/WordLib.js && esbuild main.js --loader:.txt=text --bundle --minify --target=chrome95 --outfile=web/intelligence.js"
+    "build": "node prepare.mjs && esbuild mathjax.js --bundle --minify --target=chrome95 --global-name=FormulaSVG --outfile=web/FormulaSVG.js && esbuild pdf.js --loader:.ttf=binary --bundle --minify --target=chrome95 --global-name=PrintLib --outfile=web/PrintLib.js && esbuild word.js --bundle --minify --target=chrome95 --global-name=WordLib --outfile=web/WordLib.js && esbuild main.js --loader:.txt=text --bundle --minify --target=chrome95 --outfile=web/intelligence.js"
   }
 }

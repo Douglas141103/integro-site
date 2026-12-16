@@ -1,4 +1,5 @@
 // Downloads stay on this device. No third-party conversion or uploaded files.
+import {separate,raster} from './formulas.js'
 import {marked} from 'marked'
 import {sheetValues} from './spreadsheet.mjs'
 function text(tokens){return (tokens||[]).map(t=>t.type==='br'||(t.type==='html'&&/^<br\s*\/?\s*>$/i.test(t.text))?'\n':t.tokens?text(t.tokens):t.text||'').join('').trim()}
@@ -8,7 +9,7 @@ const dark='142A20',green='006C46'
 const scripts={}
 function loadLib(lib){
  if(!scripts[lib])scripts[lib]=new Promise((ok,fail)=>{
-  const tag=document.createElement('script');tag.src=lib+'.js?v=120'
+  const tag=document.createElement('script');tag.src=lib+'.js?v=130'
   tag.onerror=()=>{delete scripts[lib];tag.remove();fail(Error(lib))}
   tag.onload=()=>window[lib]?ok(window[lib]):tag.onerror()
   document.head.append(tag)
@@ -54,9 +55,17 @@ async function book(s,label,lang){
  }
  return new Uint8Array(await wb.xlsx.writeBuffer())
 }
-async function word(s){
+async function word(s,items,meta,image){
  const d=await loadLib('WordLib'),body=[]
- const glyphs=(value,style)=>String(value).split('\n').map((text,i)=>new d.TextRun({...style,text,break:i?1:undefined}))
+ const green=meta?.color==='blue'?'185890':meta?.color==='mono'?'222222':'006C46'
+ const glyphs=(value,style)=>String(value).split(/(⟬II\d+⟭|\n)/g).map(text=>{
+  const item=items[Number(text.match(/^⟬II(\d+)⟭$/)?.[1])-1]
+  if(item?.png){
+   const scale=Math.min(item.display?10.2:8,550/item.w,90/item.h)
+   return new d.ImageRun({type:'png',data:item.png,transformation:{width:Math.ceil(item.w*scale),height:Math.ceil(item.h*scale)}})
+  }
+  return new d.TextRun({...style,text:item?.raw||(text==='\n'?'':text),break:text==='\n'?1:undefined})
+ })
  function inline(tokens,style){
   return tokens.flatMap(t=>{
    if(t.type==='br'||(t.type==='html'&&/^<br\s*\/?\s*>$/i.test(t.text)))return [new d.TextRun({...style,break:1})]
@@ -110,7 +119,14 @@ async function word(s){
    }else if(t.text)body.push(para(t.tokens||[t]))
   }
  }
- append(parse(s))
+ append(parse(s.replace(/\[\[(LINES|MATH)\]\]/g,(_,kind)=>'\n\n'+(('\\_'.repeat(55)+'\n\n').repeat(kind==='MATH'?6:3)))))
+ if(image){
+  const data=Uint8Array.from(atob(image),c=>c.charCodeAt(0))
+  const shape=new d.ImageRun({type:image.startsWith('iVBOR')?'png':'jpg',data,transformation:{width:196,height:196}})
+  body.splice(Math.min(body.length,1),0,new d.Paragraph({alignment:'center',children:[shape]}),para([{type:'text',text:meta?.caption||''}],{alignment:'center'},{italics:true,size:18}))
+ }
+ if(meta?.header)body.unshift(para([{type:'text',text:meta.header}],{keepNext:true},{bold:true,color:green,size:20}))
+ if(meta?.footer)body.push(para([{type:'text',text:meta.footer}],{},{color:green,size:18}))
  const doc=new d.Document({creator:'Integro Intelligence',sections:[{properties:{page:{margin:{top:1160,bottom:1160,left:1260,right:1260}}},children:body}]})
  return new Uint8Array(await (await d.Packer.toBlob(doc)).arrayBuffer())
 }
@@ -169,14 +185,18 @@ function forWord(w){
  }
  return lines.join('\n\n').replaceAll('_','\\_')
 }
-export async function saveDocument(s,type,label,lang='pt-BR',share=false,worksheet=null){
- const tokens=parse(s)
- let bytes
+export async function saveDocument(s,type,label,lang='pt-BR',share=false,worksheet=null,teaching=null,image=null){
+ const items=[]
+ const prep=v=>separate(String(v||'').replace(/[\u{1F300}-\u{1FAFF}\uFE0F\u200D]/gu,'').trim().replace(/^→\s+/,''),items)
+ if(worksheet)worksheet={...worksheet,title:prep(worksheet.title),intro:prep(worksheet.intro),items:worksheet.items.map(t=>({...t,prompt:prep(t.prompt),choices:(t.choices||[]).map(prep)}))}
+ else if(type!=='xlsx')s=prep(s)
+ let tokens=parse(worksheet?'':s),bytes
+ if(items.length)await raster(items)
  if(type==='pdf'){
   const [printer]=await Promise.all(['PrintLib','PDFLib','fontkit'].map(loadLib))
-  bytes=await printer.generate(tokens,worksheet,lang)
- }else if(type==='docx')bytes=await word(worksheet?forWord(worksheet):s)
+  bytes=await printer.generate(tokens,worksheet,lang,items,teaching,image)
+ }else if(type==='docx')bytes=await word(worksheet?forWord(worksheet):s,items,teaching,image)
  else bytes=await book(s,label,lang)
  const title=tokens.find(t=>t.type==='heading')
- return transfer(bytes,type,fileName(worksheet?.title||(title?text(title.tokens):'')),share)
+ return transfer(bytes,type,fileName((worksheet?.title||(title?text(title.tokens):'')).replace(/⟬II\d+⟭/g,'')),share)
 }

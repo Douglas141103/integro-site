@@ -1,4 +1,4 @@
-# Integro Intelligence 1.2.0
+# Integro Intelligence 1.3.0
 
 A aplicação publicada em /intelligence/ e o APK compartilham a interface e a conta. A URL /inteligence/ redireciona para o endereço atualizado. O esquema PostgreSQL, a função e o pacote do Android mantêm os nomes internos anteriores para preservar as contas, o histórico e as atualizações.
 
@@ -38,8 +38,20 @@ Use node --test spreadsheet.test.mjs para validar o conversor. As planilhas mant
 
 O login aceita o usuário ou o e-mail cadastrado com a senha atual. Se mais de um aluno usar o e-mail do responsável, cada aluno deve usar seu nome de usuário. A recuperação continua exigindo os dados do titular e o código. As cotas mensais passaram a 400 mensagens e 22 imagens por conta comum, e 500 mensagens e 22 imagens por aluno com vínculo ativo. A alteração preserva os contadores, os créditos comprados e os tetos financeiros.
 
-Ao escolher Criar atividade, informe tema, série, dificuldade, formato e número de questões, de 1 a 15. A função valida esses dados antes de reservar uma mensagem. Uma primeira chamada à IA prepara a síntese pedagógica. A segunda cria o material estruturado. O custo das duas etapas entra no registro do pedido. A análise aparece separadamente no chat. A ficha do aluno pode ser salva em PDF e exportada para Word. O histórico guarda a estrutura no campo worksheet, inclusive as opções de formato usadas ao refazer uma atividade.
+Ao escolher Criar atividade, informe tema, série, dificuldade, formato e número de questões, de 1 a 15. A função valida esses dados antes de reservar a cota da atividade. Uma primeira chamada à IA prepara a síntese pedagógica. A segunda cria o material estruturado. O custo das duas etapas entra no registro do pedido. A análise aparece separadamente no chat. A ficha do aluno pode ser salva em PDF e exportada para Word. O histórico guarda a estrutura no campo worksheet, inclusive as opções de formato usadas ao refazer uma atividade.
 
 A criação do PDF ocorre localmente. Os arquivos tipográficos em fonts são subconjuntos de Inter, com licença em OFL.txt. O menu de ajuda permite testar o PDF, o Word e o Excel sem usar a cota. No navegador, o compartilhamento usa a API disponível no dispositivo ou baixa o arquivo. No Android, o aplicativo entrega uma URI de leitura temporária ao app escolhido. O provedor não é exportado. A cópia em cache expira após 24 horas e é removida na próxima inicialização.
 
 Para validar esta versão, confirme o login pelas duas opções, a recusa de uma senha inválida e os limites mensais. Use uma atividade mista de frações para o 6º ano. Confira a análise, a quantidade de itens e as áreas de resposta. Reabra o histórico e salve o PDF novamente. O contador deve permanecer igual. Verifique o compartilhamento com um aplicativo escolhido pelo usuário e o cancelamento do seletor de arquivos.
+
+## Versão 1.3.0
+
+O seletor de modo fica junto ao campo de mensagem. No Chat a resposta de texto usa uma mensagem. No modo Pedagógico o servidor reserva três por material, inclusive quando é preciso combinar o saldo mensal com a recarga. O professor pode incluir um gabarito separado no mesmo pedido. A ilustração opcional consome uma unidade da cota de imagens se for entregue. Uma falha na ilustração mantém o material de texto e devolve a unidade de imagem. Uma falha no documento libera as cotas reservadas.
+
+O medidor usa a maior fração consumida das duas cotas mensais. O amarelo começa em 60% e o vermelho em 85%. Toque em Uso para conferir os números e os saldos de recarga.
+
+Em Meus modelos, salve a estrutura de um documento e defina cabeçalho, rodapé, série, tipo e cor. A importação aceita TXT, MD, DOCX ou PDF com texto selecionável, até 10 MB. A leitura é local, limitada a 16 páginas de PDF e 9.500 caracteres. O modelo salvo contém o texto revisado e as configurações. Não há OCR nem cópia fiel de diagramação e logotipos. O modelo fixo acompanha a conta. A seleção automática considera a série e o tipo. Revise eventuais dados pessoais antes de salvar.
+
+Em cada pedido pedagógico, uma etapa de análise define objetivo, conhecimentos prévios, dificuldade, intervenções, evidência de aprendizagem e estrutura. A etapa seguinte gera o documento. O roteiro de atividade coleta tema, série, dificuldade, formato e quantidade. A análise e o gabarito complementar ficam fora do arquivo do aluno.
+
+O botão ƒx oferece exemplos e prévia local de LaTeX. A conversa usa SVG gerado por MathJax, com suporte a mhchem. O Word e o PDF usam imagens de alta resolução para as fórmulas. Para editar uma expressão, toque nela na resposta e copie o LaTeX. Teste frações, raízes, expoentes e reações, inclusive no histórico. Confira os arquivos exportados e a separação dos gabaritos antes de distribuir o material.

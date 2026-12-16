@@ -1,3 +1,5 @@
+import {importPattern} from './models.js'
+import {separate,visual} from './formulas.js'
 import {startActivity} from './activity.js'
 import {saveDocument,savePicture} from './office.js'
 import {lang,language,translateUI,tr,proof,purpose,forgetProof} from './locale.js'
@@ -21,7 +23,7 @@ put('id',visitor)
 let token=get('session')||'',user=null,usage=null,thread=null,threads=[],context=[],active=false,image=false,photo='',toastTimer,gen=0,loaded=true
 let stopGlobe=globe($('#earth'))
 if(!proof&&!matchMedia('(prefers-reduced-motion:reduce)').matches)splash()
-const errors={contact:'Confira o e-mail e a data de nascimento.',link:'O link expirou ou os dados não conferem.',mail:'Não foi possível enviar o link. Tente mais tarde ou use seu código.',pix:'Não foi possível consultar o Pix. Confira o histórico antes de tentar novamente.',pending:'Há um Pix em aberto. Aguarde a confirmação ou a expiração.',limitcost:'O limite de custo da franquia foi atingido.',quota:'Você usou a cota mensal deste recurso.',name:'Informe seu nome.',input:'Verifique os campos.',member:'Entre ou crie uma conta para usar este recurso.',fields:'Use de 3 a 32 caracteres no usuário e pelo menos 8 na senha (até 72 bytes).',login:'Usuário ou senha incorretos.',taken:'Este nome de usuário já está em uso.',code:'Verifique o usuário e o código de recuperação.',rate:'Muitas tentativas nesta rede. Tente mais tarde.',busy:'Há um pedido em andamento. Aguarde a conclusão.',session:'Sua sessão expirou. Entre novamente.',missing:'Conversa ou imagem indisponível.',length:'Sua mensagem ultrapassou o limite. Reduza o texto e tente outra vez.',photo:'Escolha uma imagem JPG, PNG ou WebP menor.',budget:'O limite compartilhado para este recurso foi atingido neste mês.',provider:'Não foi possível gerar a resposta. Tente de novo em instantes.',service:'O serviço está indisponível no momento. Tente novamente.',safety:'Esse pedido foi recusado. Tente outra descrição.',network:'Não foi possível conectar. Verifique sua internet e tente novamente.'}
+const errors={modelLimit:'Você pode salvar até 35 modelos.',contact:'Confira o e-mail e a data de nascimento.',link:'O link expirou ou os dados não conferem.',mail:'Não foi possível enviar o link. Tente mais tarde ou use seu código.',pix:'Não foi possível consultar o Pix. Confira o histórico antes de tentar novamente.',pending:'Há um Pix em aberto. Aguarde a confirmação ou a expiração.',limitcost:'O limite de custo da franquia foi atingido.',quota:'Você usou a cota mensal deste recurso.',name:'Informe seu nome.',input:'Verifique os campos.',member:'Entre ou crie uma conta para usar este recurso.',fields:'Use de 3 a 32 caracteres no usuário e pelo menos 8 na senha (até 72 bytes).',login:'Usuário ou senha incorretos.',taken:'Este nome de usuário já está em uso.',code:'Verifique o usuário e o código de recuperação.',rate:'Muitas tentativas nesta rede. Tente mais tarde.',busy:'Há um pedido em andamento. Aguarde a conclusão.',session:'Sua sessão expirou. Entre novamente.',missing:'Conversa ou imagem indisponível.',length:'Sua mensagem ultrapassou o limite. Reduza o texto e tente outra vez.',photo:'Escolha uma imagem JPG, PNG ou WebP menor.',budget:'O limite compartilhado para este recurso foi atingido neste mês.',provider:'Não foi possível gerar a resposta. Tente de novo em instantes.',service:'O serviço está indisponível no momento. Tente novamente.',safety:'Esse pedido foi recusado. Tente outra descrição.',network:'Não foi possível conectar. Verifique sua internet e tente novamente.'}
 function toast(text){
  const e=$('#toast');clearTimeout(toastTimer)
  if(modal.open){let a=$('#notice')||el('alert',modal);a.id='notice';a.role='alert';a.textContent=text;return}
@@ -41,13 +43,120 @@ async function call(op,info={}){
  if(token!==auth)throw Error('A conta foi alterada.')
  return data
 }
+const kinds={auto:'Automático',activity:'Atividade',plan:'Plano de aula',sequence:'Sequência didática',explanation:'Explicação',examples:'Exemplos resolvidos',guide:'Explicação e exercícios',exam:'Avaliação',key:'Gabarito comentado',rubric:'Rubrica de avaliação',inclusion:'Adaptação pedagógica',project:'Projeto',report:'Relatório pedagógico',meeting:'Pauta de reunião'}
+let edu=false,owner='',library=[],pinned='',prefs={type:'auto',grade:'',art:'auto',key:false}
+function usageDial(){
+ const max=usage?Math.max(usage.used/Math.max(1,usage.limit),(usage.images||0)/Math.max(1,usage.maxImages||0)):0
+ const pct=Math.min(100,Math.round(max*100))
+ $('#count').textContent=usage?pct+'%':'—'
+ $('#arm').style.transform='rotate('+(-90+pct*1.8)+'deg)'
+ $('#count').style.color=pct<60?'#006943':pct<85?'#906000':'#bb3030'
+ $('#meter').title=tr('Uso mensal')
+}
+function paintMode(){
+ app.classList.toggle('pedagogy',edu)
+ $('#modeChat').setAttribute('aria-pressed',String(!edu))
+ $('#modeEdu').setAttribute('aria-pressed',String(edu))
+ $('#eduSettings').hidden=!edu
+ $('#modelsLink').hidden=!edu
+ const selected=library.find(m=>m.id===pinned)
+ $('#modelLabel').textContent=selected?.data.name||tr('Meus modelos')
+ $('#typeLabel').textContent=tr(kinds[prefs.type]||kinds.auto)
+ $('#eduGrade').textContent=prefs.grade||selected?.data.grade||''
+ $('#eduCost').textContent=tr('3 mensagens por documento')+' · '+tr(prefs.art==='no'?'Sem imagem':prefs.art==='yes'?'1 imagem':'Imagem se necessária')
+ $('#eduCost').title=tr('Cada ilustração gerada usa uma imagem.')
+ $('#eduCost').closest('div').hidden=!edu
+ if(edu&&!fileKind)field.placeholder='Descreva o material para sua turma…'
+ if(!edu&&!fileKind&&!image)field.placeholder='Pergunte ao Intelligence…'
+}
+function mode(on){
+ if(active)return
+ if(on&&!user){authForm('login');return}
+ if(edu!==on){setImage(false);selectFile();edu=on}
+ paintMode()
+ if(user)put('edu.'+owner,edu?'1':'0')
+}
+function applyOwner(){
+ if(owner===(user?.handle||''))return
+ owner=user?.handle||'';pinned='';library=[]
+ prefs={type:'auto',grade:'',art:'auto',key:false}
+ edu=!!owner&&get('edu.'+owner)==='1'
+ paintMode()
+ if(owner)syncModels().catch(()=>{})
+}
+async function syncModels(op='models',params={}){
+ const uid=owner
+ const data=await call(op,params)
+ if(uid!==owner)return
+ if(!Array.isArray(data.models))throw Error(errors.service)
+ library=data.models;pinned=data.activeModel||''
+ paintMode()
+}
+const settingsSelect=(name,options,value)=>'<select name="'+name+'">'+Object.entries(options).map(([k,s])=>'<option value="'+k+'" '+(k===value?'selected':'')+'>'+esc(tr(s))+'</option>').join('')+'</select>'
+function configuration(){
+ panel('Material pedagógico','<form id="pedForm"><label>Tipo de material'+settingsSelect('type',kinds,prefs.type)+'</label><label>Série ou etapa<input name="grade" maxlength="80" placeholder="Ex. 6º ano do Ensino Fundamental" value="'+esc(prefs.grade)+'"></label><label>Ilustração'+settingsSelect('art',{auto:'Imagem se necessária',yes:'Incluir ilustração',no:'Sem imagem'},prefs.art)+'</label><label class="checkline"><input type="checkbox" name="key" '+(prefs.key?'checked':'')+'>Gabarito em arquivo separado</label><small>Cada documento usa 3 mensagens. Cada ilustração gerada usa 1 imagem. Baixar novamente é grátis.</small><button class="primary">Aplicar</button></form>')
+ $('#pedForm').onsubmit=e=>{
+  e.preventDefault()
+  const f=new FormData(e.currentTarget)
+  prefs={type:f.get('type'),grade:f.get('grade').trim(),art:f.get('art'),key:f.has('key')}
+  modal.close();paintMode();field.focus()
+ }
+}
+async function modelsMenu(refresh=true){
+ if(refresh)await syncModels()
+ panel('Meus modelos','<p>Fixe um modelo para usar sempre ou permita que o Intelligence escolha conforme o pedido.</p><div class="modelList"><button class="modelPick '+(!pinned?'chosen':'')+'" data-selection="">'+icon(!pinned?'check':'sparkles')+'<span>Escolha automática</span></button>'+
+ library.map(m=>'<div class="modelRow"><button class="modelPick '+(m.id===pinned?'chosen':'')+'" data-selection="'+m.id+'">'+icon(m.id===pinned?'check':'file-text')+'<div><strong class="raw">'+esc(m.data.name)+'</strong><small class="raw">'+esc(tr(kinds[m.data.kind]))+' '+esc(m.data.grade)+'</small></div></button><button class="icon" data-edit="'+m.id+'" aria-label="Editar modelo">'+icon('pen-line')+'</button></div>').join('')+'</div>'+btn('newModel','Criar ou importar modelo','plus','primary')+'<small>Os modelos ficam na sua conta. Revise os dados pessoais antes de salvar.</small>')
+ for(const b of $$('[data-selection]'))b.onclick=async()=>{
+  b.disabled=true
+  try{await syncModels('modelpick',{modelId:b.dataset.selection});modal.close();mode(true)}
+  catch(e){toast(e.message)}finally{b.disabled=false}
+ }
+ for(const b of $$('[data-edit]'))b.onclick=()=>editModel(library.find(m=>m.id===b.dataset.edit))
+}
+function editModel(item={data:{}}){
+ const d=item.data
+ const inp=(name,label,n=80)=>'<label>'+label+'<input name="'+name+'" maxlength="'+n+'" value="'+esc(d[name]||'')+'" '+(name==='name'?'required':'')+'></label>'
+ panel(item.id?'Editar modelo':'Novo modelo','<form id="modelForm"><input hidden type="file" id="patternFile" accept=".docx,.pdf,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain"><button type="button" id="choosePattern" class="listbtn">'+icon('paperclip')+'Importar PDF, Word ou texto</button><small>O app extrai o texto e a sequência das seções. Confira o conteúdo e ajuste a aparência abaixo.</small>'+inp('name','Nome do modelo')+'<label>Tipo de material'+settingsSelect('kind',kinds,d.kind||'auto')+'</label>'+inp('grade','Série ou etapa')+inp('header','Cabeçalho',170)+'<label>Estrutura e orientações<textarea name="pattern" rows="6" maxlength="9500" placeholder="Ex. Objetivo, explicação breve, dois exemplos e exercícios.">'+esc(d.pattern||'')+'</textarea></label>'+inp('footer','Rodapé',105)+'<label>Cor do PDF'+settingsSelect('color',{green:'Verde',blue:'Azul',mono:'Preto e branco'},d.color)+'</label><label class="checkline"><input type="checkbox" name="activate" '+(!item.id||item.id===pinned?'checked':'')+'>Usar sempre neste modo</label><button class="primary">Salvar modelo</button><div class="bottom">'+btn('listModels','Voltar','','link')+(item.id?btn('dropModel','Excluir modelo','','link danger'):'')+'</div></form>')
+ const frm=$('#modelForm'),file=$('#patternFile'),choice=$('#choosePattern')
+ choice.onclick=()=>file.click()
+ file.onchange=async()=>{
+  const f=file.files[0];file.value='';if(!f)return
+  const save=frm.querySelector('.primary')
+  choice.disabled=save.disabled=true
+  try{
+   const result=await importPattern(f)
+   if(!frm.isConnected)return
+   const els=frm.elements
+   els.pattern.value=result.slice(0,9500)
+   if(!els.namedItem('name').value)els.namedItem('name').value=f.name.replace(/\.[^.]+$/,'').slice(0,80)
+   if(!els.header.value)els.header.value=result.split('\n')[0].slice(0,170)
+   if(result.length>9500)toast('Importei os primeiros 9.500 caracteres. Revise o modelo.')
+   els.pattern.focus()
+  }catch{toast('Use um DOCX, PDF com texto, TXT ou MD de até 10 MB.')}
+  finally{choice.disabled=save.disabled=false}
+ }
+ frm.onsubmit=async e=>{
+  e.preventDefault()
+  const data=Object.fromEntries(new FormData(frm)),save=frm.querySelector('.primary')
+  if(!data.name.trim())return
+  save.disabled=true
+  try{
+   await syncModels('modelput',{modelId:item.id,data,activate:!!data.activate})
+   if(item.id&&pinned===item.id&&!data.activate)await syncModels('modelpick',{modelId:''})
+   if(frm.isConnected){modal.close();mode(true);toast('Modelo salvo.')}
+  }catch(e){toast(e.message)}finally{save.disabled=false}
+ }
+ if(item.id)$('[data-act=dropModel]').onclick=()=>{
+  panel('Excluir modelo?', '<p class="raw">'+esc(d.name)+'</p>'+btn('listModels','Cancelar','','link')+btn('removeModel','Excluir modelo','trash-2','listbtn danger'))
+  $('[data-act=removeModel]').onclick=async()=>{try{await syncModels('modelremove',{modelId:item.id});modelsMenu(false)}catch(e){toast(e.message)}}
+ }
+}
+
 let canMail=false
 function state(d){
  if('mailEnabled' in d)canMail=d.mailEnabled
  user=d.user;usage=d.usage;$('#shopLink').hidden=!user;$('#topup').hidden=!user
- $('#count').textContent=usage.used+' / '+usage.limit
- $('.track span').style.width=Math.min(100,100*usage.used/usage.limit)+'%'
- $('#meter').title='Mensagens usadas neste mês. Toque para ver detalhes.'
+ usageDial();applyOwner()
  access.innerHTML=user?btn('account','<b>'+esc(user.name[0].toUpperCase())+'</b><span class="elide">'+esc(user.name)+'</span>'+icon('chevron-down'),'','user','aria-label="Minha conta"'):guestAccess
  field.maxLength=user?8000:1000
 }
@@ -77,7 +186,7 @@ async function load(){
 }
 function resetAuth(){
  token='';put('session','');shopData=null;$('#shopLink').hidden=true;$('#topup').hidden=true;user=null;usage=null;access.innerHTML=guestAccess
- history.replaceChildren();threads=[];$('#count').textContent='— / —';$('.track span').style.width='0'
+ history.replaceChildren();threads=[];usageDial();applyOwner()
  modal.close();clearChat();list()
 }
 function clearChat(){
@@ -154,7 +263,7 @@ function fieldOfChat(s){field.value=s;size()}
 function meter(){
  if(!usage){load();return toast('Consultando o uso mensal…')}
  const meterRow=(label,used,max)=>'<div class="usageLine"><span>'+label+'</span><b>'+used+' / '+max+'</b></div><div class="bar"><div style="width:'+Math.min(100,100*used/max)+'%"></div></div>'
- panel('Uso mensal','<strong>'+(user?user.student?'Aluno do Instituto':'Conta gratuita':'Visitante')+'</strong>'+meterRow('Mensagens',usage.used,usage.limit)+(user?meterRow('Imagens',usage.images,usage.maxImages)+'<div class="credit"><small>Créditos comprados</small>'+bundle(usage.extraMessages||0,usage.extraImages||0,true)+'</div><small>Primeiro usamos a franquia gratuita. Ela renova no dia 1º, pelo horário de Manaus. Créditos comprados acumulam.</small>'+btn('shop','Recarregar','plus','primary')+btn('orders','Histórico de recargas','history')+(user.contact&&!user.student?btn('verify','Verificar matrícula','graduation-cap'):''):btn('signup','Criar conta gratuita','','primary')+btn('login','Já tenho uma conta','','link'))+'<small>O serviço tem limite mensal compartilhado. Créditos não usados permanecem na conta.</small>')
+ panel('Uso mensal','<small class="dialHelp">O ponteiro mostra a maior porcentagem usada entre mensagens e imagens.</small><strong>'+(user?user.student?'Aluno do Instituto':'Conta gratuita':'Visitante')+'</strong>'+meterRow('Mensagens',usage.used,usage.limit)+(user?meterRow('Imagens',usage.images,usage.maxImages)+'<div class="credit"><small>Créditos comprados</small>'+bundle(usage.extraMessages||0,usage.extraImages||0,true)+'</div><small>Primeiro usamos a franquia gratuita. Ela renova no dia 1º, pelo horário de Manaus. Créditos comprados acumulam.</small>'+btn('shop','Recarregar','plus','primary')+btn('orders','Histórico de recargas','history')+(user.contact&&!user.student?btn('verify','Verificar matrícula','graduation-cap'):''):btn('signup','Criar conta gratuita','','primary')+btn('login','Já tenho uma conta','','link'))+'<small>O serviço tem limite mensal compartilhado. Créditos não usados permanecem na conta.</small>')
 }
 function account(){
  panel('Minha conta','<div class="row"><b class="avatar">'+esc(user.name[0].toUpperCase())+'</b><div class="elide"><strong>'+esc(user.name)+'</strong><small>@'+esc(user.handle)+'</small></div></div>'+
@@ -242,12 +351,15 @@ function selectFile(kind=''){
  $('#fileMode').hidden=!kind
  $('#fileMode span').textContent=kind==='activity'?tr('Atividade em PDF'):kind==='pdf'?'PDF':kind==='docx'?'Word · DOCX':'Excel · XLSX'
  if(kind)setImage(false)
- field.placeholder=kind==='docx'||kind==='pdf'?'Descreva o documento…':kind==='xlsx'?'Descreva a planilha…':image?'Descreva a imagem que você quer criar…':'Pergunte ao Intelligence…'
+ field.placeholder=edu&&!kind?'Descreva o material para sua turma…':kind==='docx'||kind==='pdf'?'Descreva o documento…':kind==='xlsx'?'Descreva a planilha…':image?'Descreva a imagem que você quer criar…':'Pergunte ao Intelligence…'
 }
 function filesMenu(){
- panel('Criar arquivo','<p>Criar um arquivo usa uma mensagem. Salvar ou compartilhar é grátis.</p>'+btn('pdf','Documento PDF','file-text')+btn('activity','Criar atividade','graduation-cap')+btn('docx','Documento do Word','file-text')+btn('xlsx','Planilha do Excel','layout-grid')+btn('plain','Somente texto','message-square'))
+ panel('Criar arquivo','<p>No Chat, cada arquivo usa 1 mensagem. Uma atividade no modo Pedagógico usa 3. Salvar e compartilhar são gratuitos.</p>'+btn('pdf','Documento PDF','file-text')+btn('activity','Criar atividade','graduation-cap')+btn('docx','Documento do Word','file-text')+btn('xlsx','Planilha do Excel','layout-grid')+btn('plain','Somente texto','message-square'))
 }
 function tutor(seed={}){
+ seed={...seed}
+ if(user&&!edu)mode(true)
+ if(!seed.grade)seed.grade=prefs.grade||library.find(m=>m.id===pinned)?.data.grade||''
  if(!user)return authForm('signup','Entre ou crie uma conta para usar este recurso.')
  app.classList.remove('open')
  startActivity({panel,modal,icon,esc,seed,submit:(spec,q)=>{
@@ -255,11 +367,12 @@ function tutor(seed={}){
   fieldOfChat(q);send({preventDefault(){}})
  }})
 }
-async function download(answer,type,b,share=false,sheet=null){
+async function download(answer,type,b,share=false,sheet=null,teaching=null,pic=null){
  if(b.disabled)return
  try{
   b.disabled=true
-  const result=await saveDocument(answer,type,tr('Planilha'),lang,share,sheet)
+  const imageData=typeof pic==='function'?await pic():pic
+  const result=await saveDocument(answer,type,tr('Planilha'),lang,share,sheet,teaching,imageData)
   if(result==='downloaded')toast('O arquivo foi baixado. Compartilhe pela pasta de downloads.')
  }
  catch{toast('Erro ao criar o arquivo. Tente novamente.')}
@@ -277,26 +390,53 @@ function testFiles(){
  $('#modal [data-act=sampleExcel]').onclick=e=>download(sheet,'xlsx',e.currentTarget)
 }
 function downloads(root,x,actions){
+ const mainBody=root.querySelector('.prose')
  const info={pdf:['Documento PDF','file-text'],docx:['Documento do Word','file-text'],xlsx:['Planilha do Excel','layout-grid']}
- const primary=x.kind==='activity'?'pdf':x.kind
- function use(b,type,share){b.onclick=()=>download(x.answer,type,b,share,x.worksheet)}
- if(x.worksheet){
+ const primary=x.kind==='activity'||x.kind==='material'?'pdf':x.kind
+ function use(b,type,share){b.onclick=()=>download(x.answer,type,b,share,x.worksheet,x.teaching,()=>x.pictureData)}
+ if(x.worksheet||x.teaching){
   const details=document.createElement('details')
   details.className='guidance'
-  details.innerHTML='<summary>'+icon('graduation-cap')+'<span>Análise pedagógica</span>'+icon('chevron-down')+'</summary><p class="raw">'+esc(x.worksheet.overview)+'</p><small>Somente para o professor. Não aparece na folha do aluno.</small>'
-  root.insertBefore(details,root.querySelector('.prose'))
+  details.innerHTML='<summary>'+icon('graduation-cap')+'<span>Análise pedagógica</span>'+icon('chevron-down')+'</summary><p class="raw">'+esc(x.teaching?.overview||x.worksheet?.overview)+'</p><small>Somente para o professor. Não aparece na folha do aluno.</small>'
+  const body=root.querySelector('.prose')
+  if(x.teaching?.template){
+   const label=document.createElement('strong');label.textContent=x.teaching.template;label.className='raw'
+   details.insertBefore(label,details.querySelector('p'))
+  }
+  root.insertBefore(details,body)
+  if(x.teaching?.key){
+   const key=document.createElement('details')
+   key.className='guidance teacherKey'
+   key.innerHTML='<summary>'+icon('key-round')+'<span>Gabarito do professor</span>'+icon('chevron-down')+'</summary>'
+   formatted(x.teaching.key,key)
+   for(const a of key.querySelectorAll('a')){a.removeAttribute('href')}
+   const bar=el('fileBar',key,btn('keyPdf','Salvar PDF','download','primary')+btn('keyShare','Compartilhar','share-2','secondary'))
+   const meta={...x.teaching,type:'key',caption:''}
+   ;[...bar.children].forEach((b,j)=>b.onclick=()=>download('# '+tr('Gabarito do professor')+'\n\n'+x.teaching.key,'pdf',b,!!j,null,meta))
+   root.insertBefore(key,body)
+  }
+  if(['quota','unavailable'].includes(x.teaching?.artStatus)){
+   const warning=document.createElement('p')
+   warning.className='noArt'
+   warning.textContent=x.teaching.artStatus==='quota'?'Cota de imagens esgotada. O documento foi gerado sem ilustração.':'A ilustração não ficou disponível. Nenhuma imagem foi descontada.'
+   root.insertBefore(warning,body)
+  }
+  const reuse=document.createElement('button')
+  reuse.innerHTML=icon('pin')+'Salvar modelo'
+  reuse.onclick=()=>editModel({data:{name:(x.worksheet?.title||x.answer.split('\n')[0].replace(/^#+\s*/, '')).slice(0,80),kind:x.teaching?.type||'activity',grade:x.teaching?.grade||x.worksheet?.spec?.grade,header:x.teaching?.header,footer:x.teaching?.footer,color:x.teaching?.color,pattern:x.answer.slice(0,9500)}})
+  actions.insertBefore(reuse,actions.lastChild)
  }
  if(Object.hasOwn(info,primary)){
   const [title,i]=info[primary]
-  const box=el('downloadBox',root,'<div class="fileHeading">'+icon(i)+'<div><strong>'+(x.worksheet?'Atividade em PDF':title)+'</strong><small class="raw">'+esc(x.worksheet?.title||'.'+primary)+'</small></div></div><div class="fileBar">'+btn('convert','Salvar','download','primary')+btn('share','Compartilhar','share-2','secondary')+'</div>')
+  const box=el('downloadBox',root,'<div class="fileHeading">'+icon(i)+'<div><strong>'+(x.worksheet?'Atividade em PDF':title)+'</strong><small class="raw">'+esc(x.worksheet?.title||(x.teaching?x.answer.split('\n')[0].replace(/^#+\s*/,''):'.'+primary))+'</small></div></div><div class="fileBar">'+btn('convert','Salvar','download','primary')+btn('share','Compartilhar','share-2','secondary')+'</div>')
   use(box.querySelector('[data-act=convert]'),primary,false)
   use(box.querySelector('[data-act=share]'),primary,true)
-  root.insertBefore(box,x.worksheet?root.querySelector('.prose'):actions)
+  root.insertBefore(box,x.worksheet||x.teaching?mainBody:actions)
  }
  const exp=document.createElement('button')
  exp.innerHTML=icon('download')+'Exportar'
  exp.onclick=()=>{
-  const choices=x.worksheet?['pdf','docx']:['pdf','docx','xlsx']
+  const choices=x.worksheet||x.teaching?['pdf','docx']:['pdf','docx','xlsx']
   panel('Exportar',choices.map(k=>'<div class="exportRow">'+btn('convert',info[k][0],'download')+small('share','share-2','Compartilhar')+'</div>').join(''))
   $$('#modal .exportRow').forEach((row,i)=>{
    use(row.firstElementChild,choices[i],false);use(row.lastElementChild,choices[i],true)
@@ -368,7 +508,12 @@ function scroll(){chat.scrollTop=chat.scrollHeight}
 function question(q,src){
  const ask=el('ask',log)
  if(src){const im=new Image();im.src=src;im.alt='Foto anexada';ask.append(im)}
- ask.append(document.createTextNode(q));return ask
+ const items=[],prepared=separate(q,items)
+ for(const part of prepared.split(/(⟬II\d+⟭)/)){
+  const num=/^⟬II(\d+)⟭$/.exec(part)
+  ask.append(num?visual(items[+num[1]-1]):document.createTextNode(part))
+ }
+ return ask
 }
 function showImage(parent,data,actions){
  const mime=data.startsWith('iVBOR')?'png':'jpeg'
@@ -385,11 +530,7 @@ function showImage(parent,data,actions){
 }
 function formatted(source,parent){
  const formulas=[]
- const md=source.replace(/\x60{3}[\s\S]*?\x60{3}|\x60[^\n\x60]*\x60|\\\[([\s\S]*?)\\\]|\\\((.+?)\\\)|\$\$([\s\S]*?)\$\$|(?<![A-Za-z0-9\\])\$(?!\s)([^$\n]*?\S)\$(?!\d)/g,(s,a,b,c,d)=>{
-  if(s[0]==='\x60'||s.length>3200||formulas.length>160)return s
-  const n=formulas.push({formula:a??b??c??d,display:a!=null||c!=null})
-  return '⟬II'+n+'⟭'
- })
+ const md=separate(source,formulas)
  const html=DOMPurify.sanitize(marked.parse(md,{breaks:true}),{ALLOWED_TAGS:['p','strong','em','del','br','hr','ol','ul','li','pre','code','h1','h2','h3','h4','h5','h6','blockquote','table','thead','tbody','tr','td','th','a','sub','sup'],ALLOWED_ATTR:['href','start'],ALLOW_DATA_ATTR:false})
  const prose=el('prose',parent,html)
  if(formulas.length){
@@ -401,10 +542,10 @@ function formatted(source,parent){
    for(let s of node.data.split(/(⟬II\d+⟭)/)){
     const x=/^⟬II(\d+)⟭$/.exec(s),item=x&&formulas[Number(x[1])-1]
     if(!item){frag.append(s);continue}
-    const span=document.createElement('span')
-    span.className=item.display?'equation':'math'
-    try{window.temml.render(item.formula,span,{displayMode:item.display,throwOnError:true,trust:false,maxExpand:300,maxSize:[30,30]})}
-    catch{span.textContent=item.formula}
+    const span=visual(item)
+    span.tabIndex=0
+    span.onclick=()=>formulaPanel(item.raw)
+    span.onkeydown=e=>{if(e.key==='Enter')formulaPanel(item.raw)}
     frag.append(span)
    }
    node.replaceWith(frag)
@@ -419,21 +560,21 @@ function modelName(model){
 function render(x){
  const root=el('ans',log,'<div class="author"><img src="marca.svg" alt="">Intelligence</div>')
  root.dataset.turn=x.id||''
- const prose=formatted(x.answer,root)
+ const prose=formatted(x.answer.replace(/\[\[(?:MATH|LINES)\]\]/g,''),root)
  for(let a of prose.querySelectorAll('a')){
   if(!/^https?:\/\//i.test(a.getAttribute('href')||'')){a.removeAttribute('href');continue}
   a.target='_blank';a.rel='noreferrer noopener'
  }
  const act=el('actions',root,btn('copy','Copiar','copy','')+btn('again','Reutilizar','rotate-ccw','')+'<span>'+esc(modelName(x.model))+'</span>')
- act.children[0].onclick=()=>copy(x.answer)
- act.children[1].onclick=()=>{if(!active){if(x.worksheet)return tutor(x.worksheet.spec);fieldOfChat(x.question);setImage(!!x.picture);selectFile(x.kind==='activity'?'pdf':x.kind||'');field.focus()}}
- if(typeof x.picture==='string')showImage(root,x.picture,act)
+ act.children[0].onclick=()=>copy(x.answer.replace(/\[\[(?:MATH|LINES)\]\]/g,''))
+ act.children[1].onclick=()=>{if(!active){if(x.worksheet)return tutor(x.worksheet.spec);if(x.teaching){mode(true);prefs.type=x.teaching.type;paintMode();fieldOfChat(x.question);field.focus();return}fieldOfChat(x.question);setImage(!!x.picture);selectFile(x.kind==='activity'?'pdf':x.kind||'');field.focus()}}
+ if(typeof x.picture==='string'){x.pictureData=x.picture;showImage(root,x.picture,act)}
  else if(x.picture){
   let pending=el('phase',root,'<canvas aria-hidden="true"></canvas><span role="status">Carregando imagem…</span>')
   const stopImage=globe(pending.firstChild,'loop')
-  call('picture',{id:x.id}).then(d=>{pending.remove();showImage(root,d.image,act)}).catch(e=>pending.textContent=e.message).finally(stopImage)
+  x.pictureData=call('picture',{id:x.id}).then(d=>{pending.remove();showImage(root,d.image,act);return d.image}).catch(e=>{pending.textContent=e.message;return null}).finally(stopImage)
  }
- if(user&&!x.picture)downloads(root,x,act)
+ if(user&&(!x.picture||x.teaching))downloads(root,x,act)
  return root
 }
 async function showThread(id,before,pictureId){
@@ -468,18 +609,19 @@ async function send(e){
  if(active||!loaded)return
  if(!user&&token)return toast('Aguarde a conexão com sua conta.')
  if(!user&&usage?.used>=usage?.limit)return meter()
- if(!fileKind&&!image&&!photo&&/^(?:por favor[ ,]+)?(?:fa[çc]a|monte|crie|gere|elabore|prepare|quero|create|make|crea|genera|erstelle)\b.{0,35}\b(?:atividade|atividades|lista de exerc[ií]cios|worksheet|actividad|arbeitsblatt)\b/i.test(q)&&q.length<=600)return tutor({topic:q})
+ if(!fileKind&&!image&&!photo&&(!edu||['auto','activity'].includes(prefs.type))&&/^(?:por favor[ ,]+)?(?:fa[çc]a|monte|crie|gere|elabore|prepare|quero|create|make|crea|genera|erstelle)\b.{0,35}\b(?:atividade|atividades|lista de exerc[ií]cios|worksheet|actividad|arbeitsblatt)\b/i.test(q)&&q.length<=600)return tutor({topic:q})
  const sheet=activityDraft
- const epoch=gen,pic=photo,make=image||(!fileKind&&/^(?:desenhe|ilustre|(?:gere|crie|faça|create|crea|erstelle|genera|draw)\b.{0,35}\b(?:imagem|image|imagen|foto|bild|logo|cartaz|ilustraç[aã]o))\b/i.test(q))
+ if(edu&&usage&&(Math.max(0,usage.limit-usage.used)+(usage.extraMessages||0)<3))return meter()
+ const epoch=gen,pic=photo,make=!edu&&(image||(!fileKind&&/^(?:desenhe|ilustre|(?:gere|crie|faça|create|crea|erstelle|genera|draw)\b.{0,35}\b(?:imagem|image|imagen|foto|bild|logo|cartaz|ilustraç[aã]o))\b/i.test(q)))
  setActive(true);start()
  field.blur();fieldOfChat('');setPhoto('')
  const box=question(q,pic)
- let phase=el('phase',log,'<canvas aria-hidden="true"></canvas><span role="status">'+(sheet?'Analisando a série e o tema…':make?'Planejando a imagem…':pic?'Analisando a foto…':'Selecionando o modelo…')+'</span>')
+ let phase=el('phase',log,'<canvas aria-hidden="true"></canvas><span role="status">'+(edu?'Analisando a série e o tema…':make?'Planejando a imagem…':pic?'Analisando a foto…':'Selecionando o modelo…')+'</span>')
  const stop=globe(phase.firstChild,'loop')
  scroll()
- const timer=setTimeout(()=>phase.lastChild.textContent=sheet?'Preparando a atividade…':make?'Gerando sua imagem…':fileKind?'Preparando o arquivo…':'Preparando a resposta…',sheet?4600:make?4000:1600)
+ const timer=setTimeout(()=>phase.lastChild.textContent=edu?'Preparando o material…':make?'Gerando sua imagem…':fileKind?'Preparando o arquivo…':'Preparando a resposta…',edu?4600:make?4000:1600)
  try{
-  let d=await call('ask',{question:q,thread,image:make,file:fileKind,worksheet:sheet||undefined,photo:pic,context:user?undefined:context})
+  let d=await call('ask',{question:q,thread,mode:edu?'pedagogy':'chat',edu:edu?prefs:undefined,image:make,file:fileKind,worksheet:sheet||undefined,photo:pic,context:user?undefined:context})
   if(epoch!==gen)return
   state(d);thread=d.thread||null
   if(!user)context=[...context,{question:q,answer:d.answer}].slice(-3)
@@ -502,7 +644,7 @@ field.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&!matchMedia
 $('#compose').onsubmit=send
 if(!window.IntegroApp){
  const apk=document.createElement('a')
- apk.href='Integro-Intelligence-1.2.0.apk';apk.download='Integro-Intelligence-1.2.0.apk'
+ apk.href='Integro-Intelligence-1.3.0.apk';apk.download='Integro-Intelligence-1.3.0.apk'
  apk.innerHTML=icon('download')+'Baixar para Android'
  $('.sidefoot').prepend(apk)
 }
@@ -531,6 +673,12 @@ document.addEventListener('click',async e=>{
   if(op in templates){fieldOfChat(tr(templates[op]));selectFile();setImage(false);field.focus();return}
   switch(op){
    case 'new':clearChat();loaded=true;field.focus();break
+   case 'modeChat':mode(false);break
+   case 'modeEdu':mode(true);break
+   case 'eduSettings':configuration();break
+   case 'listModels':await modelsMenu();break
+   case 'newModel':editModel();break
+   case 'formula':formulaPanel('');break
    case 'files':filesMenu();break
    case 'activity':tutor(activityDraft||{topic:field.value.slice(0,600)});break
    case 'pdf':case 'docx':case 'xlsx':case 'plain':modal.close();selectFile(op==='plain'?'':op);field.focus();break
@@ -559,7 +707,7 @@ document.addEventListener('click',async e=>{
    case 'remove':case 'rename':case 'deleteAccount':confirmOp(op,t);break
    case 'logout':await call('logout');resetAuth();load();break
    case 'image':if(!image&&usage.images>=usage.maxImages&&!usage.extraImages)return meter();setImage(!image);field.focus();break
-   case 'make':modal.close();app.classList.remove('open');setImage(true);field.focus();break
+   case 'make':mode(false);modal.close();app.classList.remove('open');setImage(true);field.focus();break
    case 'attach':$('#file').click();break
    case 'clearphoto':setPhoto('');break
   }
@@ -568,7 +716,32 @@ document.addEventListener('click',async e=>{
 window.addEventListener('storage',e=>{if(e.key==='ii.session'&&e.newValue!==token)location.reload()})
 let lastRefresh=Date.now()
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&modal.open&&$('#family')&&!active){enrollment(false).catch(e=>toast(e.message));return}if(!document.hidden&&Date.now()-lastRefresh>120000&&!active){lastRefresh=Date.now();load()}})
-translateUI()
-$('#language').onchange=e=>{language(e.target.value);setImage(image);if(fileKind)selectFile(fileKind);size()}
+translateUI();paintMode()
+$('#language').onchange=e=>{language(e.target.value);setImage(image);paintMode();if(fileKind)selectFile(fileKind);size()}
 if(proof)authForm(purpose==='verify'?'emailverify':'emailreset')
 else load()
+
+function formulaPanel(initial=''){
+ const examples=[['Matemática',String.raw` x=\frac{-b\pm\sqrt{b^2-4ac}}{2a}`],['Física',String.raw` E_c=\frac{mv^2}{2}`],['Química',String.raw`\ce{2H2 + O2 -> 2H2O}`]]
+ panel('Fórmula em LaTeX','<div class="grades">'+examples.map(([label],i)=>'<button type="button" data-sample="'+i+'">'+label+'</button>').join('')+'</div><textarea id="texInput" placeholder="Digite a fórmula…" maxlength="2900" rows="3" spellcheck="false"></textarea><div id="texView"></div><div class="bottom">'+btn('copyTex','Copiar LaTeX','copy','link')+btn('addTex','Inserir na mensagem','plus','primary')+'</div>')
+ const src=$('#texInput'),preview=$('#texView'),add=$('[data-act=addTex]')
+ const update=()=>{
+  preview.replaceChildren()
+  const items=[],value=src.value.trim()
+  if(!value){add.disabled=true;return}
+  separate('\\['+value.replace(/^\\[([]|\\[\])]$/g,'')+'\\]',items)
+  const item=items[0]||{raw:value,display:true}
+  const v=visual(item);preview.append(v)
+  add.disabled=v.classList.contains('invalidMath')
+  if(add.disabled)preview.textContent=tr('Confira a fórmula e os delimitadores.')
+  add.onclick=()=>{
+   if(add.disabled)return
+   const tex='\\('+item.raw+'\\)'
+   field.setRangeText(tex,field.selectionStart,field.selectionEnd,'end')
+   modal.close();field.focus();size()
+  }
+ }
+ $$('#modal [data-sample]').forEach(b=>b.onclick=()=>{src.value=examples[Number(b.dataset.sample)][1].trim();update()})
+ $('[data-act=copyTex]').onclick=()=>copy(src.value)
+ src.oninput=update;src.value=initial;update();src.focus()
+}
