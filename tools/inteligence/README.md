@@ -1,4 +1,4 @@
-# Integro Intelligence 1.1.2
+# Integro Intelligence 1.2.0
 
 A aplicação publicada em /intelligence/ e o APK compartilham a interface e a conta. A URL /inteligence/ redireciona para o endereço atualizado. O esquema PostgreSQL, a função e o pacote do Android mantêm os nomes internos anteriores para preservar as contas, o histórico e as atualizações.
 
@@ -16,7 +16,7 @@ As recargas em reais vêm de inteligence.packages. A função usa a integração
 
 ## Arquivos
 
-No chat, o ícone de arquivo permite pedir Word ou Excel. O roteador também reconhece pedidos por escrito. A resposta armazenada contém o conteúdo e o formato. A conversão em DOCX ou XLSX é local, com as bibliotecas do aplicativo carregadas sob demanda. O histórico permite gerar o download outra vez sem chamada de IA. Cada tabela Markdown vira uma aba de Excel, com cabeçalho na linha 1. Somente fórmulas aritméticas locais e funções simples são convertidas em fórmulas executáveis. No Android o seletor do sistema salva o arquivo.
+No chat, o ícone de arquivo permite pedir Word, Excel ou PDF. O roteador também reconhece pedidos por escrito. A resposta armazenada contém o conteúdo e o formato. A conversão em DOCX, XLSX ou PDF é local, com as bibliotecas do aplicativo carregadas sob demanda. O histórico permite gerar o download outra vez sem chamada de IA. Cada tabela Markdown vira uma aba de Excel, com cabeçalho na linha 1. Somente fórmulas aritméticas locais e funções simples são convertidas em fórmulas executáveis. No Android o seletor do sistema salva o arquivo.
 
 ## Compilação
 
@@ -33,3 +33,13 @@ Confira o modo visitante, os quatro idiomas, o cadastro, a recuperação, o isol
 Em Ajuda e privacidade, abra Testar arquivos. Os exemplos são processados localmente, sem login ou consumo de mensagens. Abra a pauta no Word e confira o título, o destaque em negrito e os dois itens. A planilha de materiais deve abrir com total de R$ 78,00. Altere B2 de 4 para 5 no Excel. A célula D4 deve passar a R$ 90,00. Verifique também o cancelamento e uma nova tentativa no seletor de arquivos do Android.
 
 Use node --test spreadsheet.test.mjs para validar o conversor. As planilhas mantêm as fórmulas e gravam os resultados calculáveis para leitores sem recálculo automático. Os valores com ponto ou vírgula são interpretados conforme a moeda, o idioma e o agrupamento dos dígitos. Use números sem separador de milhar para evitar ambiguidades. Funções desconhecidas e links externos em fórmulas são mantidos como texto. O documento do Word preserva links HTTP e HTTPS, negrito, itálico e listas. No navegador e no Android o título sugere o nome do arquivo.
+
+## Novidades da versão 1.2.0
+
+O login aceita o usuário ou o e-mail cadastrado com a senha atual. Se mais de um aluno usar o e-mail do responsável, cada aluno deve usar seu nome de usuário. A recuperação continua exigindo os dados do titular e o código. As cotas mensais passaram a 400 mensagens e 22 imagens por conta comum, e 500 mensagens e 22 imagens por aluno com vínculo ativo. A alteração preserva os contadores, os créditos comprados e os tetos financeiros.
+
+Ao escolher Criar atividade, informe tema, série, dificuldade, formato e número de questões, de 1 a 15. A função valida esses dados antes de reservar uma mensagem. Uma primeira chamada à IA prepara a síntese pedagógica. A segunda cria o material estruturado. O custo das duas etapas entra no registro do pedido. A análise aparece separadamente no chat. A ficha do aluno pode ser salva em PDF e exportada para Word. O histórico guarda a estrutura no campo worksheet, inclusive as opções de formato usadas ao refazer uma atividade.
+
+A criação do PDF ocorre localmente. Os arquivos tipográficos em fonts são subconjuntos de Inter, com licença em OFL.txt. O menu de ajuda permite testar o PDF, o Word e o Excel sem usar a cota. No navegador, o compartilhamento usa a API disponível no dispositivo ou baixa o arquivo. No Android, o aplicativo entrega uma URI de leitura temporária ao app escolhido. O provedor não é exportado. A cópia em cache expira após 24 horas e é removida na próxima inicialização.
+
+Para validar esta versão, confirme o login pelas duas opções, a recusa de uma senha inválida e os limites mensais. Use uma atividade mista de frações para o 6º ano. Confira a análise, a quantidade de itens e as áreas de resposta. Reabra o histórico e salve o PDF novamente. O contador deve permanecer igual. Verifique o compartilhamento com um aplicativo escolhido pelo usuário e o cancelamento do seletor de arquivos.

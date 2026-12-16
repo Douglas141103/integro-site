@@ -212,3 +212,57 @@ Caderno|Cuaderno|Heft|Notebook
 Caneta|Bolígrafo|Kugelschreiber|Pen
 O total na planilha deve ser R$ 78,00. Altere a quantidade de cadernos de 4 para 5 e o total passará a R$ 90,00.|El total debe ser de R$ 78,00. Cambia la cantidad de cuadernos de 4 a 5 y el total será de R$ 90,00.|Die Summe sollte 78,00 R$ betragen. Ändere die Anzahl der Hefte von 4 auf 5, dann steigt die Summe auf 90,00 R$.|The spreadsheet total should be R$78.00. Change the notebook quantity from 4 to 5 and the total will become R$90.00.
 Voltar|Volver|Zurück|Back
+Usuário ou e-mail|Usuario o correo electrónico|Benutzername oder E-Mail|Username or email
+Use seu usuário ou e-mail. Se o e-mail estiver em mais de uma conta, entre com o usuário.|Usa tu usuario o correo. Si varias cuentas usan el mismo correo, usa el nombre de usuario.|Verwende Benutzername oder E-Mail. Bei mehreren Konten mit derselben E-Mail bitte den Benutzernamen verwenden.|Use your username or email. For a shared email address, enter your username.
+Documento PDF|Documento PDF|PDF-Dokument|PDF document
+Compartilhar|Compartir|Teilen|Share
+O arquivo foi baixado. Compartilhe pela pasta de downloads.|Se ha descargado el archivo. Compártelo desde la carpeta de descargas.|Die Datei wurde heruntergeladen. Teile sie über den Downloadordner.|The file was downloaded. Share it from your Downloads folder.
+Criar um arquivo usa uma mensagem. Salvar ou compartilhar é grátis.|Crear un archivo consume un mensaje. Guardarlo o compartirlo es gratis.|Das Erstellen kostet eine Nachricht. Speichern und Teilen sind kostenlos.|Creating a file uses one message. Saving and sharing are free.
+Criar atividade|Crear actividad|Arbeitsblatt erstellen|Create worksheet
+Atividade|Actividad|Arbeitsblatt|Worksheet
+Atividade em PDF|Actividad en PDF|Arbeitsblatt als PDF|Worksheet PDF
+Análise pedagógica|Análisis pedagógico|Didaktische Analyse|Teaching notes
+Somente para o professor. Não aparece na folha do aluno.|Solo para el docente. No se incluye en la ficha del alumno.|Nur für Lehrkräfte. Erscheint nicht auf dem Arbeitsblatt.|For the teacher only. Not included on the student worksheet.
+Analisando a série e o tema…|Analizando el curso y el tema…|Klassenstufe und Thema werden geprüft…|Assessing grade level and topic…
+Preparando a atividade…|Preparando la actividad…|Arbeitsblatt wird erstellt…|Preparing the worksheet…
+Fácil|Fácil|Leicht|Easy
+Intermediária|Intermedia|Mittel|Intermediate
+Desafiadora|Avanzada|Anspruchsvoll|Challenging
+Progressiva|Progresiva|Ansteigend|Progressive
+Com apoio e exemplos|Con apoyo y ejemplos|Mit Hilfen und Beispielen|With guidance and examples
+No nível da turma|Al nivel del grupo|Auf Klassenniveau|At grade level
+Aplicação em novos contextos|Aplicación en nuevos contextos|Transfer auf neue Situationen|Apply skills to new situations
+Do básico ao avançado|De lo básico a lo avanzado|Von leicht bis anspruchsvoll|From basic to advanced
+Respostas abertas|Respuestas abiertas|Offene Fragen|Open response
+Linhas para escrever|Líneas para escribir|Linien zum Schreiben|Lined writing space
+Cálculos|Cálculos|Rechenaufgaben|Calculations
+Grade e linhas para a resposta|Cuadrícula y líneas para responder|Kästchen und Antwortzeilen|Grid and answer lines
+Múltipla escolha|Opción múltiple|Multiple Choice|Multiple choice
+Quatro alternativas por questão|Cuatro opciones por pregunta|Vier Optionen pro Aufgabe|Four options per question
+Mista|Mixta|Gemischt|Mixed
+Alternativas e questões abertas|Opciones y preguntas abiertas|Auswahlfragen und offene Fragen|Multiple choice and open responses
+Qual é o tema da atividade?|¿Cuál es el tema de la actividad?|Was ist das Thema?|What is the worksheet topic?
+Para qual série ou etapa?|¿Para qué curso o etapa?|Für welche Klassenstufe?|Which grade or stage?
+Qual o grau de dificuldade?|¿Qué nivel de dificultad?|Wie schwer sollen die Aufgaben sein?|How difficult should it be?
+Como será a folha?|¿Qué formato tendrá la actividad?|Welches Aufgabenformat?|Which worksheet layout?
+Quantas questões?|¿Cuántas preguntas?|Wie viele Aufgaben?|How many questions?
+Ex. Frações equivalentes no cotidiano|Ej. Fracciones equivalentes en la vida diaria|Z. B. gleichwertige Brüche im Alltag|E.g. Equivalent fractions in daily life
+Inclua a disciplina e o que os alunos precisam praticar.|Indica la materia y lo que deben practicar los alumnos.|Nenne das Fach und den Übungsschwerpunkt.|Include the subject and what students should practice.
+Ex. 6º ano do Ensino Fundamental|Ej. 6.º de primaria|Z. B. 6. Klasse|E.g. Grade 6
+Educação Infantil|Preescolar|Vorschule|Preschool
+3º ano|3.º de primaria|3. Klasse|Grade 3
+6º ano|6.º de primaria|6. Klasse|Grade 6
+9º ano|9.º grado|9. Klasse|Grade 9
+Ensino Médio|Bachillerato|Oberstufe|High school
+EJA|Educación de adultos|Erwachsenenbildung|Adult education
+Digite a etapa da sua turma ou escolha uma sugestão.|Escribe tu curso o selecciona una sugerencia.|Gib eine Stufe ein oder wähle einen Vorschlag.|Type a grade or choose a suggestion.
+De 1 a 15 questões.|De 1 a 15 preguntas.|1 bis 15 Aufgaben.|1 to 15 questions.
+O PDF inclui espaço para resolver as questões. A análise pedagógica fica só no chat. A geração usa uma mensagem.|El PDF incluye espacio para resolver las preguntas. El análisis queda en el chat. Se consume un mensaje.|Das PDF enthält Platz für Lösungen. Die didaktische Analyse bleibt im Chat. Es wird eine Nachricht verwendet.|The PDF includes space for answers. Teaching notes stay in the chat. This uses one message.
+Etapa|Paso|Schritt|Step
+Continuar|Continuar|Weiter|Continue
+Gerar atividade|Generar actividad|Erstellen|Generate worksheet
+Diminuir|Reducir|Verringern|Decrease
+Aumentar|Aumentar|Erhöhen|Increase
+Digite pelo menos dois caracteres.|Escribe al menos dos caracteres.|Gib mindestens zwei Zeichen ein.|Enter at least two characters.
+questão|pregunta|Aufgabe|question
+questões|preguntas|Aufgaben|questions

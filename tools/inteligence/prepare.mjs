@@ -21,3 +21,7 @@ fs.copyFileSync('node_modules/temml/dist/Temml.woff2','web/temml.woff2')
 fs.writeFileSync('web/math.css',read('temml/dist/Temml-Local.css').replaceAll('Temml.woff2','temml.woff2'))
 
 fs.copyFileSync("node_modules/exceljs/dist/exceljs.min.js","web/ExcelJS.js")
+
+fs.copyFileSync('node_modules/pdf-lib/dist/pdf-lib.min.js','web/PDFLib.js')
+fs.copyFileSync('node_modules/@pdf-lib/fontkit/dist/fontkit.umd.min.js','web/fontkit.js')
+fs.appendFileSync('web/licencas.txt','\n\npdf-lib\n'+read('pdf-lib/LICENSE.md')+'\n\n@pdf-lib/fontkit (MIT)\n'+read('pdf-lib/LICENSE.md').replace('2019 Andrew Dillon','Devon Govett and fontkit contributors')+'\n\nInter\n'+fs.readFileSync('fonts/OFL.txt','utf8'))

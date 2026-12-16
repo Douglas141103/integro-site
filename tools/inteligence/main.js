@@ -1,4 +1,5 @@
-import {saveDocument} from './office.js'
+import {startActivity} from './activity.js'
+import {saveDocument,savePicture} from './office.js'
 import {lang,language,translateUI,tr,proof,purpose,forgetProof} from './locale.js'
 import {globe,splash} from './globe.js'
 import icons from './icons.js'
@@ -88,14 +89,14 @@ function panel(title,content){
  modal.innerHTML='<div class="pophead"><h2 id="modalTitle">'+esc(title)+'</h2>'+small('close','x','Fechar')+'</div>'+content
  if(!modal.open)modal.showModal()
 }
-let pixInterval,shopData,fileKind='',pendingFormat=null
+let pixInterval,shopData,fileKind='',activityDraft=null
 function authForm(op='login',lead=''){
  const signup=op==='signup',backup=op==='recover',request=op==='forgot',legacy=op==='legacy',verify=op==='emailverify',reset=op==='emailreset',update=op==='contact',recover=backup||legacy||reset
  const title=signup?'Criar conta':request?'Enviar link':verify?'Confirmar e-mail':recover?'Redefinir senha':update?'Atualizar dados':'Entrar'
  const input=(label,name,type,more='')=>'<label>'+label+'<input name="'+name+'" type="'+type+'" required '+more+'></label>'
  const contact=signup||request||backup||update||verify||reset
- const help=signup?'Com uma conta gratuita, você salva conversas, cria imagens e baixa arquivos.':backup||legacy?'Use o código que você guardou ao criar a conta.':request?'O link de verificação será enviado pelo sistema de contas do Instituto. Confirme os dados ao abrir o link.':'Use seu usuário do Integro Intelligence.'
- const loginName=input('Usuário','handle','text','autocomplete="username" placeholder="Ex. maria.silva" minlength="3" maxlength="32" autocapitalize="none" spellcheck="false"')
+ const help=signup?'Com uma conta gratuita, você salva conversas, cria imagens e baixa arquivos.':backup||legacy?'Use o código que você guardou ao criar a conta.':request?'O link de verificação será enviado pelo sistema de contas do Instituto. Confirme os dados ao abrir o link.':op==='login'?'Use seu usuário ou e-mail. Se o e-mail estiver em mais de uma conta, entre com o usuário.':'Use seu usuário do Integro Intelligence.'
+ const loginName=op==='login'?input('Usuário ou e-mail','handle','text','autocomplete="username" minlength="3" maxlength="254" autocapitalize="none" inputmode="email" spellcheck="false"'):input('Usuário','handle','text','autocomplete="username" placeholder="Ex. maria.silva" minlength="3" maxlength="32" autocapitalize="none" spellcheck="false"')
  const fields=input('E-mail','email','email','autocomplete="email" maxlength="254" autocapitalize="none" spellcheck="false"')+input('Data de nascimento','birth','date','autocomplete="bday" min="1900-01-01" max="'+new Date().toISOString().slice(0,10)+'"')
  panel(title,(lead?'<p>'+esc(lead)+'</p>':'')+'<p>'+help+'</p><form id="sign">'+
  (signup?input('Seu nome','name','text','autocomplete="name" maxlength="55" minlength="2"'):'')+
@@ -236,18 +237,31 @@ function pix(d){
  clearInterval(pixInterval);last=Date.now();pixInterval=setInterval(tick,1000);tick()
 }
 function selectFile(kind=''){
+ if(kind!=='activity')activityDraft=null
  fileKind=kind
  $('#fileMode').hidden=!kind
- $('#fileMode span').textContent=kind==='docx'?'Word · DOCX':'Excel · XLSX'
+ $('#fileMode span').textContent=kind==='activity'?tr('Atividade em PDF'):kind==='pdf'?'PDF':kind==='docx'?'Word · DOCX':'Excel · XLSX'
  if(kind)setImage(false)
- field.placeholder=kind==='docx'?'Descreva o documento…':kind==='xlsx'?'Descreva a planilha…':image?'Descreva a imagem que você quer criar…':'Pergunte ao Intelligence…'
+ field.placeholder=kind==='docx'||kind==='pdf'?'Descreva o documento…':kind==='xlsx'?'Descreva a planilha…':image?'Descreva a imagem que você quer criar…':'Pergunte ao Intelligence…'
 }
 function filesMenu(){
- panel('Criar arquivo','<p>O arquivo editável usa uma mensagem. Baixá-lo novamente é grátis.</p>'+btn('docx','Documento do Word','file-text')+btn('xlsx','Planilha do Excel','layout-grid')+btn('plain','Somente texto','message-square'))
+ panel('Criar arquivo','<p>Criar um arquivo usa uma mensagem. Salvar ou compartilhar é grátis.</p>'+btn('pdf','Documento PDF','file-text')+btn('activity','Criar atividade','graduation-cap')+btn('docx','Documento do Word','file-text')+btn('xlsx','Planilha do Excel','layout-grid')+btn('plain','Somente texto','message-square'))
 }
-async function download(answer,type,b){
+function tutor(seed={}){
+ if(!user)return authForm('signup','Entre ou crie uma conta para usar este recurso.')
+ app.classList.remove('open')
+ startActivity({panel,modal,icon,esc,seed,submit:(spec,q)=>{
+  selectFile('activity');activityDraft=spec
+  fieldOfChat(q);send({preventDefault(){}})
+ }})
+}
+async function download(answer,type,b,share=false,sheet=null){
  if(b.disabled)return
- try{b.disabled=true;await saveDocument(answer,type,tr('Planilha'),lang)}
+ try{
+  b.disabled=true
+  const result=await saveDocument(answer,type,tr('Planilha'),lang,share,sheet)
+  if(result==='downloaded')toast('O arquivo foi baixado. Compartilhe pela pasta de downloads.')
+ }
  catch{toast('Erro ao criar o arquivo. Tente novamente.')}
  finally{b.disabled=false}
 }
@@ -256,26 +270,40 @@ function testFiles(){
  const sheet=['## '+tr('Materiais escolares'),'','| '+tr('Item')+' | '+tr('Quantidade')+' | '+tr('Preço')+' (R$) | Subtotal (R$) |',
  '|---|---:|---:|---:|','| '+tr('Caderno')+' | 4 | 12 | =B2*C2 |','| '+tr('Caneta')+' | 10 | 3 | =B3*C3 |','| **'+(lang==='de'?'Summe':'Total')+'** | | | =SUM(D2:D3) |'].join('\n')
  panel('Testar arquivos','<p>Baixe os exemplos para testar o salvamento neste dispositivo. Eles não usam mensagens da sua cota.</p>'+
-  btn('sampleWord','Documento do Word','file-text')+btn('sampleExcel','Planilha do Excel','layout-grid')+
+  btn('samplePdf','Documento PDF','file-text')+btn('sampleWord','Documento do Word','file-text')+btn('sampleExcel','Planilha do Excel','layout-grid')+
   '<small>O total na planilha deve ser R$ 78,00. Altere a quantidade de cadernos de 4 para 5 e o total passará a R$ 90,00.</small>'+btn('about','Voltar','arrow-left','link'))
+ $('#modal [data-act=samplePdf]').onclick=e=>download(doc,'pdf',e.currentTarget)
  $('#modal [data-act=sampleWord]').onclick=e=>download(doc,'docx',e.currentTarget)
  $('#modal [data-act=sampleExcel]').onclick=e=>download(sheet,'xlsx',e.currentTarget)
 }
 function downloads(root,x,actions){
- if(x.kind==='docx'||x.kind==='xlsx'){
-  const box=el('downloadBox',root,icon(x.kind==='docx'?'file-text':'layout-grid')+'<div><strong>'+(x.kind==='docx'?'Documento do Word':'Planilha do Excel')+'</strong><small>.'+x.kind+'</small></div>'+btn('convert','Baixar arquivo','download','primary'))
-  box.querySelector('button').onclick=e=>download(x.answer,x.kind,e.currentTarget)
-  root.insertBefore(box,actions)
+ const info={pdf:['Documento PDF','file-text'],docx:['Documento do Word','file-text'],xlsx:['Planilha do Excel','layout-grid']}
+ const primary=x.kind==='activity'?'pdf':x.kind
+ function use(b,type,share){b.onclick=()=>download(x.answer,type,b,share,x.worksheet)}
+ if(x.worksheet){
+  const details=document.createElement('details')
+  details.className='guidance'
+  details.innerHTML='<summary>'+icon('graduation-cap')+'<span>Análise pedagógica</span>'+icon('chevron-down')+'</summary><p class="raw">'+esc(x.worksheet.overview)+'</p><small>Somente para o professor. Não aparece na folha do aluno.</small>'
+  root.insertBefore(details,root.querySelector('.prose'))
+ }
+ if(Object.hasOwn(info,primary)){
+  const [title,i]=info[primary]
+  const box=el('downloadBox',root,'<div class="fileHeading">'+icon(i)+'<div><strong>'+(x.worksheet?'Atividade em PDF':title)+'</strong><small class="raw">'+esc(x.worksheet?.title||'.'+primary)+'</small></div></div><div class="fileBar">'+btn('convert','Salvar','download','primary')+btn('share','Compartilhar','share-2','secondary')+'</div>')
+  use(box.querySelector('[data-act=convert]'),primary,false)
+  use(box.querySelector('[data-act=share]'),primary,true)
+  root.insertBefore(box,x.worksheet?root.querySelector('.prose'):actions)
  }
  const exp=document.createElement('button')
  exp.innerHTML=icon('download')+'Exportar'
  exp.onclick=()=>{
-  panel('Exportar',btn('convert','Documento do Word','file-text')+btn('convert','Planilha do Excel','layout-grid'))
-  $$('#modal [data-act=convert]').forEach((b,i)=>b.onclick=()=>download(x.answer,i?'xlsx':'docx',b))
+  const choices=x.worksheet?['pdf','docx']:['pdf','docx','xlsx']
+  panel('Exportar',choices.map(k=>'<div class="exportRow">'+btn('convert',info[k][0],'download')+small('share','share-2','Compartilhar')+'</div>').join(''))
+  $$('#modal .exportRow').forEach((row,i)=>{
+   use(row.firstElementChild,choices[i],false);use(row.lastElementChild,choices[i],true)
+  })
  }
  actions.insertBefore(exp,actions.lastChild)
 }
-
 function search(){
  panel('Pesquisar conversas','<input id="filter" placeholder="Buscar pelo título" aria-label="Buscar pelo título"><div class="list"></div>')
  let f=$('#filter')
@@ -318,7 +346,7 @@ function setPhoto(s){
  if(s)$('#preview img').src=s;else $('#preview img').removeAttribute('src')
 }
 function setImage(on){
- if(on){fileKind='';$('#fileMode').hidden=true}image=on;$('[data-act=image]').setAttribute('aria-pressed',String(on))
+ if(on){activityDraft=null;fileKind='';$('#fileMode').hidden=true}image=on;$('[data-act=image]').setAttribute('aria-pressed',String(on))
  field.placeholder=on?'Descreva a imagem que você quer criar…':'Pergunte ao Intelligence…'
 }
 $('#file').onchange=async e=>{
@@ -346,13 +374,14 @@ function showImage(parent,data,actions){
  const mime=data.startsWith('iVBOR')?'png':'jpeg'
  const pic=new Image();pic.src='data:image/'+mime+';base64,'+data;pic.className='result';pic.alt='Imagem gerada pelo Integro Intelligence'
  parent.insertBefore(pic,actions)
- const save=document.createElement('button')
- save.innerHTML=icon('download')+'Salvar'
- save.onclick=()=>{
-  if(window.IntegroApp?.save){window.IntegroApp.save(data);return}
-  let a=document.createElement('a');a.href=pic.src;a.download='Intelligence-'+Date.now()+'.'+mime;a.click()
+ const bar=el('fileBar imageBar',parent,btn('save','Salvar','download','primary')+btn('share','Compartilhar','share-2','secondary'))
+ parent.insertBefore(bar,actions)
+ for(const b of bar.querySelectorAll('button'))b.onclick=async()=>{
+  try{
+   b.disabled=true
+   if(await savePicture(data,b.dataset.act==='share')==='downloaded')toast('O arquivo foi baixado. Compartilhe pela pasta de downloads.')
+  }catch{toast('Erro ao criar o arquivo. Tente novamente.')}finally{b.disabled=false}
  }
- actions.prepend(save)
 }
 function formatted(source,parent){
  const formulas=[]
@@ -397,7 +426,7 @@ function render(x){
  }
  const act=el('actions',root,btn('copy','Copiar','copy','')+btn('again','Reutilizar','rotate-ccw','')+'<span>'+esc(modelName(x.model))+'</span>')
  act.children[0].onclick=()=>copy(x.answer)
- act.children[1].onclick=()=>{if(!active){fieldOfChat(x.question);setImage(!!x.picture);selectFile(x.kind||'');field.focus()}}
+ act.children[1].onclick=()=>{if(!active){if(x.worksheet)return tutor(x.worksheet.spec);fieldOfChat(x.question);setImage(!!x.picture);selectFile(x.kind==='activity'?'pdf':x.kind||'');field.focus()}}
  if(typeof x.picture==='string')showImage(root,x.picture,act)
  else if(x.picture){
   let pending=el('phase',root,'<canvas aria-hidden="true"></canvas><span role="status">Carregando imagem…</span>')
@@ -439,16 +468,18 @@ async function send(e){
  if(active||!loaded)return
  if(!user&&token)return toast('Aguarde a conexão com sua conta.')
  if(!user&&usage?.used>=usage?.limit)return meter()
+ if(!fileKind&&!image&&!photo&&/^(?:por favor[ ,]+)?(?:fa[çc]a|monte|crie|gere|elabore|prepare|quero|create|make|crea|genera|erstelle)\b.{0,35}\b(?:atividade|atividades|lista de exerc[ií]cios|worksheet|actividad|arbeitsblatt)\b/i.test(q)&&q.length<=600)return tutor({topic:q})
+ const sheet=activityDraft
  const epoch=gen,pic=photo,make=image||(!fileKind&&/^(?:desenhe|ilustre|(?:gere|crie|faça|create|crea|erstelle|genera|draw)\b.{0,35}\b(?:imagem|image|imagen|foto|bild|logo|cartaz|ilustraç[aã]o))\b/i.test(q))
  setActive(true);start()
  field.blur();fieldOfChat('');setPhoto('')
  const box=question(q,pic)
- let phase=el('phase',log,'<canvas aria-hidden="true"></canvas><span role="status">'+(make?'Planejando a imagem…':pic?'Analisando a foto…':'Selecionando o modelo…')+'</span>')
+ let phase=el('phase',log,'<canvas aria-hidden="true"></canvas><span role="status">'+(sheet?'Analisando a série e o tema…':make?'Planejando a imagem…':pic?'Analisando a foto…':'Selecionando o modelo…')+'</span>')
  const stop=globe(phase.firstChild,'loop')
  scroll()
- const timer=setTimeout(()=>phase.lastChild.textContent=make?'Gerando sua imagem…':fileKind?'Preparando o arquivo…':'Preparando a resposta…',make?4000:1600)
+ const timer=setTimeout(()=>phase.lastChild.textContent=sheet?'Preparando a atividade…':make?'Gerando sua imagem…':fileKind?'Preparando o arquivo…':'Preparando a resposta…',sheet?4600:make?4000:1600)
  try{
-  let d=await call('ask',{question:q,thread,image:make,file:fileKind,photo:pic,context:user?undefined:context})
+  let d=await call('ask',{question:q,thread,image:make,file:fileKind,worksheet:sheet||undefined,photo:pic,context:user?undefined:context})
   if(epoch!==gen)return
   state(d);thread=d.thread||null
   if(!user)context=[...context,{question:q,answer:d.answer}].slice(-3)
@@ -471,7 +502,7 @@ field.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&!matchMedia
 $('#compose').onsubmit=send
 if(!window.IntegroApp){
  const apk=document.createElement('a')
- apk.href='Integro-Intelligence-1.1.2.apk';apk.download='Integro-Intelligence-1.1.2.apk'
+ apk.href='Integro-Intelligence-1.2.0.apk';apk.download='Integro-Intelligence-1.2.0.apk'
  apk.innerHTML=icon('download')+'Baixar para Android'
  $('.sidefoot').prepend(apk)
 }
@@ -479,7 +510,7 @@ $('#shade').onclick=()=>app.classList.remove('open')
 modal.onclick=e=>{if(e.target===modal&&e.clientX<modal.getBoundingClientRect().left)modal.close()}
 function back(){
  if(!$('#intro').hidden){$('#intro').click();return true}
- if(modal.open){modal.close();return true}
+ if(modal.open){const prev=$('#prevLesson');if(prev&&modal.querySelector('.stepIndex')&&!modal.querySelector('.stepIndex').textContent.includes('1 / 5'))prev.click();else modal.close();return true}
  if(app.classList.contains('open')){app.classList.remove('open');return true}
  if(active){toast('Aguarde a resposta.');return true}
  if(app.classList.contains('chat')){clearChat();return true}
@@ -494,14 +525,15 @@ document.addEventListener('click',async e=>{
  if(op==='menu'){app.classList.toggle(phone()?'open':'collapsed');return}
  if(op==='close'){modal.close();return}
  if(active&&!['auto','meter','about','copy'].includes(op))return toast('Aguarde a resposta atual.')
- if(['search','gallery','image','attach','files','shop','orders','docx','xlsx'].includes(op)&&!user)return authForm('signup','Entre ou crie uma conta para usar este recurso.')
+ if(['search','gallery','image','attach','files','shop','orders','docx','xlsx','pdf','activity'].includes(op)&&!user)return authForm('signup','Entre ou crie uma conta para usar este recurso.')
  const id=b.closest('[data-id]')?.dataset.id||modal.dataset.thread,t=threads.find(t=>t.id===id)
  try{
   if(op in templates){fieldOfChat(tr(templates[op]));selectFile();setImage(false);field.focus();return}
   switch(op){
    case 'new':clearChat();loaded=true;field.focus();break
    case 'files':filesMenu();break
-   case 'docx':case 'xlsx':case 'plain':modal.close();selectFile(op==='plain'?'':op);field.focus();break
+   case 'activity':tutor(activityDraft||{topic:field.value.slice(0,600)});break
+   case 'pdf':case 'docx':case 'xlsx':case 'plain':modal.close();selectFile(op==='plain'?'':op);field.focus();break
    case 'shop':await shop();break
    case 'orders':await shop('orders');break
    case 'tab':await shop(b.dataset.tab,false);break

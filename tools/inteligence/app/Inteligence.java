@@ -84,20 +84,111 @@ public final class Inteligence extends Activity {
   });
   web.loadUrl(HOME);
  }
+ private static final String AUTHORITY="br.com.institutointegro.inteligence.files";
+ private static final long EXPIRY=24*60*60*1000L;
+ private static File shares(Context ctx){return new File(ctx.getCacheDir(),"shared");}
+ private static String media(String ext){
+  switch(ext){
+   case "jpg": return "image/jpeg";
+   case "png": return "image/png";
+   case "pdf": return "application/pdf";
+   case "docx": return "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+   case "xlsx": return "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+   default:return null;
+  }
+ }
+ private static boolean validData(String data,String ext){
+  if(data==null||ext==null||media(ext)==null||data.length()>15000000)return false;
+  switch(ext){
+   case "pdf":return data.startsWith("JVBER");
+   case "png":return data.startsWith("iVBOR");
+   case "jpg":return data.startsWith("/9j/");
+   default:return data.startsWith("UEsDB");
+  }
+ }
+ private static String suggested(String title,String ext){
+  String s=title==null?"":title.replaceAll("[^\\p{L}\\p{N} _-]"," ").replaceAll("\\s+"," ").trim();
+  return (s.isEmpty()||s.length()>96?"Intelligence-"+System.currentTimeMillis():s)+"."+ext;
+ }
+ public static final class Shared extends ContentProvider {
+  @Override public boolean onCreate(){
+   final File folder=shares(getContext());
+   new Thread(()->{
+    File[] files=folder.listFiles();
+    if(files!=null)for(File file:files)if(file.isFile()&&System.currentTimeMillis()-file.lastModified()>EXPIRY)file.delete();
+   }).start();
+   return true;
+  }
+  private File file(Uri uri){
+   if(!AUTHORITY.equals(uri.getAuthority())||uri.getPathSegments().size()!=1)return null;
+   String name=uri.getLastPathSegment();
+   if(name==null||!name.matches("[a-f0-9]{32}_[\\p{L}\\p{N} _-]{1,96}\\.(jpg|png|pdf|docx|xlsx)"))return null;
+   File f=new File(shares(getContext()),name);
+   return f.isFile()&&System.currentTimeMillis()-f.lastModified()<=EXPIRY?f:null;
+  }
+  @Override public String getType(Uri uri){
+   File f=file(uri);if(f==null)return null;
+   return media(f.getName().substring(f.getName().lastIndexOf('.')+1));
+  }
+  @Override public android.database.Cursor query(Uri uri,String[] cols,String sel,String[] args,String sort){
+   File f=file(uri);if(f==null)return null;
+   if(cols==null)cols=new String[]{"_display_name","_size"};
+   android.database.MatrixCursor c=new android.database.MatrixCursor(cols,1);
+   android.database.MatrixCursor.RowBuilder row=c.newRow();
+   for(String k:cols){
+    if("_display_name".equals(k))row.add(f.getName().substring(33));
+    else if("_size".equals(k))row.add(f.length());
+    else if("mime_type".equals(k))row.add(getType(uri));
+    else row.add(null);
+   }
+   return c;
+  }
+  @Override public ParcelFileDescriptor openFile(Uri uri,String mode)throws FileNotFoundException{
+   File f=file(uri);if(f==null||!"r".equals(mode))throw new FileNotFoundException();
+   return ParcelFileDescriptor.open(f,ParcelFileDescriptor.MODE_READ_ONLY);
+  }
+  @Override public Uri insert(Uri u,ContentValues v){throw new UnsupportedOperationException();}
+  @Override public int update(Uri u,ContentValues v,String s,String[] args){throw new UnsupportedOperationException();}
+  @Override public int delete(Uri u,String s,String[] args){throw new UnsupportedOperationException();}
+ }
+ private void shareError(){note(local("Não foi possível compartilhar. Use Salvar.","No se pudo compartir. Usa Guardar.","Teilen fehlgeschlagen. Bitte speichern.","Can’t share. Try saving the file."));}
  public final class SaveImage {
+  @JavascriptInterface public void share(String data,String ext,String title){
+   if(!validData(data,ext)){shareError();return;}
+   runOnUiThread(()->{
+    if(web==null||!HOME.equals(web.getUrl()))return;
+    new Thread(()->{
+     try{
+      File folder=shares(Inteligence.this);
+      if(!folder.isDirectory()&&!folder.mkdirs())throw new IOException();
+      File f=new File(folder,UUID.randomUUID().toString().replace("-","")+"_"+suggested(title,ext));
+      try(OutputStream out=new FileOutputStream(f)){out.write(Base64.decode(data,Base64.DEFAULT));}
+      Uri uri=new Uri.Builder().scheme("content").authority(AUTHORITY).appendPath(f.getName()).build();
+      runOnUiThread(()->{
+       if(isFinishing()||isDestroyed())return;
+       Intent i=new Intent(Intent.ACTION_SEND).setType(media(ext));
+       i.putExtra(Intent.EXTRA_STREAM,uri);i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+       i.setClipData(ClipData.newRawUri(f.getName().substring(33),uri));
+       try{startActivity(Intent.createChooser(i,local("Compartilhar","Compartir","Teilen","Share")));}
+       catch(Exception e){shareError();}
+      });
+     }catch(Exception ex){shareError();}
+    }).start();
+   });
+  }
+
   @JavascriptInterface public void language(String lang){if(lang!=null&&lang.matches("pt-BR|es|de|en"))language=lang;}
   @JavascriptInterface public void document(String data,String ext,String title){
-   if(!("docx".equals(ext)||"xlsx".equals(ext))||data==null||data.length()>15000000||!data.startsWith("UEsDB")){
+   if(!validData(data,ext)){
     note(local("Arquivo inválido.","Archivo no válido.","Ungültige Datei.","Invalid file."));return;
    }
-   String clean=title==null?"":title.replaceAll("[^\\p{L}\\p{N} _-]"," ").replaceAll("\\s+"," ").trim();
-   final String filename=(clean.isEmpty()||clean.length()>100?"Integro-Intelligence-"+System.currentTimeMillis():clean)+"."+ext;
+   final String filename=suggested(title,ext);
    try{
     final byte[] decoded=Base64.decode(data,Base64.DEFAULT);
     runOnUiThread(()->{
      if(!HOME.equals(web.getUrl())||bytes!=null)return;
      bytes=decoded;
-     String mime="application/vnd.openxmlformats-officedocument."+("docx".equals(ext)?"wordprocessingml.document":"spreadsheetml.sheet");
+     String mime=media(ext);
      Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(mime);
      i.putExtra(Intent.EXTRA_TITLE,filename);
      try{startActivityForResult(i,8);}catch(Exception ex){bytes=null;note(local("Não foi possível salvar.","No se pudo guardar.","Speichern fehlgeschlagen.","Could not save."));}
@@ -105,18 +196,7 @@ public final class Inteligence extends Activity {
    }catch(IllegalArgumentException e){note(local("Arquivo inválido.","Archivo no válido.","Ungültige Datei.","Invalid file."));}
   }
   @JavascriptInterface public void save(String data){
-   if(data==null||data.length()>13000000||!(data.startsWith("/9j/")||data.startsWith("iVBOR")))return;
-   try{
-    byte[] decoded=Base64.decode(data,Base64.DEFAULT);
-    runOnUiThread(()->{
-     if(!HOME.equals(web.getUrl())||bytes!=null)return;
-     bytes=decoded;
-     boolean png=data.startsWith("iVBOR");
-     Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(png?"image/png":"image/jpeg");
-     i.putExtra(Intent.EXTRA_TITLE,"Intelligence-"+System.currentTimeMillis()+(png?".png":".jpg"));
-     try{startActivityForResult(i,8);}catch(Exception ex){bytes=null;note(local("Não foi possível salvar.","No se pudo guardar.","Speichern fehlgeschlagen.","Could not save."));}
-    });
-   }catch(IllegalArgumentException ignored){note(local("Imagem inválida.","Imagen no válida.","Ungültiges Bild.","Invalid image."));}
+   document(data,data!=null&&data.startsWith("iVBOR")?"png":"jpg","Intelligence-"+System.currentTimeMillis());
   }
  }
  @Override protected void onActivityResult(int request,int result,Intent data){

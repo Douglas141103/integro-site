@@ -8,7 +8,7 @@ const dark='142A20',green='006C46'
 const scripts={}
 function loadLib(lib){
  if(!scripts[lib])scripts[lib]=new Promise((ok,fail)=>{
-  const tag=document.createElement('script');tag.src=lib+'.js?v=112'
+  const tag=document.createElement('script');tag.src=lib+'.js?v=120'
   tag.onerror=()=>{delete scripts[lib];tag.remove();fail(Error(lib))}
   tag.onload=()=>window[lib]?ok(window[lib]):tag.onerror()
   document.head.append(tag)
@@ -114,15 +114,69 @@ async function word(s){
  const doc=new d.Document({creator:'Integro Intelligence',sections:[{properties:{page:{margin:{top:1160,bottom:1160,left:1260,right:1260}}},children:body}]})
  return new Uint8Array(await (await d.Packer.toBlob(doc)).arrayBuffer())
 }
-export async function saveDocument(s,type,label,lang='pt-BR'){
- const bytes=await (type==='docx'?word(s):book(s,label,lang))
- const title=parse(s).find(t=>t.type==='heading')
- const clean=(title?text(title.tokens):'').normalize('NFC').replace(/[^\p{L}\p{N} _-]/gu,' ').replace(/\s+/g,' ').slice(0,76).trim()
- const base=clean&&!/^(con|prn|aux|nul|com\d|lpt\d)$/i.test(clean)?clean:'Integro-Intelligence-'+Date.now()
- if(window.IntegroApp?.document){
-  let raw='';for(let i=0;i<bytes.length;i+=16384)raw+=String.fromCharCode(...bytes.subarray(i,i+16384))
-  window.IntegroApp.document(btoa(raw),type,base);return
+const types={
+ pdf:'application/pdf',
+ docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+ xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+ jpg:'image/jpeg',png:'image/png'
+}
+const suffix=()=>Date.now().toString()
+function fileName(s){
+ const clean=String(s||'').normalize('NFC').replace(/[^\p{L}\p{N} _-]/gu,' ').replace(/\s+/g,' ').slice(0,76).trim()
+ return clean&&!/^(con|prn|aux|nul|com\d|lpt\d)$/i.test(clean)?clean:'Integro-Intelligence-'+suffix()
+}
+async function transfer(bytes,type,base,share,base64){
+ if(window.IntegroApp){
+  if(!base64){
+   let raw='';for(let i=0;i<bytes.length;i+=16384)raw+=String.fromCharCode(...bytes.subarray(i,i+16384))
+   base64=btoa(raw)
+  }
+  if(share&&window.IntegroApp.share){window.IntegroApp.share(base64,type,base);return}
+  if(type==='jpg'||type==='png')window.IntegroApp.save(base64)
+  else window.IntegroApp.document(base64,type,base)
+  return share?'downloaded':'saved'
  }
- const url=URL.createObjectURL(new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.'+(type==='docx'?'wordprocessingml.document':'spreadsheetml.sheet')}))
- const a=document.createElement('a');a.href=url;a.download=base+'.'+type;a.click();setTimeout(()=>URL.revokeObjectURL(url),60000)
+ const file=new File([bytes||Uint8Array.from(atob(base64),c=>c.charCodeAt(0))],base+'.'+type,{type:types[type]})
+ if(share&&navigator.share){
+  const data={files:[file]}
+  try{
+   if(!navigator.canShare||navigator.canShare(data)){
+    await navigator.share(data);return 'shared'
+   }
+  }catch(e){if(e.name==='AbortError')return 'cancelled'}
+ }
+ const url=URL.createObjectURL(file)
+ const a=document.createElement('a');a.href=url;a.download=file.name
+ document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)
+ return share?'downloaded':'saved'
+}
+export async function savePicture(data,share){
+ return transfer(null,data.startsWith('iVBOR')?'png':'jpg','Intelligence-'+suffix(),share,data)
+}
+function forWord(w){
+ const [name,group,date,calc,response]=({
+  en:['Name','Class','Date','Calculations','Answer'],es:['Nombre','Clase','Fecha','Cálculos','Respuesta'],
+  de:['Name','Klasse','Datum','Rechenweg','Antwort']
+ })[w.lang]||['Nome','Turma','Data','Cálculos','Resposta']
+ const lines=['# '+w.title,w.spec.grade,name+'  '+'_'.repeat(38)+'   '+group+'  ______   '+date+'   ___/___/____',w.intro]
+ for(const [i,t] of w.items.entries()){
+  lines.push('**'+(i+1)+'.** '+t.prompt)
+  if(t.space==='choice')lines.push(t.choices.map((s,i)=>'(   ) '+String.fromCharCode(65+i)+') '+s).join('\n'))
+  else{
+   if(t.space==='math')lines.push('**'+calc+'**\n\n\u00a0\n\n\u00a0\n\n\u00a0')
+   lines.push(response+'  '+'_'.repeat(53)+'\n'+('_'.repeat(62)+'\n').repeat(t.space==='math'?1:3))
+  }
+ }
+ return lines.join('\n\n').replaceAll('_','\\_')
+}
+export async function saveDocument(s,type,label,lang='pt-BR',share=false,worksheet=null){
+ const tokens=parse(s)
+ let bytes
+ if(type==='pdf'){
+  const [printer]=await Promise.all(['PrintLib','PDFLib','fontkit'].map(loadLib))
+  bytes=await printer.generate(tokens,worksheet,lang)
+ }else if(type==='docx')bytes=await word(worksheet?forWord(worksheet):s)
+ else bytes=await book(s,label,lang)
+ const title=tokens.find(t=>t.type==='heading')
+ return transfer(bytes,type,fileName(worksheet?.title||(title?text(title.tokens):'')),share)
 }
