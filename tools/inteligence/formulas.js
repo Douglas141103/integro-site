@@ -1,3 +1,4 @@
+import {divisionSigns} from './division.js'
 export const tokens=/⟬II(\d+)⟭/g
 const mathCode=/\\(?:d?frac|sqrt|int|lim|ce|pu|mathrm|begin|sum|Delta|alpha|beta|gamma|vec|sin|cos|tan|log|left|theta|pi)\b|[A-Za-z0-9)](?:[_^](?:\{|\w))/
 const html=(s)=>s.replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&')
@@ -8,6 +9,7 @@ export function separate(input,items=[]){
   if(!raw)return ''
   if(/^(?:[A-Z][a-z]?\d*|[0-9]|[ ()+\-=><→⇌])+$/u.test(raw)&&/->|→|⇌/.test(raw)&&/[A-Z]/.test(raw))raw='\\ce{'+raw.replace(/→/g,'->').replace(/⇌/g,'<=>')+'}'
   if(/\\\\(?:frac|dfrac|ce|sqrt|mathrm|times|cdot|Delta|pi|sum|int)\b/.test(raw)&&!raw.includes('begin{'))raw=raw.replace(/\\\\(?=[a-zA-Z])/g,'\\')
+  raw=divisionSigns(raw)
   items.push({raw,display})
   return '⟬II'+items.length+'⟭'
  }
@@ -26,6 +28,8 @@ export function separate(input,items=[]){
  s=s.replace(/\\begin\{(align\*?|aligned|gather\*?|gathered|cases|equation\*?|[pbvBV]?matrix|split)\}[\s\S]+?\\end\{\1\}/g,f=>slot(f,true))
  s=s.split('\n').map(row=>{
   if(row.includes('⟪CODE')||!row.trim())return row
+  row=row.replace(/\\+(?:div|divisionsymbol)\b(?=\s*[-+(\d])/g,'÷')
+  if(!/(?:razão|escala|proporção|ratio|hor[aá]|data|https?:|\\ce\b)/i.test(row)&&!row.trim().startsWith('|'))row=row.replace(/(?<=\d)[ \t]+[/:∶][ \t]+(?=[+-]?\d)/g,' ÷ ')
   let v=row.trim()
   const bare=v.replace(/^(?:[-*] |\d+[.)] )/,'')
   if(!v.includes('⟬II')&&bare===v&&v.length<480&&!v.startsWith('|')&&!/[?!]/.test(v)&&
@@ -35,12 +39,21 @@ export function separate(input,items=[]){
  }).join('\n')
  return s.replace(/⟪CODE(\d+)⟫/g,(_,n)=>code[n-1]||'')
 }
+const glyphs=new Map()
+export function clearGlyphs(){glyphs.clear()}
 export function svgFor(item){
+ const key=Number(!!item.display)+item.raw
+ if(glyphs.has(key))return glyphs.get(key)
  const svg=window.FormulaSVG.convert(item.raw,item.display||/\\(?:d?frac|binom)\b/.test(item.raw))
  const w=Number(svg.match(/width="([\d.]+)ex"/)?.[1]),h=Number(svg.match(/height="([\d.]+)ex"/)?.[1])
  if(!w||!h||h>110||w>420)throw Error('size')
  const source=svg.replace(/currentColor/g,'#101e22').replace(/width="[\d.]+ex"/,'width="'+Math.ceil(w*20)+'"').replace(/height="[\d.]+ex"/,'height="'+Math.ceil(h*20)+'"')
- return {w,h,url:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(source)}
+ const result={w,h,url:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(source)}
+ if(result.url.length<=45000){
+  if(glyphs.size>=64)glyphs.delete(glyphs.keys().next().value)
+  glyphs.set(key,result)
+ }
+ return result
 }
 export function visual(item){
  const span=document.createElement('span')
@@ -60,8 +73,17 @@ export function visual(item){
  return span
 }
 export async function raster(items){
+ const unique=new Map()
  for(const item of items){
-  try{
+  const k=Number(!!item.display)+item.raw
+  if(!unique.has(k))unique.set(k,[])
+  unique.get(k).push(item)
+ }
+ const pending=[...unique.values()]
+ async function lane(){
+  while(pending.length){
+   const [item,...others]=pending.shift()
+   try{
    const {url,w,h}=svgFor(item),im=new Image()
    im.src=url;await im.decode()
    const scale=Math.min(36,3000/w,1700/h)
@@ -71,6 +93,9 @@ export async function raster(items){
    const bs=await new Promise(ok=>c.toBlob(ok,'image/png'))
    item.png=new Uint8Array(await bs.arrayBuffer());item.w=w;item.h=h
    c.width=0
-  }catch{}
+   for(const copy of others)Object.assign(copy,{png:item.png,w,h})
+   }catch{}
+  }
  }
+ await Promise.all(Array.from({length:Math.min(3,pending.length)},lane))
 }

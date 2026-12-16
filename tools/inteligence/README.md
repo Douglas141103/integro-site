@@ -1,4 +1,4 @@
-# Integro Intelligence 1.5.4
+# Integro Intelligence 1.5.5
 
 A aplicação publicada em /intelligence/ e o APK compartilham a interface e a conta. A URL /inteligence/ redireciona para o endereço atualizado. O esquema PostgreSQL, a função e o pacote do Android mantêm os nomes internos anteriores para preservar as contas, o histórico e as atualizações.
 
@@ -111,3 +111,11 @@ Nos PDFs de duas colunas com divisória e numeração contínua, o aplicativo us
 Tocar em Baixar inicia a animação do globo e dos neurônios. A preparação tem duração indeterminada. Na gravação, o Android informa o número de bytes escritos. O indicador chega a 100% depois que o fluxo é fechado e o arquivo é publicado. O botão Abrir entrega ao aplicativo escolhido pelo sistema uma permissão temporária de leitura apenas para o último arquivo salvo. O botão Compartilhar continua usando a cópia temporária.
 
 No site, o navegador gerencia a gravação e a escolha da pasta. O comando Abrir usa os mesmos bytes enviados ao navegador. PDF e imagens são exibidos localmente. DOCX e XLSX têm uma prévia simplificada. Use Ajuda e privacidade e Testar arquivos para testar os três formatos sem gastar tokens.
+
+### Prévias e divisão na versão 1.5.5
+
+O leitor reutiliza o documento durante a navegação e guarda até três páginas renderizadas em memória. Uma tarefa em segundo plano prepara o PDF do material mais recente durante o tempo ocioso. O botão de download usa o mesmo PDF quando os dados continuam iguais. Editar as opções da folha muda a chave da prévia. Os dados reutilizados ficam na memória da conta ativa e são descartados ao trocar de conta. As prévias e os downloads não geram chamadas à IA.
+
+Mantenha PrintWorker.js na mesma pasta que PrintLib.js, PDFLib.js e fontkit.js ao montar os recursos do Android. Se a execução em segundo plano estiver indisponível, o aplicativo usa o mesmo gerador na página.
+
+Em operações aritméticas, o comando LaTeX \div exibe ÷. Para a divergência de um campo use \divergence. As frações com \frac e as fórmulas de planilha mantêm a sintaxe original.

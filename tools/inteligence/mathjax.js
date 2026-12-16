@@ -1,3 +1,4 @@
+import {divisionSigns} from './division.js'
 import {mathjax} from 'mathjax-full/js/mathjax.js'
 import {TeX} from 'mathjax-full/js/input/tex.js'
 import {SVG} from 'mathjax-full/js/output/svg.js'
@@ -14,6 +15,7 @@ const output=new SVG({fontCache:'none',internalSpeechTitles:false})
 const doc=mathjax.document('',{InputJax:new TeX({packages:['base','ams','newcommand','mhchem','boldsymbol','physics'],maxBuffer:7500,maxMacros:400,formatError:(_j,e)=>{throw e}}),OutputJax:output})
 export function convert(input,display){
  if(!input||input.length>3000||/\\(?:href|url|includegraphics|style|cssId|html|class|def|let|newcommand|renewcommand|require|unicode|catcode|rule|vspace|hspace|kern|raise|lower|bbox|enclose|gdef|special|input|write|openout|loop|csname)\b/i.test(input))throw Error('TeX')
+ input=divisionSigns(input)
  doc.inputJax[0].reset()
  const node=doc.convert(input,{display,em:16,ex:8,containerWidth:800})
  const svg=adaptor.outerHTML(adaptor.firstChild(node))

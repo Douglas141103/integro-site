@@ -4,13 +4,75 @@ import {pageImages,photoPage,textPages} from './visionLayout.js'
 import {readPattern} from './pdfPattern.mjs'
 import {unzipSync,strFromU8} from 'fflate'
 export const accepts='.jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp,.docx,.pdf,.odt,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.oasis.opendocument.text,text/plain,text/markdown'
-async function pdfFile(bytes,fn){
+let engine,shared,opening
+function reader(){
  if(!Promise.withResolvers)Promise.withResolvers=function(){let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b});return {promise,resolve,reject}}
- const pdf=await import(new URL('ReadPDF.js',location.href).href)
- pdf.GlobalWorkerOptions.workerSrc=new URL('ReadWorker.js',location.href).href
+ if(!engine)engine=import(new URL('ReadPDF.js',location.href).href).then(pdf=>{
+  pdf.GlobalWorkerOptions.workerSrc=new URL('ReadWorker.js',location.href).href
+  return pdf
+ }).catch(e=>{engine=null;throw e})
+ return engine
+}
+export async function warmReader(){
+ const pdf=await reader()
+ if(!shared||shared.destroyed){
+  shared=new pdf.PDFWorker()
+  opening=shared.promise
+ }
+ await opening
+ return {pdf,worker:shared}
+}
+async function pdfFile(bytes,fn){
+ const pdf=await reader()
  const task=pdf.getDocument({data:bytes,isEvalSupported:false,useSystemFonts:true,stopAtErrors:false})
  task.onPassword=()=>task.destroy()
  try{return await fn(await task.promise)}finally{await task.destroy()}
+}
+const frames=[]
+let epoch=0
+export function clearFrames(){
+ epoch++
+ for(const f of frames)f.canvas.width=0
+ frames.length=0
+}
+export function openPages(bytes){
+ const generation=epoch
+ let task,doc,closed=false,running
+ async function render(n){
+  if(closed)throw Error('closed')
+  const at=frames.findIndex(f=>f.bytes===bytes&&f.n===n)
+  if(at>=0){
+   const hit=frames.splice(at,1)[0]
+   frames.push(hit)
+   return hit
+  }
+  if(!doc){
+   const {pdf,worker}=await warmReader()
+   if(closed)throw Error('closed')
+   task=pdf.getDocument({data:bytes.slice(),worker,isEvalSupported:false,useSystemFonts:true,stopAtErrors:false})
+   task.onPassword=()=>task.destroy()
+   doc=await task.promise
+  }
+  const page=await doc.getPage(n)
+  if(closed)throw Error('closed')
+  const canvas=document.createElement('canvas'),v=page.getViewport({scale:1})
+  const viewport=page.getViewport({scale:Math.min(1150/v.width,1660/v.height)})
+  canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height)
+  running=page.render({canvasContext:canvas.getContext('2d'),viewport})
+  try{await running.promise}finally{running=null;page.cleanup()}
+  const frame={bytes,n,canvas,count:doc.numPages}
+  if(!closed&&epoch===generation&&bytes.byteLength<=4500000){
+   frames.push(frame)
+   if(frames.length>3)frames.shift()
+  }
+  return frame
+ }
+ function close(){
+  closed=true
+  running?.cancel()
+  task?.destroy().catch(()=>{})
+ }
+ return {render,close}
 }
 async function drawPage(doc,canvas,pageNumber){
  const page=await doc.getPage(pageNumber),box=page.getViewport({scale:1})
@@ -20,7 +82,6 @@ async function drawPage(doc,canvas,pageNumber){
  page.cleanup()
  return doc.numPages
 }
-export async function renderPdf(bytes,canvas,n=1){return pdfFile(bytes.slice(),doc=>drawPage(doc,canvas,n))}
 const elements=(node,tag)=>Array.from(node.getElementsByTagNameNS('*',tag))
 function readXml(data){
  const doc=new DOMParser().parseFromString(strFromU8(data),'application/xml')
@@ -68,6 +129,7 @@ export async function importPattern(file,canvas){
   }
  }else if(/\.pdf$/i.test(file.name)){
   await pdfFile(bytes,async doc=>{
+   if(canvas)try{await drawPage(doc,canvas,1);canvas.hidden=false}catch{}
    const pages=[]
    for(let i=1;i<=Math.min(doc.numPages,16)&&content.length<10000;i++){
     const page=await doc.getPage(i),data=await page.getTextContent()
@@ -75,8 +137,7 @@ export async function importPattern(file,canvas){
     if(i<doc.numPages)truncated=true;else truncated=false
    }
    visual=await readPattern(doc,pages).catch(()=>null)
-   source=await pageImages(doc).catch(()=>[])
-   if(canvas)try{await drawPage(doc,canvas,1);canvas.hidden=false}catch{}
+   source=await pageImages(doc,pages).catch(()=>[])
   })
  }else if(/\.(png|webp|jpe?g)$/i.test(file.name))source=await photoPage(file,canvas)
  else if(/\.(txt|md)$/i.test(file.name))content=new TextDecoder().decode(bytes)

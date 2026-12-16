@@ -480,3 +480,6 @@ Prévia simplificada. Para editar, abra o arquivo em Downloads.|Vista previa sim
 Abra o arquivo pela lista de downloads do navegador.|Abre el archivo desde las descargas del navegador.|Öffne die Datei über die Downloads des Browsers.|Open the file from your browser’s downloads.
 Baixar|Descargar|Herunterladen|Download
 Baixar PDF|Descargar PDF|PDF herunterladen|Download PDF
+Carregando página…|Cargando página…|Seite wird geladen…|Loading page…
+Lendo o modelo…|Leyendo la plantilla…|Vorlage wird gelesen…|Reading template…
+Divisão|División|Division|Division

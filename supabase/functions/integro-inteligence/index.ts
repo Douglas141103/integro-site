@@ -232,7 +232,7 @@ function normalizedSheet(raw:string,s:Obj,overview:string,lang:string){
  return {title,intro,items,overview,lang,spec:{topic:s.topic,grade:s.grade,level:s.level,layout:s.layout,count:s.count,...(s.paper?{paper:{...(typeof s.paper.useSource==='boolean'?{useSource:s.paper.useSource}:{}),header:s.paper.header,number:s.paper.number,columns:s.paper.columns,school:s.paper.header?s.paper.school.replace(/\s+/g,' ').trim():''}}:{})}}
 }
 
-const texPolicy=String.raw` Use LaTeX nas expressões de matemática, física e química. Escreva cada expressão entre \( e \) ou, em linha própria, entre \[ e \]. Prefira \frac, \sqrt, \vec e \ce{2H2 + O2 -> 2H2O} para reações. Para unidades use \mathrm. Não use blocos de código para fórmulas. No JSON escape as barras de modo que o texto decodificado conserve uma barra por comando. `
+const texPolicy=String.raw` Use LaTeX nas expressões de matemática, física e química. Escreva cada expressão entre \( e \) ou, em linha própria, entre \[ e \]. Em contas de divisão use sempre o símbolo ÷ entre os operandos, por exemplo \(24 ÷ 6 = 4\). Reserve \frac para frações, / para unidades ou fórmulas de planilhas e \divergence para a divergência de um campo vetorial. Prefira \sqrt, \vec e \ce{2H2 + O2 -> 2H2O} para reações. Para unidades use \mathrm. Não use blocos de código para fórmulas. No JSON escape as barras de modo que o texto decodificado conserve uma barra por comando. `
 const materials:Record<string,string>={
  activity:'Atividade com questões graduadas e espaços para responder',
  plan:'Plano de aula com objetivos, duração, recursos, metodologia, etapas e verificação de aprendizagem',

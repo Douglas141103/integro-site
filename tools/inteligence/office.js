@@ -1,3 +1,4 @@
+import {preparePdf} from './printQueue.js'
 import {downloadFile} from './downloads.js'
 import {makeWord,readWord,encodeWord} from './nativeWord.js'
 import {patternPages} from './pdfPattern.mjs'
@@ -13,7 +14,7 @@ const dark='142A20',green='006C46'
 const scripts={}
 function loadLib(lib){
  if(!scripts[lib])scripts[lib]=new Promise((ok,fail)=>{
-  const tag=document.createElement('script');tag.src=lib+'.js?v=154'
+  const tag=document.createElement('script');tag.src=lib+'.js?v=155'
   tag.onerror=()=>{delete scripts[lib];tag.remove();fail(Error(lib))}
   tag.onload=()=>window[lib]?ok(window[lib]):tag.onerror()
   document.head.append(tag)
@@ -268,10 +269,9 @@ export async function saveDocument(s,type,label,lang='pt-BR',share=false,workshe
  if(type==='docx'&&teaching?.visual?.v===3||type==='pdf'&&teaching?.visual?.v===2)teaching={...teaching,fills:(teaching.fills||[]).map(prep)}
  let tokens=parse(worksheet?'':s),bytes
  const native=type==='docx'&&teaching?.docxSource&&teaching?.visual?.v===3&&worksheet?.spec?.paper?.useSource!==false
- if(items.length&&!native)await raster(items)
+ if(type!=='pdf'&&items.length&&!native)await raster(items)
  if(type==='pdf'){
-  const [printer]=await Promise.all(['PrintLib','PDFLib','fontkit'].map(loadLib))
-  bytes=await printer.generate(tokens,worksheet,lang,items,teaching,image)
+  bytes=await preparePdf([tokens,worksheet,lang,items,teaching,image],loadLib)
   if(preview)return bytes
  }else if(native){
   const heading=worksheet?.title||text(tokens.find(t=>t.type==='heading')?.tokens)||teaching.template

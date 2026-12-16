@@ -12,8 +12,8 @@ function tidy(s){
 }
 const plain=t=>(t||[]).map(o=>o.type==='br'||/^<br\s*\/?>$/i.test(o.raw)?'\n':o.type==='html'?'':o.tokens?plain(o.tokens):o.text||'').join('')
 export async function generate(tokens,sheet,lang,items=[],meta=null,image=null){
- const {PDFDocument,rgb}=window.PDFLib,doc=await PDFDocument.create()
- doc.registerFontkit(window.fontkit)
+ const {PDFDocument,rgb}=globalThis.PDFLib,doc=await PDFDocument.create()
+ doc.registerFontkit(globalThis.fontkit)
  const [normal,bold]=await Promise.all([regular,strong].map(data=>doc.embedFont(data,{subset:true,features:{liga:false}})))
  const L=dict[sheet?.lang||lang]||dict['pt-BR']
  let H=841.89

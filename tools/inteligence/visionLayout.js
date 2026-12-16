@@ -20,7 +20,7 @@ function compress(cv,budget){
  }
  throw Error('size')
 }
-export async function pageImages(doc){
+export async function pageImages(doc,text=[]){
  if(doc.numPages>16)return []
  const pages=[]
  for(let i=1;i<=doc.numPages;i++){
@@ -28,7 +28,7 @@ export async function pageImages(doc){
   const vp=page.getViewport({scale:1650/long}),c=canvas(Math.ceil(vp.width),Math.ceil(vp.height))
   await page.render({canvasContext:c.getContext('2d'),viewport:vp}).promise
   const factor=Math.min(1,2400/long)
-  const anchors=(await page.getTextContent()).items.filter(t=>t.str?.trim()&&t.transform).slice(0,180).map(t=>{
+  const anchors=(text[i-1]||(await page.getTextContent()).items).filter(t=>t.str?.trim()&&t.transform).slice(0,180).map(t=>{
    const [x,y]=v.convertToViewportPoint(t.transform[4],t.transform[5])
    return [Math.round(1000*x/v.width),Math.round(1000*(y-t.height)/v.height),Math.round(1000*t.width/v.width),Math.round(1250*t.height/v.height),t.str.slice(0,60)]
   })

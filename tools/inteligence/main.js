@@ -3,7 +3,8 @@ import {measuredBackgrounds} from './measured.js'
 import {mappedPages,reviewMap,eraseFields,snapMap} from './visionLayout.js'
 import {isPricing,priceFor,validQty,tokensFor,centsFromText} from './pricing.mjs'
 import {patternPaper,paperFields,bindPaper,paperOf,activityTitle} from './sheetLayout.js'
-import {importPattern,renderPdf,accepts} from './models.js'
+import {warmPrint,clearPrints} from './printQueue.js'
+import {importPattern,openPages,warmReader,clearFrames,accepts} from './models.js'
 import {catalog,description,findPreset,example} from './catalog.js'
 import {separate,visual} from './formulas.js'
 import {startActivity} from './activity.js'
@@ -99,6 +100,7 @@ function usePick(scope,item,reopen){
  else tutor({topic:field.value.slice(0,600)})
 }
 function galleryPick(scope='activity',reopen){
+ warmPreview()
  lastScope=scope
  const set=catalog[scope],saved=library.filter(m=>m.data.kind===scope),selected=current(scope)
  const toggle=(s,t)=>'<button type="button" data-scope="'+s+'" aria-pressed="'+(scope===s)+'">'+t+'</button>'
@@ -116,31 +118,105 @@ function galleryPick(scope='activity',reopen){
  for(const b of $$('[data-personal]'))b.onclick=()=>showPattern(saved[+b.dataset.personal],scope,reopen)
  for(const b of $$('[data-change]'))b.onclick=()=>editModel(saved[+b.dataset.change],scope,reopen)
 }
+const assetCache=new Map()
+let previewCleanup=null,stopMotion=null,upcoming,latestMaterial,warming=false
+function stopPreview(){
+ stopMotion?.();stopMotion=null
+ previewCleanup?.();previewCleanup=null
+}
+function animatePreview(target,text='Preparando a prévia…'){
+ stopMotion?.()
+ target.hidden=false
+ target.classList.add('previewMotion')
+ target.setAttribute('role','status')
+ const screen=document.createElement('canvas'),title=document.createElement('span')
+ screen.setAttribute('aria-hidden','true')
+ title.textContent=tr(text)
+ target.replaceChildren(screen,title)
+ const stop=globe(screen,'transfer')
+ function end(){
+  stop()
+  if(stopMotion!==end)return
+  stopMotion=null;target.hidden=true;target.classList.remove('previewMotion')
+  target.replaceChildren()
+ }
+ stopMotion=end
+ return end
+}
+function rememberAsset(ref,value){
+ assetCache.delete(ref);assetCache.set(ref,value)
+ if(assetCache.size>3)assetCache.delete(assetCache.keys().next().value)
+}
+function layoutPages(ref){
+ let request=assetCache.get(ref)
+ if(!request){
+  request=call('layoutAsset',{ref}).then(data=>data.pages).catch(e=>{
+   if(assetCache.get(ref)===request)assetCache.delete(ref)
+   throw e
+  })
+ }
+ rememberAsset(ref,request)
+ return request
+}
+function warmPreview(meta,build){
+ if(build){
+  // One candidate per idle period, including when an entire thread is restored.
+  latestMaterial=build
+  upcoming=meta?.visual?.v===2?meta.visual.ref:null
+ }
+ if(warming)return
+ warming=true
+ const load=()=>{
+  warming=false
+  warmPrint()
+  warmReader().catch(()=>{})
+  const work=latestMaterial,ref=upcoming
+  latestMaterial=upcoming=null
+  if(work&&!document.hidden&&(!ref||!navigator.connection?.saveData||assetCache.has(ref)))work().catch(()=>{})
+ }
+ if(window.requestIdleCallback)window.requestIdleCallback(load,{timeout:450})
+ else setTimeout(load,50)
+}
+function resetPreviews(){
+ stopPreview();latestMaterial=upcoming=null;assetCache.clear();clearPrints();clearFrames()
+}
 async function printMeta(meta,type,sheet){
  if(type==='docx'&&meta?.type!=='key'&&meta?.visual?.v===3&&sheet?.spec?.paper?.useSource!==false){
   const data=await call('layoutAsset',{ref:meta.visual.ref})
   return {...meta,docxSource:data.pages[0]}
  }
  if(type!=='pdf'||meta?.type==='key'||meta?.visual?.v!==2||sheet?.spec?.paper?.useSource===false)return meta
- const {pages}=await call('layoutAsset',{ref:meta.visual.ref})
+ const pages=await layoutPages(meta.visual.ref)
  return {...meta,backgrounds:pages}
 }
 async function showPages(box,bytes){
- const stage=box.querySelector('.patternStage'),cv=stage.querySelector('canvas'),waiting=stage.querySelector('small'),nav=box.querySelector('.sampleNav')
-  let page=1
-  const display=async n=>{
-   const arrows=nav.querySelectorAll('button')
-   arrows.forEach(b=>b.disabled=true)
-   const max=await renderPdf(bytes,cv,n)
-   if(!box.isConnected)return
-   page=n;waiting.hidden=true;cv.hidden=false
-   nav.hidden=max<2
-   nav.querySelector('span').textContent=n+' / '+max
-   arrows[0].disabled=n<=1;arrows[1].disabled=n>=max
+ const stage=box.querySelector('.patternStage'),cv=stage.querySelector(':scope > canvas'),waiting=stage.querySelector('small'),nav=box.querySelector('.sampleNav')
+ const pages=openPages(bytes),arrows=nav.querySelectorAll('button')
+ let page=0,last=0
+ const alive=()=>box.isConnected&&modal.open&&previewCleanup===pages.close
+ previewCleanup=pages.close
+ function controls(){
+  arrows[0].disabled=page<=1;arrows[1].disabled=page>=last
+ }
+ const display=async n=>{
+  arrows.forEach(b=>b.disabled=true)
+  const end=page?animatePreview(waiting,'Carregando página…'):stopMotion
+  if(page)cv.hidden=true
+  try{
+   const {count,canvas}=await pages.render(n)
+   if(!alive())return
+   cv.width=canvas.width;cv.height=canvas.height
+   cv.getContext('2d').drawImage(canvas,0,0)
+   page=n;last=count;nav.hidden=count<2
+   nav.querySelector('span').textContent=n+' / '+count
+   stage.scrollTop=0;stage.scrollLeft=0
+  }finally{
+   if(alive()){end?.();waiting.hidden=true;cv.hidden=!page;controls()}
   }
-  nav.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>display(page+(i?1:-1)).catch(()=>toast('Não foi possível abrir a prévia.')))
-  cv.onclick=()=>stage.classList.toggle('zoom')
-  await display(1)
+ }
+ arrows.forEach((b,i)=>b.onclick=()=>display(page+(i?1:-1)).catch(()=>{if(alive())toast('Não foi possível abrir a prévia.')}))
+ cv.onclick=()=>stage.classList.toggle('zoom')
+ await display(1)
 }
 async function showPattern(item,scope,reopen){
  const d=item.data,standard=!!item.id&&defaults[scope]===item.id
@@ -175,6 +251,8 @@ async function showPattern(item,scope,reopen){
    }
    return
   }
+  animatePreview(waiting)
+  warmPreview()
   const e=d.visual?{text:'',meta:{visual:d.visual},sheet:{
    lang,title:d.visual.title||d.name,intro:'',spec:{paper:{number:1,header:true,school:'',columns:d.visual.grid?2:1,useSource:true},grade:'4º ano'},
    items:Array.from({length:d.visual.total},(_,i)=>({prompt:i<2*((d.visual.grid?.y.length||1)-1)?(i+2)+' × 5 =':tr('Questão')+' '+(i+1),space:'math',choices:[]}))
@@ -185,9 +263,9 @@ async function showPattern(item,scope,reopen){
    else e.sheet.items.forEach((task,i)=>task.prompt=tr('Questão')+' '+(i+1))
   }
   const bytes=await saveDocument(e.text,'pdf','',lang,false,e.sheet,await printMeta(e.meta,'pdf',e.sheet),null,true)
-  if(!box.isConnected)return
+  if(!box.isConnected||!modal.open)return
   await showPages(box,bytes)
- }catch{waiting.textContent=tr('Não foi possível abrir a prévia.');const p=el('raw',stage);p.textContent=d.pattern}
+ }catch{if(box.isConnected&&modal.open){stopPreview();waiting.hidden=false;waiting.textContent=tr('Não foi possível abrir a prévia.');const p=el('raw',stage);p.textContent=d.pattern}}
 }
 function planner(seed={}){
  lastScope='plan'
@@ -263,6 +341,7 @@ function mode(on){
 }
 function applyOwner(){
  if(owner===(user?.handle||''))return
+ resetPreviews()
  owner=user?.handle||'';pinned='';library=[];defaults={};once={};lastScope='activity'
  prefs={type:'auto',grade:'',art:'auto',key:false}
  edu=!!owner&&get('edu.'+owner)==='1'
@@ -412,6 +491,9 @@ function editModel(item={data:{}},scope='',reopen=null,source=null){
   const canvas=frm.querySelector('#filePreview');canvas.hidden=true
   const save=frm.querySelector('.primary')
   choice.disabled=save.disabled=true
+  const hint=document.createElement('small')
+  canvas.before(hint)
+  const done=animatePreview(hint,'Lendo o modelo…')
   try{
    const result=await importPattern(f,canvas)
    if(!frm.isConnected)return
@@ -432,7 +514,7 @@ function editModel(item={data:{}},scope='',reopen=null,source=null){
    if(result.truncated)toast('Trecho importado. Limite de 16 páginas de PDF e 9.500 caracteres.')
    modal.scrollTop=0
   }catch{if(frm.isConnected)toast('Use um PDF, DOCX, ODT, JPG, PNG, WebP, TXT ou MD de até 10 MB.')}
-  finally{choice.disabled=false;save.disabled=!decided}
+  finally{done();hint.remove();choice.disabled=false;save.disabled=!decided}
  }
  file.onchange=()=>loadFile(file.files[0])
  if(source)loadFile(source)
@@ -488,6 +570,7 @@ function editModel(item={data:{}},scope='',reopen=null,source=null){
    if(was&&!activate)await syncModels('modelpick',{scope:target,modelId:''})
    if(!frm.isConnected)return
    const model=item.id?library.find(m=>m.id===item.id):library.find(m=>!old.has(m.id))
+   if(model?.data.visual?.v===2&&model.data.visual.ref&&pages)rememberAsset(model.data.visual.ref,Promise.resolve(pages))
    if(target)once[target]=null
    if(reopen&&model)usePick(target,model,reopen)
    else if(scope)galleryPick(scope)
@@ -539,11 +622,14 @@ function resetAuth(){
  modal.close();clearChat();list()
 }
 function clearChat(){
+ latestMaterial=upcoming=null
  gen++;loaded=true;thread=null;context=[];log.replaceChildren();app.classList.remove('chat','open');setPhoto('');setImage(false);selectFile();field.value='';size()
  if(!stopGlobe)stopGlobe=globe($('#earth'))
  if(user&&threads.length)recents(threads)
 }
+modal.addEventListener('close',()=>{if(!modal.open)stopPreview()})
 function panel(title,content){
+ stopPreview()
  modal.scrollTop=0
  modal.innerHTML='<div class="pophead"><h2 id="modalTitle">'+esc(title)+'</h2>'+small('close','x','Fechar')+'</div>'+content
  if(!modal.open)modal.showModal()
@@ -812,13 +898,14 @@ async function viewDownloaded(file){
  const type=file.name.split('.').pop()
  panel('Abrir arquivo','<div class="dlView"><b class="raw"></b><small>Preparando a prévia…</small></div>')
  const box=$('.dlView'),waiting=box.querySelector('small')
+ const end=animatePreview(waiting)
  box.querySelector('b').textContent=file.name
  try{
   if(type==='pdf'){
    const bytes=new Uint8Array(await file.arrayBuffer())
    if(!box.isConnected)return
    const page=el('',box,'<div class="patternStage"><small>Preparando a prévia…</small><canvas hidden></canvas></div><div class="sampleNav" hidden>'+small('previousPage','arrow-left','Voltar')+'<span></span>'+small('nextPage','chevron-right','Continuar')+'</div>')
-   page.id='patternPreview';waiting.hidden=true
+   page.id='patternPreview';end();animatePreview(page.querySelector('small'))
    await showPages(page,bytes)
   }else if(type==='jpg'||type==='png'){
    const img=new Image(),url=URL.createObjectURL(file)
@@ -830,9 +917,10 @@ async function viewDownloaded(file){
    await viewOffice(bytes,type,el('dlOffice raw',box))
    box.querySelector('.dlOffice').before(Object.assign(document.createElement('small'),{textContent:tr('Prévia simplificada. Para editar, abra o arquivo em Downloads.')}))
   }
-  waiting.remove()
+  end();waiting.remove()
  }catch{
-  waiting.hidden=false;waiting.textContent=tr('Abra o arquivo pela lista de downloads do navegador.')
+  if(!box.isConnected||!modal.open)return
+  stopPreview();waiting.hidden=false;waiting.textContent=tr('Abra o arquivo pela lista de downloads do navegador.')
   box.querySelector('#patternPreview,.dlOffice')?.remove()
  }
 }
@@ -939,16 +1027,24 @@ function downloads(root,x,actions){
    box.insertBefore(editButton,box.querySelector('.fileBar'));applyPrint()
   }
   if(!native&&(spec||x.teaching?.visual?.v===2)){
+   const makePreview=async valid=>{
+    if(!valid())return
+    const [meta,pic]=await Promise.all([printMeta(x.teaching,'pdf',x.worksheet),x.pictureData])
+    if(valid())return saveDocument(x.answer,'pdf','',lang,false,x.worksheet,meta,pic,true)
+   }
+   if(!spec||spec.paper)warmPreview(spec?.paper?.useSource===false?null:x.teaching,()=>makePreview(()=>root.isConnected))
+
    const preview=document.createElement('button')
    preview.className='editSheet'
    preview.innerHTML=icon('eye')+'<span>Prévia do PDF</span>'
    preview.onclick=()=>requireLayout(async()=>{
     panel('Prévia do PDF','<div id="patternPreview"><div class="patternStage"><small>Preparando a prévia…</small><canvas hidden></canvas></div><div class="sampleNav" hidden>'+small('previousPage','arrow-left','Voltar')+'<span></span>'+small('nextPage','chevron-right','Continuar')+'</div></div>')
-    const box=$('#patternPreview')
+    const box=$('#patternPreview'),waiting=box.querySelector('small')
+    animatePreview(waiting);warmPreview()
     try{
-     const bytes=await saveDocument(x.answer,'pdf','',lang,false,x.worksheet,await printMeta(x.teaching,'pdf',x.worksheet),await x.pictureData,true)
-     if(box.isConnected)await showPages(box,bytes)
-    }catch{if(box.isConnected)box.querySelector('small').textContent=tr('Não foi possível abrir a prévia.')}
+     const bytes=await makePreview(()=>box.isConnected&&modal.open)
+     if(bytes&&box.isConnected&&modal.open)await showPages(box,bytes)
+    }catch(e){if(box.isConnected&&modal.open){stopPreview();waiting.hidden=false;waiting.textContent=tr(e.message==='fieldOverflow'?'O texto ultrapassa o campo. Ajuste o modelo antes de imprimir.':'Não foi possível abrir a prévia.')}}
    })
    box.insertBefore(preview,box.querySelector('.fileBar'))
   }
@@ -1170,7 +1266,7 @@ field.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&!matchMedia
 $('#compose').onsubmit=send
 if(!window.IntegroApp){
  const apk=document.createElement('a')
- apk.href='Integro-Intelligence-1.5.4.apk';apk.download='Integro-Intelligence-1.5.4.apk'
+ apk.href='Integro-Intelligence-1.5.5.apk';apk.download='Integro-Intelligence-1.5.5.apk'
  apk.innerHTML=icon('download')+'Baixar para Android'
  apk.onclick=e=>{if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();installer(apk)}
  $('.sidefoot').prepend(apk)
@@ -1249,7 +1345,7 @@ if(proof)authForm(purpose==='verify'?'emailverify':'emailreset')
 else load()
 
 function formulaPanel(initial=''){
- const examples=[['Matemática',String.raw` x=\frac{-b\pm\sqrt{b^2-4ac}}{2a}`],['Física',String.raw` E_c=\frac{mv^2}{2}`],['Química',String.raw`\ce{2H2 + O2 -> 2H2O}`]]
+ const examples=[['Divisão','24 ÷ 6 = 4'],['Matemática',String.raw` x=\frac{-b\pm\sqrt{b^2-4ac}}{2a}`],['Física',String.raw` E_c=\frac{mv^2}{2}`],['Química',String.raw`\ce{2H2 + O2 -> 2H2O}`]]
  panel('Fórmula em LaTeX','<div class="grades">'+examples.map(([label],i)=>'<button type="button" data-sample="'+i+'">'+label+'</button>').join('')+'</div><textarea id="texInput" placeholder="Digite a fórmula…" maxlength="2900" rows="3" spellcheck="false"></textarea><div id="texView"></div><div class="bottom">'+btn('copyTex','Copiar LaTeX','copy','link')+btn('addTex','Inserir na mensagem','plus','primary')+'</div>')
  const src=$('#texInput'),preview=$('#texView'),add=$('[data-act=addTex]')
  const update=()=>{
