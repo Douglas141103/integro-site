@@ -1,4 +1,12 @@
-# Integro Intelligence 1.6.1
+# Integro Intelligence 1.6.2
+
+## Atividades sobre a União Europeia
+
+No site e no Android 1.6.2, a API projeta o mapa da UE junto com as questões. O campo cartography informa o título, os países de comparação, as siglas e o tipo de legenda. O servidor valida as escolhas e entrega ao editor o conteúdo que será desenhado. Uma falha de revisão permite outra tentativa de montagem com as mesmas imagens. Para a tarefa comum de colorir os membros e os países de comparação, o servidor já conhece a resposta e associa o enunciado à legenda.
+
+O aplicativo desenha as áreas da Natural Earth na hora de compor o material. O recorte europeu exclui territórios ultramarinos. As ampliações de Luxemburgo, Malta e Chipre têm escalas independentes. A geometria da Ucrânia em ukraine.json reúne os polígonos Ukraine e Crimea das camadas admin_0_countries e admin_0_breakaway_disputed_areas em 1:50 milhões. O mapa reúne as duas geometrias da ilha de Chipre para localização de países.
+
+A versão 1.6.1 recebe a imagem padrão em JPEG. Para atualizar esse recurso, execute python buildEurope.py com os pacotes do projeto, Python, Playwright e Chromium instalados. A variável CHROMIUM permite apontar para um executável local. Publique index.ts e euAsset.ts juntos. A renderização cartográfica usa dados locais e dispensa uma chamada de geração de imagens. O consumo da API de texto continua registrado.
 
 ## Produção de atividades ilustradas
 

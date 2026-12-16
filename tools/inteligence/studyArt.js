@@ -1,3 +1,4 @@
+import {europeMap} from './europe.js'
 import {colonyMap} from './colonies.js'
 import {oldColonyMap} from './legacyMaps.js'
 import {mapOptions,brazilMap} from './brazil.js'
@@ -234,6 +235,7 @@ function countries(p){
 }
 export async function composeFigure(p,photo,lang='pt-BR',sheet){
  const base={title:p.title,kind:p.kind,before:p.before,description:p.description||p.title}
+ if(p.layer==='eu27')return europeMap(p)
  if(['africa','southAmerica','world'].includes(p.layer))return countries(p)
  if(p.layer==='colonies1775'||oldColonyMap(p,sheet))return colonyMap(p)
  let im=null

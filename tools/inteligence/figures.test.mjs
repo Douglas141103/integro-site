@@ -210,3 +210,79 @@ test('Histórico com mapas norte e sul conserva índices originais, mas exibe um
  const list=await preparePanels(r.teaching,r.worksheet,async()=>({composeFigure:p=>p}),JSON.stringify({v:1,images:[jpeg(0),jpeg(1)]}))
  assert.equal(list.drawings.length,1)
 })
+const euTopic='Faça  uma atividade sobre a divisão territorial da união europeia para alunos do 8° ano , atividade de geografia acrescente mapa para que os alunos pintem e legendas o territorio'
+const europeAsk=v2(euTopic,10)
+europeAsk.worksheet={...europeAsk.worksheet,grade:'8º ano',layout:'mixed',paper:{columns:1,number:1,school:'',header:false}}
+const euDraft={steps:['Pintura do mapa',...Array(9).fill('Análise das fronteiras')],panels:[{...hist,layer:'missing',title:'União Europeia',before:1}]}
+const euItems=Array.from({length:10},(_,i)=>i===2?{prompt:'Que país pertence à UE?',space:'choice',choices:['Alemanha','Reino Unido','Ucrânia','Noruega']}:exerciseItem('Etapa '+(i+1)))
+test('Pedido do 8º ano da captura. Camadas ausentes ou incorretas são reparadas antes de montar as dez questões',async()=>{
+ for(const layer of ['world','locations','missing','eu27','omitted']){
+  const q={...europeAsk,edu:{...europeAsk.edu,euAtlas:1}}
+  const draft={...euDraft,panels:layer==='omitted'?[]:[{...euDraft.panels[0],layer,before:0}]}
+  const r=await exercise({q,draft,final:euItems,reject:true})
+  assert.equal(r.res.err,undefined)
+  assert.equal(r.res.worksheet.items.length,10)
+  assert.match(r.res.worksheet.items[0].prompt,/Pinte .*Complete a legenda/)
+  assert.equal(r.res.teaching.panels.length,1)
+  assert.equal(r.res.teaching.panels[0].layer,'eu27')
+  assert.equal(r.res.teaching.panels[0].before,1)
+  assert.equal(r.res.picture,undefined)
+  assert.equal(r.finish.artCost+r.images.length+r.holds,0)
+  const map=JSON.parse(r.calls[1].input).figuras[0]
+  assert.equal(new Set(map.membros.split(', ')).size,27)
+  assert.equal(map.fora.split(', ').length,5)
+ }
+})
+test('A versão 1.6.1 recebe o mapa legível como imagem pronta sem cobrar ilustração',async()=>{
+ const r=await exercise({q:europeAsk,draft:euDraft,final:euItems,reject:true})
+ assert.equal(r.res.err,undefined)
+ const [image]=unpackFigures(r.res.teaching.panels,r.res.picture)
+ assert.ok(image.startsWith('/9j/')&&Buffer.from(image,'base64').length>100000)
+ assert.equal(r.res.teaching.panels[0].kind,'scene')
+ assert.equal(r.finish.artCost+r.holds+r.images.length,0)
+})
+test('A recuperação não ignora uma avaliação negativa para outra figura e nunca recria a imagem',async()=>{
+ const sample={q:v2('Ilustração do porto para colorir'),draft:{steps:['Pintar'],panels:[panel(scene,1,'paint')]},final:[exerciseItem('Pinte os barcos.')],reject:true}
+ const r=await exercise(sample)
+ assert.deepEqual(r.events,['plan','image','assemble','assemble'])
+ assert.equal(r.res.err,'visualMismatch')
+ assert.equal(r.finish,undefined)
+})
+test('Uma atividade europeia sem pedido de mapa respeita a opção sem imagem',async()=>{
+ const q={...europeAsk,edu:{...europeAsk.edu,art:'no'}}
+ const r=await exercise({q,final:euItems})
+ assert.equal(r.res.err,undefined)
+ assert.deepEqual(r.res.teaching.panels,[])
+ assert.equal(r.res.picture,undefined)
+})
+test('O projeto cartográfico da API define o mapa, os comparadores e a legenda da tarefa',async()=>{
+ const ask=v2('Mapa da União Europeia para pintar e comparar com a Suíça. Legenda em branco.',1)
+ const q={...ask,edu:{...ask.edu,euAtlas:1}}
+ const cartography={title:'União Europeia e Suíça',compare:['CH','CH','DE','BAD'],labels:'iso',legend:'write'}
+ const r=await exercise({q,draft:{steps:['Pintar'],cartography,panels:[{...hist,layer:'eu27'},scene]},final:[exerciseItem('Pinte os países.')]})
+ assert.equal(r.res.err,undefined)
+ assert.ok(r.calls[0].text.format.schema.required.includes('cartography'))
+ assert.equal(r.res.teaching.panels.length,1)
+ const [map]=r.res.teaching.panels
+ assert.equal(map.legend,'write')
+ assert.equal(map.title,cartography.title)
+ assert.deepEqual(map.compare,['CH'])
+ const prompt=r.res.worksheet.items[0].prompt
+ assert.match(prompt,/CH \(Suíça\)/)
+ assert.match(prompt,/Escreva o nome de cada grupo/)
+ assert.doesNotMatch(prompt,/Ucrânia|Reino Unido/)
+ assert.equal(JSON.parse(r.calls[1].input).figuras[0].fora,'CH Suíça')
+ assert.deepEqual(r.events,['plan','assemble'])
+})
+test('Mapa mudo, sem legenda e sem siglas respeita o pedido mesmo se o modelo sugerir rótulos',async()=>{
+ const ask=v2('Mapa mudo da União Europeia sem legenda para observar e localizar a Itália.')
+ const q={...ask,edu:{...ask.edu,euAtlas:1}}
+ const cartography={title:'<img src=x>',compare:['DE'],labels:'iso',legend:'named'}
+ const r=await exercise({q,draft:{steps:['Localizar'],cartography,panels:[]},final:[exerciseItem('Localize a Itália pelo formato de bota.')]})
+ assert.equal(r.res.err,undefined)
+ const [map]=r.res.teaching.panels
+ assert.deepEqual([map.blank,map.legend,map.title],[true,'none','Europa  /  União Europeia'])
+ assert.match(JSON.parse(r.calls[1].input).figuras[0].conteudo,/Mapa mudo, sem siglas/)
+ assert.equal(map.compare.length,5)
+ assert.equal(r.images.length,0)
+})
