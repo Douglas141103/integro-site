@@ -1,4 +1,4 @@
-# Integro Intelligence 1.3.0
+# Integro Intelligence 1.3.1
 
 A aplicação publicada em /intelligence/ e o APK compartilham a interface e a conta. A URL /inteligence/ redireciona para o endereço atualizado. O esquema PostgreSQL, a função e o pacote do Android mantêm os nomes internos anteriores para preservar as contas, o histórico e as atualizações.
 
@@ -55,3 +55,9 @@ Em Meus modelos, salve a estrutura de um documento e defina cabeçalho, rodapé,
 Em cada pedido pedagógico, uma etapa de análise define objetivo, conhecimentos prévios, dificuldade, intervenções, evidência de aprendizagem e estrutura. A etapa seguinte gera o documento. O roteiro de atividade coleta tema, série, dificuldade, formato e quantidade. A análise e o gabarito complementar ficam fora do arquivo do aluno.
 
 O botão ƒx oferece exemplos e prévia local de LaTeX. A conversa usa SVG gerado por MathJax, com suporte a mhchem. O Word e o PDF usam imagens de alta resolução para as fórmulas. Para editar uma expressão, toque nela na resposta e copie o LaTeX. Teste frações, raízes, expoentes e reações, inclusive no histórico. Confira os arquivos exportados e a separação dos gabaritos antes de distribuir o material.
+
+## Versão 1.3.1
+
+Em Criar atividade, confirme o número da atividade e escolha se quer cabeçalho. Com cabeçalho, informe o nome da escola ou instituição de ensino. A escola aparece no alto das páginas. Os campos de nome, turma e data ficam na primeira página. Sem cabeçalho, o título conserva a numeração e a folha omite a identificação escolar. O padrão é uma coluna. A segunda fica disponível para o 4º ano do Ensino Fundamental em diante, inclusive Ensino Médio. Se a etapa for ambígua, informe o ano por extenso ou em algarismos.
+
+As configurações originais ficam na conversa junto com a atividade. O botão Editar folha permite mudar a identificação e a distribuição das questões sem gerar o conteúdo de novo. O ajuste fica guardado por conta nesse dispositivo. Uma atividade antiga sem configuração abre essa escolha antes de salvar ou compartilhar. PDF e DOCX respeitam a distribuição. O PDF de respostas do professor permanece em uma coluna.

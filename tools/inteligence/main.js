@@ -1,3 +1,4 @@
+import {paperFields,bindPaper,paperOf,activityTitle} from './sheetLayout.js'
 import {importPattern} from './models.js'
 import {separate,visual} from './formulas.js'
 import {startActivity} from './activity.js'
@@ -356,14 +357,28 @@ function selectFile(kind=''){
 function filesMenu(){
  panel('Criar arquivo','<p>No Chat, cada arquivo usa 1 mensagem. Uma atividade no modo Pedagógico usa 3. Salvar e compartilhar são gratuitos.</p>'+btn('pdf','Documento PDF','file-text')+btn('activity','Criar atividade','graduation-cap')+btn('docx','Documento do Word','file-text')+btn('xlsx','Planilha do Excel','layout-grid')+btn('plain','Somente texto','message-square'))
 }
+function readPaper(id){
+ try{return JSON.parse(get('sheet.'+owner+'.'+id)||'null')}catch{return null}
+}
+function initialPaper(grade,header){
+ const last=readPaper('last')
+ return paperOf({...last,number:1,school:header||last?.school||''},grade)
+}
+function rememberPaper(paper,id){
+ if(!owner)return
+ const last=readPaper('last')
+ put('sheet.'+owner+'.last',JSON.stringify({...paper,school:paper.school||last?.school||''}))
+ if(id)put('sheet.'+owner+'.'+id,JSON.stringify(paper))
+}
 function tutor(seed={}){
  seed={...seed}
  if(user&&!edu)mode(true)
  if(!seed.grade)seed.grade=prefs.grade||library.find(m=>m.id===pinned)?.data.grade||''
  if(!user)return authForm('signup','Entre ou crie uma conta para usar este recurso.')
+ if(!seed.paper)seed.paper=initialPaper(seed.grade,library.find(m=>m.id===pinned)?.data.header)
  app.classList.remove('open')
  startActivity({panel,modal,icon,esc,seed,submit:(spec,q)=>{
-  selectFile('activity');activityDraft=spec
+  rememberPaper(spec.paper);selectFile('activity');activityDraft=spec
   fieldOfChat(q);send({preventDefault(){}})
  }})
 }
@@ -393,7 +408,36 @@ function downloads(root,x,actions){
  const mainBody=root.querySelector('.prose')
  const info={pdf:['Documento PDF','file-text'],docx:['Documento do Word','file-text'],xlsx:['Planilha do Excel','layout-grid']}
  const primary=x.kind==='activity'||x.kind==='material'?'pdf':x.kind
- function use(b,type,share){b.onclick=()=>download(x.answer,type,b,share,x.worksheet,x.teaching,()=>x.pictureData)}
+ const spec=x.worksheet?.spec
+ if(spec)x.worksheet.title=activityTitle(x.worksheet.title)
+ let editButton
+ if(spec){
+  const saved=x.id&&readPaper(x.id)
+  if(saved||spec.paper)spec.paper=paperOf(saved||spec.paper,spec.grade)
+ }
+ function applyPrint(){
+  if(!spec?.paper)return
+  const p=spec.paper
+  x.teaching={...x.teaching,header:p.header?p.school:'',paper:p,grade:spec.grade}
+  if(editButton)editButton.querySelector('small').textContent=tr('Atividade')+' '+p.number+' · '+tr(p.columns===2?'2 colunas':'1 coluna')+' · '+tr(p.header?'Com cabeçalho':'Sem cabeçalho')
+ }
+ function editSheet(after){
+  if(!spec)return
+  const seed=spec.paper||initialPaper(spec.grade,x.teaching?.header)
+  panel('Editar folha','<form id="sheetOptions"><div class="paperReview"><strong class="raw">'+esc(x.worksheet.title)+'</strong><span class="raw">'+esc(spec.grade)+'</span></div>'+paperFields(seed,spec.grade,esc)+'<small>Os ajustes mantêm as questões e não usam mensagens.</small><button type="submit" class="primary">'+(after?'Aplicar e continuar':'Aplicar')+'</button></form>')
+  modal.scrollTop=0
+  const f=$('#sheetOptions'),read=bindPaper(f,spec.grade)
+  f.onsubmit=e=>{
+   e.preventDefault()
+   const paper=read()
+   if(!paper)return
+   spec.paper=paper;rememberPaper(paper,x.id);applyPrint();modal.close()
+   if(after)after()
+  }
+ }
+ function requireLayout(fn){if(spec&&!spec.paper)editSheet(fn);else fn()}
+ function use(b,type,share){b.onclick=()=>requireLayout(()=>download(x.answer,type,b,share,x.worksheet,x.teaching,()=>x.pictureData))}
+ applyPrint()
  if(x.worksheet||x.teaching){
   const details=document.createElement('details')
   details.className='guidance'
@@ -411,8 +455,7 @@ function downloads(root,x,actions){
    formatted(x.teaching.key,key)
    for(const a of key.querySelectorAll('a')){a.removeAttribute('href')}
    const bar=el('fileBar',key,btn('keyPdf','Salvar PDF','download','primary')+btn('keyShare','Compartilhar','share-2','secondary'))
-   const meta={...x.teaching,type:'key',caption:''}
-   ;[...bar.children].forEach((b,j)=>b.onclick=()=>download('# '+tr('Gabarito do professor')+'\n\n'+x.teaching.key,'pdf',b,!!j,null,meta))
+   ;[...bar.children].forEach((b,j)=>b.onclick=()=>requireLayout(()=>download('# '+tr('Gabarito do professor')+'\n\n'+x.teaching.key,'pdf',b,!!j,null,{...x.teaching,type:'key',caption:''})))
    root.insertBefore(key,body)
   }
   if(['quota','unavailable'].includes(x.teaching?.artStatus)){
@@ -429,6 +472,13 @@ function downloads(root,x,actions){
  if(Object.hasOwn(info,primary)){
   const [title,i]=info[primary]
   const box=el('downloadBox',root,'<div class="fileHeading">'+icon(i)+'<div><strong>'+(x.worksheet?'Atividade em PDF':title)+'</strong><small class="raw">'+esc(x.worksheet?.title||(x.teaching?x.answer.split('\n')[0].replace(/^#+\s*/,''):'.'+primary))+'</small></div></div><div class="fileBar">'+btn('convert','Salvar','download','primary')+btn('share','Compartilhar','share-2','secondary')+'</div>')
+  if(spec){
+   editButton=document.createElement('button')
+   editButton.className='editSheet'
+   editButton.innerHTML=icon('settings')+'<span>Editar folha</span><small></small>'
+   editButton.onclick=()=>editSheet()
+   box.insertBefore(editButton,box.querySelector('.fileBar'));applyPrint()
+  }
   use(box.querySelector('[data-act=convert]'),primary,false)
   use(box.querySelector('[data-act=share]'),primary,true)
   root.insertBefore(box,x.worksheet||x.teaching?mainBody:actions)
@@ -609,7 +659,8 @@ async function send(e){
  if(active||!loaded)return
  if(!user&&token)return toast('Aguarde a conexão com sua conta.')
  if(!user&&usage?.used>=usage?.limit)return meter()
- if(!fileKind&&!image&&!photo&&(!edu||['auto','activity'].includes(prefs.type))&&/^(?:por favor[ ,]+)?(?:fa[çc]a|monte|crie|gere|elabore|prepare|quero|create|make|crea|genera|erstelle)\b.{0,35}\b(?:atividade|atividades|lista de exerc[ií]cios|worksheet|actividad|arbeitsblatt)\b/i.test(q)&&q.length<=600)return tutor({topic:q})
+ if(!fileKind&&!image&&edu&&(prefs.type==='activity'||prefs.type==='auto'&&/^(?:atividades?|lista de exerc[ií]cios|worksheet|actividad|arbeitsblatt)\b/i.test(q)))return tutor({topic:q.slice(0,600)})
+ if(!fileKind&&!image&&(!edu||prefs.type==='auto')&&/^(?:por favor[ ,]+)?(?:fa[çc]a|monte|crie|gere|elabore|prepare|quero|create|make|crea|genera|erstelle)\b.{0,35}\b(?:atividade|atividades|lista de exerc[ií]cios|worksheet|actividad|arbeitsblatt)\b/i.test(q)&&q.length<=600)return tutor({topic:q})
  const sheet=activityDraft
  if(edu&&usage&&(Math.max(0,usage.limit-usage.used)+(usage.extraMessages||0)<3))return meter()
  const epoch=gen,pic=photo,make=!edu&&(image||(!fileKind&&/^(?:desenhe|ilustre|(?:gere|crie|faça|create|crea|erstelle|genera|draw)\b.{0,35}\b(?:imagem|image|imagen|foto|bild|logo|cartaz|ilustraç[aã]o))\b/i.test(q)))
@@ -626,6 +677,7 @@ async function send(e){
   state(d);thread=d.thread||null
   if(!user)context=[...context,{question:q,answer:d.answer}].slice(-3)
   phase.remove()
+  if(sheet?.paper&&d.worksheet?.spec)d.worksheet.spec.paper=sheet.paper
   render({...d,question:q,id:d.turn});setImage(false);selectFile()
   if(user)list()
   chat.scrollTop=Math.min(chat.scrollHeight-chat.clientHeight,box.getBoundingClientRect().top-chat.getBoundingClientRect().top+chat.scrollTop-18)
@@ -644,7 +696,7 @@ field.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&!matchMedia
 $('#compose').onsubmit=send
 if(!window.IntegroApp){
  const apk=document.createElement('a')
- apk.href='Integro-Intelligence-1.3.0.apk';apk.download='Integro-Intelligence-1.3.0.apk'
+ apk.href='Integro-Intelligence-1.3.1.apk';apk.download='Integro-Intelligence-1.3.1.apk'
  apk.innerHTML=icon('download')+'Baixar para Android'
  $('.sidefoot').prepend(apk)
 }

@@ -161,6 +161,20 @@ const worksheetSchema={
   }}
  }
 }
+function canPair(grade:string){
+ const g=String(grade||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim()
+ if(/\b(infantil|maternal|bercario|creche|pre-escola|jardim|kindergarten|preschool)\b/.test(g))return false
+ if(/\b(ensino medio|medio|em|high school|secundaria|oberstufe|superior|graduacao|universidade|faculdade|tecnico)\b/.test(g.replace(/\bem (?!$)/g,'')))return true
+ const mapped=g.replace(/\b(primeir[oa]|segund[oa]|terceir[oa]|quart[oa]|quint[oa]|sext[oa]|setim[oa]|oitav[oa]|non[oa])\b/g,word=>String(['primeir','segund','terceir','quart','quint','sext','setim','oitav','non'].indexOf(word.slice(0,-1))+1))
+ const levels=[...mapped.matchAll(/(?:^|\b(?:ef|ano|serie|grade|klasse|grado|turma)\s*|\s|[,/–-])0?([1-9]|1[0-3])(?=$|[\sºª°.,/–-]|[oa]\b|(?:st|nd|rd|th)\b|[a-z]\b|ano|serie|ef\b|em\b)/g)].map(m=>+m[1])
+ return levels.length>0&&levels.every(n=>n>=4)&&!/\b(anos de idade|anos de vida|years old)\b/.test(g)
+}
+function validPaper(s:Obj){
+ const p=s?.paper
+ if(p===undefined)return true
+ return p&&typeof p.header==='boolean'&&Number.isInteger(p.number)&&p.number>=1&&p.number<=9999&&
+  (p.columns===1||p.columns===2&&canPair(s.grade))&&typeof p.school==='string'&&p.school.length<=150&&(!p.header||!!p.school.trim())
+}
 function normalizedSheet(raw:string,s:Obj,overview:string,lang:string){
  let doc
  try{doc=JSON.parse(raw.replace(/^.{0,3}json\s*|^\x60\x60\x60\s*|\s*\x60\x60\x60$/gi,''))}catch{return null}
@@ -179,7 +193,7 @@ function normalizedSheet(raw:string,s:Obj,overview:string,lang:string){
  }
  if(new Set(items.map(x=>x.prompt)).size!==s.count)return null
  if(s.layout==='mixed'&&s.count>1&&(!items.some(x=>x.space==='choice')||!items.some(x=>x.space!=='choice')))return null
- return {title,intro,items,overview,lang,spec:{topic:s.topic,grade:s.grade,level:s.level,layout:s.layout,count:s.count}}
+ return {title,intro,items,overview,lang,spec:{topic:s.topic,grade:s.grade,level:s.level,layout:s.layout,count:s.count,...(s.paper?{paper:{header:s.paper.header,number:s.paper.number,columns:s.paper.columns,school:s.paper.header?s.paper.school.replace(/\s+/g,' ').trim():''}}:{})}}
 }
 
 const texPolicy=String.raw` Use LaTeX nas expressões de matemática, física e química. Escreva cada expressão entre \( e \) ou, em linha própria, entre \[ e \]. Prefira \frac, \sqrt, \vec e \ce{2H2 + O2 -> 2H2O} para reações. Para unidades use \mathrm. Não use blocos de código para fórmulas. No JSON escape as barras de modo que o texto decodificado conserve uma barra por comando. `
@@ -232,7 +246,7 @@ async function ask(p:Obj,b:Obj){
  const edu=b.mode==='pedagogy',guided=b.file==='activity'
  let teaching:Obj|null=null,artCost=0
  const spec=b.worksheet
- if(b.file==='activity'&&!validSheet(spec))return {err:'input'}
+ if(b.file==='activity'&&(!validSheet(spec)||!validPaper(spec)))return {err:'input'}
  let worksheet:Obj|null=null
  const kind=edu&&!guided?'material':['docx','xlsx','pdf','activity'].includes(b.file)?b.file:(!b.image&&/\b(?:crie|faca|elabore|monte|gere|gere-me|prepare|quero|exporte|create|make|generate|write|crea|haz|genera|erstelle|schreibe|erzeuge)\b/.test(clean(q))?
   /\bpdf\b/.test(clean(q))?'pdf':/\b(?:xlsx|excel|planilha|spreadsheet|hoja de calculo|tabelle|kalkulation)\b/.test(clean(q))?'xlsx':/\b(?:docx|word|documento|dokument|document)\b/.test(clean(q))?'docx':'':'')
@@ -304,13 +318,13 @@ async function ask(p:Obj,b:Obj){
     if(!overview.trim()||!plan.outline)throw Error('provider')
     const includeKey=type!=='key'&&(opts.key===true||/\b(?:com gabarito|inclua o gabarito|with answer key|con solucionario|mit losungen)\b/i.test(clean(q)))
     const optsKey=includeKey?'Preencha key com gabarito comentado numerado, resoluções e critérios de correção, em Markdown.':'Deixe key vazio.'
-    const assignment=JSON.stringify({pedido:q,detalhes:guided?brief:null,tipo:type,descricao:materials[type],etapa:effective,planejamento:plan.outline,
+    const assignment=JSON.stringify({pedido:q,detalhes:guided?brief:null,colunas:guided?spec.paper?.columns:undefined,tipo:type,descricao:materials[type],etapa:effective,planejamento:plan.outline,
      modelo:tmpl?{nome:tmpl.name,referencia:tmpl.pattern}:null,contexto:input.slice(-4).map(t=>t.content.slice(0,2500))})
     const baseRules='Produza o material final para o público indicado. Siga a síntese pedagógica e a estrutura, a ordem, o estilo e os títulos previstos no modelo. O professor pode substituir tema, turma e quantidades. Não copie alunos, dados pessoais ou respostas do exemplo. Não repita cabeçalhos, rodapés ou campos de identificação, que serão adicionados automaticamente. Não apresente etapas internas ou introdução de chat. Não invente dados de estudantes nem laudos. Confira conceitos, fórmulas, unidades, respostas e alternativas. Não dependa de ver uma imagem para que o exercício tenha solução. '+texPolicy+optsKey
     let parsed:Obj={}
     if(guided){
      for(let i=0;i<2&&!worksheet;i++){
-      const raw=await callLesson(false,baseRules+' Escreva title, intro e exatamente '+spec.count+' questões em items. Para o aluno, sem solução ou indicação de acerto. Formato '+spec.layout+'. Cada prompt tem até 450 caracteres, sem número. Use space=lines para respostas abertas, math para cálculos ou choice para múltipla escolha. Cada choice tem exatamente 4 alternativas distintas não rotuladas, uma correta. Nas demais deixe choices vazio. Em mixed com 2 ou mais itens, combine escolha e escrita ou cálculo. Title breve, intro até 300 caracteres. Fora das fórmulas, texto simples.',assignment,sheetWithKey)
+      const raw=await callLesson(false,baseRules+' Escreva title, intro e exatamente '+spec.count+' questões em items. Para o aluno, sem solução ou indicação de acerto. Formato '+spec.layout+'. Cada prompt tem até 450 caracteres, sem número. Não acrescente linhas, sublinhados, rótulos de resposta, espaços para registro ou cálculo, nem repita a série na introdução. A folha já os inclui. Use space=lines para respostas abertas, math para cálculos ou choice para múltipla escolha. Cada choice tem exatamente 4 alternativas distintas não rotuladas, uma correta. Nas demais deixe choices vazio. Em mixed com 2 ou mais itens, combine escolha e escrita ou cálculo. Title breve, intro até 300 caracteres. Fora das fórmulas, texto simples. Para duas colunas, use enunciados breves e fórmulas que caibam em uma coluna.',assignment,sheetWithKey)
       parsed=JSON.parse(raw)
       worksheet=normalizedSheet(raw,spec,overview,lang)
      }

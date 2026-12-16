@@ -335,3 +335,21 @@ Copiar LaTeX|Copiar LaTeX|LaTeX kopieren|Copy LaTeX
 Inserir na mensagem|Insertar en el mensaje|In Nachricht einfügen|Insert in message
 Confira a fórmula e os delimitadores.|Revisa la fórmula y los delimitadores.|Prüfe die Formel und die Begrenzungszeichen.|Check the formula and its delimiters.
 No Chat, cada arquivo usa 1 mensagem. Uma atividade no modo Pedagógico usa 3. Salvar e compartilhar são gratuitos.|En el chat, cada archivo usa 1 mensaje. Una actividad pedagógica usa 3. Guardar y compartir es gratis.|Im Chat kostet eine Datei 1 Nachricht. Ein Arbeitsblatt im Unterrichtsmodus kostet 3. Speichern und Teilen sind kostenlos.|In Chat each file uses 1 message. A worksheet in Teaching mode uses 3. Saving and sharing are free.
+Como identificar a atividade?|¿Cómo identificar la actividad?|Wie soll das Blatt beschriftet werden?|How should the worksheet be labeled?
+Quer cabeçalho?|¿Incluir encabezado?|Kopfzeile anzeigen?|Include a header?
+Sim|Sí|Ja|Yes
+Não|No|Nein|No
+Nº da atividade|N.º de actividad|Blattnummer|Worksheet no.
+Nome da escola ou instituição de ensino|Nombre de la escuela o institución educativa|Name der Schule oder Bildungseinrichtung|School or institution name
+Digite o nome da instituição|Escribe el nombre de la institución|Name der Einrichtung eingeben|Enter the institution name
+Distribuição das questões|Distribución de las preguntas|Anordnung der Aufgaben|Question layout
+1 coluna|1 columna|1 Spalte|1 column
+2 colunas|2 columnas|2 Spalten|2 columns
+2 colunas disponíveis a partir do 4º ano do Ensino Fundamental.|2 columnas disponibles a partir de 4.º de primaria.|2 Spalten sind ab der 4. Klasse verfügbar.|2 columns are available from grade 4 onward.
+Gerar a atividade usa 3 mensagens. Ajustar a folha depois é grátis.|Generar la actividad usa 3 mensajes. Ajustar la hoja después es gratis.|Die Erstellung kostet 3 Nachrichten. Spätere Layoutänderungen sind kostenlos.|Creating the worksheet uses 3 messages. Later layout changes are free.
+Com cabeçalho|Con encabezado|Mit Kopfzeile|With header
+Sem cabeçalho|Sin encabezado|Ohne Kopfzeile|No header
+Editar folha|Editar hoja|Blatt bearbeiten|Edit worksheet
+Os ajustes mantêm as questões e não usam mensagens.|Los ajustes conservan las preguntas y no usan mensajes.|Die Aufgaben bleiben erhalten. Änderungen kosten keine Nachrichten.|Adjustments keep the questions and do not use messages.
+Aplicar e continuar|Aplicar y continuar|Anwenden und weiter|Apply and continue
+4º ano|4.º grado|4. Klasse|4th grade

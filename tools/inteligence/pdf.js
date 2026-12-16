@@ -17,8 +17,10 @@ export async function generate(tokens,sheet,lang,items=[],meta=null,image=null){
  const L=dict[sheet?.lang||lang]||dict['pt-BR']
  const W=595.28,H=841.89,M=43,B=H-55,A=W-2*M
  const ink=rgb(.085,.16,.18),muted=rgb(.28,.38,.4),green=meta?.color==="blue"?rgb(.08,.31,.54):meta?.color==="mono"?rgb(.1,.1,.1):rgb(.01,.38,.28),light=meta?.color==="blue"?rgb(.93,.96,.99):meta?.color==="mono"?rgb(.95,.95,.95):rgb(.925,.963,.945),line=rgb(.69,.76,.75),grid=rgb(.79,.84,.83),white=rgb(1,1,1)
+ const paper=sheet?.spec?.paper||meta?.paper
+ const numbered=L[0]+(paper?' '+paper.number:'')
  const title=sheet?.title||plain(tokens.find(t=>t.type==='heading')?.tokens)||L[7]
- doc.setTitle(title);doc.setCreator('Integro Intelligence')
+ doc.setTitle(paper?numbered+' · '+title:title);doc.setCreator(paper?(paper.header?paper.school:''):'Integro Intelligence')
  let page,y
  for(const item of items)if(item.png)item.img=await doc.embedPng(item.png)
  const data=image&&Uint8Array.from(atob(image),c=>c.charCodeAt(0))
@@ -79,11 +81,12 @@ export async function generate(tokens,sheet,lang,items=[],meta=null,image=null){
  function right(s,x,top,size,font=normal,c=muted){text(s,x-measure(s,size,font),top,size,font,c)}
  function fresh(){
   page=doc.addPage([W,H]);y=32
+  if(paper?.header===false){y=39;return}
   rect(M,y+1,4,12,green)
-  const head=meta?.header||'Integro Intelligence',rows=wrap(head,312,10,bold)
+  const head=paper?.school||meta?.header||(sheet?L[6]:'Integro Intelligence'),rows=wrap(head,312,10,bold)
   for(const [i,row] of rows.entries())text(row,M+10,y+i*13,10,bold,green)
   const headBottom=y+rows.length*13
-  const label=sheet?L[0]+'   /   '+sheet.spec.grade:(meta?.grade||L[7])
+  const label=paper?numbered+'   /   '+(sheet?.spec.grade||meta?.grade||''):sheet?L[0]+'   /   '+sheet.spec.grade:(meta?.grade||L[7])
   const tags=wrap(label,172,9,bold)
   for(const tag of tags){right(tag,W-M,y+1,9,bold,green);y+=13}
   y=Math.max(y,headBottom)
@@ -105,7 +108,7 @@ export async function generate(tokens,sheet,lang,items=[],meta=null,image=null){
    }else if(part.trim())block(part.trim(),size,font,color,gap,indent,keep)
    return
   }
-  const lines=wrap(s,A-indent,size,font),dy=size*1.55
+  const lines=wrap(s,A-indent,size,font),dy=size*(meta?.type==='key'?1.47:1.55)
   need(Math.min(2,lines.length)*dy+keep)
   for(const l of lines){
    const f=itemFor(l.trim())
@@ -134,53 +137,107 @@ export async function generate(tokens,sheet,lang,items=[],meta=null,image=null){
   y+=13
  }
  function renderSheet(s){
-  block(s.title,19,bold,ink,12)
-  field(L[6],M,A,y)
-  y+=25
-  field(L[1],M,A*.50,y);field(L[2],M+A*.53,A*.20,y);field(L[3],M+A*.76,A*.24,y)
-  y+=26
+  block(paper&&!paper.header?numbered+' · '+s.title:s.title,18,bold,ink,12)
+  if(paper?.header!==false){
+   field(L[1],M,A*.50,y);field(L[2],M+A*.53,A*.20,y);field(L[3],M+A*.76,A*.24,y)
+   y+=26
+  }
   const intro=wrap(s.intro,A-24,10.5)
   const ih=intro.reduce((n,l)=>n+16+pad(l,10.5),17)
   rect(M,y,A,ih,light);rect(M,y,3,ih,green)
   y+=7
-  for(const l of intro){const p=pad(l,10.5);text(l,M+12,y+p/2,10.5,normal,ink);y+=16+p}
-  y+=25;illustration()
-  for(const [i,item] of s.items.entries()){
-   const X=M+31,width=A-31
-   const lines=wrap(item.prompt,width,11.25)
-   const answers=item.choices.map((c,j)=>wrap(String.fromCharCode(65+j)+')  '+c,width-21,10.5))
-   const dy=18
-   const rows=answers.reduce((n,row)=>n+row.reduce((n,l)=>n+15+pad(l,10.5),6),0)
-   const total=lines.reduce((n,l)=>n+dy+pad(l,11.25),12)+(item.space==='choice'?rows:item.space==='math'?185:91)+18
-   if(total<B-85)need(total)
-   else need(lines.length*dy+38)
-   rect(M,y,22,21,green)
-   const n=String(i+1).padStart(2,'0')
-   text(n,M+(22-measure(n,10,bold))/2,y+3,10,bold,white)
-   y+=1
-   for(const l of lines){const p=pad(l,11.25);need(dy+p);text(l,X,y+p/2,11.25);y+=dy+p}
-   y+=9
+  for(const l of intro){const p=pad(l,10.5);text(l,M+12,y+p/2,10.5,normal,ink,A-24);y+=16+p}
+  y+=24;illustration()
+  const pair=paper?.columns===2, gutter=22, column=pair?(A-gutter)/2:A
+  const inset=pair?25:31, width=column-inset, size=pair?10.5:11.25, lineHeight=pair?15.5:18
+  const gridCols=pair?18:34, step=width/gridCols, nRows=pair?6:7, gridHeight=nRows*step
+  const rowTotal=ls=>ls.reduce((n,l)=>n+l.h,0)
+  function layout(item,i){
+   const parts=[]
+   const lines=wrap(item.prompt,width,size)
+   const linesOf=(records,sz,dy,indent,mark=false)=>records.map((l,j)=>{
+    const p=pad(l,sz)
+    return {h:dy+p,paint:(x,top)=>{
+     if(mark&&!j)page.drawCircle({x:x+5,y:H-top-7-p/2,size:4,borderWidth:.8,borderColor:muted})
+     text(l,x+indent,top+p/2,sz,normal,ink,width-indent)
+    }}
+   })
+   parts.push(...linesOf(lines,size,lineHeight,0))
+   parts[parts.length-1].h+=9
    if(item.space==='choice'){
-    for(const a of answers){
-     need(a.reduce((n,l)=>n+15+pad(l,10.5),6))
-     page.drawCircle({x:X+5,y:H-y-7,size:4.4,borderWidth:.8,borderColor:muted})
-     for(const l of a){const p=pad(l,10.5);text(l,X+18,y+p/2,10.5);y+=15+p}
-     y+=6
+    for(const [idx,answer] of item.choices.entries()){
+     const rows=linesOf(wrap(String.fromCharCode(65+idx)+')  '+answer,width-19,10.25),10.25,15,18,true)
+     rows[rows.length-1].h+=5;parts.push(...rows)
     }
    }else if(item.space==='math'){
-    need(185);text(L[4],X,y,8.5,bold,green);y+=16
-    const step=width/34
-    for(let c=0;c<=34;c++)rule(X+c*step,y,X+c*step,y+step*8,grid,.45)
-    for(let r=0;r<=8;r++)rule(X,y+r*step,X+width,y+r*step,grid,.45)
-    y+=step*8+8
-    field(L[5],X,width,y)
-    y+=31;rule(X,y,X+width,y);y+=10
+    parts.push({h:16+gridHeight+8+38,paint:(x,top)=>{
+     text(L[4],x,top,8.5,bold,green)
+     const start=top+16
+     for(let c=0;c<=gridCols;c++)rule(x+c*step,start,x+c*step,start+gridHeight,grid,.45)
+     for(let r=0;r<=nRows;r++)rule(x,start+r*step,x+width,start+r*step,grid,.45)
+     const end=start+gridHeight+8
+     field(L[5],x,width,end)
+     rule(x,end+31,x+width,end+31)
+    }})
    }else{
-    need(90)
-    for(let k=1;k<=4;k++){y+=21;rule(X,y,X+width,y)}
-    y+=8
+    parts.push({h:90,paint:(x,top)=>{
+     for(let k=1;k<=4;k++)rule(x,top+k*21,x+width,top+k*21)
+    }})
    }
-   y+=17
+   return {i,parts,height:rowTotal(parts)+1}
+  }
+  const tasks=s.items.map(layout),gap=pair?12:16
+  let start=y,col=0,left=M,firstPage=true
+  function resume(){
+   if(pair&&!col){col=1;left=M+column+gutter;y=start}
+   else{fresh();start=y;col=0;left=M}
+  }
+  function draw(task){
+   const n=String(task.i+1).padStart(2,'0'),badge=pair?19:22
+   rect(left,y,badge,badge,green)
+   text(n,left+(badge-measure(n,9.5,bold))/2,y+(pair?2:3),9.5,bold,white)
+   y++
+   for(const row of task.parts){
+    if(y+row.h>B+.01)resume()
+    row.paint(left+inset,y);y+=row.h
+   }
+  }
+  // Keep a question and its answer space together. Balance the last two columns.
+  function fits(from,limit){
+   let end=from,total=0
+   while(end<tasks.length){
+    const next=total+(end>from?gap:0)+tasks[end].height
+    if(next>limit)break
+    total=next;end++
+   }
+   return end
+  }
+  const used=(a,b)=>tasks.slice(a,b).reduce((t,v)=>t+gap+v.height,-gap)
+  let n=0
+  while(n<tasks.length){
+   const cap=B-start
+   let middle=fits(n,cap),end=pair?fits(middle,cap):middle
+   if(middle===n){
+    if(firstPage&&tasks[n].height>B-115&&start<240){firstPage=false}
+    if(firstPage){firstPage=false;fresh();start=y;col=0;left=M;continue}
+    draw(tasks[n++])
+   }else{
+    if(pair&&end===tasks.length&&end-n>1){
+     let best=Infinity
+     for(let k=n+1;k<end;k++){
+      const a=used(n,k),b=used(k,end)
+      if(Math.max(a,b)<=cap&&Math.abs(a-b)<=best){best=Math.abs(a-b);middle=k}
+     }
+    }
+    for(let j=n;j<end;j++){
+     if(j===middle)resume()
+     else if(j!==n)y+=gap
+     draw(tasks[j])
+    }
+    if(pair&&end>middle)rule(M+A/2,start,M+A/2,start+Math.max(used(n,middle),used(middle,end)),line,.55)
+    n=end
+   }
+   if(n<tasks.length){firstPage=false;fresh();start=y;col=0;left=M}
   }
  }
  function table(t){
@@ -227,7 +284,7 @@ export async function generate(tokens,sheet,lang,items=[],meta=null,image=null){
    }else if(t.type==='table')table(t)
    else if(t.type==='blockquote')render(t.tokens,indent+13)
    else if(t.type==='hr'){need(20);rule(M,y,W-M,y);y+=16}
-   else if(t.type!=='html'&&t.text)block(t.tokens?plain(t.tokens):t.text,11,normal,ink,10,indent)
+   else if(t.type!=='html'&&t.text)block(t.tokens?plain(t.tokens):t.text,11,normal,ink,meta?.type==='key'?6:10,indent)
   }
  }
  fresh()
@@ -235,7 +292,7 @@ export async function generate(tokens,sheet,lang,items=[],meta=null,image=null){
  const pages=doc.getPages()
  for(let i=0;i<pages.length;i++){
   page=pages[i];rule(M,H-42,W-M,H-42)
-  const caption=wrap(meta?.footer||title,A-80,8.5)[0]
+  const caption=wrap(meta?.footer||(paper?numbered+' · '+title:title),A-80,8.5)[0]
   text(caption,M,H-33,8.5,normal,muted);right((i+1)+' / '+pages.length,W-M,H-33,9,bold,green)
  }
  return await doc.save()

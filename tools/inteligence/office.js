@@ -1,3 +1,4 @@
+import {activityTitle,paperOf} from './sheetLayout.js'
 // Downloads stay on this device. No third-party conversion or uploaded files.
 import {separate,raster} from './formulas.js'
 import {marked} from 'marked'
@@ -9,7 +10,7 @@ const dark='142A20',green='006C46'
 const scripts={}
 function loadLib(lib){
  if(!scripts[lib])scripts[lib]=new Promise((ok,fail)=>{
-  const tag=document.createElement('script');tag.src=lib+'.js?v=130'
+  const tag=document.createElement('script');tag.src=lib+'.js?v=131'
   tag.onerror=()=>{delete scripts[lib];tag.remove();fail(Error(lib))}
   tag.onload=()=>window[lib]?ok(window[lib]):tag.onerror()
   document.head.append(tag)
@@ -55,13 +56,14 @@ async function book(s,label,lang){
  }
  return new Uint8Array(await wb.xlsx.writeBuffer())
 }
-async function word(s,items,meta,image){
+async function word(s,items,meta,image,sheet){
+ let imageWidth=550
  const d=await loadLib('WordLib'),body=[]
  const green=meta?.color==='blue'?'185890':meta?.color==='mono'?'222222':'006C46'
  const glyphs=(value,style)=>String(value).split(/(⟬II\d+⟭|\n)/g).map(text=>{
   const item=items[Number(text.match(/^⟬II(\d+)⟭$/)?.[1])-1]
   if(item?.png){
-   const scale=Math.min(item.display?10.2:8,550/item.w,90/item.h)
+   const scale=Math.min(item.display?10.2:8,imageWidth/item.w,90/item.h)
    return new d.ImageRun({type:'png',data:item.png,transformation:{width:Math.ceil(item.w*scale),height:Math.ceil(item.h*scale)}})
   }
   return new d.TextRun({...style,text:item?.raw||(text==='\n'?'':text),break:text==='\n'?1:undefined})
@@ -84,6 +86,43 @@ async function word(s,items,meta,image){
  }
  function para(tokens,extra={},style={}){
   return new d.Paragraph({spacing:{after:145,line:300},...extra,children:inline(tokens,{font:'Calibri',size:23,color:dark,...style})})
+ }
+ if(sheet){
+  const paper=sheet.spec.paper,pair=paper?.columns===2
+  const [label,name,group,date,calc,response]=({
+   en:['Worksheet','Name','Class','Date','Calculations','Answer'],es:['Actividad','Nombre','Clase','Fecha','Cálculos','Respuesta'],
+   de:['Arbeitsblatt','Name','Klasse','Datum','Rechenweg','Antwort']
+  })[sheet.lang]||['Atividade','Nome','Turma','Data','Cálculos','Resposta']
+  const number=label+' '+(paper?.number||1)
+  const intro=[],tasks=[],margin={top:1180,bottom:950,left:900,right:900,header:420,footer:420}
+  const p=(t,props={},style={})=>para([{type:'text',text:t}],props,style)
+  const line=(color,space=5)=>({bottom:{style:'single',color,size:5,space}})
+  const headers=paper?.header?{default:new d.Header({children:[p(paper.school+'     ·     '+number+'    /    '+sheet.spec.grade,{border:line(green)},{bold:true,color:green,size:21})]})}:undefined
+  const footers=meta?.footer?{default:new d.Footer({children:[p(meta.footer,{},{size:18,color:green})]})}:undefined
+  intro.push(p((paper?.header?'':number+' · ')+sheet.title,{keepNext:true},{bold:true,size:34}))
+  if(paper?.header)intro.push(p(name+'   '+'_'.repeat(32)+'     '+group+'   _______     '+date+'   ___/___/____',{keepNext:true},{size:21}))
+  intro.push(p(sheet.intro,{spacing:{after:200}},{size:21}))
+  if(image){
+   const data=Uint8Array.from(atob(image),c=>c.charCodeAt(0))
+   intro.push(new d.Paragraph({alignment:'center',children:[new d.ImageRun({type:image.startsWith('iVBOR')?'png':'jpg',data,transformation:{width:156,height:156}})]}))
+   if(meta?.caption)intro.push(p(meta.caption,{alignment:'center'},{italics:true,size:18}))
+  }
+  imageWidth=pair?286:575
+  for(const [i,t] of sheet.items.entries()){
+   const lines=[]
+   const push=(text,attrs={},style={})=>lines.push({text,attrs,style})
+   push(String(i+1).padStart(2,'0')+'.  '+t.prompt,{spacing:{before:110,after:100}},{bold:true,size:pair?21:22})
+   if(t.space==='choice')t.choices.forEach((c,j)=>push('(   ) '+String.fromCharCode(65+j)+') '+c,{spacing:{after:85}},{size:21}))
+   else{
+    if(t.space==='math')push(calc,{spacing:{after:1330}},{color:green,bold:true,size:18})
+    for(let k=0;k<(t.space==='math'?2:4);k++)push(k===0?response:' ',{border:line('9EB7AD',3),spacing:{after:140,line:295}},{size:18,color:green})
+   }
+   lines.forEach((v,j)=>tasks.push(p(v.text,{keepNext:j<lines.length-1,keepLines:true,...v.attrs},v.style)))
+  }
+  const sections=[{headers,footers,properties:{page:{margin}},children:pair?intro:[...intro,...tasks]}]
+  if(pair)sections.push({properties:{type:d.SectionType.CONTINUOUS,page:{margin},column:{count:2,space:430,equalWidth:true,separate:true}},children:tasks})
+  const doc=new d.Document({creator:paper?.header?paper.school:'',title:number+' · '+sheet.title,sections})
+  return new Uint8Array(await (await d.Packer.toBlob(doc)).arrayBuffer())
  }
  function append(tokens,level=0){
   for(const t of tokens){
@@ -169,34 +208,21 @@ async function transfer(bytes,type,base,share,base64){
 export async function savePicture(data,share){
  return transfer(null,data.startsWith('iVBOR')?'png':'jpg','Intelligence-'+suffix(),share,data)
 }
-function forWord(w){
- const [name,group,date,calc,response]=({
-  en:['Name','Class','Date','Calculations','Answer'],es:['Nombre','Clase','Fecha','Cálculos','Respuesta'],
-  de:['Name','Klasse','Datum','Rechenweg','Antwort']
- })[w.lang]||['Nome','Turma','Data','Cálculos','Resposta']
- const lines=['# '+w.title,w.spec.grade,name+'  '+'_'.repeat(38)+'   '+group+'  ______   '+date+'   ___/___/____',w.intro]
- for(const [i,t] of w.items.entries()){
-  lines.push('**'+(i+1)+'.** '+t.prompt)
-  if(t.space==='choice')lines.push(t.choices.map((s,i)=>'(   ) '+String.fromCharCode(65+i)+') '+s).join('\n'))
-  else{
-   if(t.space==='math')lines.push('**'+calc+'**\n\n\u00a0\n\n\u00a0\n\n\u00a0')
-   lines.push(response+'  '+'_'.repeat(53)+'\n'+('_'.repeat(62)+'\n').repeat(t.space==='math'?1:3))
-  }
- }
- return lines.join('\n\n').replaceAll('_','\\_')
-}
 export async function saveDocument(s,type,label,lang='pt-BR',share=false,worksheet=null,teaching=null,image=null){
  const items=[]
  const prep=v=>separate(String(v||'').replace(/[\u{1F300}-\u{1FAFF}\uFE0F\u200D]/gu,'').trim().replace(/^→\s+/,''),items)
- if(worksheet)worksheet={...worksheet,title:prep(worksheet.title),intro:prep(worksheet.intro),items:worksheet.items.map(t=>({...t,prompt:prep(t.prompt),choices:(t.choices||[]).map(prep)}))}
- else if(type!=='xlsx')s=prep(s)
+ if(worksheet){
+  const clean=q=>q.replace(/(?:\s*(?:registro|c[aá]lculos?|respostas?|resolu[cç][aã]o|answer|calculations?|respuesta|antwort)\s*:\s*(?:\\?_){2,}[\s.]*)+$/i,'').trim()||q
+  const paper=paperOf(worksheet.spec.paper||{header:!!teaching?.header,school:teaching?.header},worksheet.spec.grade)
+  worksheet={...worksheet,spec:{...worksheet.spec,paper},title:prep(activityTitle(worksheet.title)),intro:prep(worksheet.intro),items:worksheet.items.map(t=>({...t,prompt:prep(clean(t.prompt)),choices:(t.choices||[]).map(prep)}))}
+ }else if(type!=='xlsx')s=prep(s)
  let tokens=parse(worksheet?'':s),bytes
  if(items.length)await raster(items)
  if(type==='pdf'){
   const [printer]=await Promise.all(['PrintLib','PDFLib','fontkit'].map(loadLib))
   bytes=await printer.generate(tokens,worksheet,lang,items,teaching,image)
- }else if(type==='docx')bytes=await word(worksheet?forWord(worksheet):s,items,teaching,image)
+ }else if(type==='docx')bytes=await word(s,items,teaching,image,worksheet)
  else bytes=await book(s,label,lang)
  const title=tokens.find(t=>t.type==='heading')
- return transfer(bytes,type,fileName((worksheet?.title||(title?text(title.tokens):'')).replace(/⟬II\d+⟭/g,'')),share)
+ return transfer(bytes,type,fileName((worksheet?String(worksheet.spec.paper.number).padStart(2,'0')+' - '+worksheet.title:(title?text(title.tokens):'')).replace(/⟬II\d+⟭/g,'')),share)
 }
