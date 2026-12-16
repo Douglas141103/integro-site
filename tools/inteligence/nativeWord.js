@@ -174,6 +174,66 @@ function writeText(p,from,to,replacement,formulas){
  else if(tail)insert.push(make(text(tail)))
  run.after(...insert)
 }
+// Only edit drawings in the main document, never in headers or footers. Use
+// new image relationships so a shared school emblem is never overwritten.
+function putPanels(files,doc,edits,drawings,columns){
+ const root=nodes(doc,'body')[0]
+ const paragraphs=nodes(root,'p')
+ const variable=new Set(edits.filter(e=>['item','intro','text','blank'].includes(e.k)).map(e=>e.block.p))
+ const first=paragraphs.findIndex(p=>variable.has(p))
+ if(first<0)return false
+ const relFile='word/_rels/document.xml.rels',ctFile='[Content_Types].xml'
+ const R='http://schemas.openxmlformats.org/officeDocument/2006/relationships',A='http://schemas.openxmlformats.org/drawingml/2006/main'
+ const rels=files[relFile]?read(files[relFile]):read(strToU8('<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"/>'))
+ const ct=read(files[ctFile])
+ const serialize=xml=>strToU8(new XMLSerializer().serializeToString(xml))
+ const ids=new Set(Array.from(rels.documentElement.children,e=>e.getAttribute('Id')))
+ const dest=paragraphs[first],title=edits.find(e=>e.k==='title'&&e.block.part==='word/document.xml')
+ const limit=columns===2?2720000:5500000
+ let uid=Math.max(0,...Array.from(doc.getElementsByTagNameNS('*','docPr'),n=>Number(n.getAttribute('id'))||0)),changed=false,n=0
+ function drawing(pic,width,height){
+  do{uid++}while(ids.has('rIdStudy'+uid)||files['word/media/study'+uid+'.png'])
+  const id='rIdStudy'+uid,target='media/study'+uid+'.png'
+  const scale=Math.min(width/pic.width,height/pic.height),cx=Math.floor(pic.width*scale),cy=Math.floor(pic.height*scale)
+  files['word/'+target]=decodeWord(pic.data)
+  const rel=rels.createElementNS(rels.documentElement.namespaceURI,'Relationship')
+  rel.setAttribute('Id',id);rel.setAttribute('Type',R+'/image');rel.setAttribute('Target',target)
+  rels.documentElement.appendChild(rel)
+  const xml='<w:drawing xmlns:w="'+W+'" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="'+A+'" xmlns:r="'+R+'" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="'+cx+'" cy="'+cy+'"/><wp:docPr id="'+uid+'" name="Intelligence '+uid+'"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="'+uid+'" name="study'+uid+'.png"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="'+id+'"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="'+cx+'" cy="'+cy+'"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing>'
+  const element=doc.importNode(read(strToU8(xml)).documentElement,true)
+  element.getElementsByTagNameNS('*','docPr')[0].setAttribute('descr',pic.title||'')
+  return element
+ }
+ const lower=title?paragraphs.indexOf(title.block.p)+1:first
+ for(const [i,p] of paragraphs.entries()){
+  if(i<lower&&!variable.has(p)&&!(i===first-1&&i>0&&!value(p)))continue
+  for(const el of nodes(p,'drawing')){
+   if(ancestor(el,'p')!==p||!el.getElementsByTagNameNS(A,'blip').length)continue
+   const size=el.getElementsByTagNameNS('*','extent')[0]
+   const w=Number(size?.getAttribute('cx'))||limit,h=Number(size?.getAttribute('cy'))||3200000
+   if(!variable.has(p)&&(w<1050000||h<470000))continue
+   const pic=drawings[n++]
+   if(pic)el.replaceWith(drawing(pic,Math.min(limit,w),Math.min(5000000,h)))
+   else el.remove()
+   changed=true
+  }
+ }
+ for(const pic of drawings.slice(n)){
+  const p=doc.createElementNS(W,'w:p'),r=doc.createElementNS(W,'w:r')
+  r.appendChild(drawing(pic,limit,3650000));p.appendChild(r)
+  dest.before(p);changed=true
+ }
+ if(drawings.length){
+  if(!Array.from(ct.documentElement.children).some(e=>e.getAttribute('Extension')?.toLowerCase()==='png')){
+   const png=ct.createElementNS(ct.documentElement.namespaceURI,'Default')
+   png.setAttribute('Extension','png');png.setAttribute('ContentType','image/png')
+   ct.documentElement.insertBefore(png,ct.documentElement.firstChild)
+   files[ctFile]=serialize(ct)
+  }
+  files[relFile]=serialize(rels)
+ }
+ return changed
+}
 export function makeWord(data,meta,sheet,title,formulas){
  const v=meta.visual,parsed=readWord(decodeWord(data),v.kind||meta.type)
  const {files,docs,blocks}=parsed
@@ -203,10 +263,11 @@ export function makeWord(data,meta,sheet,title,formulas){
   const {p,part,start,end,slot}=block
   if(!slot&&['item','blank','text','intro'].includes(k)){
    for(const name of ['oMath','oMathPara'])for(const e of Array.from(p.getElementsByTagNameNS(M,name)))e.remove()
-   if(k==='item')for(const el of nodes(p,'drawing'))if(ancestor(el,'p')===p)el.remove()
+
   }
   writeText(p,start,end,s,formulas);modified.add(part)
  }
+ if(putPanels(files,docs['word/document.xml'],edits,meta.drawings||[],v.columns))modified.add('word/document.xml')
  for(const part of modified)files[part]=strToU8(new XMLSerializer().serializeToString(docs[part]))
  return zipSync(files,{level:6})
 }

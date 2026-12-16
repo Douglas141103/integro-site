@@ -1,4 +1,11 @@
-# Integro Intelligence 1.5.5
+# Integro Intelligence 1.5.7
+
+## Modelos e figuras
+
+A importação registra a família, o tamanho em pontos, o peso, a inclinação, a caixa e o alinhamento dos textos reconhecidos. O PDF incorpora Inter e usa famílias equivalentes para fontes indisponíveis. A limpeza separa o cabeçalho das figuras do corpo e conserva os espaços disponíveis. Fundos antigos sem marcação passam por reconhecimento local na exportação.
+
+O modo pedagógico gera dados de mapas e esquemas junto com o conteúdo. O editor cria as imagens localmente com Canvas e incorpora os PNGs no PDF e no Word. Os mapas usam os contornos físicos de Natural Earth (1:50m, domínio público) via world-atlas, d3-geo e topojson-client. As coordenadas propostas para o tema devem ser conferidas pelo professor. Não há fronteiras históricas inferidas. O desenho local dispensa a chamada adicional de geração de imagens. A opção sem imagem desativa os painéis.
+
 
 A aplicação publicada em /intelligence/ e o APK compartilham a interface e a conta. A URL /inteligence/ redireciona para o endereço atualizado. O esquema PostgreSQL, a função e o pacote do Android mantêm os nomes internos anteriores para preservar as contas, o histórico e as atualizações.
 
@@ -124,6 +131,6 @@ Em operações aritméticas, o comando LaTeX \div exibe ÷. Para a divergência 
 
 Em Carregar modelo padrão, a leitura local usa a sequência numérica, as linhas do PDF e a posição das figuras. Acompanhe as questões pela coluna e pela página. O traçado pontilhado indica a continuação de uma questão. Use Ver original e Ampliar para conferir a marcação e Incluir esta página para ajustar a seleção. Páginas de apoio identificadas ficam fora da atividade por padrão. O arquivo original permanece intacto.
 
-Nos PDFs com estrutura reconhecida, o preenchimento separa os caracteres das imagens e dos traços do papel. As figuras são mantidas. Verifique se correspondem ao tema da nova atividade. A prévia e o reconhecimento local não usam tokens. Para digitalizações ou numerações ambíguas, a análise opcional identifica grupos a partir de linhas medidas no aparelho. Essa opção usa tokens e envia cópias das páginas com índices temporários. Revise antes de salvar, principalmente em fotos inclinadas e folhas com marcações manuscritas.
+Nos PDFs com estrutura reconhecida, o preenchimento separa os caracteres das imagens e dos traços do papel. A partir de 1.5.7, as figuras do corpo são substituídas conforme o pedido. Na configuração do modo pedagógico, em Ilustração, escolha Mapas e esquemas para pedir um desenho didático sem gerar uma foto. A prévia e o reconhecimento local não usam tokens. Para digitalizações ou numerações ambíguas, a análise opcional identifica grupos a partir de linhas medidas no aparelho. Essa opção usa tokens e envia cópias das páginas com índices temporários. Revise antes de salvar, principalmente em fotos inclinadas e folhas com marcações manuscritas.
 
 Modelos antigos conservam as posições salvas. Para atualizá-los, abra Editar modelo e carregue novamente o arquivo original no aplicativo. As áreas apagadas no fundo de uma versão anterior não permitem recuperar o texto de origem.

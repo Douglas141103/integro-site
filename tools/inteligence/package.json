@@ -20,6 +20,6 @@
   },
   "private": true,
   "scripts": {
-    "build": "node prepare.mjs && esbuild mathjax.js --bundle --minify --target=chrome95 --global-name=FormulaSVG --outfile=web/FormulaSVG.js && esbuild pdf.js --loader:.ttf=binary --bundle --minify --target=chrome95 --global-name=PrintLib --outfile=web/PrintLib.js && esbuild word.js --bundle --minify --target=chrome95 --global-name=WordLib --outfile=web/WordLib.js && esbuild main.js --loader:.txt=text --bundle --minify --target=chrome95 --outfile=web/intelligence.js"
+    "build": "node prepare.mjs && esbuild studyArt.js --bundle --minify --target=chrome95 --global-name=StudyArt --outfile=web/StudyArt.js && esbuild mathjax.js --bundle --minify --target=chrome95 --global-name=FormulaSVG --outfile=web/FormulaSVG.js && esbuild pdf.js --loader:.ttf=binary --bundle --minify --target=chrome95 --global-name=PrintLib --outfile=web/PrintLib.js && esbuild word.js --bundle --minify --target=chrome95 --global-name=WordLib --outfile=web/WordLib.js && esbuild main.js --loader:.txt=text --bundle --minify --target=chrome95 --outfile=web/intelligence.js"
   }
 }

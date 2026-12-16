@@ -1,3 +1,4 @@
+import {annotate} from './themeLayout.js'
 // All distances are relative to the visible page (0..1000). Never use a model's
 // estimate of where a PDF line starts or ends when actual glyph positions exist.
 const fold=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim()
@@ -32,7 +33,7 @@ function rowsOf(anchors){
   r.x=r.parts[0].x;r.end=Math.max(...r.parts.map(a=>a.x+a.w))
   r.h=Math.max(...r.parts.map(a=>a.h))
   r.y=r.base-Math.round(r.h*.67);r.bottom=r.base+Math.ceil(r.h*.2)
-  r.s=r.parts.map(p=>p.t).join(' ').replace(/^(\d)\s+(\d)\s*([.)])/, '$1$2$3').trim()
+  r.s=r.parts.map(p=>p.t).join(' ').replace(/^\[\d+\]\s*(?=\d+[.)])/,'').replace(/^(\d)\s+(\d)\s*([.)])/, '$1$2$3').trim()
  }
  return rows
 }
@@ -181,10 +182,11 @@ export function structuralLayout(source){
    flush()
   }
   if(pg.uncertain||!pg.boxes.length)return null
+  annotate(pg,p)
  }
  if(!number||pages.reduce((n,p)=>n+p.boxes.length,0)>120)return null
  if(pages.some(p=>p.boxes.some((b,i)=>p.boxes.slice(i+1).some(a=>intersect(a,b)))))return null
- return {v:2,structured:true,columns:hasColumns?2:1,total:number,pages,description:'Leitura por coluna, respeitando a numeração e a posição dos textos, figuras e linhas de resposta.'}
+ return {v:2,theme:1,structured:true,columns:hasColumns?2:1,total:number,pages,description:'Leitura por coluna, respeitando a numeração e a posição dos textos, figuras e linhas de resposta.'}
 }
 export function intersect(a,b){
  return Math.min(a.x+a.w,b.x+b.w)>Math.max(a.x,b.x)&&Math.min(a.y+a.h,b.y+b.h)>Math.max(a.y,b.y)

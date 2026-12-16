@@ -327,7 +327,7 @@ function paintMode(){
  $('#modelsLink').title=selected?.data.name||tr('Meus modelos')
  $('#typeLabel').textContent=tr(kinds[prefs.type]||kinds.auto)
  $('#eduGrade').textContent=prefs.grade||selected?.data.grade||''
- $('#eduCost').textContent=tr('Uso por tokens')+' · '+tr(prefs.art==='no'?'Sem imagem':prefs.art==='yes'?'1 imagem':'Imagem se necessária')
+ $('#eduCost').textContent=tr('Uso por tokens')+' · '+tr(prefs.art==='no'?'Sem imagem':prefs.art==='panels'?'Mapas e esquemas':prefs.art==='yes'?'1 imagem':'Imagem se necessária')
  $('#eduCost').title=tr('Cada ilustração gerada usa uma imagem.')
  $('#eduCost').closest('div').hidden=!edu
  if(edu&&!fileKind)field.placeholder='Descreva o material para sua turma…'
@@ -359,7 +359,7 @@ async function syncModels(op='models',params={}){
 }
 const settingsSelect=(name,options,value)=>'<select name="'+name+'">'+Object.entries(options).map(([k,s])=>'<option value="'+k+'" '+(k===value?'selected':'')+'>'+esc(tr(s))+'</option>').join('')+'</select>'
 function configuration(){
- panel('Material pedagógico','<form id="pedForm"><label>Tipo de material'+settingsSelect('type',kinds,prefs.type)+'</label><label>Série ou etapa<input name="grade" maxlength="80" placeholder="Ex. 6º ano do Ensino Fundamental" value="'+esc(prefs.grade)+'"></label><label>Ilustração'+settingsSelect('art',{auto:'Imagem se necessária',yes:'Incluir ilustração',no:'Sem imagem'},prefs.art)+'</label><label class="checkline"><input type="checkbox" name="key" '+(prefs.key?'checked':'')+'>Gabarito em arquivo separado</label><small>Documentos e ilustrações usam o mesmo saldo. Baixar novamente é grátis.</small><button class="primary">Aplicar</button></form>')
+ panel('Material pedagógico','<form id="pedForm"><label>Tipo de material'+settingsSelect('type',kinds,prefs.type)+'</label><label>Série ou etapa<input name="grade" maxlength="80" placeholder="Ex. 6º ano do Ensino Fundamental" value="'+esc(prefs.grade)+'"></label><label>Ilustração'+settingsSelect('art',{auto:'Imagem se necessária',panels:'Mapas e esquemas',yes:'Incluir ilustração',no:'Sem imagem'},prefs.art)+'</label><label class="checkline"><input type="checkbox" name="key" '+(prefs.key?'checked':'')+'>Gabarito em arquivo separado</label><small>Documentos e ilustrações usam o mesmo saldo. Baixar novamente é grátis.</small><button class="primary">Aplicar</button></form>')
  $('#pedForm').onsubmit=e=>{
   e.preventDefault()
   const f=new FormData(e.currentTarget)
@@ -433,7 +433,7 @@ function editModel(item={data:{}},scope='',reopen=null,source=null){
   if(structured){
    const n=visual.pages.filter(p=>!p.skip).length
    $('#importHint').textContent=(visual.scan?'Linhas identificadas · ':'Estrutura do PDF · ')+visual.total+' questões · '+(visual.columns===2?'2 colunas · ':'')+n+' de '+visual.pages.length+' páginas'
-   aiBox.querySelector('small').textContent=visual.scan?'Confira as linhas reconhecidas na imagem. Cada área deve conter apenas o texto a substituir.':'Leitura no dispositivo, sem gastar tokens. As figuras e linhas de resposta serão mantidas. Confira as áreas antes de salvar.'
+   aiBox.querySelector('small').textContent=visual.scan?'Confira as linhas reconhecidas na imagem. Cada área deve conter apenas o texto a substituir.':tr('O modelo mantém a formatação, o cabeçalho e as linhas de resposta. As figuras da atividade serão substituídas conforme o novo tema.')
   }
   analyze.hidden=!!visual?.measured||!!structured
   aiBox.querySelector('.useText').hidden=!!docx||!!structured||!!visual?.measured
@@ -592,6 +592,7 @@ function editModel(item={data:{}},scope='',reopen=null,source=null){
      })))return toast('Há áreas sobrepostas. Ajuste os retângulos antes de salvar.')
     }
    }
+   if(data.kind==='activity'&&originals.length&&!layout.measured)layout.theme=1
    data.visual=layout;data.header='';data.footer=''
    data.layout=data.kind==='activity'?(visual.measured?'math':visual.structured&&boxes.some(b=>b.choice)?(boxes.filter(b=>b.choice).length===total?'choice':'mixed'):'lines'):'';data.count=Math.min(16,total)
   }else if(visual&&data.kind==='activity'){
@@ -1044,6 +1045,11 @@ function downloads(root,x,actions){
    const label=document.createElement('strong');label.textContent=x.teaching.template;label.className='raw'
    details.insertBefore(label,details.querySelector('p'))
   }
+  if(x.teaching?.panels?.length){
+   const list=document.createElement('p');list.className='raw'
+   list.textContent=tr('Figuras no documento')+' · '+x.teaching.panels.map(p=>p.title).filter(Boolean).join(' · ')
+   details.insertBefore(list,details.querySelector('small'))
+  }
   root.insertBefore(details,body)
   if(x.teaching?.key){
    const key=document.createElement('details')
@@ -1316,7 +1322,7 @@ field.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&!matchMedia
 $('#compose').onsubmit=send
 if(!window.IntegroApp){
  const apk=document.createElement('a')
- apk.href='Integro-Intelligence-1.5.6.apk';apk.download='Integro-Intelligence-1.5.6.apk'
+ apk.href='Integro-Intelligence-1.5.7.apk';apk.download='Integro-Intelligence-1.5.7.apk'
  apk.innerHTML=icon('download')+'Baixar para Android'
  apk.onclick=e=>{if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();installer(apk)}
  $('.sidefoot').prepend(apk)

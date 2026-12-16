@@ -1,3 +1,4 @@
+import {annotate,fontInfo,separateFigures} from './themeLayout.js'
 import {auxiliary,intersect} from './structural.js'
 import {measurePage} from './measured.js'
 // Coordinates are stored as thousandths of the visible page, independent of pixel density.
@@ -37,7 +38,7 @@ function imageBounds(canvas){
  return figures
 }
 // Repaint the original PDF leaving out the glyphs assigned to editable slots.
-// Non-text marks, diagrams, paper colors and table rules stay at source resolution.
+// Preserve school marks and rules. Reserve body graphics for the new topic.
 export async function structureBackgrounds(doc,pages,layout){
  const out=[]
  for(const [i,p] of layout.pages.entries()){
@@ -60,6 +61,7 @@ export async function structureBackgrounds(doc,pages,layout){
   for(const r of fields)if(!erased.has(r)&&original.anchors.some(([x,y,w,h])=>x>=r.x-1&&x<r.x+r.w&&y+.8*h>r.y&&y+.8*h<r.y+r.h)){
    clearBox(cv,r)
   }
+  separateFigures(cv,p,i===0)
   out.push(compress(cv,Math.floor(1770000/pages.length)))
   cv.width=0;page.cleanup()
  }
@@ -76,7 +78,7 @@ export async function pageImages(doc,text=[]){
   const factor=Math.min(1,2400/long)
   const anchors=(text[i-1]||(await page.getTextContent()).items).filter(t=>t.str?.trim()&&t.transform).slice(0,3600).map(t=>{
    const [x,y]=v.convertToViewportPoint(t.transform[4],t.transform[5])
-   return [Math.round(1000*x/v.width),Math.round(1000*(y-t.height)/v.height),Math.round(1000*t.width/v.width),Math.round(1250*t.height/v.height),t.str.slice(0,300)]
+   return [Math.round(1000*x/v.width),Math.round(1000*(y-t.height)/v.height),Math.round(1000*t.width/v.width),Math.round(1250*t.height/v.height),t.str.slice(0,300),fontInfo(page,t,factor)]
   })
   pages.push({pageNumber:i,figures,nativeText:anchors.length>0,auxiliary:auxiliary({anchors}),metrics:measurePage(c),anchors:anchors.length?anchors:scanAnchors(c),cells:pageGeometry(c),w:clamp(v.width*factor,100,2400),h:clamp(v.height*factor,100,2400),data:compress(c,Math.floor(1760000/doc.numPages))})
   c.width=0;page.cleanup()
@@ -168,6 +170,10 @@ export async function eraseFields(source,layout){
     c.drawImage(img,...r,...r)
    }
   }
+  if(layout.theme===1){
+   if(source[i].anchors)annotate(p,source[i])
+   separateFigures(cv,p,i===0)
+  }
   pages.push(compress(cv,Math.floor(1770000/source.length)))
   cv.width=0
  }
@@ -232,6 +238,12 @@ export function reviewMap(root,visual,source,scope,update=()=>{}){
     position(el,b)
    }
    el.onlostpointercapture=()=>{drag=null}
+  }
+  for(const f of p.frames||[]){
+   const slot=document.createElement('span')
+   slot.style.cssText='position:absolute;display:grid;place-items:center;pointer-events:none;border:1px dashed #236977;background:#edf8f6eb;color:#164e58;font-weight:650;font-size:10px;overflow:hidden'
+   slot.textContent='Nova figura'
+   position(slot,f);layer.append(slot)
   }
   focus()
  }
@@ -432,12 +444,13 @@ export async function taggedPages(source){
  return {rows,pages,counts:rows.map(a=>a.length)}
 }
 export function scanLayout(pages,sources,rows){
- const result={v:2,structured:true,scan:true,total:0,columns:1,pages:[],description:'Campos identificados pela ordem das linhas digitalizadas.'}
+ const result={v:2,theme:1,structured:true,scan:true,total:0,columns:1,pages:[],description:'Campos identificados pela ordem das linhas digitalizadas.'}
  let current=false
  for(const [i,p] of pages.entries()){
   const {w,h}=sources[i],bands=rows[i],pg={w,h,header:0,boxes:[]}
   result.pages.push(pg)
   if(p.skip){pg.skip=true;continue}
+  pg.frames=bands.filter(a=>a.art&&a.y>pg.header&&a.y>=(i?12:72)).map(({x,y,w,h})=>({x,y,w,h}))
   const groups=[]
   for(const field of p.groups.slice().sort((a,b)=>a.first-b.first)){
    let previous,started=false

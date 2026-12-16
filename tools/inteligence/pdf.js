@@ -27,6 +27,22 @@ export async function generate(tokens,sheet,lang,items=[],meta=null,image=null){
  for(const item of items)if(item.png)item.img=await doc.embedPng(item.png)
  const data=image&&Uint8Array.from(atob(image),c=>c.charCodeAt(0))
  const photo=image?(image.startsWith('iVBOR')?await doc.embedPng(data):await doc.embedJpg(data)):null
+ const drawings=await Promise.all((meta?.drawings||[]).map(async d=>({...d,img:await doc.embedPng(d.data)})))
+ const fit=(img,x,top,width,height)=>{
+  const scale=Math.min(width/img.width,height/img.height),w=img.width*scale,h=img.height*scale
+  page.drawImage(img,{x:x+(width-w)/2,y:H-top-(height+h)/2,width:w,height:h})
+ }
+ function putArt(img,slot,pg){
+  fit(img,slot.x*pg.w/1000,slot.y*pg.h/1000,slot.w*pg.w/1000,slot.h*pg.h/1000)
+ }
+ function supplement(list){
+  let top=H
+  for(const d of list){
+   const height=Math.min(340,d.img.height*A/d.img.width)
+   if(top+height>H-M){page=doc.addPage([W,H]);top=M}
+   fit(d.img,M,top,A,height);top+=height+18
+  }
+ }
  const frags=s=>String(s).split(/(⟬II\d+⟭)/g).filter(Boolean)
  const itemFor=part=>items[Number(part.match(/^⟬II(\d+)⟭$/)?.[1])-1]
  const scale=(item,size)=>Math.min(size*.52,size*2.75/item.h,(A-16)/item.w)
@@ -126,8 +142,13 @@ export async function generate(tokens,sheet,lang,items=[],meta=null,image=null){
   text(label,x,top,9,bold,muted)
   rule(x+measure(label,9,bold)+7,top+11,x+w,top+11,muted)
  }
- let photoShown=false
+ let photoShown=false,drawn=false
  function illustration(){
+  if(!drawn)for(const d of drawings){
+   const h=Math.min(d.kind==='map'||d.kind==='aegean'?247:171,d.img.height*A/d.img.width)
+   need(h+17);fit(d.img,M,y,A,h);y+=h+14
+  }
+  drawn=true
   if(!photo||photoShown)return
   photoShown=true
   const k=Math.min(220/photo.width,126/photo.height),width=k*photo.width,height=k*photo.height
@@ -388,6 +409,29 @@ export async function generate(tokens,sheet,lang,items=[],meta=null,image=null){
  async function fillMappedPages(v){
   if(meta.backgrounds?.length!==v.pages.length)throw Error('layout')
   const black=rgb(0,0,0),extra=[]
+  // Resolve native typography to the embedded Inter faces or a PDF standard
+  // metric-compatible serif / sans / fixed-width face. Unicode stays embedded.
+  const faces=new Map(),assigned=new Map()
+  for(const pg of v.pages)for(const b of pg.boxes){
+   if(!b.face)continue
+   const [name,,heavy,slant]=b.face
+   if(!slant&&/Inter/i.test(name))continue
+   const family=/Times|Cambria|Garamond|Baskerville|Georgia|Palatino|^serif/i.test(name)?'Times':/Courier|mono|consolas/i.test(name)?'Courier':'Helvetica'
+   const suffix=family==='Times'?(heavy?(slant?'BoldItalic':'Bold'):(slant?'Italic':'Roman')):(heavy?'Bold':'')+(slant?'Oblique':'')
+   const id=family+(suffix?'-'+suffix:'')
+   if(!faces.has(id))faces.set(id,await doc.embedFont(id))
+   assigned.set(b,faces.get(id))
+  }
+  function fontFor(b,s,fat=false){
+   const font=assigned.get(b)
+   if(font)try{font.encodeText(s.replace(/\n/g,' '));return font}catch{}
+   return b.face?b.face[2]?bold:normal:fat?bold:normal
+  }
+  const nominal=(b,fallback)=>Math.min(22,Math.max(8,b.face?.[1]||fallback))
+  const aligned=(b,s,w,size,font,center=false)=>{
+   const spare=Math.max(0,w-measure(s,size,font))
+   return b.face?.[4]==='right'?spare:b.face?.[4]==='center'||!b.face&&center?spare/2:0
+  }
   let task=0,field=0
   const prompt=(it,i)=>(i+1)+') '+it.prompt+it.choices.map((c,j)=>'\n'+String.fromCharCode(65+j)+') '+c).join('')
   // Place the whole group in a dry run. When a picture or column interrupts
@@ -406,14 +450,15 @@ export async function generate(tokens,sheet,lang,items=[],meta=null,image=null){
    for(const [n,slots] of groups.entries()){
     const it=sheet.items[n]
     if(!it)break
-    const initial=prompt(it,n)
+    const firstBox=slots[0].b
+    const initial=firstBox.face?.[5]?prompt(it,n).toUpperCase():prompt(it,n),font=fontFor(firstBox,initial)
     const width=Math.min(...slots.map(({pg,b})=>pg.w*b.w/1000-2.4))
     let done=false
     for(const compact of [false,true]){
      if(done||compact&&!it.choices.length)break
      const str=compact?initial.replace(/\n/g,'  '):initial
-     for(let size=10.5;size>=8;size-=.25){
-      const lines=wrap(str,width,size),trial=[]
+     for(let size=nominal(firstBox,10.5);size>=8;size-=.25){
+      const lines=wrap(str,width,size,font),trial=[]
       const fullHeight=lines.reduce((h,line)=>h+size*1.22+pad(line,size),.4)-size*.08
       const fits=slots.find(({pg,b})=>fullHeight<=pg.h*b.h/1000+.2)
       if(!fits&&slots.length>1&&size>8.5&&slots.some(({pg,b})=>pg.h*b.h/1000>fullHeight*.77))continue
@@ -424,7 +469,7 @@ export async function generate(tokens,sheet,lang,items=[],meta=null,image=null){
        while(offset<lines.length){
         const line=lines[offset],gap=pad(line,size)
         if(top+size*1.14+gap>limit+.2)break
-        trial.push({b,top:top+gap/2,line,size})
+        trial.push({b,top:top+gap/2,line,size,font})
         top+=size*1.22+gap;offset++
        }
       }
@@ -443,15 +488,16 @@ export async function generate(tokens,sheet,lang,items=[],meta=null,image=null){
    const inset=box.k==='school'?5:1.2
    const x=box.x*pg.w/1000+inset,y=box.y*pg.h/1000+1,w=box.w*pg.w/1000-inset-1.2,h=box.h*pg.h/1000-2
    const subtitle=v.structured&&box.k==='text'&&/^Subtítulo/.test(box.label)
-   const heading=box.k==='title'||subtitle,font=heading?bold:normal
-   for(let size=subtitle?10:heading?16:v.structured?10.5:11.5;size>=8;size-=.5){
+   if(box.face?.[5])s=s.toUpperCase()
+   const heading=box.k==='title'||subtitle,font=fontFor(box,s,heading)
+   for(let size=nominal(box,subtitle?10:heading?16:v.structured?10.5:11.5);size>=8;size-=.25){
     const lines=wrap(s,w,size,font)
     const step=size*1.25
     if(lines.reduce((acc,line)=>acc+step+pad(line,size),0)-size*.18>h+(v.structured?.8:0))continue
     let top=y
     for(const line of lines){
      const gap=pad(line,size)
-     text(line,heading?x+Math.max(0,(w-measure(line,size,font))/2):x,top+gap/2,size,font,black,w)
+     text(line,x+aligned(box,line,w,size,font,heading),top+gap/2,size,font,black,w)
      top+=step+gap
     }
     return
@@ -465,15 +511,23 @@ export async function generate(tokens,sheet,lang,items=[],meta=null,image=null){
    page=doc.addPage([pg.w,pg.h])
    page.drawImage(bg,{x:0,y:0,width:pg.w,height:pg.h})
    if(paper&&!paper.header&&pg.header)rect(0,0,pg.w,pg.h*pg.header/1000,white)
+   for(const d of drawings)if(d.slot?.page===idx)putArt(d.img,d.slot,pg)
+   if(photo&&meta.photoSlot?.page===idx)putArt(photo,meta.photoSlot,pg)
    for(const b of pg.boxes){
     let value=''
     if(b.k==='title')value=title+(paper?.number>1?' · '+paper.number:'')
     if(b.k==='school'&&paper?.header!==false)value=paper?.school||meta.header||(v.structured?'':'____________________')
     if(b.k==='text')value=meta.fills?.[field++]||''
     if(placements.get(b)){
+     if(b.k==='item'&&b.lines&&sheet?.items[task]?.space==='lines'){
+      for(let j=1;j<=b.lines;j++){
+       const ty=(b.y+b.h+j*24)*pg.h/1000
+       if(ty<pg.h*.96)rule(b.x*pg.w/1000,ty,(b.x+b.w)*pg.w/1000,ty,muted,.48)
+      }
+     }
      if(b.k==='item')task++
      const x=b.x*pg.w/1000+1.2
-     for(const t of placements.get(b))text(t.line,x,b.y*pg.h/1000+t.top,t.size,normal,black,b.w*pg.w/1000-2.4)
+     for(const t of placements.get(b))text(t.line,x+aligned(b,t.line,b.w*pg.w/1000-2.4,t.size,t.font),b.y*pg.h/1000+t.top,t.size,t.font,black,b.w*pg.w/1000-2.4)
      continue
     }
     if(b.k==='item'&&sheet?.items[task])value=prompt(sheet.items[task],task++)
@@ -482,7 +536,8 @@ export async function generate(tokens,sheet,lang,items=[],meta=null,image=null){
   }
   H=841.89
   while(sheet?.items[task])extra.push(prompt(sheet.items[task],task++))
-  if(photo){
+  supplement(drawings.filter(d=>!d.slot))
+  if(photo&&!meta.photoSlot){
    page=doc.addPage([W,H])
    const k=Math.min(A/photo.width,550/photo.height)
    page.drawImage(photo,{x:(W-photo.width*k)/2,y:H-M-photo.height*k,width:photo.width*k,height:photo.height*k})
@@ -491,18 +546,24 @@ export async function generate(tokens,sheet,lang,items=[],meta=null,image=null){
   if(extra.length){
    page=doc.addPage([W,H]);let top=M
    for(const [i,value] of extra.entries()){
-    for(const line of wrap('['+(i+1)+'] '+value,A,12)){
+    const extraItem=sheet&&/^\d+\) /.test(value)
+    const lines=wrap(extraItem?value:'['+(i+1)+'] '+value,A,12)
+    if(extraItem&&top+lines.length*18+66>B&&top>M){page=doc.addPage([W,H]);top=M}
+    for(const line of lines){
      const gap=pad(line,12)
      if(top+gap+20>B){page=doc.addPage([W,H]);top=M}
      text(line,M,top+gap/2,12,normal,black,A)
      top+=18+gap
     }
-    top+=sheet?90:20
+    if(extraItem&&!/\n[A-D]\) /.test(value)){
+     for(let j=0;j<4&&top+24<B;j++){top+=21;rule(M,top,W-M,top,line,.5)}
+    }
+    top+=extraItem?28:20
    }
   }
  }
  if(meta?.visual?.v===2&&meta.type!=='key'&&paper?.useSource!==false){
-  if(meta.visual.measured&&sheet)await measuredPrint(meta.visual)
+  if(meta.visual.measured&&sheet){await measuredPrint(meta.visual);supplement(drawings)}
   else await fillMappedPages(meta.visual)
   return await doc.save()
  }
@@ -586,7 +647,7 @@ export async function generate(tokens,sheet,lang,items=[],meta=null,image=null){
   }
  }
  if(sheet&&meta?.visual?.v===1&&paper?.useSource===true){
-  await printPattern(meta.visual)
+  await printPattern(meta.visual);supplement(drawings)
   return await doc.save()
  }
  fresh()

@@ -1,3 +1,4 @@
+import {preparePanels} from './studyPanels.js'
 import {preparePdf} from './printQueue.js'
 import {downloadFile} from './downloads.js'
 import {makeWord,readWord,encodeWord} from './nativeWord.js'
@@ -14,7 +15,7 @@ const dark='142A20',green='006C46'
 const scripts={}
 function loadLib(lib){
  if(!scripts[lib])scripts[lib]=new Promise((ok,fail)=>{
-  const tag=document.createElement('script');tag.src=lib+'.js?v=156'
+  const tag=document.createElement('script');tag.src=lib+'.js?v=157'
   tag.onerror=()=>{delete scripts[lib];tag.remove();fail(Error(lib))}
   tag.onload=()=>window[lib]?ok(window[lib]):tag.onerror()
   document.head.append(tag)
@@ -63,6 +64,10 @@ async function book(s,label,lang){
 async function word(s,items,meta,image,sheet){
  let imageWidth=550
  const d=await loadLib('WordLib'),body=[]
+ const artwork=(meta?.drawings||[]).map(pic=>{
+  const scale=Math.min(465/pic.width,289/pic.height)
+  return new d.Paragraph({alignment:'center',spacing:{after:170},children:[new d.ImageRun({type:'png',data:Uint8Array.from(atob(pic.data),c=>c.charCodeAt(0)),transformation:{width:Math.round(pic.width*scale),height:Math.round(pic.height*scale)}})]})
+ })
  const green=({blue:'185890',mono:'222222',plum:'704383',teal:'006976',amber:'904810'})[meta?.color]||'006C46'
  const glyphs=(value,style)=>String(value).split(/(⟬II\d+⟭|\n)/g).map(text=>{
   const item=items[Number(text.match(/^⟬II(\d+)⟭$/)?.[1])-1]
@@ -134,6 +139,7 @@ async function word(s,items,meta,image,sheet){
     pageBreakBefore=false
    }
   }
+  body.splice(1,0,...artwork)
   if(image){body.push(pic(image,430,430,{pageBreakBefore:true}));if(meta.caption)body.push(p(meta.caption))}
   const doc=new d.Document({creator:paper.school,title:sheet.title,sections:[{footers,properties:{page:{size:{width:11906,height:16838},margin,borders}},children:body}]})
   return new Uint8Array(await (await d.Packer.toBlob(doc)).arrayBuffer())
@@ -152,7 +158,7 @@ async function word(s,items,meta,image,sheet){
   const footers=meta?.footer?{default:new d.Footer({children:[p(meta.footer,{},{size:18,color:green})]})}:undefined
   intro.push(p((paper?.header?'':number+' · ')+sheet.title,{keepNext:true},{bold:true,size:34}))
   if(paper?.header)intro.push(p(name+'   '+'_'.repeat(32)+'     '+group+'   _______     '+date+'   ___/___/____',{keepNext:true},{size:21}))
-  intro.push(p(sheet.intro,{spacing:{after:200}},{size:21}))
+  intro.push(p(sheet.intro,{spacing:{after:200}},{size:21}),...artwork)
   if(image){
    const data=Uint8Array.from(atob(image),c=>c.charCodeAt(0))
    intro.push(new d.Paragraph({alignment:'center',children:[new d.ImageRun({type:image.startsWith('iVBOR')?'png':'jpg',data,transformation:{width:156,height:156}})]}))
@@ -210,6 +216,7 @@ async function word(s,items,meta,image,sheet){
   }
  }
  append(parse(s.replace(/\[\[(LINES|MATH)\]\]/g,(_,kind)=>'\n\n'+(('\\_'.repeat(55)+'\n\n').repeat(kind==='MATH'?6:3)))))
+ body.splice(Math.min(body.length,1),0,...artwork)
  if(image){
   const data=Uint8Array.from(atob(image),c=>c.charCodeAt(0))
   const shape=new d.ImageRun({type:image.startsWith('iVBOR')?'png':'jpg',data,transformation:{width:196,height:196}})
@@ -259,6 +266,7 @@ export async function savePicture(data,share,job){
  return transfer(null,data.startsWith('iVBOR')?'png':'jpg','Intelligence-'+suffix(),share,data,job)
 }
 export async function saveDocument(s,type,label,lang='pt-BR',share=false,worksheet=null,teaching=null,image=null,preview=false,job=null){
+ if(type!=='xlsx'&&teaching)teaching=await preparePanels(teaching,worksheet,loadLib,image)
  const items=[]
  const prep=v=>separate(String(v||'').replace(/[\u{1F300}-\u{1FAFF}\uFE0F\u200D]/gu,'').trim().replace(/^→\s+/,''),items)
  if(worksheet){

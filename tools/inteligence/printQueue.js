@@ -22,7 +22,7 @@ function unavailable(){
 export function warmPrint(){
  if(offline||worker)return
  try{
-  worker=new Worker(new URL('PrintWorker.js?v=156',location.href))
+  worker=new Worker(new URL('PrintWorker.js?v=157',location.href))
   worker.onerror=unavailable
   worker.onmessageerror=unavailable
   worker.onmessage=({data:{id,error,bytes}})=>{
