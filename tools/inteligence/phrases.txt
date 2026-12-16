@@ -9,6 +9,10 @@ Histórico|Historial|Verlauf|History
 Ajuda e privacidade|Ayuda y privacidad|Hilfe und Datenschutz|Help and privacy
 Uso mensal|Uso mensual|Monatsnutzung|Monthly use
 Entrar|Entrar|Anmelden|Sign in
+Cadastrar|Registrarse|Registrieren|Sign up
+Testar|Probar|Ausprobieren|Try it
+Entre ou crie uma conta gratuita para salvar conversas e usar o modo Pedagógico.|Inicia sesión o crea una cuenta gratuita para guardar conversaciones y usar el modo Pedagógico.|Melde dich an oder erstelle ein kostenloses Konto, um Chats zu speichern und den Unterrichtsmodus zu nutzen.|Sign in or create a free account to save chats and use Teaching mode.
+Teste o chat sem cadastro. O histórico não será salvo.|Prueba el chat sin registrarte. No se guardará el historial.|Probiere den Chat ohne Anmeldung aus. Der Verlauf wird nicht gespeichert.|Try the chat without signing up. Your chat history won’t be saved.
 Criar conta|Crear cuenta|Registrieren|Sign up
 Como posso ajudar hoje?|¿Cómo puedo ayudarte hoy?|Wie kann ich heute helfen?|How can I help today?
 Conversa|Conversación|Unterhaltung|Conversation

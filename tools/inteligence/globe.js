@@ -81,12 +81,17 @@ export function globe(canvas,intro=false){
  ro.observe(canvas)
  return ()=>{ro.disconnect();cancelAnimationFrame(frame)}
 }
-export function splash(){
+export function splash(onDone){
  const root=document.getElementById('intro')
  let stop=globe(root.querySelector('canvas'),true)
- function end(){stop();root.hidden=true;root.classList.remove('play');root.inert=true;document.getElementById('app').inert=false}
+ function end(){
+  clearTimeout(timer);root.onclick=null;stop()
+  root.hidden=true;root.classList.remove('play');root.inert=true
+  document.getElementById('app').inert=false
+  onDone?.()
+ }
  root.inert=false;root.hidden=false;root.getBoundingClientRect();root.classList.add('play')
  document.getElementById('app').inert=true
- let timer=setTimeout(end,5360)
- root.onclick=()=>{clearTimeout(timer);end()}
+ const timer=setTimeout(end,5360)
+ root.onclick=end
 }

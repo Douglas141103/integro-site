@@ -33,7 +33,6 @@ const visitor=get('id')||randomId()
 put('id',visitor)
 let token=get('session')||'',user=null,usage=null,thread=null,threads=[],context=[],active=false,image=false,photo='',toastTimer,gen=0,loaded=true
 let stopGlobe=globe($('#earth'))
-if(!proof&&!matchMedia('(prefers-reduced-motion:reduce)').matches)splash()
 const errors={mapCoverage:'Faltam limites confiáveis para este mapa. A atividade não foi emitida. Tente outro recorte geográfico.',visualMismatch:'Não foi possível conferir uma figura da atividade. O pedido foi mantido para você tentar novamente.',missingArt:'A ilustração necessária não ficou disponível. Confira o saldo ou tente novamente.',modelLimit:'Você pode salvar até 35 modelos.',contact:'Confira o e-mail e a data de nascimento.',link:'O link expirou ou os dados não conferem.',mail:'Não foi possível enviar o link. Tente mais tarde ou use seu código.',pix:'Não foi possível consultar o Pix. Confira o histórico antes de tentar novamente.',pending:'Há um Pix em aberto. Aguarde a confirmação ou a expiração.',price:'O preço mudou. Abra a recarga novamente.',quota:'Seus tokens acabaram.',name:'Informe seu nome.',input:'Verifique os campos.',member:'Entre ou crie uma conta para usar este recurso.',fields:'Use de 3 a 32 caracteres no usuário e pelo menos 8 na senha (até 72 bytes).',login:'Usuário ou senha incorretos.',taken:'Este nome de usuário já está em uso.',code:'Verifique o usuário e o código de recuperação.',rate:'Muitas tentativas nesta rede. Tente mais tarde.',busy:'Há um pedido em andamento. Aguarde a conclusão.',session:'Sua sessão expirou. Entre novamente.',missing:'Conversa ou imagem indisponível.',length:'Sua mensagem ultrapassou o limite. Reduza o texto e tente outra vez.',photo:'Escolha uma imagem JPG, PNG ou WebP menor.',budget:'O limite compartilhado para este recurso foi atingido neste mês.',provider:'Não foi possível gerar a resposta. Tente de novo em instantes.',service:'O serviço está indisponível no momento. Tente novamente.',safety:'Esse pedido foi recusado. Tente outra descrição.',network:'Não foi possível conectar. Verifique sua internet e tente novamente.'}
 function toast(text){
  const e=$('#toast');clearTimeout(toastTimer)
@@ -730,6 +729,15 @@ function panel(title,content){
  modal.scrollTop=0
  modal.innerHTML='<div class="pophead"><h2 id="modalTitle">'+esc(title)+'</h2>'+small('close','x','Fechar')+'</div>'+content
  if(!modal.open)modal.showModal()
+}
+function welcome(){
+ if(token||user||modal.open||active||field.value||app.classList.contains('chat'))return
+ panel('Integro Intelligence','<div class="welcome">'+
+  '<p>Entre ou crie uma conta gratuita para salvar conversas e usar o modo Pedagógico.</p>'+
+  btn('login','Entrar','user-round','primary','autofocus')+
+  btn('signup','Cadastrar','plus','register')+
+  '<div class="guestTrial">'+btn('tryChat','Testar','message-circle','trial','aria-describedby="trialHint"')+
+  '<small id="trialHint">Teste o chat sem cadastro. O histórico não será salvo.</small></div></div>')
 }
 let pixInterval,shopData,fileKind='',activityDraft=null
 function authForm(op='login',lead=''){
@@ -1441,7 +1449,7 @@ function back(){
  return false
 }
 window.integroBack=back
-document.onkeydown=e=>{if(e.key==='Escape'&&!modal.open){app.classList.remove('open');if(!$('#intro').hidden)$('#intro').click()}}
+document.onkeydown=e=>{if(e.key==='Escape'&&!modal.open){app.classList.remove('open');if(!$('#intro').hidden){e.preventDefault();$('#intro').click()}}}
 const templates={write:'Ajude-me a escrever um texto sobre ',learn:'Explique com exemplos e exercícios o tema ',plan:'Monte um plano passo a passo para ',ideas:'Sugira cinco ideias criativas para '}
 document.addEventListener('click',async e=>{
  const b=e.target.closest('button[data-act]');if(!b)return
@@ -1472,6 +1480,7 @@ document.addEventListener('click',async e=>{
    case 'verify':b.disabled=true;try{await family()}finally{b.disabled=false}break
    case 'checked':await enrollment(true);break
    case 'sendmail':b.disabled=true;try{await mail('verify')}finally{b.disabled=false}break
+   case 'tryChat':modal.close();mode(false);field.focus();break
    case 'forgot':authForm('recover');break
    case 'requestmail':authForm('forgot');break
    case 'contact':case 'emailreset':case 'emailverify':case 'legacy':case 'login':case 'recover':case 'signup':authForm(op);break
@@ -1501,7 +1510,12 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&modal.ope
 translateUI();paintMode()
 $('#language').onchange=e=>{language(e.target.value);setImage(image);paintMode();if(fileKind)selectFile(fileKind);size()}
 if(proof)authForm(purpose==='verify'?'emailverify':'emailreset')
-else load()
+else{
+ const status=load()
+ const offerAccess=()=>token?status.then(welcome):welcome()
+ if(matchMedia('(prefers-reduced-motion:reduce)').matches)offerAccess()
+ else splash(offerAccess)
+}
 
 function formulaPanel(initial=''){
  const examples=[['Divisão','24 ÷ 6 = 4'],['Matemática',String.raw` x=\frac{-b\pm\sqrt{b^2-4ac}}{2a}`],['Física',String.raw` E_c=\frac{mv^2}{2}`],['Química',String.raw`\ce{2H2 + O2 -> 2H2O}`]]
