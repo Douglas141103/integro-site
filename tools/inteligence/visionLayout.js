@@ -1,3 +1,4 @@
+import {measurePage} from './measured.js'
 // Coordinates are stored as thousandths of the visible page, independent of pixel density.
 const clamp=(n,min,max)=>Math.max(min,Math.min(max,Math.round(Number(n)||0)))
 const bitmap=async data=>{const im=new Image();im.src='data:image/jpeg;base64,'+data;await im.decode();return im}
@@ -31,7 +32,7 @@ export async function pageImages(doc){
    const [x,y]=v.convertToViewportPoint(t.transform[4],t.transform[5])
    return [Math.round(1000*x/v.width),Math.round(1000*(y-t.height)/v.height),Math.round(1000*t.width/v.width),Math.round(1250*t.height/v.height),t.str.slice(0,60)]
   })
-  pages.push({anchors:anchors.length?anchors:scanAnchors(c),cells:pageGeometry(c),w:clamp(v.width*factor,100,2400),h:clamp(v.height*factor,100,2400),data:compress(c,Math.floor(1760000/doc.numPages))})
+  pages.push({metrics:measurePage(c),anchors:anchors.length?anchors:scanAnchors(c),cells:pageGeometry(c),w:clamp(v.width*factor,100,2400),h:clamp(v.height*factor,100,2400),data:compress(c,Math.floor(1760000/doc.numPages))})
   c.width=0;page.cleanup()
  }
  return pages

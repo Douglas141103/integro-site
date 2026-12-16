@@ -10,7 +10,7 @@ d8 --lib "$android" --min-api 26 --output build/dex build/classes.zip
 aapt package -f -M app/AndroidManifest.xml -I "$android" -S app/res -A web -F build/base.apk
 (cd build/dex;zip -q ../base.apk classes.dex)
 zipalign -p -f 4 build/base.apk build/aligned.apk
-out="dist/Integro-Intelligence-1.5.2.apk"
+out="dist/Integro-Intelligence-1.5.3.apk"
 apksigner sign --ks private/integro.p12 --ks-pass file:private/pass --out "$out" build/aligned.apk
 apksigner verify --verbose "$out"
 aapt dump badging "$out" | head -16 || true

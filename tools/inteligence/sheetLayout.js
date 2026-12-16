@@ -12,6 +12,7 @@ export function paperOf(raw,grade){
  return {...(typeof raw?.useSource==='boolean'?{useSource:raw.useSource}:{}),header:raw?.header!==false,school:typeof raw?.school==='string'?raw.school.replace(/\s+/g,' ').trim().slice(0,150):'',number:Number.isInteger(n)&&n>0&&n<10000?n:1,columns:raw?.columns===2&&canPair(grade)?2:1}
 }
 function layoutInfo(v){
+ if(v?.v===3)return {native:true,head:{field:v.pages[0].boxes.some(b=>b.k==='school')},grid:v.columns===2}
  if(v?.v!==2)return v
  const boxes=v.pages.flatMap(p=>p.boxes)
  const field=boxes.some(b=>b.k==='school')
@@ -32,7 +33,7 @@ export function paperFields(raw,grade,esc,visual){
  const p=patternPaper(raw,grade,visual),can=canPair(grade)
  visual=layoutInfo(visual)
  const enabled=visual&&(!visual.grid||can)
- const option=enabled?'<label class="checkline"><input type="checkbox" id="keepSource" '+(p.useSource?'checked ':'')+'data-columns="'+(visual.grid?2:1)+'" data-field="'+(visual.head?.field?'yes':'no')+'" data-header="'+(visual.head?'yes':'no')+'"><span>Manter layout do PDF</span></label><small id="sourceHint">'+(visual.grid?'Grade de duas colunas e espaços do arquivo original.':'Posições e espaços do arquivo original.')+(visual.head?.field?' Deixe o nome da escola em branco para preencher à mão.':'')+'</small>':visual?'<small>Este PDF tem duas colunas. Para esta turma, a folha usará uma coluna.</small>':''
+ const option=enabled?'<label class="checkline"><input type="checkbox" id="keepSource" '+(p.useSource?'checked ':'')+'data-columns="'+(visual.grid?2:1)+'" data-field="'+(visual.head?.field?'yes':'no')+'" data-header="'+(visual.native?'fixed':visual.head?'yes':'no')+'"><span>'+(visual.native?'Manter o arquivo do Word':'Manter layout do PDF')+'</span></label><small id="sourceHint">'+(visual.native?'A cópia do Word mantém as seções e o cabeçalho originais.':visual.grid?'Grade de duas colunas e espaços do arquivo original.':'Posições e espaços do arquivo original.')+(visual.head?.field?' Deixe o nome da escola em branco para preencher à mão.':'')+'</small>':visual?'<small>Este modelo tem duas colunas. Para esta turma, a folha usará uma coluna.</small>':''
  const choice=(group,value,active,label,disabled=false)=>'<label><input type="radio" name="'+group+'" value="'+value+'" '+(active?'checked ':'')+(disabled?'disabled ':'')+'><span>'+label+'</span></label>'
  return '<div class="paperSettings">'+option+'<div class="paperTop"><fieldset><legend>Quer cabeçalho?</legend><div class="paperSwitch">'+choice('head','yes',p.header,'Sim')+choice('head','no',!p.header,'Não')+'</div></fieldset><label class="paperNo"><span>Nº da atividade</span><input id="paperNumber" type="number" inputmode="numeric" min="1" max="9999" step="1" required value="'+p.number+'"></label></div>'+
  '<label id="schoolRow"><span>Nome da escola ou instituição de ensino</span><input id="schoolName" type="text" required maxlength="150" placeholder="Digite o nome da instituição" value="'+esc(p.school)+'" autocomplete="organization"></label>'+
@@ -46,7 +47,7 @@ export function bindPaper(form,grade){
   if(keep){
    form.querySelector('#columnsRow').hidden=source()
    form.querySelector('#sourceHint').hidden=!source()
-   form.querySelector('[name=head]').closest('fieldset').hidden=source()&&keep.dataset.header==='no'
+   form.querySelector('[name=head]').closest('fieldset').hidden=source()&&keep.dataset.header!=='yes'
   }
   school.required=!source()
   school.disabled=!head()||source()&&keep.dataset.field==='no';form.querySelector('#schoolRow').hidden=school.disabled
@@ -58,7 +59,7 @@ export function bindPaper(form,grade){
  toggle()
  return (check=true)=>{
   if(check&&!source()&&head()&&!school.value.trim()){school.setCustomValidity(school.placeholder);school.reportValidity();return null}
-  return paperOf({...(keep?{useSource:source()}:{}),school:school.disabled?'':school.value,number:+num.value,columns:source()?+keep.dataset.columns:+form.elements.cols.value,header:head()&&(!source()||keep.dataset.header==='yes')},grade)
+  return paperOf({...(keep?{useSource:source()}:{}),school:school.disabled?'':school.value,number:+num.value,columns:source()?+keep.dataset.columns:+form.elements.cols.value,header:head()&&(!source()||keep.dataset.header!=='no')},grade)
  }
 }
 export function activityTitle(value){

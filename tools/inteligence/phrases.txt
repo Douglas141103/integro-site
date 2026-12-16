@@ -453,3 +453,12 @@ Excluir área|Eliminar área|Bereich entfernen|Remove area
 + Área|+ Área|+ Bereich|+ Area
 Descrição do campo|Descripción del campo|Feldbeschreibung|Field description
 Confira as áreas marcadas. O conteúdo delas será substituído. Arraste para mover ou puxe o canto para redimensionar. O restante será mantido.|Revise las zonas marcadas. Su contenido será reemplazado. Arrastre para mover o tire de la esquina para cambiar el tamaño. Se mantiene el resto.|Prüfen Sie die markierten Bereiche. Ihr Inhalt wird ersetzt. Zum Verschieben ziehen oder an der Ecke die Größe ändern. Der Rest bleibt erhalten.|Review the marked areas. Their content will be replaced. Drag to move or pull the corner to resize. The rest stays in place.
+Word no modelo original|Word con la plantilla original|Word mit Originalvorlage|Word with the original template
+Manter o arquivo do Word|Conservar el archivo de Word|Word-Datei beibehalten|Keep the Word file
+Word original|Word original|Word-Original|Original Word
+A cópia do Word mantém as seções e o cabeçalho originais.|La copia de Word conserva las secciones y el encabezado originales.|Die Word-Kopie behält die ursprünglichen Abschnitte und die Kopfzeile bei.|The Word copy keeps the original sections and header.
+Preservar|Conservar|Beibehalten|Keep
+Conteúdo|Contenido|Inhalt|Content
+Questão|Pregunta|Aufgabe|Question
+Limpar|Borrar|Leeren|Clear
+Este modelo tem duas colunas. Para esta turma, a folha usará uma coluna.|Esta plantilla tiene dos columnas. Para este curso se usará una.|Diese Vorlage hat zwei Spalten. Für diese Klasse wird eine Spalte verwendet.|This template has two columns. The worksheet for this class will use one column.

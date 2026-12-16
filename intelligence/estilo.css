@@ -606,3 +606,10 @@ header{gap:10px}
 #modal .mapCanvas button.selected{outline:2px solid #e68516;background:#ffce7855;z-index:2}
 .mapCanvas i{display:none;position:absolute;right:-6px;bottom:-6px;background:#cb660a;border:2px solid white;width:16px;height:16px;border-radius:50%;cursor:nwse-resize}
 .mapCanvas .selected i{display:block}
+#modelForm .wordFields{max-height:42vh;overflow:auto;display:grid;gap:5px;padding-right:3px}
+#modelForm .wordFields label{display:grid;grid-template-columns:1fr 114px;align-items:center;gap:6px;padding:6px;border-radius:8px;background:#fff;font-size:12px;line-height:1.4;border-left:3px solid #1e7956}
+#modelForm .wordFields label[data-use=keep]{border-color:transparent;background:#f7faf9}
+#modelForm .wordFields select{font-size:12px;padding:4px;width:100%;height:35px;min-width:0}
+#modelForm .wordFields span{overflow-wrap:anywhere}
+.wordOutline{width:100%;background:white;text-align:left;padding:16px}
+.wordOutline div{padding:8px;border-bottom:1px solid #dfeae3}

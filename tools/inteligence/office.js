@@ -1,3 +1,4 @@
+import {makeWord} from './nativeWord.js'
 import {patternPages} from './pdfPattern.mjs'
 import {activityTitle,patternPaper} from './sheetLayout.js'
 // Downloads stay on this device. No third-party conversion or uploaded files.
@@ -11,7 +12,7 @@ const dark='142A20',green='006C46'
 const scripts={}
 function loadLib(lib){
  if(!scripts[lib])scripts[lib]=new Promise((ok,fail)=>{
-  const tag=document.createElement('script');tag.src=lib+'.js?v=152'
+  const tag=document.createElement('script');tag.src=lib+'.js?v=153'
   tag.onerror=()=>{delete scripts[lib];tag.remove();fail(Error(lib))}
   tag.onload=()=>window[lib]?ok(window[lib]):tag.onerror()
   document.head.append(tag)
@@ -264,13 +265,17 @@ export async function saveDocument(s,type,label,lang='pt-BR',share=false,workshe
   const paper=patternPaper(worksheet.spec.paper||{header:!!teaching?.header,school:teaching?.header},worksheet.spec.grade,teaching?.visual)
   worksheet={...worksheet,spec:{...worksheet.spec,paper},title:prep(activityTitle(worksheet.title)),intro:prep(worksheet.intro),items:worksheet.items.map(t=>({...t,prompt:prep(clean(t.prompt)),choices:(t.choices||[]).map(prep)}))}
  }else if(type!=='xlsx')s=prep(s)
- if(type==='pdf'&&teaching?.visual?.v===2)teaching={...teaching,fills:(teaching.fills||[]).map(prep)}
+ if(type==='docx'&&teaching?.visual?.v===3||type==='pdf'&&teaching?.visual?.v===2)teaching={...teaching,fills:(teaching.fills||[]).map(prep)}
  let tokens=parse(worksheet?'':s),bytes
- if(items.length)await raster(items)
+ const native=type==='docx'&&teaching?.docxSource&&teaching?.visual?.v===3&&worksheet?.spec?.paper?.useSource!==false
+ if(items.length&&!native)await raster(items)
  if(type==='pdf'){
   const [printer]=await Promise.all(['PrintLib','PDFLib','fontkit'].map(loadLib))
   bytes=await printer.generate(tokens,worksheet,lang,items,teaching,image)
   if(preview)return bytes
+ }else if(native){
+  const heading=worksheet?.title||text(tokens.find(t=>t.type==='heading')?.tokens)||teaching.template
+  bytes=makeWord(teaching.docxSource,teaching,worksheet,heading,items)
  }else if(type==='docx')bytes=await word(s,items,teaching,image,worksheet)
  else bytes=await book(s,label,lang)
  const title=tokens.find(t=>t.type==='heading')

@@ -1,3 +1,5 @@
+import {encodeWord} from './nativeWord.js'
+import {measuredLayout} from './measured.js'
 import {pageImages,photoPage,textPages} from './visionLayout.js'
 import {readPattern} from './pdfPattern.mjs'
 import {unzipSync,strFromU8} from 'fflate'
@@ -47,10 +49,11 @@ function wordText(data,odt=false){
 export async function importPattern(file,canvas){
  if(file.size>10*1024*1024)throw Error('size')
  const bytes=new Uint8Array(await file.arrayBuffer())
- let source=[],logo,landscape=false,visual=null,content='',header='',footer='',truncated=false
+ let word=null,source=[],logo,landscape=false,visual=null,content='',header='',footer='',truncated=false
  if(/\.(docx|odt)$/i.test(file.name)){
   const odt=/\.odt$/i.test(file.name)
-  let budget=7500000
+  if(!odt)word=encodeWord(bytes)
+  let budget=48000000
   const files=unzipSync(bytes,{filter:f=>{
    if(!/^(?:word\/media\/|Pictures\/).*\.(?:png|jpe?g)$/i.test(f.name)&&!/^(?:word\/(?:document|header\d+|footer\d+)\.xml|content\.xml)$/.test(f.name))return false
    if((budget-=f.originalSize)<0)throw Error('size')
@@ -79,10 +82,10 @@ export async function importPattern(file,canvas){
  else if(/\.(txt|md)$/i.test(file.name))content=new TextDecoder().decode(bytes)
  else throw Error('file')
  content=content.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'').replace(/[ \t]+/g,' ').replace(/\n[\s\n]+/g,'\n').trim()
- if(!source.length&&!/\.pdf$/i.test(file.name)&&content.length>=4)source=await textPages([header,content.slice(0,9500),footer].filter(Boolean).join('\n'),logo,landscape).catch(()=>[])
- if(content.length<4&&!source.length)throw Error('empty')
+ if(!word&&!source.length&&!/\.pdf$/i.test(file.name)&&content.length>=4)source=await textPages([header,content.slice(0,9500),footer].filter(Boolean).join('\n'),logo,landscape).catch(()=>[])
+ if(!word&&content.length<4&&!source.length)throw Error('empty')
  const first=content.split('\n')[0]
  if(!visual&&!header&&/(escola|colegio|colégio|institut|educação|school|schule|escuela|universidade)/i.test(first))header=first
  header=header.replace(/\s+(?:[·|•]\s*)?(?:Atividade|Worksheet|Actividad|Arbeitsblatt)\s+\d+\b.*/i,'').trim()
- return {visual,source,content:content.slice(0,9500),header:header.slice(0,170),footer:footer.slice(0,105),truncated:truncated||content.length>9500}
+ return {word,measured:measuredLayout(source),visual,source,content:content.slice(0,9500),header:header.slice(0,170),footer:footer.slice(0,105),truncated:truncated||content.length>9500}
 }

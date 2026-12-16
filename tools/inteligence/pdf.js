@@ -289,6 +289,102 @@ export async function generate(tokens,sheet,lang,items=[],meta=null,image=null){
    else if(t.type!=='html'&&t.text)block(t.tokens?plain(t.tokens):t.text,11,normal,ink,meta?.type==='key'?6:10,indent)
   }
  }
+ async function measuredPrint(v){
+  const black=rgb(.025,.025,.025),gray=rgb(.26,.26,.26),lightLine=rgb(.55,.55,.55)
+  let seq=0,field=0,index=0
+  const imgs=await Promise.all(meta.backgrounds.map(data=>doc.embedJpg(data)))
+  const calc={en:'Calculations',es:'Cálculos',de:'Rechenweg'}[lang]||'Cálculos'
+  const reply={en:'Answer',es:'Respuesta',de:'Antwort'}[lang]||'Resposta'
+  function fieldText(s,b,pg){
+   if(!s)return
+   const w=b.w*pg.w/1000-5,h=b.h*pg.h/1000
+   const font=b.k==='title'||b.k==='text'&&field<=3?bold:normal
+   for(let size=b.k==='title'?14:b.k==='school'?10:10.5;size>=7;size-=.25){
+    const lines=wrap(s,w,size,font),height=lines.reduce((acc,l)=>acc+size*1.22+pad(l,size),0)
+    if(height>h+1)continue
+    let top=b.y*pg.h/1000+(h-height)/2
+    for(const l of lines){
+     const gap=pad(l,size)
+     text(l,b.x*pg.w/1000+2.5+(b.k==='school'?0:Math.max(0,(w-measure(l,size,font))/2)),top+gap/2,size,font,black,w)
+     top+=size*1.22+gap
+    }
+    return
+   }
+   throw Error('fieldOverflow')
+  }
+  function exercise(t,n,x,y,w,limit){
+   const s=n+'. '+t.prompt+t.choices.map((c,j)=>'\n'+String.fromCharCode(97+j)+') '+c).join('')
+   const math=t.space==='math',choice=t.choices.length>0
+   for(let size=10.5;size>=8.5;size-=.5){
+    const lines=wrap(s,w,size)
+    const height=lines.reduce((a,l)=>a+1.32*size+pad(l,size),0)
+    if(height>limit-y-(choice?6:27))continue
+    let top=y
+    for(const l of lines){
+     const gap=pad(l,size)
+     text(l,x,top+gap/2,size,normal,black,w)
+     top+=1.32*size+gap
+    }
+    if(choice)return true
+    if(math&&limit-top>=66){
+     const start=top+8,bottom=limit-22
+     page.drawRectangle({x,y:H-bottom,width:w,height:bottom-start,borderColor:gray,borderWidth:.5})
+     rect(x+7,start-4,measure(calc,8)+7,9,white)
+     text(calc,x+10,start-5,8,normal,gray)
+     text(reply,x,limit-13,9,normal,black)
+     rule(x+measure(reply,9)+6,limit-3,x+w,limit-3,gray,.5)
+    }else{
+     for(let z=top+18;z<limit;z+=19)rule(x,z,x+w,z,lightLine,.5)
+    }
+    return true
+   }
+   return false
+  }
+  while(seq<sheet.items.length){
+   const before=seq,src=Math.min(index,v.pages.length-1),pg=v.pages[src]
+   H=pg.h;page=doc.addPage([pg.w,H])
+   if(index<v.pages.length||src>0)page.drawImage(imgs[src],{x:0,y:0,width:pg.w,height:H})
+   if(!index){
+    if(!paper.header)rect(0,0,pg.w,pg.header*H/1000,white)
+    for(const b of pg.boxes){
+     if(b.k==='title')fieldText(title+(paper.number>1?' · '+paper.number:''),b,pg)
+     if(b.k==='school'&&paper.header)fieldText(paper.school,b,pg)
+     if(b.k==='text')fieldText(meta.fills?.[field++],b,pg)
+    }
+   }
+   const boxes=pg.boxes.filter(b=>b.k==='item')
+   const left=boxes.filter(b=>b.x<440),right=boxes.filter(b=>b.x>=440)
+   if(!left.length||!right.length)throw Error('layout')
+   const start=index&&!src?36:Math.min(...boxes.map(b=>b.y))*H/1000
+   const end=Math.min(H-(index?56:31),Math.max(...boxes.map(b=>b.y+b.h+5))*H/1000)
+   const mid=((left[0].x+left[0].w)+right[0].x)*pg.w/2000
+   rule(mid,start,mid,end,black,.6)
+   const remaining=sheet.items.length-seq,full=remaining>=boxes.length
+   const counts=full?[left.length,right.length]:[Math.ceil(remaining/2),Math.floor(remaining/2)]
+   for(const [c,col] of [left,right].entries()){
+    const x=col[0].x*pg.w/1000,w=col[0].w*pg.w/1000
+    let y=start
+    for(let r=0;r<counts[c]&&seq<sheet.items.length;r++){
+     const original=full&&index===0&&col.length===counts[c]
+     const bottom=original&&r+1<col.length?col[r+1].y*H/1000:start+(end-start)*(r+1)/counts[c]
+     if(!exercise(sheet.items[seq],seq+1,x,y,w,bottom-10)){
+      if(!exercise(sheet.items[seq],seq+1,x,y,w,end-10))break
+      seq++;break
+     }
+     seq++;y=bottom
+    }
+   }
+   if(seq===before)throw Error('fieldOverflow')
+   index++
+  }
+  H=841.89
+  if(photo){
+   page=doc.addPage([W,H])
+   const scale=Math.min(A/photo.width,560/photo.height)
+   page.drawImage(photo,{x:(W-photo.width*scale)/2,y:H-M-photo.height*scale,width:photo.width*scale,height:photo.height*scale})
+   if(meta.caption)fieldText(meta.caption,{x:60,y:760,w:880,h:150},{w:W,h:H})
+  }
+ }
  async function fillMappedPages(v){
   if(meta.backgrounds?.length!==v.pages.length)throw Error('layout')
   const black=rgb(0,0,0),extra=[]
@@ -350,7 +446,8 @@ export async function generate(tokens,sheet,lang,items=[],meta=null,image=null){
   }
  }
  if(meta?.visual?.v===2&&meta.type!=='key'&&paper?.useSource!==false){
-  await fillMappedPages(meta.visual)
+  if(meta.visual.measured&&sheet)await measuredPrint(meta.visual)
+  else await fillMappedPages(meta.visual)
   return await doc.save()
  }
  async function printPattern(v){

@@ -1,4 +1,4 @@
-# Integro Intelligence 1.5.2
+# Integro Intelligence 1.5.3
 
 A aplicação publicada em /intelligence/ e o APK compartilham a interface e a conta. A URL /inteligence/ redireciona para o endereço atualizado. O esquema PostgreSQL, a função e o pacote do Android mantêm os nomes internos anteriores para preservar as contas, o histórico e as atualizações.
 
@@ -97,3 +97,11 @@ A leitura local complementar reconhece folhas A4 em retrato com texto, até dez 
 Use a prévia para conferir a distribuição. O assistente sugere a quantidade de espaços reconhecidos, limitada a 16 itens por geração. A opção Manter layout do PDF fica disponível na identificação e em Editar folha. Duas colunas exigem turma a partir do 4º ano. Enunciados muito extensos continuam em folha extra. O PDF preserva a geometria reconhecida e o Word usa uma tabela editável com alturas aproximadas. O app avisa quando somente o texto foi importado. Fontes, elementos gráficos fora do cabeçalho e formatos diferentes podem variar.
 
 A migração de padrões por finalidade deve preceder a atualização da função e dos clientes. Teste com node --test catalog.test.mjs sheetLayout.test.mjs spreadsheet.test.mjs e confirme o comportamento em uma conta de teste.
+
+### Uso do documento original na versão 1.5.3
+
+Em Atividade ou Plano de aula, use Carregar modelo padrão e selecione o DOCX da escola. Revise os campos sugeridos. Se desejar, use a análise de IA antes de ajustar a lista. A opção Preservar deixa o texto intacto. A exportação em Word parte de uma cópia do arquivo e substitui os campos escolhidos. O PDF alternativo usa a diagramação do app. Para gerar um PDF com a mesma formatação do Word, exporte o DOCX pelo editor. Documentos antigos importados como texto precisam ser enviados uma vez no formato original.
+
+O arquivo completo de até 10 MB é salvo na área privada da conta. Remova dados pessoais, comentários e revisões antes de importá-lo. O documento pode usar parágrafos numerados, tabelas ou marcadores como {{escola}}, {{título}}, {{série}}, {{questão 1}}, {{objetivos}}, {{metodologia}} e {{avaliação}}. São aceitos até 120 campos variáveis, com 1 a 16 questões nas atividades. O número de questões no Word segue os campos marcados. Confira a paginação de textos longos no editor. Modelos com macros, objetos incorporados ou controles ActiveX não são suportados.
+
+Nos PDFs de duas colunas com divisória e numeração contínua, o aplicativo usa as posições dos números e das linhas para definir os espaços. A confirmação informa quantas questões foram encontradas. Em modelos sem essas referências, confira o mapeamento visual antes de salvar. Para implantar, aplique a migração intelligence_native_word antes de atualizar a função integro-inteligence e os clientes.
