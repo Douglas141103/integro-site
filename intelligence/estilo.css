@@ -409,7 +409,7 @@ header{gap:10px}
 #eduGrade{font-weight:450;opacity:.85}
 #eduCost{font-size:12px;color:#50645a}
 .pedagogy #earth{max-height:122px;max-width:224px}
-.pedagogy .tools [data-act=image],.pedagogy .tools [data-act=files],.pedagogy #ideas button:not([data-act=activity]){display:none}
+.pedagogy .tools [data-act=image],.pedagogy .tools [data-act=files],.pedagogy #ideas button:not([data-act=activity]):not([data-act=planning]){display:none}
 .pedagogy #compose{border-color:#afd7c2}
 #modal #modelForm,#modal #pedForm,.modelList{display:grid;grid-template-columns:minmax(0,1fr);gap:13px;margin-block:13px}
 #modelForm label,#pedForm label{display:flex;flex-direction:column;gap:6px;font-weight:560;font-size:13px}
@@ -464,3 +464,77 @@ header{gap:10px}
 .downloadBox .editSheet{width:100%;display:flex;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:5px 7px;font-size:13px;color:var(--dark);font-weight:620;padding:9px 1px;border-radius:7px}
 .downloadBox .editSheet small{width:auto;font-size:11.5px;margin:0;color:#4d6258;font-weight:470}
 .editSheet svg{width:16px;height:16px}
+#app:not(.pedagogy) #ideas button[data-act=planning]{display:none}
+.pedagogy #ideas{gap:8px;flex-wrap:wrap}
+.pedagogy #ideas button{padding:9px 13px}
+#modal:has(#catalog){width:min(780px,calc(100vw - 22px));scrollbar-gutter:stable}
+#modal:has(#patternPreview){width:min(606px,calc(100vw - 22px))}
+#catalog,#patternPreview,#planWizard,.modelTools,.savedTmpl{display:grid;gap:11px;grid-template-columns:minmax(0,1fr)}
+#catalog,#patternPreview,#planWizard{margin-top:12px}
+#modal #catalog small,#patternPreview small,#planWizard small,#lesson .modelTools small{margin:0;line-height:1.45;font-size:12px;color:#51675d}
+#catalog>.uploadStandard+small{text-align:center;margin-top:-6px!important}
+.galleryTabs,.galleryBack,.galleryCap,.savedTmpl>div,.sampleNav,.pickActions,.twoFields{display:flex;align-items:center;gap:8px}
+.galleryTabs{padding:4px;background:#eef4ef;border-radius:13px;gap:3px}
+.galleryTabs button{border-radius:10px;flex:1;justify-content:center;font-size:13px;font-weight:570;color:#53685c;padding:11px 5px}
+.galleryTabs button[aria-pressed=true]{background:#fff;box-shadow:0 1px 4px #163c2920;color:#00633e}
+.galleryBack,.galleryCap{justify-content:space-between}
+.galleryCap{font-size:13px;margin-top:4px}
+.galleryCap span{color:var(--dark);font-weight:500;font-size:12px}
+.galleryGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:0 0 4px}
+.galleryGrid button{display:flex;flex-flow:column;align-items:stretch;gap:0;padding:0;background:#fff;border:1px solid #dbe6e0;border-radius:14px;overflow:hidden;text-align:left}
+.galleryGrid button:hover,.galleryGrid button:focus-visible{border-color:var(--g);box-shadow:0 2px 9px #003e2710}
+.galleryGrid button>span{display:flex;gap:5px;align-items:center;justify-content:space-between;padding:9px 10px;line-height:1.26;font-size:12.5px;flex:1;white-space:normal}
+.galleryGrid button>span b{font-weight:620}
+.galleryGrid button svg{width:15px;height:15px;color:var(--dark);flex:none}
+.miniPaper{width:100%;height:133px;display:flex;align-items:flex-end;justify-content:center;overflow:hidden;background:#eff4f1;background:color-mix(in srgb,var(--accent) 9%,white);padding-top:11px}
+.miniPaper>div{background:#fff;width:92px;height:122px;border-radius:2px 2px 0 0;box-shadow:0 2px 7px #23363524;display:block;padding:9px;overflow:hidden;text-align:left;color:var(--accent);font-size:4px;line-height:1.18}
+.miniPaper u,.miniPaper b,.miniPaper strong,.miniPaper i{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.miniPaper u{height:4px;border-bottom:.7px solid currentColor;margin-bottom:5px;background:linear-gradient(to right,currentColor 30%,transparent 30%) 0 0/100% 1px no-repeat}
+.miniPaper strong{font-size:5.3px;color:#243934;margin-bottom:6px}
+.miniPaper b{font-size:4px;margin:5px 0 3px}
+.miniPaper i{height:1.6px;background:#d8e1dd;margin:2px 0}
+.miniPaper i+i{width:73%}
+.miniPaper i.tinyTable,.miniPaper i.tinyMath{height:21px;background:repeating-linear-gradient(0deg,#d5dedb 0 1px,transparent 1px 5px),repeating-linear-gradient(90deg,#d5dedb 0 1px,transparent 1px 5px)}
+.miniPaper i.tinyTable{background:repeating-linear-gradient(0deg,#dee4e2 0 1px,transparent 1px 5px),repeating-linear-gradient(90deg,#dee4e2 0 1px,transparent 1px 24px);border-top:4px solid currentColor}
+.miniPaper em{font-size:5px;display:flex;align-items:center;gap:2px}
+.miniPaper em:after{content:'';height:1px;width:40%;background:#d5dedb}
+#modal .uploadStandard,#modal .browseTemplates,.savedTmplOpen{font-weight:600;display:flex;gap:9px;align-items:center;min-width:0;color:var(--dark);width:100%;padding:11px 12px;border-radius:13px;background:#ecf8f1;line-height:1.35;font-size:13px}
+#modal .uploadStandard{justify-content:center;border:1px dashed #77b899;background:#f5fbf8}
+#modal .uploadStandard svg,.browseTemplates svg,.savedTmpl svg{width:17px;height:17px;flex:none}
+.browseTemplates span,.savedTmplOpen span{flex:1;min-width:0;text-align:left}
+.browseTemplates small,.savedTmplOpen b,.savedTmplOpen small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:500}
+.savedTmplOpen b{font-weight:630}
+.savedTmpl{gap:6px;max-height:172px;overflow:auto}
+.savedTmpl>div{gap:4px}
+.modelTools{gap:7px;margin-bottom:8px}
+#lesson .modelTools{margin-top:-3px;margin-bottom:12px}
+#patternPreview h3,#patternPreview p{margin:0;overflow-wrap:anywhere}
+#patternPreview .link{justify-self:start}
+#patternPreview p{line-height:1.5;font-size:13px}
+.patternStage{min-height:155px;padding:8px;background:#edf2ef;border-radius:13px;overflow:auto;max-height:58vh}
+.patternStage canvas,#filePreview{display:block;width:100%;height:auto;background:white;box-shadow:0 1px 6px #122c2120;cursor:zoom-in}
+.patternStage.zoom canvas{width:190%;max-width:none;cursor:zoom-out}
+#filePreview{max-height:30vh;object-fit:contain;cursor:default}
+.sampleNav{justify-content:center}
+.pickActions{position:sticky;bottom:0;background:#fff;padding:6px 0;box-shadow:0 8px 0 #fff}
+#patternPreview .pickActions button{flex:1;font-size:13px;margin:0;padding:10px 5px;min-height:44px;justify-content:center;white-space:normal;line-height:1.2;height:auto}
+#patternPreview .pickActions svg{width:16px;height:16px;flex:none}
+#planWizard label{display:grid;gap:5px;margin:0;min-width:0;font-size:13px;font-weight:580}
+#planWizard input,#planWizard textarea{width:100%;margin:0;min-width:0;line-height:1.4;padding:10px 11px;border:1px solid #cbdcd2;border-radius:12px;font-size:15px;font-weight:410;background:#fff;resize:vertical}
+#planWizard .twoFields{align-items:end}
+.twoFields label{flex:1}
+#planWizard .primary{margin:2px 0}
+#modal #planWizard .modelTools{margin:0}
+#modal #planWizard .modelTools small{display:block}
+@media(max-width:650px){.galleryGrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:500px){
+ #modal:has(#catalog),#modal:has(#patternPreview){padding:16px}
+ .galleryGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .galleryTabs button{font-size:12px}
+ .galleryGrid button>span{font-size:12px}
+ .miniPaper{height:123px}
+ .miniPaper>div{height:112px}
+ #patternPreview .pickActions button{font-size:12px}
+ .pedagogy #ideas button{font-size:12px;padding:9px}
+}
+@media(max-width:365px){.galleryTabs button{font-size:11px;padding-inline:3px}.galleryGrid button>span{padding:8px}.galleryGrid button svg,.pickActions svg,.pedagogy #ideas svg{display:none}}

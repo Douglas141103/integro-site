@@ -1,5 +1,6 @@
 import {paperFields,bindPaper,paperOf,activityTitle} from './sheetLayout.js'
-import {importPattern} from './models.js'
+import {importPattern,renderPdf,accepts} from './models.js'
+import {catalog,description,findPreset,example} from './catalog.js'
 import {separate,visual} from './formulas.js'
 import {startActivity} from './activity.js'
 import {saveDocument,savePicture} from './office.js'
@@ -46,6 +47,144 @@ async function call(op,info={}){
 }
 const kinds={auto:'Automático',activity:'Atividade',plan:'Plano de aula',sequence:'Sequência didática',explanation:'Explicação',examples:'Exemplos resolvidos',guide:'Explicação e exercícios',exam:'Avaliação',key:'Gabarito comentado',rubric:'Rubrica de avaliação',inclusion:'Adaptação pedagógica',project:'Projeto',report:'Relatório pedagógico',meeting:'Pauta de reunião'}
 let edu=false,owner='',library=[],pinned='',prefs={type:'auto',grade:'',art:'auto',key:false}
+let defaults={},once={},lastScope='activity'
+function current(scope){
+ const byId=id=>library.find(m=>m.id===id)
+ const global=byId(pinned)
+ return once[scope]||byId(defaults[scope])||(['auto',scope].includes(global?.data.kind)?global:null)
+}
+function templateRequest(scope){
+ const picked=current(scope)
+ if(picked?.id)return {modelId:picked.id}
+ return picked?.data?.preset?{preset:description(picked.data)}:{}
+}
+const sheetColors={green:'#096842',blue:'#185890',teal:'#006976',amber:'#904810',plum:'#704383',mono:'#343b40'}
+function miniature(d){
+ const tint=sheetColors[d.color]||sheetColors.green
+ const plan=d.kind==='plan'
+ const fill=plan?d.sections.split('|').map((s,i)=>'<b>'+esc(s.split(' · ')[0])+'</b>'+(d.sample.split('|')[i].includes(';')?'<i class="tinyTable"></i>':'<i></i><i></i>')).join(''):
+  [0,1].map((i)=>'<b>'+(i+1)+'. '+esc(i?d.b:d.a)+'</b>'+(d.layout==='choice'||(d.layout==='mixed'&&!i)?'<em>○</em><em>○</em><em>○</em><em>○</em>':d.layout==='math'?'<i class="tinyMath"></i>':'<i></i><i></i><i></i>')).join('')
+ return '<div class="miniPaper raw" style="--accent:'+tint+'" aria-hidden="true"><div><u></u><strong>'+esc(d.title||d.name)+'</strong>'+fill+'</div></div>'
+}
+function scopeButtons(scope){
+ const m=current(scope)
+ return '<div class="modelTools"><button type="button" class="browseTemplates">'+icon('book-open')+'<span><b>Ver modelos</b><small class="raw">'+esc(m?.data.name||tr('Escolha automática'))+'</small></span>'+icon('chevron-right')+'</button>'+btn('importStandard','Carregar modelo padrão','paperclip','uploadStandard')+'</div>'
+}
+function bindScope(scope,root,reopen){
+ root.querySelector('.browseTemplates').onclick=()=>galleryPick(scope,reopen)
+ root.querySelector('.uploadStandard').onclick=()=>importStandard(scope,reopen)
+}
+function importStandard(scope,reopen){
+ const input=document.createElement('input')
+ input.hidden=true;input.type='file';input.accept=accepts
+ modal.append(input)
+ input.onchange=()=>{
+  const file=input.files[0];input.remove()
+  if(file)editModel({data:{kind:scope}},scope,reopen,file)
+ }
+ input.oncancel=()=>input.remove()
+ input.click()
+}
+function usePick(scope,item,reopen){
+ lastScope=scope
+ once[scope]=item
+ if(reopen){reopen(true);return}
+ modal.close();mode(true)
+ if(scope==='plan')planner()
+ else tutor({topic:field.value.slice(0,600)})
+}
+function galleryPick(scope='activity',reopen){
+ lastScope=scope
+ const set=catalog[scope],saved=library.filter(m=>m.data.kind===scope),selected=current(scope)
+ const toggle=(s,t)=>'<button type="button" data-scope="'+s+'" aria-pressed="'+(scope===s)+'">'+t+'</button>'
+ const top=reopen?'<div class="galleryBack"><button class="link" id="backToTask">'+icon('arrow-left')+'Voltar</button><strong>'+(scope==='activity'?'Atividades':'Planejamentos')+'</strong></div>':'<div class="galleryTabs">'+toggle('activity','Atividades')+toggle('plan','Planejamentos')+'<button id="privateList">Salvos</button></div>'
+ panel('Modelos pedagógicos','<div id="catalog">'+top+btn('importStandard','Carregar modelo padrão','paperclip','uploadStandard')+
+ '<small>DOCX, PDF com texto, ODT, TXT ou MD · até 10 MB</small>'+
+ (saved.length?'<div class="savedTmpl">'+saved.map((m,i)=>'<div><button class="savedTmplOpen" data-personal="'+i+'">'+icon(defaults[scope]===m.id?'pin':'file-text')+'<span><b class="raw">'+esc(m.data.name)+'</b><small>'+(defaults[scope]===m.id?'Padrão da escola':'Ver prévia')+'</small></span></button><button class="icon" data-change="'+i+'" aria-label="Editar modelo">'+icon('pen-line')+'</button></div>').join('')+'</div>':'')+
+ '<div class="galleryCap"><b>12 modelos</b><span>Prévia gratuita</span></div><div class="galleryGrid">'+set.map((d,i)=>'<button type="button" data-preset="'+d.preset+'" aria-label="'+esc(tr('Ver prévia')+' · '+tr(d.name))+'">'+miniature(d)+'<span><b>'+esc(d.name)+'</b>'+icon(selected?.data.preset===d.preset?'check':'eye')+'</span></button>').join('')+'</div></div>')
+ modal.scrollTop=0
+ if(reopen)$('#backToTask').onclick=()=>reopen(false)
+ else $('#privateList').onclick=()=>modelsMenu(false)
+ for(const b of $$('[data-scope]'))b.onclick=()=>galleryPick(b.dataset.scope)
+ $('.uploadStandard').onclick=()=>importStandard(scope,reopen)
+ for(const b of $$('[data-preset]'))b.onclick=()=>showPattern({data:findPreset(b.dataset.preset)},scope,reopen)
+ for(const b of $$('[data-personal]'))b.onclick=()=>showPattern(saved[+b.dataset.personal],scope,reopen)
+ for(const b of $$('[data-change]'))b.onclick=()=>editModel(saved[+b.dataset.change],scope,reopen)
+}
+async function showPattern(item,scope,reopen){
+ const d=item.data,standard=!!item.id&&defaults[scope]===item.id
+ const back=()=>galleryPick(scope,reopen)
+ panel('Pré-visualização','<div id="patternPreview"><button type="button" class="link" id="backGallery">'+icon('arrow-left')+'Voltar aos modelos</button><h3 class="raw">'+esc(d.name)+'</h3><p class="raw">'+esc(item.id?d.header||tr('Modelo da escola'):d.pattern)+'</p>'+
+ '<div class="patternStage"><small id="waitSample">Preparando a prévia…</small><canvas hidden aria-label="Exemplo da primeira página"></canvas></div><div class="sampleNav" hidden>'+small('previousPage','arrow-left','Voltar')+'<span></span>'+small('nextPage','chevron-right','Continuar')+'</div>'+
+ '<small>'+(d.preset?'Exemplo de layout. O conteúdo será adaptado à turma.':'Prévia do texto e das seções importadas.')+'</small>'+
+ '<div class="pickActions">'+btn('applySample','Usar modelo','check','primary')+btn('pinSample',standard?'Retirar padrão':'Definir como padrão','pin','secondary')+'</div></div>')
+ modal.scrollTop=0
+ const box=$('#patternPreview'),stage=$('.patternStage'),cv=stage.querySelector('canvas'),waiting=$('#waitSample'),nav=$('.sampleNav')
+ $('#backGallery').onclick=back
+ $('[data-act=applySample]').onclick=()=>usePick(scope,item,reopen)
+ $('[data-act=pinSample]').onclick=async e=>{
+  const b=e.currentTarget;b.disabled=true
+  try{
+   const existing=item.id||library.find(m=>d.preset&&m.data.preset===d.preset&&m.data.kind===scope&&m.data.name===d.name&&m.data.pattern===d.pattern)?.id
+   if(existing)await syncModels('modelpick',{scope,modelId:standard?'':existing})
+   else await syncModels('modelput',{scope,data:description(d),activate:true})
+   once[scope]=null;paintMode()
+   if(!box.isConnected)return
+   if(reopen)reopen(true);else galleryPick(scope)
+   toast(standard?'Padrão removido.':'Modelo padrão salvo.')
+  }catch(err){toast(err.message)}finally{b.disabled=false}
+ }
+ try{
+  const e=example(d)
+  const bytes=await saveDocument(e.text,'pdf','',lang,false,e.sheet,e.meta,null,true)
+  if(!box.isConnected)return
+  let page=1
+  const display=async n=>{
+   const arrows=nav.querySelectorAll('button')
+   arrows.forEach(b=>b.disabled=true)
+   const max=await renderPdf(bytes,cv,n)
+   if(!box.isConnected)return
+   page=n;waiting.hidden=true;cv.hidden=false
+   nav.hidden=max<2
+   nav.querySelector('span').textContent=n+' / '+max
+   arrows[0].disabled=n<=1;arrows[1].disabled=n>=max
+  }
+  nav.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>display(page+(i?1:-1)).catch(()=>toast('Não foi possível abrir a prévia.')))
+  cv.onclick=()=>stage.classList.toggle('zoom')
+  await display(1)
+ }catch{waiting.textContent=tr('Não foi possível abrir a prévia.');const p=el('raw',stage);p.textContent=d.pattern}
+}
+function planner(seed={}){
+ lastScope='plan'
+ if(!user)return authForm('login')
+ if(!edu)mode(true)
+ const pick=current('plan')?.data,src=findPreset(pick?.preset)
+ const fieldRow=(name,label,value,holder='',max=100)=>'<label>'+label+'<input name="'+name+'" maxlength="'+max+'" value="'+esc(value)+'" placeholder="'+esc(holder)+'" '+(name==='grade'?'required':'')+'></label>'
+ panel('Criar planejamento','<form id="planWizard">'+scopeButtons('plan')+
+ '<label>Tema do planejamento<textarea name="topic" rows="2" maxlength="1800" placeholder="Ex. Polinômios e operações" required>'+esc(seed.topic??field.value.slice(0,1800))+'</textarea></label>'+
+ '<div class="twoFields">'+fieldRow('subject','Componente curricular',seed.subject,'Matemática')+fieldRow('grade','Série ou etapa',seed.grade||prefs.grade||pick?.grade,'8º ano',80)+'</div>'+
+ fieldRow('period','Período ou duração',seed.period??src?.period,'Ex. 2 aulas de 50 minutos')+
+ fieldRow('school','Nome da escola ou instituição de ensino',seed.school??(pick?.header||readPaper('last')?.school),'',150)+
+ '<small>Gerar o planejamento usa 3 mensagens.</small><button class="primary">'+icon('sparkles')+'Gerar planejamento</button></form>')
+ modal.scrollTop=0
+ const form=$('#planWizard')
+ bindScope('plan',form,changed=>{
+  const values=Object.fromEntries(new FormData(form))
+  if(changed){const d=current('plan')?.data;values.period=findPreset(d?.preset)?.period||values.period;values.school=d?.header||values.school;values.grade=d?.grade||values.grade}
+  planner(values)
+ })
+ form.onsubmit=e=>{
+  e.preventDefault()
+  const v=Object.fromEntries(new FormData(form))
+  if(!v.topic.trim()||!v.grade.trim())return toast('Verifique os campos.')
+  const q=[tr('Planejamento')+' · '+v.topic.trim(),[v.subject,v.grade,v.period].filter(Boolean).join(' · ')].join('\n')
+  modal.close();selectFile();setImage(false)
+  prefs={...prefs,grade:v.grade.trim()}
+  paintMode();fieldOfChat(q)
+  send({preventDefault(){}},{...prefs,type:'plan',school:v.school.trim(),key:false})
+ }
+}
+
 function usageDial(){
  const max=usage?Math.max(usage.used/Math.max(1,usage.limit),(usage.images||0)/Math.max(1,usage.maxImages||0)):0
  const pct=Math.min(100,Math.round(max*100))
@@ -60,8 +199,9 @@ function paintMode(){
  $('#modeEdu').setAttribute('aria-pressed',String(edu))
  $('#eduSettings').hidden=!edu
  $('#modelsLink').hidden=!edu
- const selected=library.find(m=>m.id===pinned)
- $('#modelLabel').textContent=selected?.data.name||tr('Meus modelos')
+ const selected=current(prefs.type==='plan'?'plan':prefs.type==='activity'?'activity':lastScope)
+ $('#modelLabel').textContent=tr('Modelos')
+ $('#modelsLink').title=selected?.data.name||tr('Meus modelos')
  $('#typeLabel').textContent=tr(kinds[prefs.type]||kinds.auto)
  $('#eduGrade').textContent=prefs.grade||selected?.data.grade||''
  $('#eduCost').textContent=tr('3 mensagens por documento')+' · '+tr(prefs.art==='no'?'Sem imagem':prefs.art==='yes'?'1 imagem':'Imagem se necessária')
@@ -79,7 +219,7 @@ function mode(on){
 }
 function applyOwner(){
  if(owner===(user?.handle||''))return
- owner=user?.handle||'';pinned='';library=[]
+ owner=user?.handle||'';pinned='';library=[];defaults={};once={};lastScope='activity'
  prefs={type:'auto',grade:'',art:'auto',key:false}
  edu=!!owner&&get('edu.'+owner)==='1'
  paintMode()
@@ -90,7 +230,7 @@ async function syncModels(op='models',params={}){
  const data=await call(op,params)
  if(uid!==owner)return
  if(!Array.isArray(data.models))throw Error(errors.service)
- library=data.models;pinned=data.activeModel||''
+ library=data.models;pinned=data.activeModel||'';defaults=data.defaults||{}
  paintMode()
 }
 const settingsSelect=(name,options,value)=>'<select name="'+name+'">'+Object.entries(options).map(([k,s])=>'<option value="'+k+'" '+(k===value?'selected':'')+'>'+esc(tr(s))+'</option>').join('')+'</select>'
@@ -105,51 +245,83 @@ function configuration(){
 }
 async function modelsMenu(refresh=true){
  if(refresh)await syncModels()
- panel('Meus modelos','<p>Fixe um modelo para usar sempre ou permita que o Intelligence escolha conforme o pedido.</p><div class="modelList"><button class="modelPick '+(!pinned?'chosen':'')+'" data-selection="">'+icon(!pinned?'check':'sparkles')+'<span>Escolha automática</span></button>'+
+ panel('Meus modelos',btn('templates','Voltar aos modelos','arrow-left','link')+'<p>Fixe um modelo para usar sempre ou permita que o Intelligence escolha conforme o pedido.</p><div class="modelList"><button class="modelPick '+(!pinned?'chosen':'')+'" data-selection="">'+icon(!pinned?'check':'sparkles')+'<span>Escolha automática</span></button>'+
  library.map(m=>'<div class="modelRow"><button class="modelPick '+(m.id===pinned?'chosen':'')+'" data-selection="'+m.id+'">'+icon(m.id===pinned?'check':'file-text')+'<div><strong class="raw">'+esc(m.data.name)+'</strong><small class="raw">'+esc(tr(kinds[m.data.kind]))+' '+esc(m.data.grade)+'</small></div></button><button class="icon" data-edit="'+m.id+'" aria-label="Editar modelo">'+icon('pen-line')+'</button></div>').join('')+'</div>'+btn('newModel','Criar ou importar modelo','plus','primary')+'<small>Os modelos ficam na sua conta. Revise os dados pessoais antes de salvar.</small>')
  for(const b of $$('[data-selection]'))b.onclick=async()=>{
   b.disabled=true
-  try{await syncModels('modelpick',{modelId:b.dataset.selection});modal.close();mode(true)}
+  try{
+   const item=library.find(m=>m.id===b.dataset.selection)
+   if(item&&['activity','plan'].includes(item.data.kind)){showPattern(item,item.data.kind);return}
+   await syncModels('modelpick',{modelId:b.dataset.selection});modal.close();mode(true)
+  }
   catch(e){toast(e.message)}finally{b.disabled=false}
  }
- for(const b of $$('[data-edit]'))b.onclick=()=>editModel(library.find(m=>m.id===b.dataset.edit))
+ for(const b of $$('[data-edit]'))b.onclick=()=>{
+  const item=library.find(m=>m.id===b.dataset.edit)
+  editModel(item,['activity','plan'].includes(item.data.kind)?item.data.kind:'')
+ }
 }
-function editModel(item={data:{}}){
+function editModel(item={data:{}},scope='',reopen=null,source=null){
  const d=item.data
  const inp=(name,label,n=80)=>'<label>'+label+'<input name="'+name+'" maxlength="'+n+'" value="'+esc(d[name]||'')+'" '+(name==='name'?'required':'')+'></label>'
- panel(item.id?'Editar modelo':'Novo modelo','<form id="modelForm"><input hidden type="file" id="patternFile" accept=".docx,.pdf,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain"><button type="button" id="choosePattern" class="listbtn">'+icon('paperclip')+'Importar PDF, Word ou texto</button><small>O app extrai o texto e a sequência das seções. Confira o conteúdo e ajuste a aparência abaixo.</small>'+inp('name','Nome do modelo')+'<label>Tipo de material'+settingsSelect('kind',kinds,d.kind||'auto')+'</label>'+inp('grade','Série ou etapa')+inp('header','Cabeçalho',170)+'<label>Estrutura e orientações<textarea name="pattern" rows="6" maxlength="9500" placeholder="Ex. Objetivo, explicação breve, dois exemplos e exercícios.">'+esc(d.pattern||'')+'</textarea></label>'+inp('footer','Rodapé',105)+'<label>Cor do PDF'+settingsSelect('color',{green:'Verde',blue:'Azul',mono:'Preto e branco'},d.color)+'</label><label class="checkline"><input type="checkbox" name="activate" '+(!item.id||item.id===pinned?'checked':'')+'>Usar sempre neste modo</label><button class="primary">Salvar modelo</button><div class="bottom">'+btn('listModels','Voltar','','link')+(item.id?btn('dropModel','Excluir modelo','','link danger'):'')+'</div></form>')
+ panel(item.id?'Editar modelo':'Novo modelo','<form id="modelForm"><input hidden type="file" id="patternFile" accept="'+accepts+'"><button type="button" id="choosePattern" class="listbtn">'+icon('paperclip')+'Carregar modelo padrão</button><canvas hidden id="filePreview" aria-label="Primeira página do PDF"></canvas><small>Revise o texto, as seções e os dados da escola antes de salvar. Logotipos e formatação original podem mudar.</small>'+inp('name','Nome do modelo')+'<label>Tipo de material'+settingsSelect('kind',kinds,d.kind||'auto')+'</label>'+inp('grade','Série ou etapa')+inp('header','Cabeçalho',170)+'<label>Estrutura e orientações<textarea name="pattern" rows="6" maxlength="9500" placeholder="Ex. Objetivo, explicação breve, dois exemplos e exercícios.">'+esc(d.pattern||'')+'</textarea></label>'+inp('footer','Rodapé',105)+'<label>Cor do PDF'+settingsSelect('color',{green:'Verde',blue:'Azul',plum:'Violeta',teal:'Petróleo',amber:'Âmbar',mono:'Preto e branco'},d.color)+'</label><label class="checkline"><input type="checkbox" name="activate" '+(!item.id||item.id===(scope?defaults[scope]:pinned)?'checked':'')+'><span>'+(scope?'Definir como padrão':'Usar sempre neste modo')+'</span></label><button class="primary">Salvar modelo</button><div class="bottom">'+btn('goBackModel','Voltar','','link')+(item.id?btn('dropModel','Excluir modelo','','link danger'):'')+'</div></form>')
+ let replaced=false
  const frm=$('#modelForm'),file=$('#patternFile'),choice=$('#choosePattern')
+ modal.scrollTop=0
+ const exit=()=>scope?galleryPick(scope,reopen):modelsMenu(false)
+ $('[data-act=goBackModel]').onclick=exit
+ if(scope){
+  frm.elements.kind.value=scope;frm.elements.kind.disabled=true
+  $('#modalTitle').textContent=tr(scope==='activity'?'Modelo de atividade':'Modelo de planejamento')
+ }
  choice.onclick=()=>file.click()
- file.onchange=async()=>{
-  const f=file.files[0];file.value='';if(!f)return
+ const loadFile=async f=>{
+  file.value='';if(!f)return
+  const canvas=frm.querySelector('#filePreview');canvas.hidden=true
   const save=frm.querySelector('.primary')
   choice.disabled=save.disabled=true
   try{
-   const result=await importPattern(f)
+   const result=await importPattern(f,canvas)
    if(!frm.isConnected)return
    const els=frm.elements
-   els.pattern.value=result.slice(0,9500)
+   replaced=true
+   els.pattern.value=result.content
    if(!els.namedItem('name').value)els.namedItem('name').value=f.name.replace(/\.[^.]+$/,'').slice(0,80)
-   if(!els.header.value)els.header.value=result.split('\n')[0].slice(0,170)
-   if(result.length>9500)toast('Importei os primeiros 9.500 caracteres. Revise o modelo.')
-   els.pattern.focus()
-  }catch{toast('Use um DOCX, PDF com texto, TXT ou MD de até 10 MB.')}
+   if(result.header)els.header.value=result.header
+   if(result.footer)els.footer.value=result.footer
+   if(result.truncated)toast('Trecho importado. Limite de 16 páginas de PDF e 9.500 caracteres.')
+   modal.scrollTop=0
+  }catch{if(frm.isConnected)toast('Use um DOCX, PDF com texto, ODT, TXT ou MD de até 10 MB.')}
   finally{choice.disabled=save.disabled=false}
  }
+ file.onchange=()=>loadFile(file.files[0])
+ if(source)loadFile(source)
  frm.onsubmit=async e=>{
   e.preventDefault()
-  const data=Object.fromEntries(new FormData(frm)),save=frm.querySelector('.primary')
-  if(!data.name.trim())return
+  const data={...d,...Object.fromEntries(new FormData(frm))},save=frm.querySelector('.primary')
+  if(save.disabled)return
+  if(!data.name.trim()||(!data.pattern.trim()&&!data.header.trim()))return toast('Informe o nome e a estrutura do modelo.')
+  if(scope)data.kind=scope
+  if(replaced||data.pattern!==d.pattern)data.preset=''
+  const target=['activity','plan'].includes(data.kind)?data.kind:''
+  const was=item.id&&(target?defaults[target]:pinned)===item.id
+  const activate=frm.elements.activate.checked
   save.disabled=true
   try{
-   await syncModels('modelput',{modelId:item.id,data,activate:!!data.activate})
-   if(item.id&&pinned===item.id&&!data.activate)await syncModels('modelpick',{modelId:''})
-   if(frm.isConnected){modal.close();mode(true);toast('Modelo salvo.')}
+   const old=new Set(library.map(m=>m.id))
+   await syncModels('modelput',{modelId:item.id,data,scope:target,activate})
+   if(was&&!activate)await syncModels('modelpick',{scope:target,modelId:''})
+   if(!frm.isConnected)return
+   const model=item.id?library.find(m=>m.id===item.id):library.find(m=>!old.has(m.id))
+   if(target)once[target]=null
+   if(reopen&&model)usePick(target,model,reopen)
+   else if(scope)galleryPick(scope)
+   else{modal.close();mode(true);toast('Modelo salvo.')}
   }catch(e){toast(e.message)}finally{save.disabled=false}
  }
  if(item.id)$('[data-act=dropModel]').onclick=()=>{
   panel('Excluir modelo?', '<p class="raw">'+esc(d.name)+'</p>'+btn('listModels','Cancelar','','link')+btn('removeModel','Excluir modelo','trash-2','listbtn danger'))
-  $('[data-act=removeModel]').onclick=async()=>{try{await syncModels('modelremove',{modelId:item.id});modelsMenu(false)}catch(e){toast(e.message)}}
+  $('[data-act=removeModel]').onclick=async()=>{try{await syncModels('modelremove',{modelId:item.id});if(scope)once[scope]=null;exit()}catch(e){toast(e.message)}}
  }
 }
 
@@ -371,13 +543,24 @@ function rememberPaper(paper,id){
  if(id)put('sheet.'+owner+'.'+id,JSON.stringify(paper))
 }
 function tutor(seed={}){
- seed={...seed}
+ lastScope='activity'
+ const d=current('activity')?.data
+ seed={...(d?.count?{count:d.count}:{}),...(d?.level?{level:d.level}:{}),...(d?.layout?{layout:d.layout}:{}),...seed}
  if(user&&!edu)mode(true)
- if(!seed.grade)seed.grade=prefs.grade||library.find(m=>m.id===pinned)?.data.grade||''
+ if(!seed.grade)seed.grade=prefs.grade||d?.grade||''
  if(!user)return authForm('signup','Entre ou crie uma conta para usar este recurso.')
- if(!seed.paper)seed.paper=initialPaper(seed.grade,library.find(m=>m.id===pinned)?.data.header)
+ if(!seed.paper){seed.paper=initialPaper(seed.grade,d?.header);if(d?.header)seed.paper.header=true}
  app.classList.remove('open')
- startActivity({panel,modal,icon,esc,seed,submit:(spec,q)=>{
+ startActivity({panel,modal,icon,esc,seed,picker:scopeButtons('activity'),bindPicker:(form,state)=>bindScope('activity',form,changed=>{
+  const v=state()
+  if(changed){
+   const d=current('activity')?.data
+   if(d?.grade)v.grade=d.grade
+   if(d?.header)v.paper={...v.paper,header:true,school:d.header.slice(0,150)}
+   for(const k of ['count','level','layout'])if(d?.[k])v[k]=d[k]
+  }
+  tutor(v)
+ }),submit:(spec,q)=>{
   rememberPaper(spec.paper);selectFile('activity');activityDraft=spec
   fieldOfChat(q);send({preventDefault(){}})
  }})
@@ -652,16 +835,18 @@ async function showThread(id,before,pictureId){
 function setActive(v){
  active=v;$('#send').disabled=v;field.readOnly=v;$$('.tools button').forEach(b=>b.disabled=v)
 }
-async function send(e){
+async function send(e,override=null){
  e.preventDefault()
  let q=field.value.trim()
  if(!q){field.focus();return}
  if(active||!loaded)return
  if(!user&&token)return toast('Aguarde a conexão com sua conta.')
  if(!user&&usage?.used>=usage?.limit)return meter()
- if(!fileKind&&!image&&edu&&(prefs.type==='activity'||prefs.type==='auto'&&/^(?:atividades?|lista de exerc[ií]cios|worksheet|actividad|arbeitsblatt)\b/i.test(q)))return tutor({topic:q.slice(0,600)})
- if(!fileKind&&!image&&(!edu||prefs.type==='auto')&&/^(?:por favor[ ,]+)?(?:fa[çc]a|monte|crie|gere|elabore|prepare|quero|create|make|crea|genera|erstelle)\b.{0,35}\b(?:atividade|atividades|lista de exerc[ií]cios|worksheet|actividad|arbeitsblatt)\b/i.test(q)&&q.length<=600)return tutor({topic:q})
+ if(!override&&!fileKind&&!image&&edu&&(prefs.type==='plan'||prefs.type==='auto'&&/\b(?:planejamentos?|plano de aula|lesson plan|plan de clase|unterrichtsplan)\b/i.test(q))&&q.length<=1800)return planner({topic:q})
+ if(!override&&!fileKind&&!image&&edu&&(prefs.type==='activity'||prefs.type==='auto'&&/^(?:atividades?|lista de exerc[ií]cios|worksheet|actividad|arbeitsblatt)\b/i.test(q)))return tutor({topic:q.slice(0,600)})
+ if(!override&&!fileKind&&!image&&(!edu||prefs.type==='auto')&&/^(?:por favor[ ,]+)?(?:fa[çc]a|monte|crie|gere|elabore|prepare|quero|create|make|crea|genera|erstelle)\b.{0,35}\b(?:atividade|atividades|lista de exerc[ií]cios|worksheet|actividad|arbeitsblatt)\b/i.test(q)&&q.length<=600)return tutor({topic:q})
  const sheet=activityDraft
+ const scope=sheet?'activity':(override||prefs).type
  if(edu&&usage&&(Math.max(0,usage.limit-usage.used)+(usage.extraMessages||0)<3))return meter()
  const epoch=gen,pic=photo,make=!edu&&(image||(!fileKind&&/^(?:desenhe|ilustre|(?:gere|crie|faça|create|crea|erstelle|genera|draw)\b.{0,35}\b(?:imagem|image|imagen|foto|bild|logo|cartaz|ilustraç[aã]o))\b/i.test(q)))
  setActive(true);start()
@@ -672,11 +857,12 @@ async function send(e){
  scroll()
  const timer=setTimeout(()=>phase.lastChild.textContent=edu?'Preparando o material…':make?'Gerando sua imagem…':fileKind?'Preparando o arquivo…':'Preparando a resposta…',edu?4600:make?4000:1600)
  try{
-  let d=await call('ask',{question:q,thread,mode:edu?'pedagogy':'chat',edu:edu?prefs:undefined,image:make,file:fileKind,worksheet:sheet||undefined,photo:pic,context:user?undefined:context})
+  let d=await call('ask',{question:q,thread,mode:edu?'pedagogy':'chat',edu:edu?{...(override||prefs),type:scope,...(['activity','plan'].includes(scope)?templateRequest(scope):{})}:undefined,image:make,file:fileKind,worksheet:sheet||undefined,photo:pic,context:user?undefined:context})
   if(epoch!==gen)return
   state(d);thread=d.thread||null
   if(!user)context=[...context,{question:q,answer:d.answer}].slice(-3)
   phase.remove()
+  if(edu&&scope)once[scope]=null
   if(sheet?.paper&&d.worksheet?.spec)d.worksheet.spec.paper=sheet.paper
   render({...d,question:q,id:d.turn});setImage(false);selectFile()
   if(user)list()
@@ -696,7 +882,7 @@ field.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&!matchMedia
 $('#compose').onsubmit=send
 if(!window.IntegroApp){
  const apk=document.createElement('a')
- apk.href='Integro-Intelligence-1.3.1.apk';apk.download='Integro-Intelligence-1.3.1.apk'
+ apk.href='Integro-Intelligence-1.4.0.apk';apk.download='Integro-Intelligence-1.4.0.apk'
  apk.innerHTML=icon('download')+'Baixar para Android'
  $('.sidefoot').prepend(apk)
 }
@@ -704,7 +890,7 @@ $('#shade').onclick=()=>app.classList.remove('open')
 modal.onclick=e=>{if(e.target===modal&&e.clientX<modal.getBoundingClientRect().left)modal.close()}
 function back(){
  if(!$('#intro').hidden){$('#intro').click();return true}
- if(modal.open){const prev=$('#prevLesson');if(prev&&modal.querySelector('.stepIndex')&&!modal.querySelector('.stepIndex').textContent.includes('1 / 5'))prev.click();else modal.close();return true}
+ if(modal.open){const go=$('#backGallery')||$('#backToTask')||$('[data-act=goBackModel]');if(go){go.click();return true}const prev=$('#prevLesson');if(prev&&modal.querySelector('.stepIndex')&&!modal.querySelector('.stepIndex').textContent.includes('1 / 5'))prev.click();else modal.close();return true}
  if(app.classList.contains('open')){app.classList.remove('open');return true}
  if(active){toast('Aguarde a resposta.');return true}
  if(app.classList.contains('chat')){clearChat();return true}
@@ -728,6 +914,8 @@ document.addEventListener('click',async e=>{
    case 'modeChat':mode(false);break
    case 'modeEdu':mode(true);break
    case 'eduSettings':configuration();break
+   case 'templates':await syncModels();galleryPick(prefs.type==='plan'?'plan':prefs.type==='activity'?'activity':lastScope);break
+   case 'planning':lastScope='plan';planner();break
    case 'listModels':await modelsMenu();break
    case 'newModel':editModel();break
    case 'formula':formulaPanel('');break

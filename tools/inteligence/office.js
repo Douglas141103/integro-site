@@ -10,7 +10,7 @@ const dark='142A20',green='006C46'
 const scripts={}
 function loadLib(lib){
  if(!scripts[lib])scripts[lib]=new Promise((ok,fail)=>{
-  const tag=document.createElement('script');tag.src=lib+'.js?v=131'
+  const tag=document.createElement('script');tag.src=lib+'.js?v=140'
   tag.onerror=()=>{delete scripts[lib];tag.remove();fail(Error(lib))}
   tag.onload=()=>window[lib]?ok(window[lib]):tag.onerror()
   document.head.append(tag)
@@ -59,7 +59,7 @@ async function book(s,label,lang){
 async function word(s,items,meta,image,sheet){
  let imageWidth=550
  const d=await loadLib('WordLib'),body=[]
- const green=meta?.color==='blue'?'185890':meta?.color==='mono'?'222222':'006C46'
+ const green=({blue:'185890',mono:'222222',plum:'704383',teal:'006976',amber:'904810'})[meta?.color]||'006C46'
  const glyphs=(value,style)=>String(value).split(/(⟬II\d+⟭|\n)/g).map(text=>{
   const item=items[Number(text.match(/^⟬II(\d+)⟭$/)?.[1])-1]
   if(item?.png){
@@ -208,7 +208,7 @@ async function transfer(bytes,type,base,share,base64){
 export async function savePicture(data,share){
  return transfer(null,data.startsWith('iVBOR')?'png':'jpg','Intelligence-'+suffix(),share,data)
 }
-export async function saveDocument(s,type,label,lang='pt-BR',share=false,worksheet=null,teaching=null,image=null){
+export async function saveDocument(s,type,label,lang='pt-BR',share=false,worksheet=null,teaching=null,image=null,preview=false){
  const items=[]
  const prep=v=>separate(String(v||'').replace(/[\u{1F300}-\u{1FAFF}\uFE0F\u200D]/gu,'').trim().replace(/^→\s+/,''),items)
  if(worksheet){
@@ -221,6 +221,7 @@ export async function saveDocument(s,type,label,lang='pt-BR',share=false,workshe
  if(type==='pdf'){
   const [printer]=await Promise.all(['PrintLib','PDFLib','fontkit'].map(loadLib))
   bytes=await printer.generate(tokens,worksheet,lang,items,teaching,image)
+  if(preview)return bytes
  }else if(type==='docx')bytes=await word(s,items,teaching,image,worksheet)
  else bytes=await book(s,label,lang)
  const title=tokens.find(t=>t.type==='heading')

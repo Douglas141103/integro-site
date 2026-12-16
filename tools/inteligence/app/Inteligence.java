@@ -77,9 +77,9 @@ public final class Inteligence extends Activity {
     if(picker!=null)picker.onReceiveValue(null);
     picker=cb;
     boolean model=false;
-    for(String type:params.getAcceptTypes())if(type.contains("pdf")||type.contains("docx")||type.contains("wordprocessingml")||type.startsWith("text/"))model=true;
+    for(String type:params.getAcceptTypes())if(type.contains("pdf")||type.contains("docx")||type.contains("odt")||type.contains("opendocument")||type.contains("wordprocessingml")||type.startsWith("text/"))model=true;
     Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(model?"*/*":"image/*");
-    i.putExtra(Intent.EXTRA_MIME_TYPES,model?new String[]{"application/pdf","application/vnd.openxmlformats-officedocument.wordprocessingml.document","text/plain","text/markdown"}:new String[]{"image/jpeg","image/png","image/webp"});
+    i.putExtra(Intent.EXTRA_MIME_TYPES,model?new String[]{"application/pdf","application/vnd.openxmlformats-officedocument.wordprocessingml.document","application/vnd.oasis.opendocument.text","text/plain","text/markdown"}:new String[]{"image/jpeg","image/png","image/webp"});
     try{startActivityForResult(i,7);}catch(Exception e){cb.onReceiveValue(null);picker=null;note(local("Não foi possível abrir os arquivos.","No se pudieron abrir los archivos.","Dateien konnten nicht geöffnet werden.","Could not open the files."));}
     return true;
    }

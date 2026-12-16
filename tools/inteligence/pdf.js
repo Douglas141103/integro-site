@@ -16,7 +16,7 @@ export async function generate(tokens,sheet,lang,items=[],meta=null,image=null){
  const [normal,bold]=await Promise.all([regular,strong].map(data=>doc.embedFont(data,{subset:true,features:{liga:false}})))
  const L=dict[sheet?.lang||lang]||dict['pt-BR']
  const W=595.28,H=841.89,M=43,B=H-55,A=W-2*M
- const ink=rgb(.085,.16,.18),muted=rgb(.28,.38,.4),green=meta?.color==="blue"?rgb(.08,.31,.54):meta?.color==="mono"?rgb(.1,.1,.1):rgb(.01,.38,.28),light=meta?.color==="blue"?rgb(.93,.96,.99):meta?.color==="mono"?rgb(.95,.95,.95):rgb(.925,.963,.945),line=rgb(.69,.76,.75),grid=rgb(.79,.84,.83),white=rgb(1,1,1)
+ const ink=rgb(.085,.16,.18),muted=rgb(.28,.38,.4),green=({plum:rgb(.42,.23,.51),teal:rgb(.015,.38,.44),amber:rgb(.54,.28,.065)})[meta?.color]|| (meta?.color==="blue"?rgb(.08,.31,.54):meta?.color==="mono"?rgb(.1,.1,.1):rgb(.01,.38,.28)),light=({plum:rgb(.96,.94,.98),teal:rgb(.92,.97,.98),amber:rgb(.995,.96,.90)})[meta?.color]|| (meta?.color==="blue"?rgb(.93,.96,.99):meta?.color==="mono"?rgb(.95,.95,.95):rgb(.925,.963,.945)),line=rgb(.69,.76,.75),grid=rgb(.79,.84,.83),white=rgb(1,1,1)
  const paper=sheet?.spec?.paper||meta?.paper
  const numbered=L[0]+(paper?' '+paper.number:'')
  const title=sheet?.title||plain(tokens.find(t=>t.type==='heading')?.tokens)||L[7]

@@ -1,4 +1,4 @@
-# Integro Intelligence 1.3.1
+# Integro Intelligence 1.4.0
 
 A aplicação publicada em /intelligence/ e o APK compartilham a interface e a conta. A URL /inteligence/ redireciona para o endereço atualizado. O esquema PostgreSQL, a função e o pacote do Android mantêm os nomes internos anteriores para preservar as contas, o histórico e as atualizações.
 
@@ -61,3 +61,11 @@ O botão ƒx oferece exemplos e prévia local de LaTeX. A conversa usa SVG gerad
 Em Criar atividade, confirme o número da atividade e escolha se quer cabeçalho. Com cabeçalho, informe o nome da escola ou instituição de ensino. A escola aparece no alto das páginas. Os campos de nome, turma e data ficam na primeira página. Sem cabeçalho, o título conserva a numeração e a folha omite a identificação escolar. O padrão é uma coluna. A segunda fica disponível para o 4º ano do Ensino Fundamental em diante, inclusive Ensino Médio. Se a etapa for ambígua, informe o ano por extenso ou em algarismos.
 
 As configurações originais ficam na conversa junto com a atividade. O botão Editar folha permite mudar a identificação e a distribuição das questões sem gerar o conteúdo de novo. O ajuste fica guardado por conta nesse dispositivo. Uma atividade antiga sem configuração abre essa escolha antes de salvar ou compartilhar. PDF e DOCX respeitam a distribuição. O PDF de respostas do professor permanece em uma coluna.
+
+## Versão 1.4.0
+
+No modo Pedagógico, abra Modelos ou entre por Criar atividade e Criar planejamento. As duas galerias têm 12 opções cada. Uma prévia usa dados de exemplo e o motor de PDF local. Toque na página para ampliar. Usar modelo vale para o pedido atual. Definir como padrão grava o modelo na conta por finalidade, sem alterar o outro padrão. Retirar padrão volta à escolha automática. Salvos abre a lista pessoal.
+
+Carregar modelo padrão permite escolher DOCX, PDF com texto, ODT, TXT e MD. Confira as seções, o nome da escola e o rodapé antes de salvar. O analisador de DOCX lê parágrafos, cabeçalho, rodapé e células de tabelas. O PDF tem prévia local da primeira página. O texto salvo orienta a geração, com limite de 9.500 caracteres e leitura de até 16 páginas de PDF. Não há OCR, reprodução de logotipos ou garantia de formatação idêntica. O arquivo original permanece no dispositivo. A estrutura revisada e os campos configurados são gravados na conta e usados na geração.
+
+A migração de padrões por finalidade deve preceder a atualização da função e dos clientes. Teste com node --test catalog.test.mjs sheetLayout.test.mjs spreadsheet.test.mjs e confirme o comportamento em uma conta de teste.

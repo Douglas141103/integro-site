@@ -353,3 +353,60 @@ Editar folha|Editar hoja|Blatt bearbeiten|Edit worksheet
 Os ajustes mantêm as questões e não usam mensagens.|Los ajustes conservan las preguntas y no usan mensajes.|Die Aufgaben bleiben erhalten. Änderungen kosten keine Nachrichten.|Adjustments keep the questions and do not use messages.
 Aplicar e continuar|Aplicar y continuar|Anwenden und weiter|Apply and continue
 4º ano|4.º grado|4. Klasse|4th grade
+Criar planejamento|Crear planificación|Unterricht planen|Create lesson plan
+Modelos|Plantillas|Vorlagen|Templates
+Ver modelos|Ver plantillas|Vorlagen ansehen|Browse templates
+Carregar modelo padrão|Cargar plantilla predeterminada|Standardvorlage laden|Load default template
+Atividades|Actividades|Aufgaben|Worksheets
+Planejamentos|Planificaciones|Planung|Lesson plans
+Salvos|Guardados|Gespeichert|Saved
+Modelos pedagógicos|Plantillas didácticas|Unterrichtsvorlagen|Teaching templates
+Padrão da escola|Plantilla de la escuela|Schulvorlage|School default
+Ver prévia|Vista previa|Vorschau|Preview
+12 modelos|12 plantillas|12 Vorlagen|12 templates
+Prévia gratuita|Vista previa gratuita|Kostenlose Vorschau|Free preview
+Pré-visualização|Vista previa|Vorschau|Preview
+Voltar aos modelos|Volver a las plantillas|Zurück zu Vorlagen|Back to templates
+Preparando a prévia…|Preparando la vista previa…|Vorschau wird geladen…|Preparing preview…
+Exemplo de layout. O conteúdo será adaptado à turma.|Ejemplo de diseño. El contenido se adaptará al grupo.|Beispiel. Der Inhalt wird an die Klasse angepasst.|Sample layout. Content will be adapted to your class.
+Prévia do texto e das seções importadas.|Vista previa del texto y las secciones importadas.|Vorschau des importierten Texts und der Abschnitte.|Preview of imported text and sections.
+Usar modelo|Usar plantilla|Vorlage verwenden|Use template
+Definir como padrão|Fijar como predeterminada|Als Standard festlegen|Set as default
+Retirar padrão|Quitar predeterminada|Standard entfernen|Clear default
+Padrão removido.|Se quitó el valor predeterminado.|Standard entfernt.|Default cleared.
+Modelo padrão salvo.|Plantilla predeterminada guardada.|Standardvorlage gespeichert.|Default template saved.
+Modelo da escola|Plantilla escolar|Schulvorlage|School template
+Modelo de atividade|Plantilla de actividad|Aufgabenvorlage|Worksheet template
+Modelo de planejamento|Plantilla de planificación|Planungsvorlage|Lesson plan template
+Tema do planejamento|Tema de la planificación|Thema|Lesson topic
+Componente curricular|Asignatura|Fach|Subject
+Período ou duração|Período o duración|Zeitraum oder Dauer|Period or duration
+Gerar o planejamento usa 3 mensagens.|Generar la planificación consume 3 mensajes.|Eine Planung kostet 3 Nachrichten.|Generating a plan uses 3 messages.
+Gerar planejamento|Generar planificación|Plan erstellen|Generate plan
+Planejamento|Planificación|Unterrichtsplanung|Lesson plan
+Prática guiada|Práctica guiada|Angeleitete Übung|Guided practice
+Lista de cálculos|Lista de cálculos|Rechenaufgaben|Calculation practice
+Interpretação de texto|Comprensión lectora|Leseverständnis|Reading comprehension
+Resolução de problemas|Resolución de problemas|Problemlösen|Problem solving
+Produção escrita|Expresión escrita|Schreibübung|Writing practice
+Avaliação diagnóstica|Evaluación diagnóstica|Lernstandserhebung|Diagnostic assessment
+Investigação científica|Investigación científica|Forschungsaufgabe|Scientific inquiry
+Revisão por habilidades|Repaso por competencias|Kompetenztraining|Skills review
+Atividade com apoio|Actividad con apoyo|Übung mit Hilfen|Supported practice
+Desafio em duplas|Desafío en parejas|Partneraufgabe|Partner challenge
+Bilhete de saída|Boleto de salida|Abschlussfrage|Exit ticket
+Planejamento semanal|Plan semanal|Wochenplan|Weekly plan
+Plano quinzenal|Plan quincenal|Zweiwochenplan|Two-week plan
+Planejamento mensal|Plan mensual|Monatsplan|Monthly plan
+Plano bimestral|Plan bimestral|Zweimonatsplan|Two-month plan
+Planejamento anual|Plan anual|Jahresplan|Annual plan
+Projeto interdisciplinar|Proyecto interdisciplinario|Fächerübergreifendes Projekt|Interdisciplinary project
+Recomposição|Refuerzo|Lernförderung|Learning recovery
+Planejamento inclusivo|Planificación inclusiva|Inklusive Planung|Inclusive planning
+Oficina prática|Taller práctico|Workshop|Hands-on workshop
+Avaliação formativa|Evaluación formativa|Formative Beurteilung|Formative assessment
+Violeta|Violeta|Violett|Violet
+Petróleo|Verde azulado|Petrol|Teal
+Âmbar|Ámbar|Bernstein|Amber
+Revise o texto, as seções e os dados da escola antes de salvar. Logotipos e formatação original podem mudar.|Revisa el texto, las secciones y los datos escolares. Los logotipos y el formato pueden cambiar.|Prüfe Text, Abschnitte und Schuldaten. Logos und Formatierung können abweichen.|Review the text, sections and school details. Logos and formatting may change.
+Use um DOCX, PDF com texto, ODT, TXT ou MD de até 10 MB.|Usa DOCX, PDF con texto, ODT, TXT o MD de hasta 10 MB.|Verwende DOCX, PDF mit Text, ODT, TXT oder MD bis 10 MB.|Use a DOCX, text-based PDF, ODT, TXT or MD up to 10 MB.
