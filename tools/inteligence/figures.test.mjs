@@ -17,21 +17,22 @@ let api
 globalThis.Deno={env:{get:()=> 'stub'},serve:f=>api=f}
 const source=await build({entryPoints:[process.env.II_ENTRY||new URL('../../supabase/functions/integro-inteligence/index.ts',import.meta.url).pathname],platform:'node',format:'esm',write:false,bundle:true})
 await import('data:text/javascript;base64,'+Buffer.from(source.outputFiles[0].contents).toString('base64'))
-async function exercise({q=request,panels=figures,failure,available=1500000,doc,invalid=[]}={}){
+async function exercise({q=request,panels=figures,failure,available=1500000,doc,invalid=[],draft,final=items,reject=false}={}){
  let finish,holds=0,attempts=0
- const images=[],specs=[]
+ const images=[],specs=[],calls=[],events=[]
  globalThis.fetch=async (url,opts)=>{
   const d=JSON.parse(opts.body)
   if(url.endsWith('/responses')){
    const f=d.text.format,plan=f.name==='plan'
+   calls.push(d);events.push(plan?"plan":"assemble")
    if(!plan){specs.push(f.schema);attempts++}
-   const text=JSON.stringify(plan?{overview:'Síntese para o professor',outline:'Tema atual',type:'activity',grade:'6º ano',template:0,art:'',caption:''}:
-    {title:'Comércio',intro:'Responda às questões.',items,key:'',document:doc,panels:invalid[attempts-1]||panels})
+   const text=JSON.stringify(plan?{overview:'Síntese para o professor',outline:'Tema atual',type:'activity',grade:'6º ano',template:0,art:'',caption:'',...draft}:
+    {title:'Comércio',intro:'Responda às questões.',items:final,key:'',reviews:draft&&JSON.parse(typeof d.input==="string"?d.input:d.input[0].content[0].text).figuras?.map((_,j)=>({id:j+1,usable:!reject,evidence:'Elementos legíveis'})),document:doc,panels:invalid[attempts-1]||panels})
    return Response.json({usage:{input_tokens:60,output_tokens:200},output:[{content:[{type:'output_text',text}]}]})
   }
   if(url.endsWith('/images/generations')){
    const i=figures.findIndex(f=>d.prompt.includes(f.art))
-   images.push(d)
+   images.push(d);events.push('image')
    if(failure===i)return Response.json({error:{code:'content_policy_violation'}},{status:400})
    await new Promise(r=>setTimeout(r,3-i))
    return Response.json({data:[{b64_json:jpeg(i)}],usage:{input_tokens:100,output_tokens:1000}})
@@ -43,7 +44,7 @@ async function exercise({q=request,panels=figures,failure,available=1500000,doc,
   return Response.json({ok:true})
  }
  const res=await api(new Request('https://test.invalid/',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(q)}))
- return {res:await res.json(),finish,holds,images,specs,attempts}
+ return {res:await res.json(),finish,holds,images,specs,attempts,calls,events}
 }
 test('Criar Imagem vincula artes distintas ao mapa, ao gráfico e à questão, mesmo fora da ordem de conclusão',async()=>{
  const {res,images,holds,finish,specs}=await exercise()
@@ -128,4 +129,84 @@ test('Colunas, barras e linhas respeitam o zero, os sinais e as proporções. Se
  assert.deepEqual(p.map(v=>[v.start,v.end]),[[0,.25],[.25,.75],[.75,1]])
  assert.throws(()=>geometry('pie',sample([1,-1])))
  assert.throws(()=>geometry('pie',sample([0,0])))
+})
+const v2=(topic,count=1)=>({...request,question:topic,edu:{...request.edu,workflow:2},worksheet:{...sheet,count,topic}})
+const panel=(p,before,action='observe')=>({...p,before,action})
+const exerciseItem=prompt=>({prompt,space:'lines',choices:[]})
+const hist={...map,nodes:[],title:'Treze Colônias',layer:'colonies1775',action:'paint',art:''}
+const oldTopic='Pintar as divisões das 13 colônias em um mapa'
+test('Planeja, produz as imagens, depois monta o texto com as imagens recebidas em ordem',async()=>{
+ const q=v2('Atividade com mapa da Grécia, gráfico de colunas e duas ilustrações',4)
+ const second={...scene,art:'oficina de cerâmica',description:'Um artesão modela vasos.'}
+ const draft={steps:['localizar','ler','observar','ilustrar'],panels:[panel({...map,layer:'locations'},1),panel(chart,2),panel(scene,3),panel(second,4)]}
+ const r=await exercise({q,draft,final:[...items,exerciseItem('Onde ocorre o trabalho?')]})
+ assert.equal(r.res.err,undefined)
+ assert.deepEqual(r.events,['plan','image','image','assemble'])
+ assert.deepEqual(r.finish.metering.map(x=>x.stage),['plan','illustration','illustration','document'])
+ assert.ok(r.calls[0].text.format.schema.properties.panels)
+ assert.equal(r.calls[1].text.format.schema.properties.panels,undefined)
+ assert.deepEqual(r.calls[1].input[0].content.filter(x=>x.type==='input_image').map(x=>x.image_url),[jpeg(2),jpeg(-1)].map(v=>'data:image/jpeg;base64,'+v))
+ assert.equal(r.holds,1)
+ assert.equal(r.finish.artCost,61000)
+ assert.deepEqual(unpackFigures(r.res.teaching.panels,r.finish.picture),[null,null,jpeg(2),jpeg(-1)])
+ assert.ok(r.images.every(x=>x.model==='gpt-image-2.6-sunburst'&&x.complexity==='high'))
+})
+test('Um mapa histórico, treze divisões e três grupos sem cobrança de vinhetas',async()=>{
+ const r=await exercise({q:v2(oldTopic),draft:{steps:['Pintar'],panels:[hist,hist]},final:[exerciseItem('Pinte as áreas das colônias e complete a legenda.')]})
+ assert.equal(r.res.err,undefined)
+ assert.deepEqual(r.events,['plan','assemble'])
+ assert.equal(r.finish.artCost+r.holds,0)
+ assert.equal(r.res.teaching.workflow,2)
+ assert.equal(r.res.teaching.panels.length,1)
+ const [p]=JSON.parse(r.calls.at(-1).input).figuras
+ assert.equal(p.layer,'colonies1775')
+ assert.equal(new Set(Object.values(p.grupos).flat()).size,13)
+ assert.equal(r.res.teaching.artStatus,'ready')
+})
+test('Bloqueia um mapa sem divisas, comandos incompatíveis e desenho ausente ou incompatível',async()=>{
+ const bad=await exercise({q:v2('Mapa com as divisões das províncias do Império Romano para pintar'),draft:{steps:['Pintar'],panels:[{...hist,title:'Roma',layer:'locations'}]}})
+ assert.equal(bad.res.err,'mapCoverage')
+ assert.equal(bad.images.length,0)
+ const split=await exercise({q:v2(oldTopic),draft:{steps:['Pintar'],panels:[hist]},final:[exerciseItem('Nos dois trechos do mapa, pinte o marcador de cada colônia.')]})
+ assert.equal(split.res.err,'visualMismatch')
+ const sample={q:v2('Ilustração do porto para colorir'),draft:{steps:['Pintar'],panels:[panel(scene,1,'paint')]},final:[exerciseItem('Pinte os barcos.')] }
+ const ok=await exercise(sample)
+ assert.equal(ok.res.err,undefined)
+ assert.match(ok.images[0].prompt,/contornos pretos/)
+ const failed=await exercise({...sample,failure:2})
+ assert.equal(failed.res.err,'missingArt')
+ assert.equal(failed.finish,undefined)
+ const mismatch=await exercise({...sample,reject:true})
+ assert.equal(mismatch.res.err,'visualMismatch')
+ assert.equal(mismatch.images.length,1)
+ assert.equal(mismatch.finish,undefined)
+})
+test('Mapa do Brasil e gráfico para colorir preservam dados e posições',async()=>{
+ const r=await exercise({q:v2('Mapa das regiões brasileiras e gráfico de colunas para pintar',2),draft:{steps:['Pintar','Pintar'],panels:[{...hist,title:'Brasil',layer:'brazil'},panel(chart,2,'paint')]},final:[exerciseItem('Pinte cada região.'),exerciseItem('Pinte as colunas.')]})
+ assert.equal(r.res.err,undefined)
+ assert.ok(r.res.teaching.panels[0].regional)
+ assert.deepEqual(r.res.teaching.panels[1].points,chart.points)
+ assert.equal(r.holds,0)
+})
+test('Mapas de países para pintar usam divisões políticas, sem vinheta decorativa',async()=>{
+ for(const [layer,title] of [['southAmerica','América do Sul'],['world','Mapa-múndi'],['africa','África']]){
+  const r=await exercise({q:v2('Mapa para pintar países da '+title),draft:{steps:['Pintar'],panels:[{...hist,title,layer}]},final:[exerciseItem('Pinte as áreas dos países.')]})
+  assert.equal(r.res.err,undefined)
+  assert.equal(r.res.teaching.panels[0].layer,layer)
+  assert.equal(r.images.length,0)
+ }
+})
+test('Histórico com mapas norte e sul conserva índices originais, mas exibe um mapa e instrui pintar áreas',async()=>{
+ const {restoreMap}=await import('./legacyMaps.js')
+ const provinces=['norte','sul'].map(s=>({...map,title:'Treze Colônias: trecho '+s,generated:true}))
+ const original='Nos dois trechos do mapa, pinte o marcador de cada colônia.'
+ const turn={teaching:{figureVersion:1,panels:provinces},worksheet:{items:[exerciseItem(original)]},answer:original}
+ const r=restoreMap(turn)
+ assert.match(r.answer,/pinte a área/)
+ assert.equal(r.worksheet.items[0].prompt,r.answer)
+ assert.equal(turn.worksheet.items[0].prompt,original)
+ assert.equal(r.teaching.panels[0].layer,'colonies1775')
+ assert.equal(r.teaching.panels[1].skip,true)
+ const list=await preparePanels(r.teaching,r.worksheet,async()=>({composeFigure:p=>p}),JSON.stringify({v:1,images:[jpeg(0),jpeg(1)]}))
+ assert.equal(list.drawings.length,1)
 })

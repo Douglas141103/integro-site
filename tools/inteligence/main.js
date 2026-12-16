@@ -1,3 +1,4 @@
+import {restoreMap} from './legacyMaps.js'
 import {fromSource,styleModel,useFlow,profileOf} from './styleFlow.js'
 import {activeLayout,intersect} from './structural.js'
 import {decodeWord,readWord,wordMap,reviewWord} from './nativeWord.js'
@@ -33,7 +34,7 @@ put('id',visitor)
 let token=get('session')||'',user=null,usage=null,thread=null,threads=[],context=[],active=false,image=false,photo='',toastTimer,gen=0,loaded=true
 let stopGlobe=globe($('#earth'))
 if(!proof&&!matchMedia('(prefers-reduced-motion:reduce)').matches)splash()
-const errors={modelLimit:'Você pode salvar até 35 modelos.',contact:'Confira o e-mail e a data de nascimento.',link:'O link expirou ou os dados não conferem.',mail:'Não foi possível enviar o link. Tente mais tarde ou use seu código.',pix:'Não foi possível consultar o Pix. Confira o histórico antes de tentar novamente.',pending:'Há um Pix em aberto. Aguarde a confirmação ou a expiração.',price:'O preço mudou. Abra a recarga novamente.',quota:'Seus tokens acabaram.',name:'Informe seu nome.',input:'Verifique os campos.',member:'Entre ou crie uma conta para usar este recurso.',fields:'Use de 3 a 32 caracteres no usuário e pelo menos 8 na senha (até 72 bytes).',login:'Usuário ou senha incorretos.',taken:'Este nome de usuário já está em uso.',code:'Verifique o usuário e o código de recuperação.',rate:'Muitas tentativas nesta rede. Tente mais tarde.',busy:'Há um pedido em andamento. Aguarde a conclusão.',session:'Sua sessão expirou. Entre novamente.',missing:'Conversa ou imagem indisponível.',length:'Sua mensagem ultrapassou o limite. Reduza o texto e tente outra vez.',photo:'Escolha uma imagem JPG, PNG ou WebP menor.',budget:'O limite compartilhado para este recurso foi atingido neste mês.',provider:'Não foi possível gerar a resposta. Tente de novo em instantes.',service:'O serviço está indisponível no momento. Tente novamente.',safety:'Esse pedido foi recusado. Tente outra descrição.',network:'Não foi possível conectar. Verifique sua internet e tente novamente.'}
+const errors={mapCoverage:'Faltam limites confiáveis para este mapa. A atividade não foi emitida. Tente outro recorte geográfico.',visualMismatch:'A figura não correspondeu à atividade. A folha não foi emitida. Revise o pedido e tente novamente.',missingArt:'A ilustração necessária não ficou disponível. Confira o saldo ou tente novamente.',modelLimit:'Você pode salvar até 35 modelos.',contact:'Confira o e-mail e a data de nascimento.',link:'O link expirou ou os dados não conferem.',mail:'Não foi possível enviar o link. Tente mais tarde ou use seu código.',pix:'Não foi possível consultar o Pix. Confira o histórico antes de tentar novamente.',pending:'Há um Pix em aberto. Aguarde a confirmação ou a expiração.',price:'O preço mudou. Abra a recarga novamente.',quota:'Seus tokens acabaram.',name:'Informe seu nome.',input:'Verifique os campos.',member:'Entre ou crie uma conta para usar este recurso.',fields:'Use de 3 a 32 caracteres no usuário e pelo menos 8 na senha (até 72 bytes).',login:'Usuário ou senha incorretos.',taken:'Este nome de usuário já está em uso.',code:'Verifique o usuário e o código de recuperação.',rate:'Muitas tentativas nesta rede. Tente mais tarde.',busy:'Há um pedido em andamento. Aguarde a conclusão.',session:'Sua sessão expirou. Entre novamente.',missing:'Conversa ou imagem indisponível.',length:'Sua mensagem ultrapassou o limite. Reduza o texto e tente outra vez.',photo:'Escolha uma imagem JPG, PNG ou WebP menor.',budget:'O limite compartilhado para este recurso foi atingido neste mês.',provider:'Não foi possível gerar a resposta. Tente de novo em instantes.',service:'O serviço está indisponível no momento. Tente novamente.',safety:'Esse pedido foi recusado. Tente outra descrição.',network:'Não foi possível conectar. Verifique sua internet e tente novamente.'}
 function toast(text){
  const e=$('#toast');clearTimeout(toastTimer)
  if(modal.open){let a=$('#notice')||el('alert',modal);a.id='notice';a.role='alert';a.textContent=text;return}
@@ -1330,6 +1331,7 @@ function inlinePictures(x,root,prose){
 }
 
 function render(x){
+ x=restoreMap(x)
  const root=el('ans',log,'<div class="author"><img src="marca.svg" alt="">Intelligence</div>')
  root.dataset.turn=x.id||''
  const prose=formatted(x.answer.replace(/\[\[(?:MATH|LINES)\]\]/g,''),root)
@@ -1392,13 +1394,13 @@ async function send(e,override=null){
  setActive(true);start()
  field.blur();fieldOfChat('');setPhoto('')
  const box=question(q,pic)
- let phase=el('phase',log,'<canvas aria-hidden="true"></canvas><span role="status">'+(edu?'Analisando a série e o tema…':make?'Planejando a imagem…':pic?'Analisando a foto…':'Selecionando o modelo…')+'</span>')
+ let phase=el('phase',log,'<canvas aria-hidden="true"></canvas><span role="status">'+(edu?'Planejando a atividade e as figuras…':make?'Planejando a imagem…':pic?'Analisando a foto…':'Selecionando o modelo…')+'</span>')
  const stop=globe(phase.firstChild,'loop')
  scroll()
- const pictureTimer=edu&&(sheet?.art||(override||prefs).art)!=='no'?setTimeout(()=>phase.lastChild.textContent=tr('Preparando questões e recursos visuais…'),14500):null
+ const pictureTimer=edu&&(sheet?.art||(override||prefs).art)!=='no'?setTimeout(()=>phase.lastChild.textContent=tr('Preparando e conferindo os recursos visuais…'),14500):null
  const timer=setTimeout(()=>phase.lastChild.textContent=edu?'Preparando o material…':make?'Gerando sua imagem…':fileKind?'Preparando o arquivo…':'Preparando a resposta…',edu?4600:make?4000:1600)
  try{
-  let d=await call('ask',{question:q,thread,mode:edu?'pedagogy':'chat',edu:edu?{...(override||prefs),type:scope,composition:2,figures:1,...(sheet?.art?{art:sheet.art}:{}),...(['activity','plan'].includes(scope)?templateRequest(scope):{})}:undefined,image:make,file:fileKind,worksheet:sheet||undefined,photo:pic,context:user?undefined:context})
+  let d=await call('ask',{question:q,thread,mode:edu?'pedagogy':'chat',edu:edu?{...(override||prefs),type:scope,composition:2,figures:1,workflow:2,...(sheet?.art?{art:sheet.art}:{}),...(['activity','plan'].includes(scope)?templateRequest(scope):{})}:undefined,image:make,file:fileKind,worksheet:sheet||undefined,photo:pic,context:user?undefined:context})
   if(epoch!==gen)return
   state(d);thread=d.thread||null
   if(!user)context=[...context,{question:q,answer:d.answer}].slice(-3)
@@ -1423,7 +1425,7 @@ field.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&!matchMedia
 $('#compose').onsubmit=send
 if(!window.IntegroApp){
  const apk=document.createElement('a')
- apk.href='Integro-Intelligence-1.6.0.apk';apk.download='Integro-Intelligence-1.6.0.apk'
+ apk.href='Integro-Intelligence-1.6.1.apk';apk.download='Integro-Intelligence-1.6.1.apk'
  apk.innerHTML=icon('download')+'Baixar para Android'
  apk.onclick=e=>{if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();installer(apk)}
  $('.sidefoot').prepend(apk)

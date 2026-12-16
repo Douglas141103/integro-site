@@ -1,8 +1,10 @@
+import {colonyMap} from './colonies.js'
+import {oldColonyMap} from './legacyMaps.js'
 import {mapOptions,brazilMap} from './brazil.js'
 import {drawChart} from './chart.js'
-import {geoEquirectangular,geoPath} from 'd3-geo'
+import {geoEquirectangular,geoPath,geoNaturalEarth1} from 'd3-geo'
 import {feature} from 'topojson-client'
-import atlas from 'world-atlas/land-50m.json'
+import atlas from 'world-atlas/countries-50m.json'
 let coastline
 const ink='#12333b',sea='#d6edf3',teal='#006558',rust='#96451d'
 const short=s=>String(s||'').replace(/[\r\n\u0000-\u001f]/g,' ').trim()
@@ -83,7 +85,7 @@ function map(c,w,h,s){
  }else{
   const taken=[]
   const pins=s.composed?pts.filter(b=>['island','city'].includes(b.mark)).map(b=>point(b.lon,b.lat)):[]
-  for(const b of pts.slice(0,9)){
+  for(const b of pts.slice(0,24)){
    const [x,y]=point(b.lon,b.lat)
    if(!Number.isFinite(x+y))continue
    const pin=b.mark==='city'||b.mark==='island'
@@ -194,8 +196,46 @@ const labels={
  es:['Mapa','Gráfico','Esquema','Secuencia','Comparación','Texto de apoyo'],
  de:['Karte','Diagramm','Schema','Abfolge','Vergleich','Lesetext']
 }
+// Modern political outlines. Select whole polygons, so overseas possessions
+// do not shrink the mainland and the sheet never clips a country at its edge.
+let political
+function countries(p){
+ political||=feature(atlas,atlas.objects.countries)
+ const world=p.layer==='world'
+ const south=p.layer==='southAmerica'
+ const bounds=south?[-94,-57,-30,13]:[-26,-36,53,38]
+ const polygons=[]
+ for(const f of political.features){
+  const g=f.geometry
+  for(const shape of (g.type==='Polygon'?[g.coordinates]:g.coordinates)){
+   const [lon,lat]=shape[0][0]
+   if(!world&&(lon<bounds[0]||lon>bounds[2]||lat<bounds[1]||lat>bounds[3]))continue
+   if(!world&&!south&&f.properties.name==='N. Cyprus')continue
+   if(!world&&!south&&['724','620','380','792','376','400','682','887','196','300','470','422','760','275','368','364','414','512','784','634','048'].includes(f.id))continue
+   if(south&&['528','239','188','591','558','222','340','320','084','214','332','780','533','531','535','308','670'].includes(f.id))continue
+   polygons.push(shape)
+  }
+ }
+ if(!polygons.length)throw Error('Missing boundaries')
+ const geom={type:'MultiPolygon',coordinates:polygons}
+ const w=world?1650:south?900:1110,h=world?965:1100
+ const canvas=document.createElement('canvas')
+ canvas.width=w*2;canvas.height=h*2
+ const c=canvas.getContext('2d');c.scale(2,2)
+ c.fillStyle='white';c.fillRect(0,0,w,h)
+ const projection=(world?geoNaturalEarth1():geoEquirectangular()).fitExtent([[24,96],[w-24,h-72]],geom)
+ c.strokeStyle='#152428';c.lineJoin='round';c.lineWidth=world?1.6:2.7
+ c.beginPath();geoPath(projection,c)(geom);c.stroke()
+ write(c,p.title,20,44,34,700,ink,'left',w-45)
+ line(c,[[20,78],[w-20,78]],ink,1.8)
+ write(c,'Base cartográfica · Natural Earth',w-20,h-25,21,500,ink,'right')
+ const data=canvas.toDataURL('image/png').split(',')[1];canvas.width=0
+ return {kind:'map',title:p.title,before:p.before,printMap:true,description:p.title,width:w,height:h,data}
+}
 export async function composeFigure(p,photo,lang='pt-BR',sheet){
  const base={title:p.title,kind:p.kind,before:p.before,description:p.description||p.title}
+ if(['africa','southAmerica','world'].includes(p.layer))return countries(p)
+ if(p.layer==='colonies1775'||oldColonyMap(p,sheet))return colonyMap(p)
  let im=null
  if(photo){
   im=new Image()

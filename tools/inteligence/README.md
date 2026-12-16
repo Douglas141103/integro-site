@@ -1,4 +1,12 @@
-# Integro Intelligence 1.6.0
+# Integro Intelligence 1.6.1
+
+## Produção de atividades ilustradas
+
+A versão 1.6.1 envia workflow 2 nas solicitações pedagógicas. O primeiro modelo planeja as questões e atribui as figuras. O servidor prepara os recursos por posição, valida os dados estruturados e gera as cenas completas em paralelo. O editor recebe os dados e as imagens geradas, verifica se podem ser usadas e produz os enunciados, alternativas e gabarito. O cliente desenha os mapas e gráficos a partir dos dados aprovados. A conversa, a prévia, o PDF e o Word usam as mesmas figuras.
+
+Desenhos para colorir pedem contornos pretos fechados e interior branco. As ilustrações priorizam o modelo Sunburst com complexidade alta. Os mapas e gráficos estruturados dispensam vinhetas geradas. O pedido falha se uma figura indispensável não estiver disponível ou o modelo indicar que é incompatível. As verificações automáticas têm limites. Revise a prévia antes de imprimir.
+
+O mapa das Treze Colônias reúne as áreas registradas em 19 de abril de 1775 pela Newberry Library no [Atlas of Historical County Boundaries](https://digital.newberry.org/ahcb/downloads/united_states.html). O arquivo buildColonies.py transforma a malha de condados Gen01 em colonies.json. A simplificação omite pequenas ilhas e representa áreas disputadas apenas uma vez. O atual Maine pertence a Massachusetts nesse mapa. Os dois trechos de uma questão antiga são agrupados na exibição sem modificar a conversa original.
 
 ## Mapas para colorir e gráficos
 
@@ -6,7 +14,7 @@ A prévia e a exportação de mapas políticos do Brasil usam os limites das 27 
 
 A malha local em brMesh.json vem da [API de Malhas do IBGE](https://servicodados.ibge.gov.br/api/v3/malhas/paises/BR?formato=application/vnd.geo+json&qualidade=intermediaria&intrarregiao=UF), consultada em 16/12/2026. O arquivo agrupa anéis por código de UF e armazena os vértices em milésimos de grau. Segmentos coincidentes entre UFs de regiões distintas formam as divisas regionais. A classificação usa o primeiro dígito do código do IBGE.
 
-A vinheta de mapas e gráficos prioriza a variante Sunburst com complexidade alta, dentro do orçamento disponível. A malha geográfica e os valores numéricos definem a geometria. Barras, colunas e setores para pintar têm o interior branco. Os mapas de outros países ainda usam o litoral e os locais indicados.
+Barras, colunas e setores para pintar têm o interior branco. Mapas mudos da América do Sul, da África e do mundo usam a Natural Earth via world-atlas. Mapas de localização usam coordenadas e litoral. Para outros limites históricos ou administrativos sem base disponível, o aplicativo informa a limitação.
 
 ## Modelos e figuras
 
@@ -20,7 +28,7 @@ O DOCX da escola continua privado e serve de base para a exportação em Word. A
 
 No modo pedagógico, abra Criar atividade. Na quarta etapa, em Criar Imagem, escolha Imagens se necessárias, Mapas, gráficos e esquemas, Incluir imagens ou Sem imagem. No tema, indique quais figuras deseja e em quais questões. Em um guia, a figura acompanha a seção correspondente. A conversa permite baixar ou compartilhar cada figura. O PDF e o Word incorporam os arquivos. O professor pode conferir os dados e a posição das figuras na prévia antes de imprimir.
 
-A partir da versão 1.5.9, o cliente envia figures igual a 1. O servidor planeja até quatro figuras por material e solicita uma arte original ao serviço de imagens para cada uma, dentro do saldo disponível. As cenas são incorporadas em JPEG. Nos mapas, gráficos e esquemas, a ilustração ocupa a área do título. A área de dados é desenhada separadamente e o conjunto é incorporado como PNG. Os gráficos de barras, colunas, linhas e setores aceitam uma série de duas a oito categorias. Os mapas físicos usam o litoral de Natural Earth na escala 1:50 milhões por meio de world-atlas, d3-geo e topojson-client. São mapas didáticos sem inferência de fronteiras históricas. Revise as coordenadas e os valores propostos pela IA.
+Versões 1.5.9 e 1.6.0 usam figures igual a 1 sem workflow. O servidor mantém o fluxo anterior para esses clientes. Gráficos aceitam uma série de duas a oito categorias. A versão 1.6.1 preserva os índices originais das figuras ao ler conversas antigas.
 
 O servidor reserva o orçamento de arte uma única vez e mede as gerações bem-sucedidas. As imagens ficam na conversa da conta, separadas dos metadados do modelo. Um índice fixo mantém a associação com a questão mesmo que outra imagem falhe. Nesse caso, o aplicativo sinaliza a falha e conserva os dados técnicos ou a descrição da cena. Prévia, download e compartilhamento reutilizam as imagens. Uma versão anterior do aplicativo deve ser atualizada para visualizar conjuntos de figuras.
 

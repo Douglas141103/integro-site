@@ -44,6 +44,7 @@ async function composeSet(meta,sheet,loadLib,blob){
   const {composeFigure}=await loadLib('StudyArt')
   const result=[]
   for(const [i,p] of panels.entries()){
+   if(p.skip)continue
    const drawing=await composeFigure(p,bytes[i],lang,sheet)
    result.push({...drawing,index:i+1,before:anchorFor(p,sheet,i)})
   }

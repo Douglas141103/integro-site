@@ -19,7 +19,7 @@ export async function worksheetPictures(meta,sheet,blob){
 }
 function loadLib(lib){
  if(!scripts[lib])scripts[lib]=new Promise((ok,fail)=>{
-  const tag=document.createElement('script');tag.src=lib+'.js?v=160'
+  const tag=document.createElement('script');tag.src=lib+'.js?v=161'
   tag.onerror=()=>{delete scripts[lib];tag.remove();fail(Error(lib))}
   tag.onload=()=>window[lib]?ok(window[lib]):tag.onerror()
   document.head.append(tag)
