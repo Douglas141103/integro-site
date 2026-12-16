@@ -1,6 +1,6 @@
 // Supabase Edge Function • Integro Intelligence
 import {atlasPlan,atlasCount,locations,noModern,drawAtlas,drawParts} from './atlas.ts'
-import {readAcademic,higherRules,academicDocument,points} from './academic.ts'
+import {readAcademic,higherRules,academicDocument,points,unwrapUniversity,questionBlocks} from './academic.ts'
 import {euJPEG} from './euAsset.ts'
 const url=Deno.env.get('SUPABASE_URL')!, key=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, ai=Deno.env.get('OPENAI_API_KEY')
 const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'content-type','Access-Control-Allow-Methods':'POST, OPTIONS','Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}
@@ -848,6 +848,7 @@ async function schoolImages(p:Obj,res:Obj,panels:Obj[],meta:Obj,meter:ReturnType
 }
 
 async function ask(p:Obj,b:Obj){
+ b=unwrapUniversity(b)
  const deadline=Date.now()+127000
  const lang=b.lang
  const q=str(b.question,9000).trim(),guest=!p.token
@@ -871,8 +872,8 @@ async function ask(p:Obj,b:Obj){
  const res=await rpc('reserve',{...p,imageMode,amount:cap,mode:edu?'pedagogy':'chat'})
  if(res.err)return res
  const meter=newMeter()
- let model='',pending=false,planCost=0,planIn=0,planOut=0
- const settle=(cmd:string,data:Obj={})=>rpc(cmd,{...p,ticket:res.ticket,...meter.summary(),...(cmd==='fail'&&pending?{amount:cap}:{}),model,planCost,planIn,planOut,...data})
+ let model='',pending=false,uncertainLesson=false,planCost=0,planIn=0,planOut=0
+ const settle=(cmd:string,data:Obj={})=>rpc(cmd,{...p,ticket:res.ticket,...meter.summary(),...(cmd==='fail'&&(pending||uncertainLesson)?{amount:cap}:{}),model,planCost,planIn,planOut,...data})
  try{
   let answer='',picture
   const history:Obj[]=(guest&&Array.isArray(b.context)?b.context.slice(-3):res.context||[])
@@ -891,26 +892,37 @@ async function ask(p:Obj,b:Obj){
    const staged=edu&&b.edu?.workflow===2&&b.edu?.figures===1
    let attachments:Obj[]=[]
    const callLesson=async(plan:boolean,instructions:string,prompt:string,schema?:Obj)=>{
-    const chain:Route[]=(plan&&!schema?.properties.panels)||res.economy?['normal','mini','lite']:['hard','normal','mini','lite']
+    let retried=false
+    const chain:Route[]=plan||res.economy?['normal','mini','lite']:['hard','normal','mini','lite']
     for(const key of chain){
      const [id,ip,op]=models[key]
      const options:Obj={model:id,store:false,input:photo||!plan&&attachments.length?[{role:"user",content:[{type:"input_text",text:prompt},...(photo?[{type:"input_image",image_url:photo,detail:"auto"}]:[]),...(!plan?attachments:[])]}]:prompt,instructions:directions+instructions,max_output_tokens:plan?(schema?.properties.panels?4900:1250):(!guided?6500:Math.max(3200,550*spec.count))+(schema?.properties.panels?b.edu?.figures===1?2450:1400:0)+(schema?.properties.fills||schema?.properties.reading?1800:0)}
      if(!plan||schema)options.text={format:{type:'json_schema',name:plan?'plan':'material',schema:schema||worksheetSchema,strict:true}}
      if(key==='mini'||key==='lite')options.reasoning={effort:'low'}
-     pending=true
-     const ms=staged?Math.floor(Math.min(plan?42500:68000,deadline-Date.now()-1200)):plan?26000:70000
-     if(ms<2500){pending=false;throw Error('provider')}
-     const r=await open('responses',options,ms)
-     pending=false
+     const ms=Math.floor(Math.min(plan?(retried?18000:30000):staged?76000:70000,deadline-Date.now()-(plan?35000:2500)))
+     if(ms<2500)throw Error('provider')
+     let r
+     try{r=await open('responses',options,ms)}
+     catch(e){
+      uncertainLesson=true
+      console.warn('lesson_request_interrupted',plan?'plan':'document',id,ms,e instanceof Error?e.name:'error')
+      if(plan&&!retried&&deadline-Date.now()>43000){retried=true;continue}
+      throw e
+     }
      if(r.error){
       if(/moderation|policy|safety/.test(r.error))throw Error('safety')
       if([400,403,404].includes(r.status))continue
+      if(plan&&!retried&&(r.status===429||r.status>=500)){retried=true;continue}
       throw Error('provider')
      }
      const inc=r.usage?.input_tokens||0,out=r.usage?.output_tokens||0,cost=meter.record(plan?'plan':'document',id,r.usage,ip,op)
      if(plan){planCost+=cost;planIn+=inc;planOut+=out}else model=id
      const raw=extract(r)
-     if(!raw||r.status==='incomplete')throw Error('provider')
+     if(!raw||r.status==='incomplete'){
+      console.warn('lesson_incomplete',plan?'plan':'document',id,out)
+      if(plan&&!retried&&deadline-Date.now()>43000){retried=true;continue}
+      throw Error('provider')
+     }
      return raw
     }
     throw Error('provider')
@@ -933,7 +945,8 @@ async function ask(p:Obj,b:Obj){
     if(guided&&spec.paper?.useSource===true&&!active?.data?.visual)throw Error('missing')
     const grade=guided?spec.grade:str(opts.grade,80)||active?.data.grade||''
     const noArtwork=/\b(?:sem|nao (?:use|incluir|inclua|coloque)) (?:nenhum[a]? |usar )?(?:imagens|imagem|figuras?|ilustrac(?:ao|oes))\b|\b(?:without (?:any )?(?:images?|pictures?)|sin (?:imagenes|ilustraciones)|ohne bilder)\b/.test(clean([q,guided?spec.topic:''].join(' ')))
-    const style=noArtwork?'no':opts.art==='panels'?'panels':opts.art==='yes'?'yes':opts.art==='no'?'no':'auto'
+    const quietAcademic=academic?.count&&opts.art==='auto'&&!/\b(?:imagens?|figuras?|graficos?|diagramas?|mapas?|ilustrac\w+|desenhos?|esquemas?|figures?|images?|charts?|graphs?|bilder|abbildungen|graficas?)\b/.test(clean(q))
+    const style=noArtwork||quietAcademic?'no':opts.art==='panels'?'panels':opts.art==='yes'?'yes':opts.art==='no'?'no':'auto'
     const request=clean([q,guided?spec.topic:''].join(' '))
     const brazil=/\b(?:brasil|brasileir\w+|brazil)\b/.test(request)&&/\b(?:regioes|estados|ufs|unidades federativas|divisao regional|limites estaduais)\b/.test(request)
     const paint=paintWords.test(request)&&!/sem (?:pintar|colorir)|nao (?:pinte|pintar|colorir)/.test(request)
@@ -968,7 +981,8 @@ async function ask(p:Obj,b:Obj){
     const director=core+planningRules+
      (eu&&cartographic?' A camada eu27 está disponível e será fornecida pelo aplicativo. Planeje um único mapa com nodes vazio, art vazio e before na questão de pintura. '+(customEU?euDirections:describeEU(designEU({},'',false,paint))):'')+
      ' Quando a atividade for livre, sem número de questões definido nos detalhes, use before=0. Para pedido de atividade guiada produza exatamente a quantidade de steps solicitada. Respeite o tipo de recurso exigido. '+JSON.stringify(requirements)
-    const plan=JSON.parse(await callLesson(true,pipeline?director:task,source,pipeline?planSchema:analysisFormat))
+    const concise=' Seja conciso. Limite outline a 90 palavras e cada etapa a 12 palavras. Não redija enunciados nem resoluções nesta etapa. Deixe dados visuais dispensáveis vazios.'
+    const plan=JSON.parse(await callLesson(true,(pipeline?director:task)+concise,source,pipeline?planSchema:analysisFormat))
     const type=which==='auto'?typeOfMaterial(plan.type):which
     const suggested=Number.isInteger(plan.template)&&plan.template>=1?pool[plan.template-1]:null
     const picked=active||personal(type)
@@ -1044,6 +1058,7 @@ async function ask(p:Obj,b:Obj){
       }catch(e){
        if(!(e instanceof Error)||!['mapCoverage','visualMismatch'].includes(e.message))throw e
        coverageFailure=coverageFailure||e.message==='mapCoverage'
+       console.warn('lesson_assets_rejected',e.message,attempt,guided?spec.count:0,inputPlan.steps?.length,inputPlan.panels?.length)
        if(attempt||coverageFailure&&noModern.test(request))throw Error(coverageFailure?'mapCoverage':'visualMismatch')
        const hint=locations(request).map(code=>({code,subdivisions:atlasCount(code)}))
        inputPlan=JSON.parse(await callLesson(true,director+' Reveja os recursos rejeitados ('+e.message+'). Territórios reconhecidos: '+JSON.stringify(hint)+'. Se o pedido é um país com divisões atuais use atlas, admin1, units e groups vazios para obter todas as unidades. Se é um conjunto de países, revise os ISO alfa-3. Mantenha limites históricos ou temáticos somente quando disponíveis. Corrija a sequência e os recursos. Use a quantidade exata de questões. '+(guided?'Numere before de 1 a '+spec.count+'.':'Use before 0.'),source,planSchema))
@@ -1130,7 +1145,32 @@ async function ask(p:Obj,b:Obj){
      const itemRules=' Escreva em title o tema sem o tipo de material. Em intro identifique curso, disciplina, período e tempo quando fornecidos, mais orientações para o estudante. Gere exatamente '+academic.count+' itens em items. Formato '+academic.layout+' ('+spaceText[academic.layout!]+'). Para mixed, combine choice e pelo menos um item lines ou math. Em prompt coloque o enunciado completo com dados suficientes. Quando necessário, inclua os marcadores de figura antes do enunciado correspondente. Não acrescente numeração, valores, campos de resposta, pistas, soluções ou comentários ao texto do estudante. Use space=lines para resposta aberta, math para cálculo, choice para múltipla escolha. Em choice inclua quatro opções distintas sem rótulos em choices, uma única correta e distratores plausíveis. Nos demais itens choices deve ser vazio. '+
       (includeKey?'No campo solution de cada item inclua resposta comentada concisa, letra correta quando cabível e critérios para respostas abertas. Até 500 caracteres por solução. ':'')+
       (distribution?'Os pesos individuais na ordem são '+distribution+'. O sistema já os imprimirá. ':'')
-     for(let attempt=0;attempt<2;attempt++){
+     if(academic.count>=9&&!draw&&!photo){
+      // All sections share one plan, one reservation and one final answer.
+      const total=academic.count
+      const blocks=questionBlocks(total)
+      const results=await Promise.allSettled(blocks.map(async({start,end})=>{
+       const count=end-start+1
+       const local={...academic,count,cents:undefined}
+       const rules=itemRules.replace('Gere exatamente '+total+' itens','Gere exatamente '+count+' itens')+
+        ' Você escreve apenas as questões '+start+' a '+end+' de um total de '+total+'. A quantidade do pedido é global. Devolva só os '+count+' itens do bloco, na ordem, sem numeração. Respeite os temas e a progressão de dificuldade do planejamento inteiro. '+
+        (start===1?'Comece pelos fundamentos e aplicações iniciais do primeiro tópico. A introdução deve servir à atividade inteira.':end===total?'Trabalhe os tópicos finais com síntese e aplicações integradas.':'Faça a transição entre os temas com aplicações intermediárias.')+
+        ' Confira os cálculos, garanta uma única alternativa correta e evite exercícios repetidos. Não mencione blocos no documento.'
+       for(let trial=0;trial<2;trial++){
+        const raw=await callLesson(false,baseRules+rules+drawingRules+(trial?' Confira quantidade, alternativas e formato deste bloco.':''),assignment,taskSchema)
+        const data=JSON.parse(raw)
+        if(academicDocument(local,data,includeKey,lang))return data
+        console.warn('lesson_block_rejected',start,end,data.items?.length)
+       }
+       throw Error('provider')
+      }))
+      const parts=results.map(result=>{if(result.status==='rejected')throw result.reason;return result.value})
+      const data={...parts[0],items:parts.flatMap(part=>part.items)}
+      const composed=academicDocument(academic,data,includeKey,lang)
+      if(!composed)throw Error('provider')
+      parsed=composed
+      answer=composed.document
+     }else for(let attempt=0;attempt<2;attempt++){
       const raw=await callLesson(false,baseRules+itemRules+drawingRules+(attempt?' Confira quantidade, formatos, soluções solicitadas e figuras.':''),assignment,format(taskSchema))
       const data=JSON.parse(raw)
       const composed=academicDocument(academic,data,includeKey,lang)
@@ -1296,6 +1336,7 @@ async function ask(p:Obj,b:Obj){
   if(state.err)throw Error('db')
   return {...state,answer,model,picture,kind,worksheet,teaching}
  }catch(e){
+  if(edu)console.warn('lesson_failed',academic?.kind||kind,academic?.count||spec?.count||0,e instanceof Error?e.name:'error',Date.now()-deadline+127000)
   await settle('fail',{thread:null}).catch(()=>{})
   if(e instanceof Error&&['mapCoverage','visualMismatch','missingArt'].includes(e.message))return {err:e.message}
   return {err:e instanceof Error&&e.message==='safety'?'safety':'provider'}

@@ -566,7 +566,7 @@ Abrangência do plano|Alcance del plan|Planungsumfang|Plan scope
 Duração ou carga horária|Duración o carga horaria|Dauer oder Zeitumfang|Duration or contact hours
 Ex. 60 horas em 15 semanas|Ej. 60 horas en 15 semanas|Z. B. 60 Stunden in 15 Wochen|E.g. 60 hours over 15 weeks
 Ex. 90 minutos|Ej. 90 minutos|Z. B. 90 Minuten|E.g. 90 minutes
-Questões (1 a 15)|Preguntas (1 a 15)|Aufgaben (1 bis 15)|Questions (1 to 15)
+Questões (1 a 16)|Preguntas (1 a 16)|Aufgaben (1 bis 16)|Questions (1 to 16)
 Formato das questões|Formato de preguntas|Aufgabentyp|Question format
 Dificuldade|Dificultad|Schwierigkeit|Difficulty
 Pontuação total|Puntuación total|Gesamtpunktzahl|Total points

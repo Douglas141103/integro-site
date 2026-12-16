@@ -2,7 +2,7 @@
 
 ## Ensino superior na versão web
 
-O atalho Ensino superior aparece na tela inicial e ao criar uma atividade ou um planejamento. O formulário cobre graduação, especialização, mestrado e doutorado. Ele usa o modo pedagógico com modelo acadêmico próprio, sem sobrescrever o modelo de educação básica. O docente escolhe plano de aula, unidade ou semestre, atividade, prova ou teste. Em provas e testes a pontuação é distribuída em centésimos e o eventual resto é atribuído às primeiras questões. O gabarito é opcional e fica separado do texto do estudante.
+O atalho Ensino superior aparece na tela inicial e ao criar uma atividade ou um planejamento. O formulário cobre graduação, especialização, mestrado e doutorado. Ele usa o modo pedagógico com modelo acadêmico próprio, sem sobrescrever o modelo de educação básica. O docente escolhe plano de aula, unidade ou semestre, atividade, prova ou teste. O formulário aceita de 1 a 16 questões. Em listas longas sem figuras ou anexos, o servidor reúne os blocos sob um plano único e verifica a numeração, o formato e o total antes de salvar. O reenvio mantém as opções do formulário acadêmico. Em provas e testes a pontuação é distribuída em centésimos e o eventual resto é atribuído às primeiras questões. O gabarito é opcional e fica separado do texto do estudante.
 
 O servidor aceita o campo opcional edu.academic. Os clientes anteriores podem indicar a etapa e a modalidade no pedido. O APK 1.6.2 contém os menus anteriores.
 

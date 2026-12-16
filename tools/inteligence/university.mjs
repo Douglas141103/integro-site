@@ -44,7 +44,7 @@ export function universityForm({panel,modal,esc,tr,select,figures,seed,submit}){
   '<label><span id="uniDuration" class="raw"></span><input name="duration" maxlength="100" value="'+esc(seed.duration||'')+'"></label></div>'+
   '<fieldset id="uniItems"><div class="uniPair">'+choose('Formato das questões','layout',formats,'mixed')+
    choose('Dificuldade','level',options(['Fácil','Intermediária','Desafiadora','Progressiva']),'Intermediária')+'</div>'+
-   '<div class="uniPair"><label>Questões (1 a 15)<input required type="number" inputmode="numeric" name="count" min="1" max="15" step="1" value="5"></label>'+
+   '<div class="uniPair"><label>Questões (1 a 16)<input required type="number" inputmode="numeric" name="count" min="1" max="16" step="1" value="5"></label>'+
    '<label id="uniScore">Pontuação total<input required type="number" inputmode="decimal" name="points" step="0.01" min="0.01" max="1000" value="10"></label></div>'+
    '<label class="checkline"><input type="checkbox" name="key" checked>Gabarito em arquivo separado</label></fieldset>'+
    figures('no')+'<small>A geração usa tokens do saldo.</small><button type="submit" class="primary">Gerar material</button></form>')
@@ -72,8 +72,33 @@ export function universityForm({panel,modal,esc,tr,select,figures,seed,submit}){
   }
   if(!f.reportValidity())return
   const v=Object.fromEntries([...new FormData(f)].map(([k,val])=>[k,val.trim()]))
-  submit(universityRequest({...v,label:types[v.kind],description:hints[v.kind],format:formats[v.layout],key:el.key.checked},tr))
+  const draft={...v,key:el.key.checked}
+  submit({...universityRequest({...draft,label:types[v.kind],description:hints[v.kind],format:formats[v.layout]},tr),draft})
  }
+ for(const key of ['degree','scope','layout','level','count','points','art']){
+  if(seed[key]!==undefined)el[key].value=seed[key]
+ }
+ if(typeof seed.key==='boolean')el.key.checked=seed.key
  update()
  modal.scrollTop=0
+}
+
+export function readUniversityActivity(text,tr){
+ if(typeof text!=='string')return null
+ const lines=text.trim().split(/\r?\n/)
+ const first=lines[0].split(' · ')
+ const pos=first.indexOf(tr('Ensino superior'))
+ if(pos<1||first[pos-1]!==tr('Atividade'))return null
+ const degree=['Graduação','Especialização','Mestrado','Doutorado'].find(v=>tr(v)===first[pos+1])
+ const i=lines.findIndex(v=>v.startsWith(tr('Quantas questões?')+' '))
+ const [course,subject]=(lines[1]||'').split(' / ')
+ if(!degree||!course||!subject||i<4)return null
+ const [n,format,diff]=lines[i].slice(tr('Quantas questões?').length).trim().split(' · ')
+ const formats={mixed:'Mista',choice:'Múltipla escolha',math:'Cálculos',lines:'Respostas abertas'}
+ const layout=Object.keys(formats).find(k=>tr(formats[k])===format)
+ const level=['Fácil','Intermediária','Desafiadora','Progressiva'].find(k=>tr(k)===diff)
+ if(!layout||!level||!Number.isInteger(+n)||+n<1||+n>16)return null
+ const prefix=tr('Duração ou carga horária')+' · '
+ return {kind:'activity',degree,term:first.slice(pos+2).join(' · '),course,subject,topic:lines.slice(2,i-1).join('\n'),
+  count:+n,layout,level,key:lines.includes(tr('Gabarito em arquivo separado')),duration:lines.find(s=>s.startsWith(prefix))?.slice(prefix.length)}
 }

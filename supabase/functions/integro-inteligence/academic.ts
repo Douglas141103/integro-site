@@ -5,7 +5,7 @@ export function readAcademic(v:Row, type:string):Academic|null {
  if(!v||typeof v!=='object'||!['plan','activity','exam','quiz'].includes(v.kind)||
     (v.kind==='quiz'?'exam':v.kind)!==type)return null
  if(v.kind==='plan')return {kind:'plan'}
- if(!Number.isInteger(v.count)||v.count<1||v.count>15||
+ if(!Number.isInteger(v.count)||v.count<1||v.count>16||
     !['mixed','choice','lines','math'].includes(v.layout)||v.count===1&&v.layout==='mixed')return null
  if(v.kind==='activity')return {kind:v.kind,count:v.count,layout:v.layout}
  if(!Number.isInteger(v.cents)||v.cents<v.count||v.cents>100000)return null
@@ -68,4 +68,28 @@ export function academicDocument(a:Academic,d:Row,withKey:boolean,lang:string){
  const document=out.join('\n\n'),key=answers.join('\n\n')
  if(document.length>29000||key.length>11000)return null
  return {document,key}
+}
+
+// Old clients could wrap an already formatted university brief in a second
+// worksheet. Match only that exact format, not a teacher's free-form request.
+export function unwrapUniversity(body:Row){
+ if(body.mode!=='pedagogy'||body.edu?.academic||typeof body.question!=='string')return body
+ const guided=body.file==='activity'
+ const text=guided?body.worksheet?.topic:body.question
+ if(typeof text!=='string')return body
+ const q=text.trim().replace(/^(?:Atividade \d+ · )+(?=Atividade · Ensino superior · )/i,'')
+ if(!/^Atividade · Ensino superior · (Graduação|Especialização|Mestrado|Doutorado)\b/iu.test(q))return body
+ const details=q.match(/^Quantas questões\? (\d{1,2}) · (Mista|Múltipla escolha|Respostas abertas|Cálculos) · (Fácil|Intermediária|Desafiadora|Progressiva)[ \t]*\r?$/mi)
+ if(!details||!q.includes('Aplicação prática com situações da área e critérios de entrega.'))return body
+ const layout=details[2]==='Mista'?'mixed':details[2]==='Múltipla escolha'?'choice':details[2]==='Cálculos'?'math':'lines'
+ const question=q.replace(/\r?\n[^\n]* · \d+ (?:questões|questão)\s*$/i,'')
+ const grade=question.split('\n')[0].split(' · ').slice(1).join(' · ').trim().slice(0,80)
+ const art=body.edu?.art||'no'
+ return {...body,file:'',worksheet:undefined,question,edu:{...body.edu,type:'activity',art,grade,
+  modelId:undefined,preset:undefined,noTemplate:true,key:question.includes('Gabarito em arquivo separado'),
+  academic:{kind:'activity',count:Number(details[1]),layout},school:body.worksheet?.paper?.school||body.edu?.school||''}}
+}
+export function questionBlocks(count:number){
+ const n=Math.ceil(count/6)
+ return Array.from({length:n},(_,i)=>({start:Math.floor(count*i/n)+1,end:Math.floor(count*(i+1)/n)}))
 }

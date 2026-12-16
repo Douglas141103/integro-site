@@ -1,4 +1,4 @@
-import {universityForm} from './university.mjs'
+import {universityForm,readUniversityActivity} from './university.mjs'
 import {restoreMap} from './legacyMaps.js'
 import {fromSource,styleModel,useFlow,profileOf} from './styleFlow.js'
 import {activeLayout,intersect} from './structural.js'
@@ -725,19 +725,20 @@ function clearChat(){
  if(user&&threads.length)recents(threads)
 }
 modal.addEventListener('close',()=>{if(!modal.open)stopPreview()})
-function openUniversity(){
+function openUniversity(retry){
  if(!user)return authForm('login')
  const plan=modal.querySelector('#planWizard')
  const lesson=modal.querySelector('#lesson')
- const seed={kind:plan?'plan':lesson?'activity':'plan',topic:plan?.elements.topic.value??lesson?.querySelector('textarea')?.value??field.value,subject:plan?.elements.subject.value,school:plan?.elements.school.value,duration:plan?.elements.period.value}
- universityForm({panel,modal,esc,tr,select:settingsSelect,figures:figureOptions,seed,submit:({question,options})=>{
+ const topic=plan?.elements.topic.value??lesson?.querySelector('textarea')?.value??field.value
+ const seed=retry||readUniversityActivity(topic,tr)||{kind:plan?'plan':lesson?'activity':'plan',topic,subject:plan?.elements.subject.value,school:plan?.elements.school.value,duration:plan?.elements.period.value}
+ universityForm({panel,modal,esc,tr,select:settingsSelect,figures:figureOptions,seed,submit:({question,options,draft})=>{
   if(active||!loaded)return toast('Aguarde a resposta atual.')
   modal.close()
   mode(true)
   selectFile()
   setImage(false)
   fieldOfChat(question)
-  send({preventDefault(){}},options)
+  send({preventDefault(){}},options,draft)
  }})
 }
 function universityLink(){
@@ -1001,6 +1002,7 @@ function rememberPaper(paper,id){
  if(id)put('sheet.'+owner+'.'+id,JSON.stringify(paper))
 }
 function tutor(seed={}){
+ if(user&&readUniversityActivity(seed.topic,tr))return openUniversity(readUniversityActivity(seed.topic,tr))
  lastScope='activity'
  const d=current('activity')?.data
  seed={...(d?.count?{count:d.count}:{}),...(d?.level?{level:d.level}:{}),...(d?.layout?{layout:d.layout}:{}),...seed}
@@ -1413,13 +1415,14 @@ async function showThread(id,before,pictureId){
 function setActive(v){
  active=v;$('#send').disabled=v;field.readOnly=v;$$('.tools button').forEach(b=>b.disabled=v)
 }
-async function send(e,override=null){
+async function send(e,override=null,academicDraft=null){
  e.preventDefault()
  let q=field.value.trim()
  if(!q){field.focus();return}
  if(active||!loaded)return
  if(!user&&token)return toast('Aguarde a conexão com sua conta.')
  if(usage?.balance===0){setActive(true);try{const d=await call('status').catch(()=>null);if(d)state(d);if(!usage?.balance)return meter()}finally{setActive(false)}}
+ if(!override&&!image&&user&&readUniversityActivity(q,tr))return openUniversity(readUniversityActivity(q,tr))
  if(!override&&!fileKind&&!image&&edu&&(prefs.type==='plan'||prefs.type==='auto'&&/\b(?:planejamentos?|plano de aula|lesson plan|plan de clase|unterrichtsplan)\b/i.test(q))&&q.length<=1800)return planner({topic:q})
  if(!override&&!activityDraft&&!image&&edu&&['','pdf','docx'].includes(fileKind||'')&&current('activity')?.data.visual&&(prefs.type==='activity'||prefs.type==='auto'&&/\b(?:atividades?|lista de exerc[ií]cios|avaliaç(?:ão|ões)|prova|worksheet|actividad|arbeitsblatt)\b/i.test(q))&&q.length<=600)return tutor({topic:q})
  if(!override&&!fileKind&&!image&&edu&&(prefs.type==='activity'||prefs.type==='auto'&&/^(?:atividades?|lista de exerc[ií]cios|worksheet|actividad|arbeitsblatt)\b/i.test(q)))return tutor({topic:q.slice(0,600)})
@@ -1449,6 +1452,7 @@ async function send(e,override=null){
  }catch(err){
   if(epoch===gen){
    phase.remove();box.remove();setPhoto(pic);fieldOfChat(q)
+   if(academicDraft&&user&&err.message!==errors.quota&&err.message!==errors.member)openUniversity(academicDraft)
    if(!log.children.length){app.classList.remove('chat');stopGlobe=globe($('#earth'))}
    if(err.message===errors.member)authForm('signup',err.message)
    else toast(err.message)
