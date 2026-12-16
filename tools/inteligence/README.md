@@ -1,5 +1,19 @@
 # Integro Intelligence 1.6.2
 
+## Planejamento de figuras por atividade
+
+O planejador informa em goal a ação esperada do estudante, os elementos indispensáveis e as áreas que devem permanecer livres. Cada recurso tem um índice de questão. O editor recebe as imagens prontas, os dados e a sequência de ensino. Se o plano de recursos falhar na validação, o servidor solicita uma revisão antes de criar as ilustrações. O pedido de uma revisão do texto reutiliza as imagens.
+
+O tipo atlas usa geometrias da Natural Earth e admite dois níveis. admin1 seleciona as subdivisões disponíveis pelo código alfa-3 do país. countries recebe uma lista de códigos alfa-3. As divisões são projetadas em conjunto e os números são ancorados no interior de cada polígono. Algumas unidades pequenas podem ter ampliações. A legenda pode exibir nomes, grupos ou campos em branco. Os grupos devem formar uma partição completa, sem repetir unidades. A base não cobre todos os períodos históricos, biomas, municípios ou divisões administrativas atuais. Os limites são generalizados e podem divergir das convenções oficiais. Confira a prévia e a data do material didático.
+
+O tipo parts admite círculos, barras e grades com partes iguais. Os desenhos livres usam a geração de imagens. A composição geométrica não reserva créditos de ilustração. O planejamento e a leitura das imagens pelo editor são medidos normalmente. Os JPEGs usam o campo de imagem compatível com a versão 1.6.2.
+
+### Atualização da base
+
+Use Python com pyshp, Shapely 2.2 e GEOS 3.14, a camada [Natural Earth Admin 1 de 10m](https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-admin-1-states-provinces/) e a [Admin 0 de 50m](https://www.naturalearthdata.com/downloads/50m-cultural-vectors/50m-admin-0-countries-2/). Esta compilação usa Admin 1 v5.1.1 e registra 212 recortes com mais de uma divisão. Camadas pequenas sem código ISO podem ser omitidas quando as unidades com código cobrem ao menos 99,9% da área original. Os arquivos compactados são abertos sob demanda.
+
+No diretório da função, execute python ../../../tools/inteligence/buildAtlas.py caminho_admin1.shp caminho_admin0.shp. Para refazer o alfabeto com Pillow e DejaVu Sans, execute python ../../../tools/inteligence/buildLetters.py. Publique index.ts, euAsset.ts, atlas.ts, atlasPack.ts, letters.ts e encoder.js no mesmo pacote. As licenças estão em THIRD_PARTY.txt ao lado dos arquivos de origem. Verifique com deno check index.ts e, em tools/inteligence, node --test figures.test.mjs tokens.test.mjs.
+
 ## Atividades sobre a União Europeia
 
 No site e no Android 1.6.2, a API projeta o mapa da UE junto com as questões. O campo cartography informa o título, os países de comparação, as siglas e o tipo de legenda. O servidor valida as escolhas e entrega ao editor o conteúdo que será desenhado. Uma falha de revisão permite outra tentativa de montagem com as mesmas imagens. Para a tarefa comum de colorir os membros e os países de comparação, o servidor já conhece a resposta e associa o enunciado à legenda.

@@ -286,3 +286,78 @@ test('Mapa mudo, sem legenda e sem siglas respeita o pedido mesmo se o modelo su
  assert.equal(map.compare.length,5)
  assert.equal(r.images.length,0)
 })
+
+const ausText='Faça uma atividade sobre a divisão do mapa político da Austrália e suas regiões crie mapas para que o aluno pinte com legendas'
+const aus={...v2(ausText,6),worksheet:{...europeAsk.worksheet,topic:ausText,count:6}}
+const objective={actionForStudent:'Colorir cada território e montar a legenda.',mustShow:'Divisões territoriais com limites fechados.',leaveBlank:'Área interna de cada unidade e quadrados da legenda.'}
+const admin=(country,title,before=1)=>({...hist,layer:'atlas',before,title,goal:objective,geography:{level:'admin1',country,units:[],labels:'numbers',legend:'names',groups:[]}})
+const planAU={steps:['Pintar o mapa e a legenda','Localizar','Comparar','Identificar','Descrever','Argumentar'],panels:[admin('AUS','Austrália · Estados e territórios')]}
+const finalAU=[exerciseItem('Pinte o mapa e complete a legenda.'),...euItems.slice(1,6)]
+test('O pedido literal sobre a Austrália recebe oito áreas, uma ampliação e a imagem que o editor viu',async()=>{
+ for(const panels of [planAU.panels,[],[{...hist,title:'Mapa indisponível',layer:'missing'}]]){
+  const r=await exercise({q:aus,draft:{...planAU,panels},final:finalAU})
+  assert.equal(r.res.err,undefined)
+  assert.equal(r.res.worksheet.items.length,6)
+  assert.deepEqual(r.events,['plan','assemble'])
+  const [p]=r.res.teaching.panels
+  assert.equal(p.kind,'scene')
+  assert.equal(p.country,'AUS')
+  assert.equal(p.units.filter(u=>u.type==='State').length,6)
+  assert.equal(p.units.filter(u=>u.type==='Territory').length,2)
+  assert.equal(p.legendEntries.length,8)
+  assert.ok(p.enlarged.includes(p.units.find(u=>u.id==='AU-ACT').number))
+  const [jpeg]=unpackFigures([p],r.res.picture)
+  assert.ok(jpeg.startsWith('/9j/')&&jpeg.length>100000)
+  assert.equal(r.calls[1].input[0].content[1].text.startsWith('Figura 1.'),true)
+  assert.equal(r.calls[1].input[0].content[2].image_url,'data:image/jpeg;base64,'+jpeg)
+  assert.equal(r.finish.artCost+r.holds,0)
+ }
+})
+test('O mesmo projeto aceita outros países, grupos de países e legenda a preencher',async()=>{
+ for(const [id,name,n] of [['CAN','Canadá',13],['DEU','Alemanha',16],['MEX','México',32],['JPN','Japão',47]]){
+  const r=await exercise({q:v2('Mapa político para pintar com legenda em branco do '+name),draft:{steps:['Pintar'],panels:[admin(id,name)]},final:[finalAU[0]]})
+  const [panel]=r.res.teaching.panels
+  assert.equal(panel.units.length,n)
+  assert.equal(panel.country,id)
+  assert.deepEqual(panel.legendEntries,Array(n).fill(''))
+ }
+ const c=admin('','Países do Cone Sul')
+ c.geography={level:'countries',units:['ARG','URY','CHL'],groups:[],labels:'numbers',legend:'names'}
+ const r=await exercise({q:v2('Mapa para colorir Argentina, Chile e Uruguai'),draft:{steps:['Pintar'],panels:[c]},final:[finalAU[0]]})
+ assert.equal(r.res.teaching.panels[0].units.length,3)
+})
+test('Cada imagem se mantém junto à questão e usa as divisões e as restrições planejadas',async()=>{
+ const fraction={kind:'parts',before:2,form:'circle',columns:8,rows:1,copies:1,title:'Frações',action:'paint',art:'',goal:{...objective,mustShow:'Oito partes iguais'}}
+ const s={...scene,before:1,goal:{actionForStudent:'Localizar o porto.',mustShow:'Um cais visto de frente',leaveBlank:'Céu sem nuvens'}}
+ const r=await exercise({q:v2('Desenho de um porto e uma fração para pintar',2),draft:{steps:['Observar','Pintar'],panels:[s,fraction]},final:[exerciseItem('Localize o cais.'),exerciseItem('Pinte três das oito partes.') ]})
+ assert.deepEqual(r.events,['plan','image','assemble'])
+ assert.match(r.images[0].prompt,/Um cais visto de frente/)
+ assert.match(r.images[0].prompt,/Céu sem nuvens/)
+ const panels=r.res.teaching.panels
+ assert.deepEqual(panels.map(p=>p.before),[1,2])
+ const photos=unpackFigures(panels,r.res.picture)
+ assert.equal(photos[0],jpeg(2));assert.ok(photos[1].startsWith('/9j/'))
+ assert.equal(panels[1].columns,8)
+ assert.equal(r.calls[1].input[0].content.filter(c=>c.type==='input_image').length,2)
+})
+test('O editor não pode trocar as áreas por pontos ou sugerir legenda ausente',async()=>{
+ const r=await exercise({q:aus,draft:planAU,final:[exerciseItem('Pinte os marcadores e complete a legenda.'),...finalAU.slice(1)]})
+ assert.equal(r.res.err,'visualMismatch')
+ assert.equal(r.finish,undefined)
+ assert.equal(r.images.length,0)
+})
+test('Uma atividade de ciências sobre estados físicos não precisa de mapa político',async()=>{
+ const image={...scene,before:1,title:'Água',art:'Gelo, água em copo e evaporação.',action:'paint',goal:{mustShow:'Gelo e água separadamente',leaveBlank:'Gelo e copo',actionForStudent:'Colorir'}}
+ const r=await exercise({q:v2('Desenho para pintar os estados físicos da água'),draft:{steps:['Pintar'],panels:[image]},final:[exerciseItem('Pinte o gelo.')]})
+ assert.equal(r.res.err,undefined)
+ assert.deepEqual(r.events,['plan','image','assemble'])
+ assert.equal(r.res.teaching.panels[0].kind,'scene')
+})
+test('A seleção geográfica exige códigos válidos e grupos sem sobreposição',async()=>{
+ const p=admin('AUS','Austrália')
+ p.geography.groups=[{label:'A',units:['AU-VIC','AU-ACT']},{label:'B',units:['AU-VIC','AU-NT']}]
+ const r=await exercise({q:aus,draft:{...planAU,panels:[p]},final:finalAU})
+ assert.deepEqual(r.events,['plan','plan'])
+ assert.equal(r.res.err,'mapCoverage')
+ assert.equal(r.finish,undefined)
+})

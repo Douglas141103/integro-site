@@ -243,7 +243,7 @@ export async function composeFigure(p,photo,lang='pt-BR',sheet){
   im=new Image()
   im.src='data:image/jpeg;base64,'+photo
   await im.decode()
-  if(p.kind==='scene')return {...base,width:im.naturalWidth,height:im.naturalHeight,data:photo}
+  if(p.kind==='scene')return {...base,printMap:p.layer==='atlas',width:im.naturalWidth,height:im.naturalHeight,data:photo}
  }
  const br=mapOptions(p,sheet)
  if(br)return brazilMap(p,br,im)
