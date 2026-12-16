@@ -25,7 +25,7 @@ put('id',visitor)
 let token=get('session')||'',user=null,usage=null,thread=null,threads=[],context=[],active=false,image=false,photo='',toastTimer,gen=0,loaded=true
 let stopGlobe=globe($('#earth'))
 if(!proof&&!matchMedia('(prefers-reduced-motion:reduce)').matches)splash()
-const errors={modelLimit:'Você pode salvar até 35 modelos.',contact:'Confira o e-mail e a data de nascimento.',link:'O link expirou ou os dados não conferem.',mail:'Não foi possível enviar o link. Tente mais tarde ou use seu código.',pix:'Não foi possível consultar o Pix. Confira o histórico antes de tentar novamente.',pending:'Há um Pix em aberto. Aguarde a confirmação ou a expiração.',limitcost:'O limite de custo da franquia foi atingido.',quota:'Você usou a cota mensal deste recurso.',name:'Informe seu nome.',input:'Verifique os campos.',member:'Entre ou crie uma conta para usar este recurso.',fields:'Use de 3 a 32 caracteres no usuário e pelo menos 8 na senha (até 72 bytes).',login:'Usuário ou senha incorretos.',taken:'Este nome de usuário já está em uso.',code:'Verifique o usuário e o código de recuperação.',rate:'Muitas tentativas nesta rede. Tente mais tarde.',busy:'Há um pedido em andamento. Aguarde a conclusão.',session:'Sua sessão expirou. Entre novamente.',missing:'Conversa ou imagem indisponível.',length:'Sua mensagem ultrapassou o limite. Reduza o texto e tente outra vez.',photo:'Escolha uma imagem JPG, PNG ou WebP menor.',budget:'O limite compartilhado para este recurso foi atingido neste mês.',provider:'Não foi possível gerar a resposta. Tente de novo em instantes.',service:'O serviço está indisponível no momento. Tente novamente.',safety:'Esse pedido foi recusado. Tente outra descrição.',network:'Não foi possível conectar. Verifique sua internet e tente novamente.'}
+const errors={modelLimit:'Você pode salvar até 35 modelos.',contact:'Confira o e-mail e a data de nascimento.',link:'O link expirou ou os dados não conferem.',mail:'Não foi possível enviar o link. Tente mais tarde ou use seu código.',pix:'Não foi possível consultar o Pix. Confira o histórico antes de tentar novamente.',pending:'Há um Pix em aberto. Aguarde a confirmação ou a expiração.',price:'O preço mudou. Abra a recarga novamente.',quota:'Seus tokens acabaram.',name:'Informe seu nome.',input:'Verifique os campos.',member:'Entre ou crie uma conta para usar este recurso.',fields:'Use de 3 a 32 caracteres no usuário e pelo menos 8 na senha (até 72 bytes).',login:'Usuário ou senha incorretos.',taken:'Este nome de usuário já está em uso.',code:'Verifique o usuário e o código de recuperação.',rate:'Muitas tentativas nesta rede. Tente mais tarde.',busy:'Há um pedido em andamento. Aguarde a conclusão.',session:'Sua sessão expirou. Entre novamente.',missing:'Conversa ou imagem indisponível.',length:'Sua mensagem ultrapassou o limite. Reduza o texto e tente outra vez.',photo:'Escolha uma imagem JPG, PNG ou WebP menor.',budget:'O limite compartilhado para este recurso foi atingido neste mês.',provider:'Não foi possível gerar a resposta. Tente de novo em instantes.',service:'O serviço está indisponível no momento. Tente novamente.',safety:'Esse pedido foi recusado. Tente outra descrição.',network:'Não foi possível conectar. Verifique sua internet e tente novamente.'}
 function toast(text){
  const e=$('#toast');clearTimeout(toastTimer)
  if(modal.open){let a=$('#notice')||el('alert',modal);a.id='notice';a.role='alert';a.textContent=text;return}
@@ -165,7 +165,7 @@ function planner(seed={}){
  '<div class="twoFields">'+fieldRow('subject','Componente curricular',seed.subject,'Matemática')+fieldRow('grade','Série ou etapa',seed.grade||prefs.grade||pick?.grade,'8º ano',80)+'</div>'+
  fieldRow('period','Período ou duração',seed.period??src?.period,'Ex. 2 aulas de 50 minutos')+
  fieldRow('school','Nome da escola ou instituição de ensino',seed.school??(pick?.header||readPaper('last')?.school),'',150)+
- '<small>Gerar o planejamento usa 3 mensagens.</small><button class="primary">'+icon('sparkles')+'Gerar planejamento</button></form>')
+ '<small>O planejamento usa tokens do saldo.</small><button class="primary">'+icon('sparkles')+'Gerar planejamento</button></form>')
  modal.scrollTop=0
  const form=$('#planWizard')
  bindScope('plan',form,changed=>{
@@ -185,13 +185,22 @@ function planner(seed={}){
  }
 }
 
+const num=n=>Number(n||0).toLocaleString(lang)
+const percent=(value,base)=>Math.min(100,Math.max(0,100*value/base))
+function pc(value){
+ if(value>0&&value<.01)return '&lt;'+(.01).toLocaleString(lang)+'%'
+ if(value<100&&value>99.99)return '&gt;'+(99.99).toLocaleString(lang)+'%'
+ return value.toLocaleString(lang,{maximumFractionDigits:2})+'%'
+}
+const shade=p=>p>40?'#03704d':p>15?'#865300':'#bd3439'
 function usageDial(){
- const max=usage?Math.max(usage.used/Math.max(1,usage.limit),(usage.images||0)/Math.max(1,usage.maxImages||0)):0
- const pct=Math.min(100,Math.round(max*100))
- $('#count').textContent=usage?pct+'%':'—'
+ const pct=usage?percent(usage.balance,usage.limit):0
+ const label=usage?(pct>0&&pct<1?'<1%':Math.floor(pct)+'%'):'—'
+ $('#count').textContent=label
  $('#arm').style.transform='rotate('+(-90+pct*1.8)+'deg)'
- $('#count').style.color=pct<60?'#006943':pct<85?'#906000':'#bb3030'
- $('#meter').title=tr('Uso mensal')
+ $('#count').style.color=shade(pct)
+ $('#meter').title=tr('Saldo disponível')+' · '+label
+ $('#meter').setAttribute('aria-label',tr('Uso mensal')+' · '+tr('Saldo disponível')+' '+label)
 }
 function paintMode(){
  app.classList.toggle('pedagogy',edu)
@@ -204,7 +213,7 @@ function paintMode(){
  $('#modelsLink').title=selected?.data.name||tr('Meus modelos')
  $('#typeLabel').textContent=tr(kinds[prefs.type]||kinds.auto)
  $('#eduGrade').textContent=prefs.grade||selected?.data.grade||''
- $('#eduCost').textContent=tr('3 mensagens por documento')+' · '+tr(prefs.art==='no'?'Sem imagem':prefs.art==='yes'?'1 imagem':'Imagem se necessária')
+ $('#eduCost').textContent=tr('Uso por tokens')+' · '+tr(prefs.art==='no'?'Sem imagem':prefs.art==='yes'?'1 imagem':'Imagem se necessária')
  $('#eduCost').title=tr('Cada ilustração gerada usa uma imagem.')
  $('#eduCost').closest('div').hidden=!edu
  if(edu&&!fileKind)field.placeholder='Descreva o material para sua turma…'
@@ -235,7 +244,7 @@ async function syncModels(op='models',params={}){
 }
 const settingsSelect=(name,options,value)=>'<select name="'+name+'">'+Object.entries(options).map(([k,s])=>'<option value="'+k+'" '+(k===value?'selected':'')+'>'+esc(tr(s))+'</option>').join('')+'</select>'
 function configuration(){
- panel('Material pedagógico','<form id="pedForm"><label>Tipo de material'+settingsSelect('type',kinds,prefs.type)+'</label><label>Série ou etapa<input name="grade" maxlength="80" placeholder="Ex. 6º ano do Ensino Fundamental" value="'+esc(prefs.grade)+'"></label><label>Ilustração'+settingsSelect('art',{auto:'Imagem se necessária',yes:'Incluir ilustração',no:'Sem imagem'},prefs.art)+'</label><label class="checkline"><input type="checkbox" name="key" '+(prefs.key?'checked':'')+'>Gabarito em arquivo separado</label><small>Cada documento usa 3 mensagens. Cada ilustração gerada usa 1 imagem. Baixar novamente é grátis.</small><button class="primary">Aplicar</button></form>')
+ panel('Material pedagógico','<form id="pedForm"><label>Tipo de material'+settingsSelect('type',kinds,prefs.type)+'</label><label>Série ou etapa<input name="grade" maxlength="80" placeholder="Ex. 6º ano do Ensino Fundamental" value="'+esc(prefs.grade)+'"></label><label>Ilustração'+settingsSelect('art',{auto:'Imagem se necessária',yes:'Incluir ilustração',no:'Sem imagem'},prefs.art)+'</label><label class="checkline"><input type="checkbox" name="key" '+(prefs.key?'checked':'')+'>Gabarito em arquivo separado</label><small>Documentos e ilustrações usam o mesmo saldo. Baixar novamente é grátis.</small><button class="primary">Aplicar</button></form>')
  $('#pedForm').onsubmit=e=>{
   e.preventDefault()
   const f=new FormData(e.currentTarget)
@@ -368,6 +377,7 @@ function clearChat(){
  if(user&&threads.length)recents(threads)
 }
 function panel(title,content){
+ modal.scrollTop=0
  modal.innerHTML='<div class="pophead"><h2 id="modalTitle">'+esc(title)+'</h2>'+small('close','x','Fechar')+'</div>'+content
  if(!modal.open)modal.showModal()
 }
@@ -433,10 +443,33 @@ async function mail(purpose,data={}){
  panel('Confira seu e-mail','<p>Se os dados corresponderem, você receberá um link de uso único do Instituto. Abra-o em até 30 minutos. Confira também o spam.</p>'+btn('close','Entendi','','primary')+btn('recover','Usar código de recuperação','','link'))
 }
 function fieldOfChat(s){field.value=s;size()}
+const row=(label,value)=>'<div class="walletLine"><span>'+tr(label)+'</span><b>'+value+'</b></div>'
+const bundle=n=>'<b>'+num(n)+'</b> <span>tokens Integro</span>'
+function dialCard(balance,base,from){
+ const now=percent(balance,base),start=percent(from??balance,base)
+ const reserve=Math.max(0,balance-base),preview=from!==undefined
+ const dial=$('#meter .dial').cloneNode(true)
+ const arm=dial.querySelector('#arm')
+ arm.removeAttribute('id')
+ arm.setAttribute('style','transform-origin:40px 41px;transform:rotate('+(-90+now*1.8)+'deg)')
+ return '<section class="dialCard"><div class="walletHero">'+dial.outerHTML+
+ '<div><span>'+tr(preview?'Saldo após a recarga':'Saldo disponível')+'</span><strong style="color:'+shade(now)+'">'+
+ (preview?'<span class="before">'+pc(start)+' → </span>':'')+pc(now)+'</strong></div></div>'+
+ '<div class="walletBar"><i style="width:'+start+'%"></i><i style="width:'+Math.max(0,now-start)+'%"></i></div>'+
+ '<div class="walletTotal">'+bundle(balance)+'</div>'+
+ (reserve>0?'<div class="extraNote">'+row('Em reserva',num(reserve)+' · '+pc(100*reserve/base))+'<span>O que passar de 100% fica disponível na conta.</span></div>':'')+'</section>'
+}
 function meter(){
  if(!usage){load();return toast('Consultando o uso mensal…')}
- const meterRow=(label,used,max)=>'<div class="usageLine"><span>'+label+'</span><b>'+used+' / '+max+'</b></div><div class="bar"><div style="width:'+Math.min(100,100*used/max)+'%"></div></div>'
- panel('Uso mensal','<small class="dialHelp">O ponteiro mostra a maior porcentagem usada entre mensagens e imagens.</small><strong>'+(user?user.student?'Aluno do Instituto':'Conta gratuita':'Visitante')+'</strong>'+meterRow('Mensagens',usage.used,usage.limit)+(user?meterRow('Imagens',usage.images,usage.maxImages)+'<div class="credit"><small>Créditos comprados</small>'+bundle(usage.extraMessages||0,usage.extraImages||0,true)+'</div><small>Primeiro usamos a franquia gratuita. Ela renova no dia 1º, pelo horário de Manaus. Créditos comprados acumulam.</small>'+btn('shop','Recarregar','plus','primary')+btn('orders','Histórico de recargas','history')+(user.contact&&!user.student?btn('verify','Verificar matrícula','graduation-cap'):''):btn('signup','Criar conta gratuita','','primary')+btn('login','Já tenho uma conta','','link'))+'<small>O serviço tem limite mensal compartilhado. Créditos não usados permanecem na conta.</small>')
+ const u=usage
+ panel('Uso mensal',dialCard(u.balance,u.limit)+
+ '<div class="walletRows">'+row(user?'Franquia mensal gratuita':'Visitante',num(u.limit))+row('Franquia restante',num(u.freeTokens))+
+ (user?row('Saldo comprado',num(u.paidTokens)):'')+row('Tokens Integro usados no mês',num(u.spentTokens))+'</div>'+
+ (user?btn('shop','Recarregar','plus','primary')+'<small>Primeiro usamos a franquia gratuita. Ela renova no dia 1º, pelo horário de Manaus. Créditos comprados acumulam.</small>':btn('signup','Criar conta gratuita','','primary')+btn('login','Já tenho uma conta','','link'))+
+ '<details class="rawDetails"><summary>Como o consumo é calculado</summary><small>Texto, imagens e documentos usam o mesmo saldo. O custo depende do modelo e dos tokens de entrada e saída.</small>'+
+ row('Tokens de entrada',num(u.inputTokens))+row('Tokens de saída',num(u.outputTokens))+
+ '<small>Contagem da API neste mês, a partir da atualização. Um milhão de tokens Integro equivale a US$ 1 de uso de IA.</small></details>'+
+ (user?btn('orders','Histórico de recargas','history')+(user.contact&&!user.student?btn('verify','Verificar matrícula','graduation-cap'):''):''))
 }
 function account(){
  panel('Minha conta','<div class="row"><b class="avatar">'+esc(user.name[0].toUpperCase())+'</b><div class="elide"><strong>'+esc(user.name)+'</strong><small>@'+esc(user.handle)+'</small></div></div>'+
@@ -445,54 +478,101 @@ function account(){
  btn('meter','Uso mensal','message-circle')+btn('shop','Recarregar','plus')+btn('orders','Histórico de recargas','history')+btn('logout','Sair deste dispositivo','log-out')+btn('deleteAccount','Excluir conta','trash-2','listbtn danger'))
 }
 function about(){
- panel('Ajuda e privacidade','<p>O Intelligence escolhe o modelo e prepara uma descrição antes de criar a imagem. Toque no medidor para ver as cotas.</p><p>Visitantes não têm histórico salvo. O Instituto guarda os dados da conta e as conversas de usuários cadastrados. Fotos anexadas não ficam no histórico. Os pagamentos são processados pelo Asaas.</p><p>Esses dados servem para recuperar o acesso e conferir a matrícula. As mensagens e fotos são processadas pela OpenAI.</p>'+btn('testFiles','Testar arquivos','file-text')+btn('intro','Rever abertura','rotate-ccw')+'<a class="listbtn" href="licencas.txt" target="_blank" rel="noopener">Créditos e licenças '+icon('external-link')+'</a>')
+ panel('Ajuda e privacidade','<p>O Intelligence escolhe o modelo e prepara uma descrição antes de criar a imagem. Toque no medidor para ver seu saldo.</p><p>Visitantes não têm histórico salvo. O Instituto guarda os dados da conta e as conversas de usuários cadastrados. Fotos anexadas não ficam no histórico. Os pagamentos são processados pelo Asaas.</p><p>Esses dados servem para recuperar o acesso e conferir a matrícula. As mensagens e fotos são processadas pela OpenAI.</p>'+btn('testFiles','Testar arquivos','file-text')+btn('intro','Rever abertura','rotate-ccw')+'<a class="listbtn" href="licencas.txt" target="_blank" rel="noopener">Créditos e licenças '+icon('external-link')+'</a>')
 }
 const brl=n=>'R$ '+(n/100).toFixed(2).replace('.',',')
-function bundle(m,i,all=false){
- const unit=(n,key,name)=>'<span>'+icon(key)+'<b>'+n+'</b> '+tr(name).toLocaleLowerCase(lang)+'</span>'
- return '<div class="bundle">'+(m||all?unit(m,'message-square','Mensagens'):'')+(i||all?unit(i,'image','Imagens'):'')+'</div>'
+const priceFor=(tokens,t)=>Math.ceil(tokens*t.cents/t.base)
+const validQty=(value,t)=>Number.isSafeInteger(value)&&value>=t.min&&value<=t.max
+function forecast(tokens,t){
+ const after=usage.balance+tokens,added=Math.max(0,Math.min(tokens,t.base-usage.balance))
+ return dialCard(after,t.base,usage.balance)+
+ '<div class="fillNote">'+(added===tokens?'<span>Esta recarga vai encher</span> <b>'+pc(100*tokens/t.base)+'</b> <span>do medidor.</span>':
+   (added?'<span>Para completar o medidor</span> <b>'+pc(100*added/t.base)+'</b> · ':'')+'<span>Para a reserva</span> <b>'+pc(100*(tokens-added)/t.base)+'</b>')+'</div>'
 }
-async function shop(mode='combos',refresh=true){
+async function shop(mode='tokens'){
  if(!user)return authForm('signup')
- if(refresh||!shopData){
-  panel('Recarregar','<p id="busyShop">Carregando…</p>')
-  const mark=$('#busyShop')
-  shopData=await call('shop')
-  if(!mark.isConnected||!modal.open)return
- }
- const titles={mini:'Mini',essential:'Essencial',plus:'Plus',max:'Max'}
+ panel('Recarregar','<p id="busyShop">Carregando…</p>')
+ const mark=$('#busyShop')
+ const data=await call('shop')
+ if(!mark.isConnected||!modal.open)return
+ shopData=data
+ if(data.usage){usage=data.usage;usageDial()}
  const states={creating:'Gerando Pix…',pending:'Aguardando pagamento',paid:'Pagamento confirmado',expired:'Expirado',failed:'Falhou'}
  if(mode==='orders'){
-  panel('Histórico de recargas',btn('shop','Recarregar','plus','primary')+(shopData.orders.length?'<div class="orderlist">'+shopData.orders.map(o=>'<button class="pack" type="button" data-act="view" data-order="'+o.id+'"><div><small>'+new Date(o.created).toLocaleString(lang)+'</small>'+bundle(o.messages,o.images)+'<strong>'+states[o.status]+'</strong></div><b>'+brl(o.amount)+'</b></button>').join('')+'</div>':'<p>Nenhuma recarga ainda.</p>'))
+  panel('Histórico de recargas',btn('shop','Recarregar','plus','primary')+(data.orders.length?'<div class="orderlist">'+data.orders.map(o=>'<button class="pack" type="button" data-act="view" data-order="'+esc(o.id)+'"><div><small>'+new Date(o.created).toLocaleString(lang)+'</small>'+(o.tokens?bundle(o.tokens):'<span>Recarga anterior</span>')+'<strong>'+tr(states[o.status])+'</strong></div><b>'+brl(o.amount)+'</b></button>').join('')+'</div>':'<p>Nenhuma recarga ainda.</p>'))
   return
  }
- const selected=shopData.catalog.filter(c=>mode==='combos'?c.images&&c.messages:mode==='text'?!c.images:!c.messages)
- panel('Recarregar','<div class="tabs">'+[['combos','Combos'],['text','Mensagens'],['pictures','Imagens']].map(([id,label])=>btn('tab',label,'',mode===id?'chosen':'','data-tab="'+id+'"')).join('')+'</div><div class="offers">'+selected.map(c=>'<button type="button" class="pack '+(c.code==='plus'?'plus':'')+'" data-act="pack" data-pack="'+c.code+'"><div>'+(titles[c.code]?'<strong>'+titles[c.code]+'</strong>':'')+bundle(c.messages,c.images)+'</div><b>'+brl(c.cents)+'</b></button>').join('')+'</div><small>Pagamento único em reais. Sem renovação automática.</small>'+btn('orders','Histórico de recargas','history'))
+ const t=data.tariff
+ if(!t?.base||!usage)return panel('Recarregar','<p>Recargas indisponíveis no momento.</p>'+btn('orders','Histórico de recargas','history'))
+ const enabled=t.cents>0
+ const gap=t.base-usage.balance
+ const quick=[10,25,50,100].map(p=>[p+'%',Math.round(t.base*p/100)]).filter(([,n])=>validQty(n,t))
+ panel('Recarregar','<div class="quickBuy">'+quick.map(([name,n])=>'<button type="button" data-quantity="'+n+'">+'+name+'</button>').join('')+'</div>'+
+ '<div class="buyInputs"><label>Tokens Integro<input id="buyTokens" inputmode="numeric" maxlength="12" autocomplete="off"></label>'+
+ '<label>Valor em reais<input id="buyMoney" inputmode="decimal" maxlength="10" autocomplete="off"></label></div>'+
+ (validQty(gap,t)?'<button type="button" data-quantity="'+gap+'" class="fillAll">Completar até 100%</button>':'')+
+ '<div id="buyEstimate" aria-live="polite"></div>'+btn('proceed','Revisar recarga','chevron-right','primary')+
+ '<small>Pagamento único em reais. Sem renovação automática.</small>'+btn('orders','Histórico de recargas','history'))
+ const qty=$('#buyTokens'),money=$('#buyMoney'),estimate=$('#buyEstimate'),next=$('[data-act=proceed]')
+ if(!enabled){
+  money.closest('label').hidden=true
+  qty.parentElement.style.gridColumn='1 / -1'
+  next.hidden=true
+  next.nextElementSibling.textContent=tr('Simulação de saldo. A compra por Pix ainda não está disponível.')
+ }
+ function update(n,origin){
+  const valid=validQty(n,t)
+  if(origin!==qty)qty.value=valid?num(n):''
+  if(origin!==money)money.value=valid&&enabled?brl(priceFor(n,t)).slice(3):''
+  next.disabled=!valid||!enabled
+  for(const b of $$('[data-quantity]'))b.setAttribute('aria-pressed',String(+b.dataset.quantity===n))
+  estimate.innerHTML=valid?forecast(n,t):'<div class="alert"><span>Escolha uma quantidade entre</span> '+num(t.min)+' <span>e</span> '+num(t.max)+' tokens.</div>'
+  next.onclick=()=>{if(valid)review(n)}
+ }
+ qty.onfocus=()=>{qty.value=qty.value.replace(/\D/g,'');qty.select()}
+ money.onfocus=()=>money.select()
+ qty.oninput=()=>{
+  const v=qty.value.trim()
+  const digits=/^\d+$/.test(v)||((lang==='en'?/^\d{1,3}(,\d{3})+$/:/^\d{1,3}([.\s]\d{3})+$/).test(v))
+  update(digits?Number(v.replace(/\D/g,'')):0,qty)
+ }
+ money.oninput=()=>{
+  const value=money.value.trim()
+  const cents=/^\d+([.,]\d{0,2})?$/.test(value)?Math.round(Number(value.replace(',','.'))*100):0
+  update(Math.floor(cents*t.base/t.cents),money)
+ }
+ for(const b of $$('[data-quantity]'))b.onclick=()=>update(+b.dataset.quantity)
+ update(validQty(gap,t)?gap:Math.max(t.min,t.base/2))
 }
-function review(pack){
- const c=shopData.catalog.find(z=>z.code===pack)
- if(!c)return
- const req=randomId()
- panel('Confirmar recarga','<div class="credit">'+bundle(c.messages,c.images)+'<h2>'+brl(c.cents)+'</h2></div><p>Primeiro usamos a franquia gratuita. Ela renova no dia 1º, pelo horário de Manaus. Créditos comprados acumulam.</p><p>O serviço tem limite mensal compartilhado. Créditos não usados permanecem na conta.</p><small>Pagamento único em reais. Sem renovação automática.</small>'+btn('pix','Pagar com Pix','shield-check','primary')+btn('shop','Cancelar','','link'))
+function review(tokens){
+ const t=shopData.tariff
+ if(!t.cents||!validQty(tokens,t))return
+ const req=randomId(),amount=priceFor(tokens,t)
+ panel('Confirmar recarga',forecast(tokens,t)+'<div class="walletRows">'+row('Compra avulsa',bundle(tokens))+row('Total no Pix',brl(amount))+'</div>'+
+ '<small>Primeiro usamos a franquia gratuita. Ela renova no dia 1º, pelo horário de Manaus. Créditos comprados acumulam.</small><small>O serviço tem limite mensal compartilhado. Créditos não usados permanecem na conta.</small>'+
+ btn('pix','Pagar com Pix','shield-check','primary')+btn('shop','Cancelar','','link'))
  const pay=$('[data-act=pix]')
  pay.onclick=async()=>{
-  pay.disabled=true;pay.textContent='Gerando Pix…'
+  if(pay.disabled)return
+  pay.disabled=true;pay.textContent=tr('Gerando Pix…')
   try{
-   let data=await call('buy',{request:req,pack,amount:c.cents})
-   if(pay.isConnected&&modal.open)pix(data)
-  }catch(e){toast(e.message)}
-  finally{pay.disabled=false;pay.textContent='Pagar com Pix'}
+   const data=await call('buy',{request:req,tokens,amount})
+   if(pay.isConnected&&modal.open)await pix(data)
+  }catch(e){if(pay.isConnected)toast(e.message)}
+  finally{pay.disabled=false;pay.textContent=tr('Pagar com Pix')}
  }
 }
 async function paid(){
  clearInterval(pixInterval)
- panel('Pagamento confirmado','<div class="alert">Os créditos já estão na sua conta.</div>'+btn('meter','Uso mensal','check','primary'))
+ panel('Pagamento confirmado','<div class="alert" id="paidNote">Os créditos já estão na sua conta.</div>'+btn('meter','Uso mensal','check','primary'))
+ const ref=$('#paidNote')
  const d=await call('status');state(d)
+ if(ref.isConnected&&modal.open)ref.insertAdjacentHTML('afterend',dialCard(usage.balance,usage.limit))
 }
 function pix(d){
  if(d.status==='paid')return paid()
  if(d.status!=='pending'||!d.png)return panel(d.status==='failed'?'Falhou':d.status==='creating'?'Gerando Pix…':'Expirado',btn('orders','Histórico de recargas','history'))
- panel('Pagar com Pix','<div class="pixbox"><strong>'+brl(d.amount)+'</strong><small>Escaneie ou copie o código e pague no aplicativo do seu banco.</small><img id="qr" alt="Pix"><input id="payload" readonly aria-label="Pix"><div class="row"><span>Aguardando pagamento</span><b id="timer"></b></div></div>'+btn('copyPix','Copiar Pix','copy','primary')+btn('checkPix','Já paguei','refresh-cw','listbtn')+'<small>A confirmação é automática. Você pode voltar ao histórico a qualquer momento.</small>'+btn('orders','Histórico de recargas','','link'))
+ panel('Pagar com Pix','<div class="pixbox"><strong>'+brl(d.amount)+'</strong><div>'+bundle(d.tokens)+'</div><small>Escaneie ou copie o código e pague no aplicativo do seu banco.</small><img id="qr" alt="Pix"><input id="payload" readonly aria-label="Pix"><div class="row"><span>Aguardando pagamento</span><b id="timer"></b></div></div>'+btn('copyPix','Copiar Pix','copy','primary')+btn('checkPix','Já paguei','refresh-cw','listbtn')+'<small>A confirmação é automática. Você pode voltar ao histórico a qualquer momento.</small>'+btn('orders','Histórico de recargas','','link'))
  const ref=$('#qr'),timer=$('#timer'),check=$('[data-act=checkPix]')
  ref.src='data:image/png;base64,'+d.png;$('#payload').value=d.payload
  $('[data-act=copyPix]').onclick=()=>copy(d.payload)
@@ -527,7 +607,7 @@ function selectFile(kind=''){
  field.placeholder=edu&&!kind?'Descreva o material para sua turma…':kind==='docx'||kind==='pdf'?'Descreva o documento…':kind==='xlsx'?'Descreva a planilha…':image?'Descreva a imagem que você quer criar…':'Pergunte ao Intelligence…'
 }
 function filesMenu(){
- panel('Criar arquivo','<p>No Chat, cada arquivo usa 1 mensagem. Uma atividade no modo Pedagógico usa 3. Salvar e compartilhar são gratuitos.</p>'+btn('pdf','Documento PDF','file-text')+btn('activity','Criar atividade','graduation-cap')+btn('docx','Documento do Word','file-text')+btn('xlsx','Planilha do Excel','layout-grid')+btn('plain','Somente texto','message-square'))
+ panel('Criar arquivo','<p>Gerar arquivos usa tokens. Salvar e compartilhar são gratuitos.</p>'+btn('pdf','Documento PDF','file-text')+btn('activity','Criar atividade','graduation-cap')+btn('docx','Documento do Word','file-text')+btn('xlsx','Planilha do Excel','layout-grid')+btn('plain','Somente texto','message-square'))
 }
 function readPaper(id){
  try{return JSON.parse(get('sheet.'+owner+'.'+id)||'null')}catch{return null}
@@ -580,7 +660,7 @@ function testFiles(){
  const doc=['# '+tr('Pauta de reunião'),'**'+tr('Objetivo')+'**  '+tr('Organizar a feira de ciências.'),'1. '+tr('Escolher os temas dos projetos.')+'\n2. '+tr('Definir o prazo de entrega.')].join('\n\n')
  const sheet=['## '+tr('Materiais escolares'),'','| '+tr('Item')+' | '+tr('Quantidade')+' | '+tr('Preço')+' (R$) | Subtotal (R$) |',
  '|---|---:|---:|---:|','| '+tr('Caderno')+' | 4 | 12 | =B2*C2 |','| '+tr('Caneta')+' | 10 | 3 | =B3*C3 |','| **'+(lang==='de'?'Summe':'Total')+'** | | | =SUM(D2:D3) |'].join('\n')
- panel('Testar arquivos','<p>Baixe os exemplos para testar o salvamento neste dispositivo. Eles não usam mensagens da sua cota.</p>'+
+ panel('Testar arquivos','<p>Baixe os exemplos para testar o salvamento neste dispositivo. Eles não usam tokens.</p>'+
   btn('samplePdf','Documento PDF','file-text')+btn('sampleWord','Documento do Word','file-text')+btn('sampleExcel','Planilha do Excel','layout-grid')+
   '<small>O total na planilha deve ser R$ 78,00. Altere a quantidade de cadernos de 4 para 5 e o total passará a R$ 90,00.</small>'+btn('about','Voltar','arrow-left','link'))
  $('#modal [data-act=samplePdf]').onclick=e=>download(doc,'pdf',e.currentTarget)
@@ -607,7 +687,7 @@ function downloads(root,x,actions){
  function editSheet(after){
   if(!spec)return
   const seed=spec.paper||initialPaper(spec.grade,x.teaching?.header)
-  panel('Editar folha','<form id="sheetOptions"><div class="paperReview"><strong class="raw">'+esc(x.worksheet.title)+'</strong><span class="raw">'+esc(spec.grade)+'</span></div>'+paperFields(seed,spec.grade,esc)+'<small>Os ajustes mantêm as questões e não usam mensagens.</small><button type="submit" class="primary">'+(after?'Aplicar e continuar':'Aplicar')+'</button></form>')
+  panel('Editar folha','<form id="sheetOptions"><div class="paperReview"><strong class="raw">'+esc(x.worksheet.title)+'</strong><span class="raw">'+esc(spec.grade)+'</span></div>'+paperFields(seed,spec.grade,esc)+'<small>Os ajustes mantêm as questões e não usam tokens.</small><button type="submit" class="primary">'+(after?'Aplicar e continuar':'Aplicar')+'</button></form>')
   modal.scrollTop=0
   const f=$('#sheetOptions'),read=bindPaper(f,spec.grade)
   f.onsubmit=e=>{
@@ -644,7 +724,7 @@ function downloads(root,x,actions){
   if(['quota','unavailable'].includes(x.teaching?.artStatus)){
    const warning=document.createElement('p')
    warning.className='noArt'
-   warning.textContent=x.teaching.artStatus==='quota'?'Cota de imagens esgotada. O documento foi gerado sem ilustração.':'A ilustração não ficou disponível. Nenhuma imagem foi descontada.'
+   warning.textContent=x.teaching.artStatus==='quota'?'Saldo insuficiente para a ilustração. O documento foi gerado sem imagem.':'A ilustração não ficou disponível. Nenhum token foi descontado pela imagem.'
    root.insertBefore(warning,body)
   }
   const reuse=document.createElement('button')
@@ -841,13 +921,12 @@ async function send(e,override=null){
  if(!q){field.focus();return}
  if(active||!loaded)return
  if(!user&&token)return toast('Aguarde a conexão com sua conta.')
- if(!user&&usage?.used>=usage?.limit)return meter()
+ if(usage?.balance===0){setActive(true);try{const d=await call('status').catch(()=>null);if(d)state(d);if(!usage?.balance)return meter()}finally{setActive(false)}}
  if(!override&&!fileKind&&!image&&edu&&(prefs.type==='plan'||prefs.type==='auto'&&/\b(?:planejamentos?|plano de aula|lesson plan|plan de clase|unterrichtsplan)\b/i.test(q))&&q.length<=1800)return planner({topic:q})
  if(!override&&!fileKind&&!image&&edu&&(prefs.type==='activity'||prefs.type==='auto'&&/^(?:atividades?|lista de exerc[ií]cios|worksheet|actividad|arbeitsblatt)\b/i.test(q)))return tutor({topic:q.slice(0,600)})
  if(!override&&!fileKind&&!image&&(!edu||prefs.type==='auto')&&/^(?:por favor[ ,]+)?(?:fa[çc]a|monte|crie|gere|elabore|prepare|quero|create|make|crea|genera|erstelle)\b.{0,35}\b(?:atividade|atividades|lista de exerc[ií]cios|worksheet|actividad|arbeitsblatt)\b/i.test(q)&&q.length<=600)return tutor({topic:q})
  const sheet=activityDraft
  const scope=sheet?'activity':(override||prefs).type
- if(edu&&usage&&(Math.max(0,usage.limit-usage.used)+(usage.extraMessages||0)<3))return meter()
  const epoch=gen,pic=photo,make=!edu&&(image||(!fileKind&&/^(?:desenhe|ilustre|(?:gere|crie|faça|create|crea|erstelle|genera|draw)\b.{0,35}\b(?:imagem|image|imagen|foto|bild|logo|cartaz|ilustraç[aã]o))\b/i.test(q)))
  setActive(true);start()
  field.blur();fieldOfChat('');setPhoto('')
@@ -873,7 +952,7 @@ async function send(e,override=null){
    if(!log.children.length){app.classList.remove('chat');stopGlobe=globe($('#earth'))}
    if(err.message===errors.member)authForm('signup',err.message)
    else toast(err.message)
-   if(err.message===errors.quota){meter();load()}
+   if(err.message===errors.quota){call('status').then(d=>{state(d);meter()}).catch(()=>meter())}
   }
  }finally{stop();clearTimeout(timer);setActive(false)}
 }
@@ -882,7 +961,7 @@ field.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&!matchMedia
 $('#compose').onsubmit=send
 if(!window.IntegroApp){
  const apk=document.createElement('a')
- apk.href='Integro-Intelligence-1.4.0.apk';apk.download='Integro-Intelligence-1.4.0.apk'
+ apk.href='Integro-Intelligence-1.5.0.apk';apk.download='Integro-Intelligence-1.5.0.apk'
  apk.innerHTML=icon('download')+'Baixar para Android'
  $('.sidefoot').prepend(apk)
 }
@@ -924,8 +1003,6 @@ document.addEventListener('click',async e=>{
    case 'pdf':case 'docx':case 'xlsx':case 'plain':modal.close();selectFile(op==='plain'?'':op);field.focus();break
    case 'shop':await shop();break
    case 'orders':await shop('orders');break
-   case 'tab':await shop(b.dataset.tab,false);break
-   case 'pack':review(b.dataset.pack);break
    case 'view':await pix(await call('view',{id:b.dataset.order}));break
    case 'verify':b.disabled=true;try{await family()}finally{b.disabled=false}break
    case 'checked':await enrollment(true);break
@@ -938,7 +1015,7 @@ document.addEventListener('click',async e=>{
    case 'account':account();break
    case 'intro':modal.close();app.classList.remove('open');splash();break
    case 'meter':meter();break
-   case 'auto':panel('Seleção automática','<p>O Intelligence escolhe o modelo de acordo com a pergunta, o contexto e os anexos. O nome do modelo aparece abaixo da resposta.</p><p>Seu pedido de imagem usa apenas a cota de imagens.</p>'+btn('close','Entendi','','primary'));break
+   case 'auto':panel('Seleção automática','<p>O Intelligence escolhe o modelo de acordo com a pergunta, o contexto e os anexos. O nome do modelo aparece abaixo da resposta.</p><p>Texto, imagens e documentos usam o mesmo saldo. O custo depende do modelo e dos tokens de entrada e saída.</p>'+btn('close','Entendi','','primary'));break
    case 'search':search();break
    case 'gallery':await gallery();break
    case 'open':await showThread(id,null,b.dataset.picture);break
@@ -946,7 +1023,7 @@ document.addEventListener('click',async e=>{
    case 'pin':await call('pin',{thread:id});modal.close();await list();break
    case 'remove':case 'rename':case 'deleteAccount':confirmOp(op,t);break
    case 'logout':await call('logout');resetAuth();load();break
-   case 'image':if(!image&&usage.images>=usage.maxImages&&!usage.extraImages)return meter();setImage(!image);field.focus();break
+   case 'image':if(!image&&usage?.balance===0)return meter();setImage(!image);field.focus();break
    case 'make':mode(false);modal.close();app.classList.remove('open');setImage(true);field.focus();break
    case 'attach':$('#file').click();break
    case 'clearphoto':setPhoto('');break
@@ -955,7 +1032,7 @@ document.addEventListener('click',async e=>{
 })
 window.addEventListener('storage',e=>{if(e.key==='ii.session'&&e.newValue!==token)location.reload()})
 let lastRefresh=Date.now()
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&modal.open&&$('#family')&&!active){enrollment(false).catch(e=>toast(e.message));return}if(!document.hidden&&Date.now()-lastRefresh>120000&&!active){lastRefresh=Date.now();load()}})
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&modal.open&&$('#family')&&!active){enrollment(false).catch(e=>toast(e.message));return}if(!document.hidden&&!active&&!$('#qr')&&Date.now()-lastRefresh>15000){lastRefresh=Date.now();load()}})
 translateUI();paintMode()
 $('#language').onchange=e=>{language(e.target.value);setImage(image);paintMode();if(fileKind)selectFile(fileKind);size()}
 if(proof)authForm(purpose==='verify'?'emailverify':'emailreset')

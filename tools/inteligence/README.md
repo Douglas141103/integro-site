@@ -1,4 +1,4 @@
-# Integro Intelligence 1.4.0
+# Integro Intelligence 1.5.0
 
 A aplicação publicada em /intelligence/ e o APK compartilham a interface e a conta. A URL /inteligence/ redireciona para o endereço atualizado. O esquema PostgreSQL, a função e o pacote do Android mantêm os nomes internos anteriores para preservar as contas, o histórico e as atualizações.
 
@@ -8,11 +8,19 @@ Aplique as migrações de supabase/migrations em ordem no projeto do Instituto e
 
 A recuperação padrão exige usuário, e-mail, data de nascimento e código de uso único. Para ativar também a entrega por e-mail ao público, configure SMTP próprio, teste a entrega e defina INTELLIGENCE_EMAIL_ENABLED como true na função. O remetente padrão do Supabase é limitado à equipe. Para a confirmação de e-mail e a redefinição de senha, o Supabase Auth utiliza links de acesso de uso único. A configuração de redirecionamento deve permitir https://www.institutointegro.com.br/intelligence/**. Confira a entrega no SMTP do Instituto. A verificação expira em 30 minutos. O usuário também pode redefinir a senha com seu código de recuperação, que é substituído após o uso. A conta do responsável pode confirmar a matrícula ativa em /portal/intelligence.html com uma autorização de 10 minutos. O portal confere a sessão do responsável, a matrícula, o e-mail e a data de nascimento. Não é preciso configurar o envio de e-mail para usar essa opção.
 
-## Uso e pagamentos
+## Uso e pagamentos na versão 1.5.0
 
-Em inteligence.settings, guest define a cota de visitante. messages e images definem a cota da conta comum. student_messages e student_images definem a cota de alunos. O ciclo mensal segue o horário de Manaus. Os valores cap, image_cap e monthly_total limitam respectivamente as franquias, as imagens gratuitas e o gasto total estimado em milionésimos de dólar. Há reservas temporárias antes das chamadas. Confira o custo de cada geração em inteligence.requests. plan_cost registra a estimativa da etapa de planejamento de imagem, já incluída em cost. Revise preços e despesas conforme a fatura do provedor.
+Todas as contas recebem mensalmente 1.800.000 tokens Integro, equivalentes a US$ 1,80 de uso de IA. O dia 1º segue o horário de Manaus. A parte gratuita é renovada e a recarga em reais permanece na conta até o uso. O visitante tem uma demonstração de 22.500 tokens para texto. A identificação do aluno permanece disponível.
 
-As recargas em reais vêm de inteligence.packages. A função usa a integração financeira do Instituto com o Asaas para emitir um Pix de valor fixo. A consulta do próprio provedor precisa confirmar o recebimento. O servidor verifica o QR, o valor e o identificador do pagamento, e credita o saldo uma única vez. A tela verifica periodicamente e o agendamento intelligence-pix-reconcile continua a conciliação em segundo plano. Para acompanhamento, verifique inteligence.orders e finance_error. Os créditos extras são consumidos depois da cota mensal e passam para os meses seguintes. A compra é avulsa.
+O ponteiro indica o saldo disponível em relação à franquia. A reserva é a parte do saldo acima de 100%. Ela também pode ser usada. Não some a reserva ao saldo total. O medidor fica vermelho até 15%, amarelo até 40% e verde acima de 40%. A loja simula o saldo ao escolher uma fração, uma quantidade de tokens ou um valor em reais.
+
+Cada token Integro vale um milionésimo de dólar de custo estimado da API. A contagem real de entrada e saída fica em raw_in e raw_out. A tabela inteligence.requests registra o consumo por etapa em metering, com units em bilionésimos de dólar. Os preços padrão vêm da tabela da OpenAI e devem ser revisados quando o modelo ou a tarifa mudar. A cobrança soma roteamento, planejamento, geração de texto e imagens, aplica descontos de cache informados e arredonda uma vez para cima por pedido. Se a API omitir os dados de uma etapa, a conta não é debitada por ela. O histórico anterior entra no ciclo atual pelo custo registrado, sem inventar contagens de tokens de entrada ou saída.
+
+O banco reserva orçamento interno, serializa os pedidos da mesma conta e só desconta o pedido concluído. O total de free_debit e paid_debit nunca excede o saldo do início do pedido. O serviço absorve eventual diferença na última geração. Os campos cost e art_cost indicam o custo interno. plan_cost já faz parte de cost. Os limites operacionais compartilhados cap e monthly_total continuam configuráveis em inteligence.settings. O limite separado para imagens deixou de ser usado.
+
+O preço de venda é independente da franquia gratuita. Em inteligence.settings, pix_base_cents guarda o valor em centavos de real de uma recarga de 1.800.000 tokens. Zero deixa apenas a simulação, sem gerar Pix. O servidor calcula o preço proporcional arredondado para cima ao centavo e rejeita divergências. O mínimo é R$ 1,00 e o máximo por pedido é dez vezes o volume mensal. A criação do Pix exige revisão prévia. A conciliação usa o Asaas, confere identificador, valor e status recebido, credita uma única vez e cria um lançamento financeiro. Consulte orders.finance_error e o agendamento intelligence-pix-reconcile.
+
+Aplique a migração da carteira antes de publicar a função e os clientes. Ela para se houver crédito legado, pedido em aberto ou geração em curso. Para testar a medição localmente, execute node --test *.test.mjs em tools/inteligence com Node 22 ou superior. Os testes da função simulam a API e os pagamentos.
 
 ## Arquivos
 
@@ -26,17 +34,17 @@ O Android usa os recursos de web localmente e se comunica por HTTPS com a funç�
 
 ## Verificação
 
-Confira o modo visitante, os quatro idiomas, o cadastro, a recuperação, o isolamento do histórico e a exibição das cotas. Abra os documentos em um editor e confira os cálculos. Para testar o pagamento, use o ambiente de homologação ou uma transação autorizada. Nunca marque um pedido real como pago manualmente para testar a liberação.
+Confira o modo visitante, os quatro idiomas, o cadastro, a recuperação, o isolamento do histórico e a exibição do saldo. Abra os documentos em um editor e confira os cálculos. Para testar o pagamento, use o ambiente de homologação ou uma transação autorizada. Nunca marque um pedido real como pago manualmente para testar a liberação.
 
 ## Testes de arquivos na versão 1.1.2
 
-Em Ajuda e privacidade, abra Testar arquivos. Os exemplos são processados localmente, sem login ou consumo de mensagens. Abra a pauta no Word e confira o título, o destaque em negrito e os dois itens. A planilha de materiais deve abrir com total de R$ 78,00. Altere B2 de 4 para 5 no Excel. A célula D4 deve passar a R$ 90,00. Verifique também o cancelamento e uma nova tentativa no seletor de arquivos do Android.
+Em Ajuda e privacidade, abra Testar arquivos. Os exemplos são processados localmente, sem login ou consumo de tokens. Abra a pauta no Word e confira o título, o destaque em negrito e os dois itens. A planilha de materiais deve abrir com total de R$ 78,00. Altere B2 de 4 para 5 no Excel. A célula D4 deve passar a R$ 90,00. Verifique também o cancelamento e uma nova tentativa no seletor de arquivos do Android.
 
 Use node --test spreadsheet.test.mjs para validar o conversor. As planilhas mantêm as fórmulas e gravam os resultados calculáveis para leitores sem recálculo automático. Os valores com ponto ou vírgula são interpretados conforme a moeda, o idioma e o agrupamento dos dígitos. Use números sem separador de milhar para evitar ambiguidades. Funções desconhecidas e links externos em fórmulas são mantidos como texto. O documento do Word preserva links HTTP e HTTPS, negrito, itálico e listas. No navegador e no Android o título sugere o nome do arquivo.
 
 ## Novidades da versão 1.2.0
 
-O login aceita o usuário ou o e-mail cadastrado com a senha atual. Se mais de um aluno usar o e-mail do responsável, cada aluno deve usar seu nome de usuário. A recuperação continua exigindo os dados do titular e o código. As cotas mensais passaram a 400 mensagens e 22 imagens por conta comum, e 500 mensagens e 22 imagens por aluno com vínculo ativo. A alteração preserva os contadores, os créditos comprados e os tetos financeiros.
+O login aceita o usuário ou o e-mail cadastrado com a senha atual. Se mais de um aluno usar o e-mail do responsável, cada aluno deve usar seu nome de usuário. A recuperação continua exigindo os dados do titular e o código.
 
 Ao escolher Criar atividade, informe tema, série, dificuldade, formato e número de questões, de 1 a 15. A função valida esses dados antes de reservar a cota da atividade. Uma primeira chamada à IA prepara a síntese pedagógica. A segunda cria o material estruturado. O custo das duas etapas entra no registro do pedido. A análise aparece separadamente no chat. A ficha do aluno pode ser salva em PDF e exportada para Word. O histórico guarda a estrutura no campo worksheet, inclusive as opções de formato usadas ao refazer uma atividade.
 
@@ -46,9 +54,7 @@ Para validar esta versão, confirme o login pelas duas opções, a recusa de uma
 
 ## Versão 1.3.0
 
-O seletor de modo fica junto ao campo de mensagem. No Chat a resposta de texto usa uma mensagem. No modo Pedagógico o servidor reserva três por material, inclusive quando é preciso combinar o saldo mensal com a recarga. O professor pode incluir um gabarito separado no mesmo pedido. A ilustração opcional consome uma unidade da cota de imagens se for entregue. Uma falha na ilustração mantém o material de texto e devolve a unidade de imagem. Uma falha no documento libera as cotas reservadas.
-
-O medidor usa a maior fração consumida das duas cotas mensais. O amarelo começa em 60% e o vermelho em 85%. Toque em Uso para conferir os números e os saldos de recarga.
+O seletor de modo fica junto ao campo de mensagem. O professor pode incluir um gabarito separado no mesmo pedido. Uma falha na ilustração mantém o material de texto.
 
 Em Meus modelos, salve a estrutura de um documento e defina cabeçalho, rodapé, série, tipo e cor. A importação aceita TXT, MD, DOCX ou PDF com texto selecionável, até 10 MB. A leitura é local, limitada a 16 páginas de PDF e 9.500 caracteres. O modelo salvo contém o texto revisado e as configurações. Não há OCR nem cópia fiel de diagramação e logotipos. O modelo fixo acompanha a conta. A seleção automática considera a série e o tipo. Revise eventuais dados pessoais antes de salvar.
 

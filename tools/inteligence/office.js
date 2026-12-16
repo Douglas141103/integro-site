@@ -10,7 +10,7 @@ const dark='142A20',green='006C46'
 const scripts={}
 function loadLib(lib){
  if(!scripts[lib])scripts[lib]=new Promise((ok,fail)=>{
-  const tag=document.createElement('script');tag.src=lib+'.js?v=140'
+  const tag=document.createElement('script');tag.src=lib+'.js?v=150'
   tag.onerror=()=>{delete scripts[lib];tag.remove();fail(Error(lib))}
   tag.onload=()=>window[lib]?ok(window[lib]):tag.onerror()
   document.head.append(tag)

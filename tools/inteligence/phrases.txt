@@ -158,10 +158,7 @@ Planilha|Hoja|Tabelle|Sheet
 Baixar arquivo|Descargar archivo|Datei herunterladen|Download file
 Exportar|Exportar|Exportieren|Export
 Erro ao criar o arquivo. Tente novamente.|No se pudo crear el archivo. Inténtalo de nuevo.|Datei konnte nicht erstellt werden. Bitte versuche es erneut.|Could not create the file. Try again.
-O arquivo editável usa uma mensagem. Baixá-lo novamente é grátis.|El archivo editable usa un mensaje. Volver a descargarlo es gratis.|Eine bearbeitbare Datei zählt als Nachricht. Erneutes Herunterladen ist kostenlos.|Creating an editable file uses one message. Downloading it again is free.
-O Intelligence escolhe o modelo e prepara uma descrição antes de criar a imagem. Toque no medidor para ver as cotas.|Intelligence elige el modelo y prepara una descripción antes de crear la imagen. Toca el medidor para ver tus límites.|Intelligence wählt das Modell und plant das Bild vor der Erstellung. Tippe auf die Anzeige, um dein Kontingent zu sehen.|Intelligence selects a model and prepares a description before creating the image. Tap the meter to see your allowance.
 Visitantes não têm histórico salvo. O Instituto guarda os dados da conta e as conversas de usuários cadastrados. Fotos anexadas não ficam no histórico. Os pagamentos são processados pelo Asaas.|Los chats de visitantes no se guardan. El Instituto almacena la cuenta y las conversaciones de usuarios registrados. No se conservan las fotos adjuntas. Asaas procesa los pagos.|Gastchats werden nicht gespeichert. Das Institut speichert Kontodaten und Chats registrierter Nutzer. Angehängte Fotos bleiben nicht im Verlauf. Asaas verarbeitet Zahlungen.|Guest chats are not saved. The Institute stores account information and registered users’ chats. Attached photos are not kept in your history. Asaas processes payments.
-Você usou a cota mensal deste recurso.|Has usado el cupo mensual de esta función.|Dein Monatskontingent ist aufgebraucht.|You’ve used your monthly allowance for this feature.
 Informe seu nome.|Escribe tu nombre.|Gib deinen Namen ein.|Enter your name.
 Verifique os campos.|Revisa los campos.|Prüfe die Eingaben.|Check the fields.
 Entre ou crie uma conta para usar este recurso.|Inicia sesión o crea una cuenta para usar esta función.|Melde dich an oder erstelle ein Konto für diese Funktion.|Sign in or create an account to use this feature.
@@ -184,20 +181,17 @@ Confira o e-mail e a data de nascimento.|Revisa el correo y la fecha de nacimien
 Não foi possível enviar o link. Tente mais tarde ou use seu código.|No pudimos enviar el enlace. Inténtalo más tarde o usa tu código.|Link konnte nicht gesendet werden. Versuche es später oder verwende den Code.|Could not send the link. Try later or use your code.
 Não foi possível consultar o Pix. Confira o histórico antes de tentar novamente.|No pudimos consultar Pix. Revisa el historial antes de reintentar.|Pix konnte nicht geprüft werden. Prüfe zuerst deinen Verlauf.|Could not check Pix. Check your history before trying again.
 Há um Pix em aberto. Aguarde a confirmação ou a expiração.|Hay un Pix pendiente. Espera a que se confirme o caduque.|Eine Pix-Zahlung ist offen. Warte auf die Bestätigung oder den Ablauf.|There’s a pending Pix. Wait for confirmation or expiry.
-O limite de custo da franquia foi atingido.|Se alcanzó el límite de costo del plan.|Das Kostenlimit des Kontingents ist erreicht.|The allowance cost limit was reached.
 O link expirou ou os dados não conferem.|El enlace caducó o los datos no coinciden.|Der Link ist abgelaufen oder die Angaben stimmen nicht.|Link expired or details do not match.
 A conta foi alterada.|Se cambió la cuenta.|Das Konto wurde gewechselt.|Account changed.
 Alterar formato|Cambiar formato|Format ändern|Change format
 Somente texto|Solo texto|Nur Text|Text only
 Arquivo|Archivo|Datei|File
-Seu pedido de imagem usa apenas a cota de imagens.|Tu solicitud de imagen solo consume el cupo de imágenes.|Die Bildanfrage zählt nur für das Bildkontingent.|Image requests only use your image allowance.
 O responsável deve entrar no portal da escola e confirmar o vínculo desta conta em até 10 minutos.|El responsable debe entrar en el portal de la escuela y confirmar la vinculación de esta cuenta en 10 minutos.|Eine erziehungsberechtigte Person muss sich innerhalb von 10 Minuten im Schulportal anmelden und die Verknüpfung dieses Kontos bestätigen.|A guardian must sign in to the school portal and confirm this account within 10 minutes.
 O e-mail do responsável e a data de nascimento do aluno devem coincidir com o cadastro escolar.|El correo del responsable y la fecha de nacimiento del estudiante deben coincidir con el registro escolar.|Die E-Mail-Adresse der Eltern und das Geburtsdatum des Kindes müssen mit den Schuldaten übereinstimmen.|The guardian’s email and the student’s date of birth must match the school records.
 Abrir portal|Abrir portal|Schulportal öffnen|Open portal
 Já confirmei|Ya confirmé|Schon bestätigt|I’ve confirmed
 Aguardando a confirmação do responsável.|Esperando la confirmación del responsable.|Bestätigung durch die Eltern steht noch aus.|Waiting for the guardian’s confirmation.
 Testar arquivos|Probar archivos|Dateien testen|Test files
-Baixe os exemplos para testar o salvamento neste dispositivo. Eles não usam mensagens da sua cota.|Descarga los ejemplos para probar cómo se guardan en este dispositivo. No consumen mensajes de tu cuota.|Lade die Beispiele herunter, um das Speichern auf diesem Gerät zu testen. Dabei wird dein Nachrichtenkontingent nicht verbraucht.|Download the samples to test saving on this device. They won’t use your message allowance.
 Pauta de reunião|Agenda de la reunión|Tagesordnung|Meeting agenda
 Objetivo|Objetivo|Ziel|Goal
 Organizar a feira de ciências.|Organizar la feria de ciencias.|Die Wissenschaftsmesse organisieren.|Organize the science fair.
@@ -216,7 +210,6 @@ Use seu usuário ou e-mail. Se o e-mail estiver em mais de uma conta, entre com 
 Documento PDF|Documento PDF|PDF-Dokument|PDF document
 Compartilhar|Compartir|Teilen|Share
 O arquivo foi baixado. Compartilhe pela pasta de downloads.|Se ha descargado el archivo. Compártelo desde la carpeta de descargas.|Die Datei wurde heruntergeladen. Teile sie über den Downloadordner.|The file was downloaded. Share it from your Downloads folder.
-Criar um arquivo usa uma mensagem. Salvar ou compartilhar é grátis.|Crear un archivo consume un mensaje. Guardarlo o compartirlo es gratis.|Das Erstellen kostet eine Nachricht. Speichern und Teilen sind kostenlos.|Creating a file uses one message. Saving and sharing are free.
 Criar atividade|Crear actividad|Arbeitsblatt erstellen|Create worksheet
 Atividade|Actividad|Arbeitsblatt|Worksheet
 Atividade em PDF|Actividad en PDF|Arbeitsblatt als PDF|Worksheet PDF
@@ -256,7 +249,6 @@ Ensino Médio|Bachillerato|Oberstufe|High school
 EJA|Educación de adultos|Erwachsenenbildung|Adult education
 Digite a etapa da sua turma ou escolha uma sugestão.|Escribe tu curso o selecciona una sugerencia.|Gib eine Stufe ein oder wähle einen Vorschlag.|Type a grade or choose a suggestion.
 De 1 a 15 questões.|De 1 a 15 preguntas.|1 bis 15 Aufgaben.|1 to 15 questions.
-O PDF inclui espaço para resolver as questões. A análise pedagógica fica só no chat. A geração usa 3 mensagens.|El PDF incluye espacio para resolver las preguntas. El análisis queda en el chat. Se consumen 3 mensajes.|Das PDF enthält Platz für Lösungen. Die didaktische Analyse bleibt im Chat. Es werden 3 Nachrichten verwendet.|The PDF includes space for answers. Teaching notes stay in the chat. This uses 3 messages.
 Etapa|Paso|Schritt|Step
 Continuar|Continuar|Weiter|Continue
 Gerar atividade|Generar actividad|Erstellen|Generate worksheet
@@ -266,14 +258,10 @@ Digite pelo menos dois caracteres.|Escribe al menos dos caracteres.|Gib mindeste
 questão|pregunta|Aufgabe|question
 questões|preguntas|Aufgaben|questions
 Uso|Uso|Nutzung|Usage
-O ponteiro mostra a maior porcentagem usada entre mensagens e imagens.|El indicador muestra el mayor porcentaje de uso entre mensajes e imágenes.|Der Zeiger zeigt den höheren Verbrauch von Nachrichten und Bildern in Prozent.|The needle shows the higher percentage used for messages or images.
 Chat|Chat|Chat|Chat
 Pedagógico|Pedagógico|Unterricht|Teaching
 Meus modelos|Mis plantillas|Meine Vorlagen|My templates
 Material pedagógico|Material didáctico|Unterrichtsmaterial|Teaching material
-3 mensagens por documento|3 mensajes por documento|3 Nachrichten pro Dokument|3 messages per document
-Cada ilustração gerada usa uma imagem.|Cada ilustración usa una imagen.|Jede erstellte Illustration zählt als ein Bild.|Each illustration uses one image.
-Cada documento usa 3 mensagens. Cada ilustração gerada usa 1 imagem. Baixar novamente é grátis.|Cada documento usa 3 mensajes. Cada ilustración usa 1 imagen. Volver a descargar es gratis.|Jedes Dokument kostet 3 Nachrichten. Jede Illustration zählt als 1 Bild. Weitere Downloads sind kostenlos.|Each document uses 3 messages. Each illustration uses 1 image. Repeat downloads are free.
 Automático|Automático|Automatisch|Automatic
 Plano de aula|Plan de clase|Unterrichtsplan|Lesson plan
 Sequência didática|Secuencia didáctica|Unterrichtsreihe|Teaching sequence
@@ -323,8 +311,6 @@ Modelo salvo.|Plantilla guardada.|Vorlage gespeichert.|Template saved.
 Você pode salvar até 35 modelos.|Puedes guardar hasta 35 plantillas.|Du kannst bis zu 35 Vorlagen speichern.|You can save up to 35 templates.
 Gabarito do professor|Solucionario docente|Lösungen für Lehrkräfte|Teacher answer key
 Salvar PDF|Guardar PDF|PDF speichern|Save PDF
-Cota de imagens esgotada. O documento foi gerado sem ilustração.|Cuota agotada. Se creó el documento sin ilustración.|Bildkontingent verbraucht. Das Dokument wurde ohne Abbildung erstellt.|Image quota reached. The document was created without an illustration.
-A ilustração não ficou disponível. Nenhuma imagem foi descontada.|La ilustración no está disponible. No se descontó ninguna imagen.|Die Illustration war nicht verfügbar. Kein Bild wurde abgezogen.|The illustration was unavailable. No image credit was used.
 Preparando o material…|Preparando el material…|Material wird vorbereitet…|Preparing material…
 Fórmula em LaTeX|Fórmula en LaTeX|LaTeX-Formel|LaTeX formula
 Matemática|Matemáticas|Mathematik|Math
@@ -334,7 +320,6 @@ Digite a fórmula…|Escribe la fórmula…|Formel eingeben…|Enter a formula�
 Copiar LaTeX|Copiar LaTeX|LaTeX kopieren|Copy LaTeX
 Inserir na mensagem|Insertar en el mensaje|In Nachricht einfügen|Insert in message
 Confira a fórmula e os delimitadores.|Revisa la fórmula y los delimitadores.|Prüfe die Formel und die Begrenzungszeichen.|Check the formula and its delimiters.
-No Chat, cada arquivo usa 1 mensagem. Uma atividade no modo Pedagógico usa 3. Salvar e compartilhar são gratuitos.|En el chat, cada archivo usa 1 mensaje. Una actividad pedagógica usa 3. Guardar y compartir es gratis.|Im Chat kostet eine Datei 1 Nachricht. Ein Arbeitsblatt im Unterrichtsmodus kostet 3. Speichern und Teilen sind kostenlos.|In Chat each file uses 1 message. A worksheet in Teaching mode uses 3. Saving and sharing are free.
 Como identificar a atividade?|¿Cómo identificar la actividad?|Wie soll das Blatt beschriftet werden?|How should the worksheet be labeled?
 Quer cabeçalho?|¿Incluir encabezado?|Kopfzeile anzeigen?|Include a header?
 Sim|Sí|Ja|Yes
@@ -346,11 +331,9 @@ Distribuição das questões|Distribución de las preguntas|Anordnung der Aufgab
 1 coluna|1 columna|1 Spalte|1 column
 2 colunas|2 columnas|2 Spalten|2 columns
 2 colunas disponíveis a partir do 4º ano do Ensino Fundamental.|2 columnas disponibles a partir de 4.º de primaria.|2 Spalten sind ab der 4. Klasse verfügbar.|2 columns are available from grade 4 onward.
-Gerar a atividade usa 3 mensagens. Ajustar a folha depois é grátis.|Generar la actividad usa 3 mensajes. Ajustar la hoja después es gratis.|Die Erstellung kostet 3 Nachrichten. Spätere Layoutänderungen sind kostenlos.|Creating the worksheet uses 3 messages. Later layout changes are free.
 Com cabeçalho|Con encabezado|Mit Kopfzeile|With header
 Sem cabeçalho|Sin encabezado|Ohne Kopfzeile|No header
 Editar folha|Editar hoja|Blatt bearbeiten|Edit worksheet
-Os ajustes mantêm as questões e não usam mensagens.|Los ajustes conservan las preguntas y no usan mensajes.|Die Aufgaben bleiben erhalten. Änderungen kosten keine Nachrichten.|Adjustments keep the questions and do not use messages.
 Aplicar e continuar|Aplicar y continuar|Anwenden und weiter|Apply and continue
 4º ano|4.º grado|4. Klasse|4th grade
 Criar planejamento|Crear planificación|Unterricht planen|Create lesson plan
@@ -381,7 +364,6 @@ Modelo de planejamento|Plantilla de planificación|Planungsvorlage|Lesson plan t
 Tema do planejamento|Tema de la planificación|Thema|Lesson topic
 Componente curricular|Asignatura|Fach|Subject
 Período ou duração|Período o duración|Zeitraum oder Dauer|Period or duration
-Gerar o planejamento usa 3 mensagens.|Generar la planificación consume 3 mensajes.|Eine Planung kostet 3 Nachrichten.|Generating a plan uses 3 messages.
 Gerar planejamento|Generar planificación|Plan erstellen|Generate plan
 Planejamento|Planificación|Unterrichtsplanung|Lesson plan
 Prática guiada|Práctica guiada|Angeleitete Übung|Guided practice
@@ -410,3 +392,45 @@ Petróleo|Verde azulado|Petrol|Teal
 Âmbar|Ámbar|Bernstein|Amber
 Revise o texto, as seções e os dados da escola antes de salvar. Logotipos e formatação original podem mudar.|Revisa el texto, las secciones y los datos escolares. Los logotipos y el formato pueden cambiar.|Prüfe Text, Abschnitte und Schuldaten. Logos und Formatierung können abweichen.|Review the text, sections and school details. Logos and formatting may change.
 Use um DOCX, PDF com texto, ODT, TXT ou MD de até 10 MB.|Usa DOCX, PDF con texto, ODT, TXT o MD de hasta 10 MB.|Verwende DOCX, PDF mit Text, ODT, TXT oder MD bis 10 MB.|Use a DOCX, text-based PDF, ODT, TXT or MD up to 10 MB.
+Uso por tokens|Uso por tokens|Tokenverbrauch|Token usage
+O planejamento usa tokens do saldo.|El plan usa tokens del saldo.|Die Planung nutzt dein Token-Guthaben.|Planning uses your token balance.
+Documentos e ilustrações usam o mesmo saldo. Baixar novamente é grátis.|Los documentos y las ilustraciones usan el mismo saldo. Volver a descargar es gratis.|Dokumente und Bilder nutzen dasselbe Guthaben. Erneutes Herunterladen ist kostenlos.|Documents and illustrations share one balance. Downloading again is free.
+Gerar arquivos usa tokens. Salvar e compartilhar são gratuitos.|Generar archivos usa tokens. Guardarlos y compartirlos es gratis.|Das Erstellen von Dateien kostet Tokens. Speichern und Teilen sind kostenlos.|Generating files uses tokens. Saving and sharing are free.
+Gerar a atividade usa tokens. Ajustar a folha depois é grátis.|Crear la actividad usa tokens. Ajustar la hoja después es gratis.|Die Erstellung kostet Tokens. Nachträgliche Anpassungen sind kostenlos.|Creating the worksheet uses tokens. Later adjustments are free.
+Baixe os exemplos para testar o salvamento neste dispositivo. Eles não usam tokens.|Descarga los ejemplos para probar el guardado en este dispositivo. No usan tokens.|Lade die Beispiele herunter, um das Speichern auf diesem Gerät zu testen. Dafür werden keine Tokens verbraucht.|Download the examples to test saving on this device. They use no tokens.
+Os ajustes mantêm as questões e não usam tokens.|Los ajustes mantienen las preguntas y no usan tokens.|Die Aufgaben bleiben erhalten. Änderungen kosten keine Tokens.|Adjustments keep the questions and use no tokens.
+Saldo insuficiente para a ilustração. O documento foi gerado sem imagem.|Saldo insuficiente para la ilustración. Se creó el documento sin imagen.|Das Guthaben reicht nicht für ein Bild. Das Dokument wurde ohne Bild erstellt.|Insufficient balance for the illustration. The document was created without an image.
+A ilustração não ficou disponível. Nenhum token foi descontado pela imagem.|La ilustración no está disponible. No se cobraron tokens por la imagen.|Das Bild ist nicht verfügbar. Dafür wurden keine Tokens berechnet.|The illustration was unavailable. No tokens were charged for the image.
+O Intelligence escolhe o modelo e prepara uma descrição antes de criar a imagem. Toque no medidor para ver seu saldo.|Intelligence elige el modelo y prepara una descripción antes de crear la imagen. Toca el indicador para ver tu saldo.|Intelligence wählt das Modell und erstellt vor der Bilderzeugung eine Beschreibung. Tippe auf die Anzeige, um dein Guthaben zu sehen.|Intelligence selects a model and prepares a description before creating an image. Tap the meter to see your balance.
+O preço mudou. Abra a recarga novamente.|El precio cambió. Vuelve a abrir la recarga.|Der Preis hat sich geändert. Öffne die Aufladung erneut.|The price has changed. Open the top-up screen again.
+Seus tokens acabaram.|Se agotaron tus tokens.|Deine Tokens sind aufgebraucht.|You are out of tokens.
+Saldo disponível|Saldo disponible|Verfügbar|Available balance
+Saldo após a recarga|Saldo tras la recarga|Nach der Aufladung|Balance after top-up
+tokens Integro|tokens Integro|Integro-Tokens|Integro tokens
+Tokens Integro|Tokens Integro|Integro-Tokens|Integro tokens
+Em reserva|En reserva|Reserve|In reserve
+O que passar de 100% fica disponível na conta.|El saldo por encima del 100% se guarda en tu cuenta.|Guthaben über 100 % bleibt auf deinem Konto.|Anything above 100% stays in your account.
+Franquia mensal gratuita|Cupo mensual gratuito|Kostenlos pro Monat|Free monthly allowance
+Franquia restante|Cupo restante|Restliches Kontingent|Allowance left
+Saldo comprado|Saldo comprado|Gekauftes Guthaben|Purchased balance
+Tokens Integro usados no mês|Tokens Integro usados este mes|Diesen Monat verbraucht|Integro tokens used this month
+Como o consumo é calculado|Cómo se calcula el consumo|So wird der Verbrauch berechnet|How usage is calculated
+Texto, imagens e documentos usam o mesmo saldo. O custo depende do modelo e dos tokens de entrada e saída.|Texto, imágenes y documentos usan el mismo saldo. El costo depende del modelo y de los tokens de entrada y salida.|Text, Bilder und Dokumente nutzen dasselbe Guthaben. Die Kosten hängen vom Modell und den Eingabe- und Ausgabetokens ab.|Text, images and documents share one balance. Cost depends on the model and the input and output tokens.
+Tokens de entrada|Tokens de entrada|Eingabetokens|Input tokens
+Tokens de saída|Tokens de salida|Ausgabetokens|Output tokens
+Contagem da API neste mês, a partir da atualização. Um milhão de tokens Integro equivale a US$ 1 de uso de IA.|Conteo de la API de este mes desde la actualización. Un millón de tokens Integro equivale a US$ 1 de uso de IA.|API-Tokens dieses Monats seit dem Update. Eine Million Integro-Tokens entspricht 1 US-Dollar KI-Nutzung.|API tokens this month since the update. One million Integro tokens represents US$1 of AI usage.
+Esta recarga equivale a|Esta recarga equivale al|Diese Aufladung entspricht|This top-up adds
+do medidor.|del indicador.|der Anzeige.|of the meter.
+Recarga anterior|Recarga anterior|Frühere Aufladung|Previous top-up
+Recargas indisponíveis no momento.|Recargas no disponibles por el momento.|Aufladungen sind derzeit nicht verfügbar.|Top-ups are currently unavailable.
+Valor em reais|Valor en reales|Betrag in BRL|Amount in BRL
+Completar até 100%|Completar hasta el 100%|Auf 100 % auffüllen|Fill to 100%
+Revisar recarga|Revisar recarga|Aufladung prüfen|Review top-up
+Compra avulsa|Compra única|Einmalkauf|One-time purchase
+Total no Pix|Total por Pix|Pix-Gesamtbetrag|Pix total
+Escolha uma quantidade entre|Elige una cantidad entre|Wähle eine Menge zwischen|Choose an amount between
+e|y|und|and
+Simulação de saldo. A compra por Pix ainda não está disponível.|Simulación de saldo. La compra por Pix aún no está disponible.|Vorschau des Guthabens. Der Kauf per Pix ist noch nicht verfügbar.|Balance preview. Pix purchases are not yet available.
+Esta recarga vai encher|Esta recarga llenará el|Diese Aufladung füllt|This top-up will fill
+Para completar o medidor|Para completar el indicador|Bis 100 %|To fill the meter
+Para a reserva|Para la reserva|Für die Reserve|To reserve
