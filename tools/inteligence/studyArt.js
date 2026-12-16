@@ -1,3 +1,4 @@
+import {drawChart} from './chart.js'
 import {geoEquirectangular,geoPath} from 'd3-geo'
 import {feature} from 'topojson-client'
 import atlas from 'world-atlas/land-50m.json'
@@ -32,12 +33,12 @@ function map(c,w,h,s){
  const mean=a=>(Math.min(...a)+Math.max(...a))/2
  const mid=greek?[24.6,37.47]:[mean(lons),mean(lats)]
  const squeeze=Math.max(.38,Math.cos(mid[1]*Math.PI/180))
- const dx=greek?9.8:Math.min(360,Math.max(3.5,(Math.max(...lons)-Math.min(...lons))*1.38))
- const dy=greek?6.75:Math.min(175,Math.max(3.1,(Math.max(...lats)-Math.min(...lats))*1.36))
+ const dx=greek?9.8:Math.min(360,Math.max(s.composed ? .01 : 3.5,(Math.max(...lons)-Math.min(...lons))*1.38))
+ const dy=greek?6.75:Math.min(175,Math.max(s.composed ? .01 : 3.1,(Math.max(...lats)-Math.min(...lats))*1.36))
  const small=w/h>1.8,pad=small?8:13
- const legend=Math.max(34,h*.08),title=greek?0:Math.min(54,h*.13)
+ const legend=Math.max(34,h*.08),title=greek||s.composed?0:Math.min(54,h*.13)
  const y0=title,mh=h-legend-y0
- const scale=Math.min((w-pad*2)/dx/squeeze,(mh-pad*2)/dy)*180/Math.PI
+ const scale=Math.min((w-pad*2-(s.compact?w*.55:0))/dx/squeeze,(mh-pad*2)/dy)*180/Math.PI
  const projection=geoEquirectangular().center(mid).translate([w/(2*squeeze),y0+mh/2]).scale(scale).clipExtent([[0,y0],[w/squeeze,y0+mh]])
  const point=(lon,lat)=>{const [a,b]=projection([lon,lat]);return [a*squeeze,b]}
  c.fillStyle=sea;c.fillRect(0,y0,w,mh)
@@ -47,7 +48,7 @@ function map(c,w,h,s){
  c.fillStyle='#f6e8c8';c.fill();c.lineWidth=1.65;c.strokeStyle='#8b805b';c.stroke()
  c.restore()
  if(title)write(c,s.title,w/2,title/2,title*.55,'bold',ink,'center',w-18)
- const fs=small?Math.min(w*.036,h*.070):Math.min(w*.037,h*.048)
+ const fs=s.compact?19:small?Math.min(w*.036,h*.070):Math.min(w*.037,h*.048)
  const range=(n,low,high)=>Math.max(low,Math.min(high,n))
  if(greek){
   const label=(t,x,y,k=1,col=ink)=>{
@@ -66,22 +67,37 @@ function map(c,w,h,s){
    symbol(c,x,y,k,fs*.31)
    write(c,t,a,b,fs,'bold',k==='island'?teal:rust,'center',w*.20,true)
   }
+ }else if(s.compact){
+  // Dense clusters get two label rails. Never discard a name for lack of room.
+  const sorted=pts.map(p=>{const [x,y]=point(p.lon,p.lat);return {...p,x,y}}).sort((a,b)=>a.x-b.x)
+  for(const [i,side] of [sorted.slice(0,Math.ceil(sorted.length/2)),sorted.slice(Math.ceil(sorted.length/2))].entries()){
+   const step=(mh-83)/side.length
+   side.sort((a,b)=>a.y-b.y).forEach(({label,mark,x,y},j)=>{
+    const Y=y0+76+(j+.5)*step,X=i?w*.76:w*.24
+    line(c,[[x,y],[X,Y]],'#526968',1.5)
+    write(c,label,i?w-8:8,Y,21,'bold',mark==='sea'?'#125678':mark==='city'?rust:teal,i?'right':'left',w*.23-9,true)
+   })
+  }
+  for(const {x,y,mark} of sorted)if(mark==='city'||mark==='island')symbol(c,x,y,mark,5.6)
  }else{
   const taken=[]
+  const pins=s.composed?pts.filter(b=>['island','city'].includes(b.mark)).map(b=>point(b.lon,b.lat)):[]
   for(const b of pts.slice(0,9)){
    const [x,y]=point(b.lon,b.lat)
    if(!Number.isFinite(x+y))continue
    const pin=b.mark==='city'||b.mark==='island'
    if(pin)symbol(c,x,y,b.mark,fs*.30)
-   const tw=Math.min(w*.34,fs*b.label.length*.56+10)
+   c.font='bold '+fs+'px Arial,sans-serif'
+   const tw=Math.min(w*.34,c.measureText(b.label).width+14)
    let box
    for(const [ox,oy] of [[0,pin?-1:0],[0,1.05],[1,0],[-1,0],[0,-2.1],[0,2.1]]){
     const a=range(x+ox*tw*.68,tw/2+4,w-tw/2-4),t=range(y+oy*fs*1.18,y0+fs*.7,h-legend-fs*.65)
-    if(!taken.some(r=>Math.abs(r.a-a)<(tw+r.tw)/2&&Math.abs(r.t-t)<fs*1.02)){box={a,t,tw};break}
+    if(!pins.some(([u,v])=>Math.abs(a-u)<tw/2+8&&Math.abs(t-v)<fs*.85)&&
+     !(s.composed&&a+tw/2>w-61&&t<y0+84)&&!taken.some(r=>Math.abs(r.a-a)<(tw+r.tw)/2&&Math.abs(r.t-t)<fs*1.02)){box={a,t,tw};break}
    }
-   if(!box)continue
+   if(!box){if(s.composed)return false;continue}
    taken.push(box)
-   if(pin&&Math.abs(y-box.t)>fs*1.6)line(c,[[x,y],[box.a,box.t]],ink,1)
+   if(pin&&(Math.abs(y-box.t)>fs*1.6||Math.abs(x-box.a)>fs))line(c,[[x,y],[box.a,box.t]],ink,1)
    write(c,b.label,box.a,box.t,fs,'bold',b.mark==='sea'?'#125678':pin?rust:ink,'center',tw-4,true)
   }
  }
@@ -90,12 +106,13 @@ function map(c,w,h,s){
  line(c,[[compass,top+13],[compass-10,top+45],[compass,top+38],[compass+10,top+45]],ink,2,true)
  const Y=h-legend*.5,sz=Math.min(24,legend*.58)
  let x=18
- for(const [k,t] of [['city','Cidade'],['island','Ilha']]){
+ const [city,island,credit]=({en:['City','Island','Map data'],es:['Ciudad','Isla','Base cartográfica'],de:['Stadt','Insel','Kartendaten']})[s.lang]||['Cidade','Ilha','Base cartográfica']
+ for(const [k,t] of [['city',city],['island',island]]){
   if(!greek&&!pts.some(p=>p.mark===k))continue
   symbol(c,x,Y,k,sz*.40);write(c,t,x+16,Y,sz,'bold',ink,'left')
   x+=k==='city'?129:94
  }
- write(c,'Base cartográfica · Natural Earth',w-12,Y,sz*.88,500,ink,'right',w-x-18)
+ write(c,credit+' · Natural Earth',w-12,Y,sz*.88,500,ink,'right',w-x-18)
  return true
 }
 function pictogram(c,s,x,y,r,i){
@@ -132,9 +149,9 @@ function wrap(c,text,w,size){
 function scheme(c,w,h,s){
  const nodes=s.nodes.slice(0,6),n=nodes.length
  if(!n)return false
- const top=Math.min(72,h*.19)
+ const top=s.composed?6:Math.min(72,h*.19)
  c.fillStyle='#f4f7f4';c.fillRect(0,0,w,h)
- write(c,s.title,w/2,top*.5,Math.min(33,top*.56),'bold',ink,'center',w-36)
+ if(!s.composed)write(c,s.title,w/2,top*.5,Math.min(33,top*.56),'bold',ink,'center',w-36)
  const cols=n<=3?n:n===4?2:3,rows=Math.ceil(n/cols)
  const cw=(w-18)/cols,rh=(h-top-8)/rows
  for(const [i,b] of nodes.entries()){
@@ -164,4 +181,61 @@ export function drawStudy(s,aspect=1.75){
  const data=canvas.toDataURL('image/png').split(',')[1]
  canvas.width=0
  return {data,width:w,height:h,title:s.title,kind:s.kind}
+}
+
+// A themed vignette shares the title block. It never covers the cartography,
+// plotted values, labels or legend. Scene illustrations retain the original JPEG.
+const labels={
+ 'pt-BR':['Mapa','Gráfico','Esquema','Sequência','Comparação','Texto de apoio'],
+ en:['Map','Chart','Diagram','Sequence','Comparison','Reading'],
+ es:['Mapa','Gráfico','Esquema','Secuencia','Comparación','Texto de apoyo'],
+ de:['Karte','Diagramm','Schema','Abfolge','Vergleich','Lesetext']
+}
+export async function composeFigure(p,photo,lang='pt-BR'){
+ const base={title:p.title,kind:p.kind,before:p.before,description:p.description||p.title}
+ let im=null
+ if(photo){
+  im=new Image()
+  im.src='data:image/jpeg;base64,'+photo
+  await im.decode()
+  if(p.kind==='scene')return {...base,width:im.naturalWidth,height:im.naturalHeight,data:photo}
+ }
+ const w=760,scene=p.kind==='scene',region=p.kind==='map',stat=!!p.points
+ const ix=scene?5:region?0:stat?1:p.kind==='sequence'?3:p.kind==='compare'?4:2
+ const tag=(labels[lang]||labels['pt-BR'])[ix]
+ const c=document.createElement('canvas').getContext('2d')
+ const offset=im?136:96
+ const lines=scene?wrap(c,p.description,w-64,26):[]
+ const inner=scene?40+lines.length*35:region?508:stat?Math.max(390,p.points.length*58):p.nodes.length>3?500:312
+ const h=offset+inner
+ c.canvas.width=w*2;c.canvas.height=h*2;c.scale(2,2)
+ c.fillStyle='white';c.fillRect(0,0,w,h)
+ const lead=im?offset+17:23
+ if(im){
+  const size=offset-12,k=size/Math.max(im.width,im.height)
+  c.drawImage(im,(offset-k*im.width)/2,(offset-k*im.height)/2,im.width*k,im.height*k)
+ }
+ const rem=w-lead-19
+ const head=tag+(p.unit?'   ·   '+p.unit:'')
+ write(c,head.toLocaleUpperCase(lang),lead,im?28:23,22,'bold',teal,'left',rem)
+ const titles=wrap(c,p.title,rem,32)
+ if(im&&titles.length===2)titles.forEach((t,i)=>write(c,t,lead,67+i*39,32,'bold',ink,'left',rem))
+ else write(c,p.title,lead,im?82:60,34,'bold',ink,'left',rem)
+ c.save();c.translate(0,offset)
+ const spec={...p,composed:true,lang}
+ if(scene)lines.forEach((s,i)=>write(c,s,32,34+35*i,26,500,ink,'left',w-64))
+ else if(stat)drawChart(c,w,inner,spec,write,line,lang)
+ else if(region){
+  // Retry with additional space for labels, never drop an unplaced label.
+  if(!map(c,w,inner,spec)){
+   const ok=map(c,w,inner,{...spec,compact:true})
+   if(!ok)throw Error('mapLabels')
+  }
+ }else if(!scheme(c,w,inner,spec))throw Error('scheme')
+ c.restore()
+ line(c,[[0,offset],[w,offset]],'#b3c7c2',1.8)
+ c.strokeStyle='#9bb3aa';c.lineWidth=2;c.strokeRect(1,1,w-2,h-2)
+ const data=c.canvas.toDataURL('image/png').split(',')[1]
+ c.canvas.width=0
+ return {...base,width:w,height:h,data}
 }

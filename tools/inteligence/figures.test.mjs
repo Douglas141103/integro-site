@@ -1,0 +1,130 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {build} from 'esbuild'
+import {geometry} from './chart.js'
+import {unpackFigures,preparePanels} from './studyPanels.js'
+
+// Minimal SOF records are sufficient for a simulated provider, never sent to a browser.
+const jpeg=i=>Buffer.from([255,216,255,192,0,11,8,0,10,0,10,1,i,17,0,255,217]).toString('base64')
+const map={kind:'map',title:'Mar Egeu',art:'um navio grego',before:1,nodes:[{label:'Creta',lon:24.93,lat:35.22,mark:'island'},{label:'Rodes',lon:28.22,lat:36.2,mark:'island'}]}
+const chart={kind:'column',title:'Transporte',unit:'Vasos',art:'uma ânfora de barro',before:2,points:[{label:'A',value:24},{label:'B',value:12}]}
+const scene={kind:'scene',title:'No porto',art:'o carregamento de mercadorias',description:'Pessoas carregam mercadorias num porto.',before:3}
+const figures=[map,chart,scene]
+const items=['Localize a ilha no mapa.','Compare as quantidades.','Descreva o trabalho.'].map(prompt=>({prompt,choices:[],space:'lines'}))
+const sheet={grade:'6º ano',topic:'Grécia Antiga',level:'progressive',layout:'lines',count:3}
+const request={op:'ask',mode:'pedagogy',edu:{type:'activity',art:'auto',figures:1,composition:2},question:'Grécia Antiga com mapa, gráfico de colunas e uma cena no porto',token:'stub',file:'activity',worksheet:sheet}
+let api
+globalThis.Deno={env:{get:()=> 'stub'},serve:f=>api=f}
+const source=await build({entryPoints:[process.env.II_ENTRY||new URL('../../supabase/functions/integro-inteligence/index.ts',import.meta.url).pathname],platform:'node',format:'esm',write:false,bundle:true})
+await import('data:text/javascript;base64,'+Buffer.from(source.outputFiles[0].contents).toString('base64'))
+async function exercise({q=request,panels=figures,failure,available=1500000,doc,invalid=[]}={}){
+ let finish,holds=0,attempts=0
+ const images=[],specs=[]
+ globalThis.fetch=async (url,opts)=>{
+  const d=JSON.parse(opts.body)
+  if(url.endsWith('/responses')){
+   const f=d.text.format,plan=f.name==='plan'
+   if(!plan){specs.push(f.schema);attempts++}
+   const text=JSON.stringify(plan?{overview:'Síntese para o professor',outline:'Tema atual',type:'activity',grade:'6º ano',template:0,art:'',caption:''}:
+    {title:'Comércio',intro:'Responda às questões.',items,key:'',document:doc,panels:invalid[attempts-1]||panels})
+   return Response.json({usage:{input_tokens:60,output_tokens:200},output:[{content:[{type:'output_text',text}]}]})
+  }
+  if(url.endsWith('/images/generations')){
+   const i=figures.findIndex(f=>d.prompt.includes(f.art))
+   images.push(d)
+   if(failure===i)return Response.json({error:{code:'content_policy_violation'}},{status:400})
+   await new Promise(r=>setTimeout(r,3-i))
+   return Response.json({data:[{b64_json:jpeg(i)}],usage:{input_tokens:100,output_tokens:1000}})
+  }
+  if(d.cmd==='reserve')return Response.json({ticket:'ticket',available,context:[{question:'Roma Antiga',answer:'Coliseu'}]})
+  if(d.cmd==='models')return Response.json({models:[]})
+  if(d.cmd==='reserve_art')holds++
+  if(d.cmd==='finish')finish=d.p
+  return Response.json({ok:true})
+ }
+ const res=await api(new Request('https://test.invalid/',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(q)}))
+ return {res:await res.json(),finish,holds,images,specs,attempts}
+}
+test('Criar Imagem vincula artes distintas ao mapa, ao gráfico e à questão, mesmo fora da ordem de conclusão',async()=>{
+ const {res,images,holds,finish,specs}=await exercise()
+ assert.equal(res.err,undefined)
+ assert.equal(res.teaching.artStatus,'ready')
+ assert.equal(images.length,3)
+ assert.equal(holds,1)
+ assert.ok(images.every(x=>x.output_format==='jpeg'&&x.model.startsWith('gpt-image-')&&!/Roma|Coliseu|Responda|Creta|Rodes|24|stub|6º/.test(x.prompt)))
+ const forms=specs[0].properties.panels.items.anyOf
+ assert.equal(new Set(forms.map(f=>Object.keys(f.properties)[0])).size,forms.length)
+ assert.deepEqual(res.teaching.panels.map(x=>x.before),[1,2,3])
+ assert.deepEqual(unpackFigures(res.teaching.panels,finish.picture),[jpeg(0),jpeg(1),jpeg(2)])
+ assert.equal(finish.picture,res.picture)
+ assert.equal(finish.artCost,91500)
+ assert.deepEqual(finish.metering.map(x=>x.stage),['plan','document','illustration','illustration','illustration'])
+ assert.equal(res.teaching.panels[1].art,undefined)
+})
+test('Falha parcial preserva o índice, os dados e a cobrança apenas das imagens recebidas',async()=>{
+ const {res,finish}=await exercise({failure:1})
+ assert.equal(res.teaching.artStatus,'partial')
+ assert.deepEqual(unpackFigures(res.teaching.panels,res.picture),[jpeg(0),null,jpeg(2)])
+ assert.equal(finish.artCost,61000)
+ assert.deepEqual(res.teaching.panels[1].points,chart.points)
+ assert.throws(()=>unpackFigures(res.teaching.panels,null))
+})
+test('Sem imagem e gabarito não chamam o gerador nem reservam saldo de imagens',async()=>{
+ for(const q of [{...request,edu:{...request.edu,art:'no'}},{...request,question:'Sem imagens, por favor.'},{...request,file:'',edu:{...request.edu,type:'key'}}]){
+  const {res,images,specs,holds,finish}=await exercise({q,doc:'# Respostas'})
+  assert.equal(res.err,undefined)
+  assert.equal(specs[0].properties.panels,undefined)
+  assert.deepEqual(res.teaching.panels,[])
+  assert.equal(images.length+holds+finish.artCost,0)
+ }
+})
+test('Saldo baixo mantém os dados e a descrição sem cobrar ilustrações',async()=>{
+ const {res,images,holds,finish}=await exercise({available:29000})
+ assert.equal(res.teaching.artStatus,'quota')
+ assert.equal(res.teaching.panels[2].description,scene.description)
+ assert.equal(images.length+holds+finish.artCost,0)
+ assert.equal(res.picture,undefined)
+})
+test('O servidor rejeita coordenadas, gráficos e números de questão inconsistentes antes de pedir imagens',async()=>{
+ const bad=[{...map,nodes:[...map.nodes,{label:'X',lat:230,lon:20,mark:'city'}]}, {...chart,points:[chart.points[0],chart.points[0]]},{...scene,before:4}]
+ for(const [i,v] of bad.entries()){
+  const panels=figures.map((p,j)=>i===j?v:p)
+  const result=await exercise({invalid:[panels]})
+  assert.equal(result.attempts,2)
+  assert.equal(result.images.length,3)
+ }
+ const badRequest=await exercise({panels:figures.concat(scene)})
+ assert.equal(badRequest.images.length,0)
+ assert.equal(badRequest.res.err,'provider')
+})
+test('Guias conservam as figuras na posição do texto. Marcadores inválidos não geram cobranças de imagem',async()=>{
+ const fields={q:{...request,file:'',edu:{...request.edu,type:'guide'}},panels:figures.map(f=>({...f,before:0}))}
+ const r=await exercise({...fields,doc:'# Guia\n\n[[FIG1]]\n\nA\n\n[[FIG2]]\n\nB\n\n[[FIG3]]\n\nC'})
+ assert.equal(r.images.length,3)
+ const bad=await exercise({...fields,doc:'[[FIG2]] [[FIG2]] [[FIG3]]'})
+ assert.equal(bad.holds,0)
+})
+test('Prévia, PDF e Word utilizam o mesmo conjunto sem trocar a ordem das figuras e sem repetir a composição',async()=>{
+ const {res}=await exercise({failure:1})
+ let renders=0
+ const loader=async()=>({composeFigure:(p,data)=>{renders++;return {...p,data}}})
+ const list=await Promise.all(['pdf','docx','preview'].map(()=>preparePanels({...res.teaching},res.worksheet,loader,res.picture)))
+ assert.equal(list[0].drawings,list[1].drawings)
+ assert.equal(list[0].drawings,list[2].drawings)
+ assert.equal(renders,3)
+ assert.deepEqual(list[0].drawings.map(p=>p.before),[1,2,3])
+})
+test('Colunas, barras e linhas respeitam o zero, os sinais e as proporções. Setores completam uma volta',()=>{
+ const sample=values=>values.map(value=>({value}))
+ for(const kind of ['line','bar','column']){
+  const a=geometry(kind,sample([-4,0,4,8]))
+  assert.equal(a.zero,a.items[1].position)
+  assert.ok(Math.abs(a.items[3].position-a.zero-2*(a.items[2].position-a.zero))<1e-9)
+  assert.ok(a.items[0].position<a.zero)
+  for(const values of [[0,0],[-3,-1],[0.1,0.2],[-12,2.75]])assert.ok(geometry(kind,sample(values)).items.every(i=>i.position>=0&&i.position<=1))
+ }
+ const p=geometry('pie',sample([1,2,1]))
+ assert.deepEqual(p.map(v=>[v.start,v.end]),[[0,.25],[.25,.75],[.75,1]])
+ assert.throws(()=>geometry('pie',sample([1,-1])))
+ assert.throws(()=>geometry('pie',sample([0,0])))
+})

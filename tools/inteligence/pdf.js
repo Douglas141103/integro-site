@@ -29,7 +29,7 @@ export async function generate(tokens,sheet,lang,items=[],meta=null,image=null){
  for(const item of items)if(item.png)item.img=await doc.embedPng(item.png)
  const data=image&&Uint8Array.from(atob(image),c=>c.charCodeAt(0))
  const photo=image?(image.startsWith('iVBOR')?await doc.embedPng(data):await doc.embedJpg(data)):null
- const drawings=await Promise.all((meta?.drawings||[]).map(async d=>({...d,img:await doc.embedPng(d.data)})))
+ const drawings=await Promise.all((meta?.drawings||[]).map(async d=>({...d,img:await (d.data.startsWith('/9j/')?doc.embedJpg(d.data):doc.embedPng(d.data))})))
  const fit=(img,x,top,width,height)=>{
   const scale=Math.min(width/img.width,height/img.height),w=img.width*scale,h=img.height*scale
   page.drawImage(img,{x:x+(width-w)/2,y:H-top-(height+h)/2,width:w,height:h})
@@ -144,9 +144,10 @@ export async function generate(tokens,sheet,lang,items=[],meta=null,image=null){
   text(label,x,top,9,bold,muted)
   rule(x+measure(label,9,bold)+7,top+11,x+w,top+11,muted)
  }
+ const attached=meta?.figureVersion===1&&meta.type!=='key'
  let photoShown=false,drawn=false
  function illustration(){
-  if(!drawn)for(const d of drawings){
+  if(!attached&&!drawn)for(const d of drawings){
    const h=Math.min(d.kind==='map'||d.kind==='aegean'?247:171,d.img.height*A/d.img.width)
    need(h+17);fit(d.img,M,y,A,h);y+=h+14
   }
@@ -208,6 +209,15 @@ export async function generate(tokens,sheet,lang,items=[],meta=null,image=null){
     parts.push({h:90,paint:(x,top)=>{
      for(let k=1;k<=4;k++)rule(x,top+k*21,x+width,top+k*21)
     }})
+   }
+   if(attached){
+    const pics=drawings.filter(d=>(d.before||1)===i+1)
+    const max=Math.max(88,Math.min(pair?205:265,(B-118-rowTotal(parts))/Math.max(1,pics.length)-12))
+    const rows=pics.map(({img})=>{
+     const h=Math.min(max,img.height*width/img.width)
+     return {h:h+10,paint:(x,top)=>fit(img,x,top,width,h)}
+    })
+    parts.unshift(...rows)
    }
    return {i,parts,height:rowTotal(parts)+1}
   }
@@ -295,7 +305,11 @@ export async function generate(tokens,sheet,lang,items=[],meta=null,image=null){
  }
  function render(tokens,indent=0){
   for(const t of tokens){
-   if(t.type==='heading'){
+   const tag=attached&&t.type==='paragraph'&&t.text?.trim().match(/^\[\[FIG([1-4])\]\]$/)
+   if(tag&&drawings[tag[1]-1]){
+    const {img}=drawings[tag[1]-1],h=Math.min(267,img.height*A/img.width)
+    need(h+98);fit(img,M,y,A,h);y+=h+12
+   }else if(t.type==='heading'){
     const size=t.depth===1?21:t.depth===2?15:12.5
     if(y>80)y+=5
     block(plain(t.tokens),size,bold,t.depth===1?ink:green,10,indent,34)

@@ -6,6 +6,7 @@ const node=(label,detail)=>({label,detail})
 // structured visual plan. Only enable it for explicit geographic references.
 export function panelsFor(meta,sheet){
  if(meta?.type==='key'||meta?.artMode==='no')return []
+ if(meta?.figureVersion===1)return meta.panels||[]
  const fresh=useFlow(meta,sheet)||meta?.flow===true
  const topic=canon([sheet?.title,sheet?.spec?.topic].join(' '))
  const captions=canon([...(meta?.fills||[]),...(sheet?.items||[]).map(q=>q.prompt)].join(' '))
@@ -23,8 +24,40 @@ export function panelsFor(meta,sheet){
  return panels.slice(0,6)
 }
 const prepared=new WeakMap()
+// The binary envelope is fetched once per turn, separately from the text.
+// Preserve null positions even after a partial generation.
+export function unpackFigures(panels,blob){
+ const bundle=blob?JSON.parse(blob):{v:1,images:panels.map(()=>null)}
+ if(bundle?.v!==1||!Array.isArray(bundle.images)||bundle.images.length!==panels.length||
+  panels.some((p,i)=>p.generated?!(typeof bundle.images[i]==='string'&&bundle.images[i].startsWith('/9j/')):bundle.images[i]!==null))throw Error('figureData')
+ return bundle.images
+}
+const sets=new WeakMap()
+async function composeSet(meta,sheet,loadLib,blob){
+ const panels=meta.panels,lang=meta.lang||sheet?.lang||'pt-BR'
+ if(!panels?.length||meta.artMode==='no')return []
+ const found=sets.get(panels)
+ if(found&&found.blob===blob&&found.lang===lang)return found.job
+ const job=(async()=>{
+  const bytes=unpackFigures(panels,blob)
+  const {composeFigure}=await loadLib('StudyArt')
+  const result=[]
+  for(const [i,p] of panels.entries()){
+   const drawing=await composeFigure(p,bytes[i],lang)
+   result.push({...drawing,index:i+1,before:anchorFor(p,sheet,i)})
+  }
+  return result
+ })()
+ sets.set(panels,{blob,lang,job})
+ job.catch(()=>{if(sets.get(panels)?.job===job)sets.delete(panels)})
+ return job
+}
 export async function preparePanels(meta,sheet,loadLib,image){
  if(!meta||meta.type==='key')return meta
+ if(meta.figureVersion===1){
+  const drawings=await composeSet(meta,sheet,loadLib,image)
+  return {...meta,drawings}
+ }
  const flow=useFlow(meta,sheet)
  if(!flow)meta=await cleanLegacy(meta)
  const references=panelsFor(meta,sheet)

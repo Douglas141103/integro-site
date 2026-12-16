@@ -241,16 +241,17 @@ function putPanels(files,doc,edits,drawings,columns){
  const limit=columns===2?2720000:5500000
  let uid=Math.max(0,...Array.from(doc.getElementsByTagNameNS('*','docPr'),n=>Number(n.getAttribute('id'))||0)),changed=false,n=0
  function drawing(pic,width,height){
-  do{uid++}while(ids.has('rIdStudy'+uid)||files['word/media/study'+uid+'.png'])
-  const id='rIdStudy'+uid,target='media/study'+uid+'.png'
+  const extension=pic.data.startsWith('/9j/')?'jpg':'png'
+  do{uid++}while(ids.has('rIdStudy'+uid)||files['word/media/study'+uid+'.'+extension])
+  const id='rIdStudy'+uid,target='media/study'+uid+'.'+extension
   const scale=Math.min(width/pic.width,height/pic.height),cx=Math.floor(pic.width*scale),cy=Math.floor(pic.height*scale)
   files['word/'+target]=decodeWord(pic.data)
   const rel=rels.createElementNS(rels.documentElement.namespaceURI,'Relationship')
   rel.setAttribute('Id',id);rel.setAttribute('Type',R+'/image');rel.setAttribute('Target',target)
   rels.documentElement.appendChild(rel)
-  const xml='<w:drawing xmlns:w="'+W+'" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="'+A+'" xmlns:r="'+R+'" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="'+cx+'" cy="'+cy+'"/><wp:docPr id="'+uid+'" name="Intelligence '+uid+'"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="'+uid+'" name="study'+uid+'.png"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="'+id+'"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="'+cx+'" cy="'+cy+'"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing>'
+  const xml='<w:drawing xmlns:w="'+W+'" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="'+A+'" xmlns:r="'+R+'" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="'+cx+'" cy="'+cy+'"/><wp:docPr id="'+uid+'" name="Intelligence '+uid+'"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="'+uid+'" name="study'+uid+'.'+extension+'"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="'+id+'"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="'+cx+'" cy="'+cy+'"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing>'
   const element=doc.importNode(read(strToU8(xml)).documentElement,true)
-  element.getElementsByTagNameNS('*','docPr')[0].setAttribute('descr',pic.title||'')
+  element.getElementsByTagNameNS('*','docPr')[0].setAttribute('descr',pic.description||pic.title||'')
   return element
  }
  const lower=title?paragraphs.indexOf(title.block.p)+1:first
@@ -278,9 +279,9 @@ function putPanels(files,doc,edits,drawings,columns){
   dest.before(p);changed=true
  }
  if(drawings.length){
-  if(!Array.from(ct.documentElement.children).some(e=>e.getAttribute('Extension')?.toLowerCase()==='png')){
+  for(const ext of new Set(drawings.map(d=>d.data.startsWith('/9j/')?'jpg':'png')))if(!Array.from(ct.documentElement.children).some(e=>e.getAttribute('Extension')?.toLowerCase()===ext)){
    const png=ct.createElementNS(ct.documentElement.namespaceURI,'Default')
-   png.setAttribute('Extension','png');png.setAttribute('ContentType','image/png')
+   png.setAttribute('Extension',ext);png.setAttribute('ContentType',ext==='jpg'?'image/jpeg':'image/png')
    ct.documentElement.insertBefore(png,ct.documentElement.firstChild)
    files[ctFile]=serialize(ct)
   }

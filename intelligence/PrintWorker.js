@@ -1,6 +1,6 @@
 // Same renderer as Download. Expensive font subsetting and PNG compression
 // must not stop the spinner or touch handling on the main thread.
-importScripts('PDFLib.js?v=158','fontkit.js?v=158','PrintLib.js?v=158')
+importScripts('PDFLib.js?v=159','fontkit.js?v=159','PrintLib.js?v=159')
 self.onmessage=async({data:{id,args}})=>{
  try{
   const bytes=await self.PrintLib.generate(...args)

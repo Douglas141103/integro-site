@@ -14,9 +14,12 @@ function parse(s){return marked.lexer(s.replace(/\r\n/g,'\n').replace(/^\x60{3}(
 const tableData=t=>[t.header,...t.rows].map(row=>row.map(cell=>text(cell.tokens)))
 const dark='142A20',green='006C46'
 const scripts={}
+export async function worksheetPictures(meta,sheet,blob){
+ return (await preparePanels(meta,sheet,loadLib,blob)).drawings||[]
+}
 function loadLib(lib){
  if(!scripts[lib])scripts[lib]=new Promise((ok,fail)=>{
-  const tag=document.createElement('script');tag.src=lib+'.js?v=158'
+  const tag=document.createElement('script');tag.src=lib+'.js?v=159'
   tag.onerror=()=>{delete scripts[lib];tag.remove();fail(Error(lib))}
   tag.onload=()=>window[lib]?ok(window[lib]):tag.onerror()
   document.head.append(tag)
@@ -65,9 +68,11 @@ async function book(s,label,lang){
 async function word(s,items,meta,image,sheet){
  let imageWidth=550
  const d=await loadLib('WordLib'),body=[]
- const artwork=(meta?.drawings||[]).map(pic=>{
-  const scale=Math.min(465/pic.width,289/pic.height)
-  return new d.Paragraph({alignment:'center',spacing:{after:170},children:[new d.ImageRun({type:'png',data:Uint8Array.from(atob(pic.data),c=>c.charCodeAt(0)),transformation:{width:Math.round(pic.width*scale),height:Math.round(pic.height*scale)}})]})
+ const drawings=meta?.drawings||[]
+ const attached=meta?.figureVersion===1&&meta.type!=='key'
+ const artwork=drawings.map(pic=>{
+  const scale=Math.min((sheet?.spec?.paper?.columns===2?310:465)/pic.width,289/pic.height)
+  return new d.Paragraph({alignment:'center',keepNext:attached,spacing:{after:140},children:[new d.ImageRun({type:pic.data.startsWith('/9j/')?'jpg':'png',altText:{title:pic.title,description:pic.description||pic.title,name:pic.title},data:Uint8Array.from(atob(pic.data),c=>c.charCodeAt(0)),transformation:{width:Math.round(pic.width*scale),height:Math.round(pic.height*scale)}})]})
  })
  const green=({blue:'185890',mono:'222222',plum:'704383',teal:'006976',amber:'904810'})[meta?.color]||'006C46'
  const glyphs=(value,style)=>String(value).split(/(⟬II\d+⟭|\n)/g).map(text=>{
@@ -159,7 +164,7 @@ async function word(s,items,meta,image,sheet){
   const footers=meta?.footer?{default:new d.Footer({children:[p(meta.footer,{},{size:18,color:green})]})}:undefined
   intro.push(p((paper?.header?'':number+' · ')+sheet.title,{keepNext:true},{bold:true,size:34}))
   if(paper?.header)intro.push(p(name+'   '+'_'.repeat(32)+'     '+group+'   _______     '+date+'   ___/___/____',{keepNext:true},{size:21}))
-  intro.push(p(sheet.intro,{spacing:{after:200}},{size:21}),...artwork)
+  intro.push(p(sheet.intro,{spacing:{after:200}},{size:21}),...(attached?[]:artwork))
   if(image){
    const data=Uint8Array.from(atob(image),c=>c.charCodeAt(0))
    intro.push(new d.Paragraph({alignment:'center',children:[new d.ImageRun({type:image.startsWith('iVBOR')?'png':'jpg',data,transformation:{width:156,height:156}})]}))
@@ -167,6 +172,7 @@ async function word(s,items,meta,image,sheet){
   }
   imageWidth=pair?286:575
   for(const [i,t] of sheet.items.entries()){
+   if(attached)tasks.push(...artwork.filter((_,j)=>(drawings[j].before||1)===i+1))
    const lines=[]
    const push=(text,attrs={},style={})=>lines.push({text,attrs,style})
    push(String(i+1).padStart(2,'0')+'.  '+t.prompt,{spacing:{before:110,after:100}},{bold:true,size:pair?21:22})
@@ -184,7 +190,9 @@ async function word(s,items,meta,image,sheet){
  }
  function append(tokens,level=0){
   for(const t of tokens){
-   if(t.type==='heading'){
+   const tag=attached&&t.type==='paragraph'&&t.text?.trim().match(/^\[\[FIG([1-4])\]\]$/)
+   if(tag&&artwork[tag[1]-1])body.push(artwork[tag[1]-1])
+   else if(t.type==='heading'){
     const first=!body.length
     body.push(para(t.tokens,{heading:first?d.HeadingLevel.TITLE:t.depth<=2?d.HeadingLevel.HEADING_1:d.HeadingLevel.HEADING_2,keepNext:true,spacing:{before:first?0:215,after:185}},{size:first?40:t.depth<=2?30:26,color:green,bold:true}))
    }else if(t.type==='list'){
@@ -217,7 +225,7 @@ async function word(s,items,meta,image,sheet){
   }
  }
  append(parse(s.replace(/\[\[(LINES|MATH)\]\]/g,(_,kind)=>'\n\n'+(('\\_'.repeat(55)+'\n\n').repeat(kind==='MATH'?6:3)))))
- body.splice(Math.min(body.length,1),0,...artwork)
+ if(!attached)body.splice(Math.min(body.length,1),0,...artwork)
  if(image){
   const data=Uint8Array.from(atob(image),c=>c.charCodeAt(0))
   const shape=new d.ImageRun({type:image.startsWith('iVBOR')?'png':'jpg',data,transformation:{width:196,height:196}})
@@ -272,6 +280,7 @@ export async function saveDocument(s,type,label,lang='pt-BR',share=false,workshe
   worksheet={...worksheet,spec:{...worksheet.spec,paper:{...worksheet.spec.paper,useSource:true,adjusted:true}}}
  }
  if(type!=='xlsx'&&teaching)teaching=await preparePanels(teaching,worksheet,loadLib,image)
+ if(teaching?.figureVersion===1)image=null
  const items=[]
  const prep=v=>separate(String(v||'').replace(/[\u{1F300}-\u{1FAFF}\uFE0F\u200D]/gu,'').trim().replace(/^→\s+/,''),items)
  if(worksheet){

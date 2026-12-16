@@ -523,3 +523,19 @@ A água na natureza|El agua en la naturaleza|Wasser in der Natur|Water in nature
 Observe o esquema e registre suas respostas.|Observa el esquema y escribe tus respuestas.|Sieh dir das Schaubild an und notiere deine Antworten.|Look at the diagram and write your answers.
 Onde encontramos água na natureza?|¿Dónde encontramos agua en la naturaleza?|Wo finden wir Wasser in der Natur?|Where can we find water in nature?
 Que mudança acontece quando o vapor forma gotas de água?|¿Qué ocurre cuando el vapor forma gotas de agua?|Was geschieht, wenn Dampf zu Wassertropfen wird?|What change occurs when water vapor forms droplets?
+
+Criar Imagem|Crear imagen|Bild erstellen|Create Image
+Imagens se necessárias|Imágenes si se necesitan|Bilder bei Bedarf|Images as needed
+Incluir imagens|Incluir imágenes|Bilder einfügen|Include images
+Mapas, gráficos e esquemas|Mapas, gráficos y esquemas|Karten, Diagramme und Schaubilder|Maps, charts and diagrams
+Cada figura gerada usa tokens. Baixar novamente é grátis.|Cada imagen generada usa tokens. Descargar de nuevo es gratis.|Jedes erzeugte Bild kostet Tokens. Erneutes Herunterladen ist kostenlos.|Each generated image uses tokens. Repeat downloads are free.
+Até 4 figuras por material. Cada geração usa tokens. A prévia e os downloads são gratuitos.|Hasta 4 imágenes por material. Cada generación usa tokens. La vista previa y las descargas son gratuitas.|Bis zu 4 Bilder pro Dokument. Jede Erstellung kostet Tokens. Vorschau und Downloads sind kostenlos.|Up to 4 images per document. Each generation uses tokens. Previews and downloads are free.
+Preparando as figuras…|Preparando las imágenes…|Bilder werden vorbereitet…|Preparing figures…
+Preparando questões e recursos visuais…|Preparando preguntas y recursos visuales…|Fragen und Abbildungen werden vorbereitet…|Preparing questions and visuals…
+Baixar figura|Descargar imagen|Bild speichern|Save figure
+Não foi possível carregar as figuras.|No se pudieron cargar las imágenes.|Bilder konnten nicht geladen werden.|Could not load the figures.
+Tentar novamente|Reintentar|Erneut versuchen|Try again
+O saldo não cobriu a arte das figuras.|No hay saldo suficiente para las ilustraciones.|Das Guthaben reicht für die Illustrationen nicht aus.|There was not enough credit for the artwork.
+Parte das ilustrações não ficou disponível.|Algunas ilustraciones no están disponibles.|Einige Illustrationen sind nicht verfügbar.|Some illustrations were unavailable.
+A arte das figuras não ficou disponível.|Las ilustraciones no están disponibles.|Die Illustrationen sind nicht verfügbar.|The artwork was unavailable.
+Os dados e textos de apoio foram mantidos. Confira a prévia.|Se conservaron los datos y los textos de apoyo. Revisa la vista previa.|Daten und Begleittexte bleiben erhalten. Bitte die Vorschau prüfen.|Data and supporting text were kept. Check the preview.

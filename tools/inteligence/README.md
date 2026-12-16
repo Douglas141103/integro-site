@@ -1,4 +1,4 @@
-# Integro Intelligence 1.5.8
+# Integro Intelligence 1.5.9
 
 ## Modelos e figuras
 
@@ -8,8 +8,15 @@ O seletor Usar o estilo do modelo conserva o padrão gráfico para uma quantidad
 
 O DOCX da escola continua privado e serve de base para a exportação em Word. A nova atividade substitui o corpo e preserva as definições de estilo e as partes de cabeçalho e rodapé. Os planejamentos continuam usando seus campos e tabelas. Conversas anteriores conservam o modo de impressão em que foram criadas.
 
-O modo pedagógico gera dados de mapas e esquemas junto com o conteúdo. O editor cria as imagens localmente com Canvas e incorpora os PNGs no PDF e no Word. Os mapas usam os contornos físicos de Natural Earth (1:50m, domínio público) via world-atlas, d3-geo e topojson-client. As coordenadas propostas para o tema devem ser conferidas pelo professor. Não há fronteiras históricas inferidas. O desenho local dispensa a chamada adicional de geração de imagens. A opção sem imagem desativa os painéis.
+## Figuras nas questões
 
+No modo pedagógico, abra Criar atividade. Na quarta etapa, em Criar Imagem, escolha Imagens se necessárias, Mapas, gráficos e esquemas, Incluir imagens ou Sem imagem. No tema, indique quais figuras deseja e em quais questões. Em um guia, a figura acompanha a seção correspondente. A conversa permite baixar ou compartilhar cada figura. O PDF e o Word incorporam os arquivos. O professor pode conferir os dados e a posição das figuras na prévia antes de imprimir.
+
+A partir da versão 1.5.9, o cliente envia figures igual a 1. O servidor planeja até quatro figuras por material e solicita uma arte original ao serviço de imagens para cada uma, dentro do saldo disponível. As cenas são incorporadas em JPEG. Nos mapas, gráficos e esquemas, a ilustração ocupa a área do título. A área de dados é desenhada separadamente e o conjunto é incorporado como PNG. Os gráficos de barras, colunas, linhas e setores aceitam uma série de duas a oito categorias. Os mapas físicos usam o litoral de Natural Earth na escala 1:50 milhões por meio de world-atlas, d3-geo e topojson-client. São mapas didáticos sem inferência de fronteiras históricas. Revise as coordenadas e os valores propostos pela IA.
+
+O servidor reserva o orçamento de arte uma única vez e mede as gerações bem-sucedidas. As imagens ficam na conversa da conta, separadas dos metadados do modelo. Um índice fixo mantém a associação com a questão mesmo que outra imagem falhe. Nesse caso, o aplicativo sinaliza a falha e conserva os dados técnicos ou a descrição da cena. Prévia, download e compartilhamento reutilizam as imagens. Uma versão anterior do aplicativo deve ser atualizada para visualizar conjuntos de figuras.
+
+Os testes em figures.test.mjs usam chamadas simuladas para verificar posicionamento, consumo, retorno fora de ordem, falha parcial, controles de imagem e valores dos gráficos.
 
 A aplicação publicada em /intelligence/ e o APK compartilham a interface e a conta. A URL /inteligence/ redireciona para o endereço atualizado. O esquema PostgreSQL, a função e o pacote do Android mantêm os nomes internos anteriores para preservar as contas, o histórico e as atualizações.
 

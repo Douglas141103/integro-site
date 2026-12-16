@@ -11,7 +11,7 @@ import {catalog,description,findPreset,example} from './catalog.js'
 import {separate,visual} from './formulas.js'
 import {startActivity} from './activity.js'
 import {withDownload,installer,forgetDownload} from './downloads.js'
-import {saveDocument,savePicture,viewOffice} from './office.js'
+import {saveDocument,savePicture,viewOffice,worksheetPictures} from './office.js'
 import {lang,language,translateUI,tr,proof,purpose,forgetProof} from './locale.js'
 import {globe,splash} from './globe.js'
 import icons from './icons.js'
@@ -333,8 +333,8 @@ function paintMode(){
  $('#modelsLink').title=selected?.data.name||tr('Meus modelos')
  $('#typeLabel').textContent=tr(kinds[prefs.type]||kinds.auto)
  $('#eduGrade').textContent=prefs.grade||selected?.data.grade||''
- $('#eduCost').textContent=tr('Uso por tokens')+' · '+tr(prefs.art==='no'?'Sem imagem':prefs.art==='panels'?'Mapas e esquemas':prefs.art==='yes'?'1 imagem':'Imagem se necessária')
- $('#eduCost').title=tr('Cada ilustração gerada usa uma imagem.')
+ $('#eduCost').textContent=tr('Uso por tokens')+' · '+tr(prefs.art==='no'?'Sem imagem':prefs.art==='panels'?'Mapas, gráficos e esquemas':prefs.art==='yes'?'Incluir imagens':'Imagens se necessárias')
+ $('#eduCost').title=tr('Cada figura gerada usa tokens. Baixar novamente é grátis.')
  $('#eduCost').closest('div').hidden=!edu
  if(edu&&!fileKind)field.placeholder='Descreva o material para sua turma…'
  if(!edu&&!fileKind&&!image)field.placeholder='Pergunte ao Intelligence…'
@@ -364,8 +364,9 @@ async function syncModels(op='models',params={}){
  paintMode()
 }
 const settingsSelect=(name,options,value)=>'<select name="'+name+'">'+Object.entries(options).map(([k,s])=>'<option value="'+k+'" '+(k===value?'selected':'')+'>'+esc(tr(s))+'</option>').join('')+'</select>'
+const figureOptions=selected=>'<label>Criar Imagem'+settingsSelect('art',{auto:'Imagens se necessárias',panels:'Mapas, gráficos e esquemas',yes:'Incluir imagens',no:'Sem imagem'},selected)+'</label><small>Até 4 figuras por material. Cada geração usa tokens. A prévia e os downloads são gratuitos.</small>'
 function configuration(){
- panel('Material pedagógico','<form id="pedForm"><label>Tipo de material'+settingsSelect('type',kinds,prefs.type)+'</label><label>Série ou etapa<input name="grade" maxlength="80" placeholder="Ex. 6º ano do Ensino Fundamental" value="'+esc(prefs.grade)+'"></label><label>Ilustração'+settingsSelect('art',{auto:'Imagem se necessária',panels:'Mapas e esquemas',yes:'Incluir ilustração',no:'Sem imagem'},prefs.art)+'</label><label class="checkline"><input type="checkbox" name="key" '+(prefs.key?'checked':'')+'>Gabarito em arquivo separado</label><small>Documentos e ilustrações usam o mesmo saldo. Baixar novamente é grátis.</small><button class="primary">Aplicar</button></form>')
+ panel('Material pedagógico','<form id="pedForm"><label>Tipo de material'+settingsSelect('type',kinds,prefs.type)+'</label><label>Série ou etapa<input name="grade" maxlength="80" placeholder="Ex. 6º ano do Ensino Fundamental" value="'+esc(prefs.grade)+'"></label>'+figureOptions(prefs.art)+'<label class="checkline"><input type="checkbox" name="key" '+(prefs.key?'checked':'')+'>Gabarito em arquivo separado</label><button class="primary">Aplicar</button></form>')
  $('#pedForm').onsubmit=e=>{
   e.preventDefault()
   const f=new FormData(e.currentTarget)
@@ -973,7 +974,7 @@ function tutor(seed={}){
  if(!d?.visual&&seed.paper?.useSource!==undefined){delete seed.paper;seed.count=Math.min(15,seed.count||5)}
  if(!seed.paper){seed.paper=initialPaper(seed.grade,d?.header);if(d?.header)seed.paper.header=true}
  app.classList.remove('open')
- startActivity({panel,modal,icon,esc,seed,visual:d?.visual,picker:scopeButtons('activity'),bindPicker:(form,state)=>bindScope('activity',form,changed=>{
+ startActivity({panel,modal,icon,esc,seed,figures:figureOptions,art:seed.art||prefs.art,visual:d?.visual,picker:scopeButtons('activity'),bindPicker:(form,state)=>bindScope('activity',form,changed=>{
   const v=state()
   if(changed){
    const d=current('activity')?.data
@@ -984,9 +985,9 @@ function tutor(seed={}){
    for(const k of ['count','level','layout'])if(d?.[k])v[k]=d[k]
   }
   tutor(v)
- }),submit:(spec,q)=>{
-  rememberPaper(spec.paper);selectFile('activity');activityDraft=spec
-  fieldOfChat(q);send({preventDefault(){}})
+ }),submit:(spec,q,art)=>{
+  rememberPaper(spec.paper);selectFile('activity');activityDraft={...spec,art}
+  fieldOfChat(q);send({preventDefault(){}},{...prefs,art})
  }})
 }
 async function viewDownloaded(file){
@@ -1105,15 +1106,18 @@ function downloads(root,x,actions){
    ;[...bar.children].forEach((b,j)=>b.onclick=()=>requireLayout(()=>download('# '+tr('Gabarito do professor')+'\n\n'+x.teaching.key,'pdf',b,!!j,null,{...x.teaching,type:'key',caption:''})))
    root.insertBefore(key,body)
   }
-  if(['quota','unavailable'].includes(x.teaching?.artStatus)){
+  if(['quota','unavailable','partial'].includes(x.teaching?.artStatus)){
    const warning=document.createElement('p')
    warning.className='noArt'
-   warning.textContent=x.teaching.artStatus==='quota'?'Saldo insuficiente para a ilustração. O documento foi gerado sem imagem.':'A ilustração não ficou disponível. Nenhum token foi descontado pela imagem.'
+   const partial=x.teaching.artStatus==='partial'
+   warning.textContent=x.teaching.figureVersion===1?
+    tr(x.teaching.artStatus==='quota'?'O saldo não cobriu a arte das figuras.':partial?'Parte das ilustrações não ficou disponível.':'A arte das figuras não ficou disponível.')+' '+tr('Os dados e textos de apoio foram mantidos. Confira a prévia.'):
+    x.teaching.artStatus==='quota'?'Saldo insuficiente para a ilustração. O documento foi gerado sem imagem.':'A ilustração não ficou disponível. Nenhum token foi descontado pela imagem.'
    root.insertBefore(warning,body)
   }
   const reuse=document.createElement('button')
   reuse.innerHTML=icon('pin')+'Salvar modelo'
-  reuse.onclick=()=>editModel({data:{name:(x.worksheet?.title||x.answer.split('\n')[0].replace(/^#+\s*/, '')).slice(0,80),kind:x.teaching?.type||'activity',grade:x.teaching?.grade||x.worksheet?.spec?.grade,header:x.teaching?.header,footer:x.teaching?.footer,color:x.teaching?.color,visual:x.teaching?.visual,pattern:x.worksheet&&x.teaching?.visual?'Usar o estilo da escola e criar uma atividade nova.':x.answer.slice(0,9500)}})
+  reuse.onclick=()=>editModel({data:{name:(x.worksheet?.title||x.answer.split('\n')[0].replace(/^#+\s*/, '')).slice(0,80),kind:x.teaching?.type||'activity',grade:x.teaching?.grade||x.worksheet?.spec?.grade,header:x.teaching?.header,footer:x.teaching?.footer,color:x.teaching?.color,visual:x.teaching?.visual,pattern:x.worksheet&&(x.teaching?.visual||x.teaching?.figureVersion===1)?'Usar o estilo da escola e criar uma atividade nova.':x.answer.replace(/\[\[FIG[1-4]\]\]/g,'').slice(0,9500)}})
   actions.insertBefore(reuse,actions.lastChild)
  }
  if(Object.hasOwn(info,primary)){
@@ -1126,7 +1130,7 @@ function downloads(root,x,actions){
    editButton.onclick=()=>editSheet()
    box.insertBefore(editButton,box.querySelector('.fileBar'));applyPrint()
   }
-  if((!native||x.teaching?.flow)&&(spec||x.teaching?.visual?.v===2)){
+  if((!native||x.teaching?.flow)&&(spec||x.teaching?.visual?.v===2||x.teaching?.figureVersion===1&&x.teaching.panels?.length)){
    const makePreview=async valid=>{
     if(!valid())return
     const [meta,pic]=await Promise.all([printMeta(x.teaching,'pdf',x.worksheet),x.pictureData])
@@ -1274,6 +1278,57 @@ function modelName(model){
  return model.replace(/^gpt-/,'GPT ').replaceAll('-',' ').replace(/\b[a-z]/g,v=>v.toUpperCase())
 }
 
+function inlinePictures(x,root,prose){
+ const meta=x.teaching
+ const markers=new Map(),questions=new Map()
+ for(const p of prose.children){
+  const tag=p.textContent.trim().match(/^\[\[FIG([1-4])\]\]$/)
+  if(tag){p.textContent='';p.hidden=true;markers.set(+tag[1],p)}
+  const n=p.querySelector(':scope > strong:first-child')?.textContent?.match(/^(\d{1,2})\.$/)
+  if(n)questions.set(+n[1],p)
+ }
+ const pending=el('phase',root,'<canvas aria-hidden="true"></canvas><span role="status">'+tr('Preparando as figuras…')+'</span>')
+ root.insertBefore(pending,prose)
+ async function load(){
+  const stop=globe(pending.firstChild,'loop')
+  try{
+   const bytes=typeof x.picture==='string'?x.picture:x.picture?(await call('picture',{id:x.id,figures:1})).image:null
+   const drawings=await worksheetPictures(meta,x.worksheet,bytes)
+   if(!root.isConnected)return bytes
+   for(const d of drawings){
+    const anchor=markers.get(d.index)||(d.before===0?prose.querySelector('h2')||questions.get(1):questions.get(d.before))
+    const block=document.createElement('figure')
+    block.className='schoolFigure'
+    block.dataset.figure=d.index
+    const heading=document.createElement('figcaption')
+    heading.textContent=(d.before?tr('Questão')+' '+d.before+' · ':'')+d.title
+    block.append(heading)
+    const pic=new Image()
+    pic.alt=d.description||d.title
+    pic.loading='lazy'
+    pic.src='data:image/'+(d.data.startsWith('/9j/')?'jpeg':'png')+';base64,'+d.data
+    block.append(pic)
+    const actions=el('fileBar',block,btn('save',tr('Baixar figura'),'download','secondary')+btn('share',tr('Compartilhar'),'share-2','secondary'))
+    for(const button of actions.children)button.onclick=()=>{
+     const share=button.dataset.act==='share'
+     return saveAction(button,d.data.startsWith('/9j/')?'jpg':'png',share,job=>savePicture(d.data,share,job))
+    }
+    if(anchor)anchor.before(block);else prose.append(block)
+   }
+   pending.remove()
+   return bytes
+  }catch(e){
+   pending.lastChild.replaceChildren(document.createTextNode(tr('Não foi possível carregar as figuras.')),document.createTextNode(' '))
+   const retry=document.createElement('button')
+   retry.className='link';retry.textContent=tr('Tentar novamente');retry.type='button'
+   retry.onclick=()=>{pending.lastChild.textContent=tr('Preparando as figuras…');x.pictureData=load()}
+   pending.lastChild.append(retry)
+   return null
+  }finally{stop()}
+ }
+ x.pictureData=load()
+}
+
 function render(x){
  const root=el('ans',log,'<div class="author"><img src="marca.svg" alt="">Intelligence</div>')
  root.dataset.turn=x.id||''
@@ -1283,9 +1338,10 @@ function render(x){
   a.target='_blank';a.rel='noreferrer noopener'
  }
  const act=el('actions',root,btn('copy','Copiar','copy','')+btn('again','Reutilizar','rotate-ccw','')+'<span>'+esc(modelName(x.model))+'</span>')
- act.children[0].onclick=()=>copy(x.answer.replace(/\[\[(?:MATH|LINES)\]\]/g,''))
- act.children[1].onclick=()=>{if(!active){if(x.worksheet)return tutor(x.worksheet.spec);if(x.teaching){mode(true);prefs.type=x.teaching.type;paintMode();fieldOfChat(x.question);field.focus();return}fieldOfChat(x.question);setImage(!!x.picture);selectFile(x.kind==='activity'?'pdf':x.kind||'');field.focus()}}
- if(typeof x.picture==='string'){x.pictureData=x.picture;showImage(root,x.picture,act)}
+ act.children[0].onclick=()=>copy(x.answer.replace(/\[\[(?:MATH|LINES|FIG[1-4])\]\]/g,''))
+ act.children[1].onclick=()=>{if(!active){if(x.worksheet)return tutor({...x.worksheet.spec,art:x.teaching?.artMode});if(x.teaching){mode(true);prefs.type=x.teaching.type;paintMode();fieldOfChat(x.question);field.focus();return}fieldOfChat(x.question);setImage(!!x.picture);selectFile(x.kind==='activity'?'pdf':x.kind||'');field.focus()}}
+ if(x.teaching?.figureVersion===1&&x.teaching.panels?.length)inlinePictures(x,root,prose)
+ else if(typeof x.picture==='string'){x.pictureData=x.picture;showImage(root,x.picture,act)}
  else if(x.picture){
   let pending=el('phase',root,'<canvas aria-hidden="true"></canvas><span role="status">Carregando imagem…</span>')
   const stopImage=globe(pending.firstChild,'loop')
@@ -1339,9 +1395,10 @@ async function send(e,override=null){
  let phase=el('phase',log,'<canvas aria-hidden="true"></canvas><span role="status">'+(edu?'Analisando a série e o tema…':make?'Planejando a imagem…':pic?'Analisando a foto…':'Selecionando o modelo…')+'</span>')
  const stop=globe(phase.firstChild,'loop')
  scroll()
+ const pictureTimer=edu&&(sheet?.art||(override||prefs).art)!=='no'?setTimeout(()=>phase.lastChild.textContent=tr('Preparando questões e recursos visuais…'),14500):null
  const timer=setTimeout(()=>phase.lastChild.textContent=edu?'Preparando o material…':make?'Gerando sua imagem…':fileKind?'Preparando o arquivo…':'Preparando a resposta…',edu?4600:make?4000:1600)
  try{
-  let d=await call('ask',{question:q,thread,mode:edu?'pedagogy':'chat',edu:edu?{...(override||prefs),type:scope,composition:2,...(['activity','plan'].includes(scope)?templateRequest(scope):{})}:undefined,image:make,file:fileKind,worksheet:sheet||undefined,photo:pic,context:user?undefined:context})
+  let d=await call('ask',{question:q,thread,mode:edu?'pedagogy':'chat',edu:edu?{...(override||prefs),type:scope,composition:2,figures:1,...(sheet?.art?{art:sheet.art}:{}),...(['activity','plan'].includes(scope)?templateRequest(scope):{})}:undefined,image:make,file:fileKind,worksheet:sheet||undefined,photo:pic,context:user?undefined:context})
   if(epoch!==gen)return
   state(d);thread=d.thread||null
   if(!user)context=[...context,{question:q,answer:d.answer}].slice(-3)
@@ -1359,14 +1416,14 @@ async function send(e,override=null){
    else toast(err.message)
    if(err.message===errors.quota){call('status').then(d=>{state(d);meter()}).catch(()=>meter())}
   }
- }finally{stop();clearTimeout(timer);setActive(false)}
+ }finally{stop();clearTimeout(timer);clearTimeout(pictureTimer);setActive(false)}
 }
 field.oninput=size
 field.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&!matchMedia('(pointer:coarse)').matches){e.preventDefault();send(e)}}
 $('#compose').onsubmit=send
 if(!window.IntegroApp){
  const apk=document.createElement('a')
- apk.href='Integro-Intelligence-1.5.8.apk';apk.download='Integro-Intelligence-1.5.8.apk'
+ apk.href='Integro-Intelligence-1.5.9.apk';apk.download='Integro-Intelligence-1.5.9.apk'
  apk.innerHTML=icon('download')+'Baixar para Android'
  apk.onclick=e=>{if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();installer(apk)}
  $('.sidefoot').prepend(apk)

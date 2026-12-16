@@ -3,8 +3,9 @@ import {tr} from './locale.js'
 const levels=[['support','Fácil','Com apoio e exemplos'],['regular','Intermediária','No nível da turma'],['advanced','Desafiadora','Aplicação em novos contextos'],['progressive','Progressiva','Do básico ao avançado']]
 const layouts=[['lines','Respostas abertas','Linhas para escrever'],['math','Cálculos','Grade e linhas para a resposta'],['choice','Múltipla escolha','Quatro alternativas por questão'],['mixed','Mista','Alternativas e questões abertas']]
 const steps=['Qual é o tema da atividade?','Para qual série ou etapa?','Qual o grau de dificuldade?','Como será a folha?','Como identificar a atividade?']
-export function startActivity({panel,modal,icon,esc,submit,seed={},visual,picker,bindPicker}){
+export function startActivity({panel,modal,icon,esc,submit,seed={},figures,art,visual,picker,bindPicker}){
  const spec={topic:'',grade:'',level:'progressive',layout:'mixed',count:5,...seed}
+ delete spec.art
  const max=visual?16:15
  let page=0
  const short=(items,v)=>tr(items.find(x=>x[0]===v)[1])
@@ -17,11 +18,13 @@ export function startActivity({panel,modal,icon,esc,submit,seed={},visual,picker
   else content='<label class="countLabel" for="inputLesson">Quantas questões?</label><div class="howMany"><button type="button" aria-label="Diminuir" data-n="-1">−</button><input id="inputLesson" type="number" required min="1" max="'+max+'" step="1" inputmode="numeric"><button type="button" aria-label="Aumentar" data-n="1">+</button></div>'+paperFields(spec.paper,spec.grade,esc,visual)+'<div class="paperReview"><strong class="raw">'+esc(spec.topic)+'</strong><span class="raw">'+esc(spec.grade)+' · '+esc(short(levels,spec.level))+' · '+esc(short(layouts,spec.layout))+'</span></div><small>Gerar a atividade usa tokens. Ajustar a folha depois é grátis.</small>'
   if(page===3&&visual)content='<small>O estilo do modelo será aplicado às novas questões. Escolha o formato.</small>'+content
   if(page===0&&picker)content=picker+content
+  if(page===3&&figures)content+=figures(art)
   const nav='<div class="stepTrack" aria-hidden="true">'+steps.map((_,i)=>'<i class="'+(i<=page?'done':'')+'"></i>').join('')+'</div>'
   panel('Criar atividade','<form id="lesson">'+nav+'<div class="stepIndex"><span>Etapa</span> '+(page+1)+' / 5</div><h3 id="lessonPrompt">'+prompt+'</h3>'+content+'<div class="lessonNav"><button type="button" class="link" id="prevLesson">'+(page?'Voltar':'Cancelar')+'</button><button type="submit" class="primary"><span>'+(page===4?'Gerar atividade':'Continuar')+'</span>'+icon(page===4?'sparkles':'chevron-right')+'</button></div></form>')
   modal.scrollTop=0
   const form=modal.querySelector('#lesson'),field=form.querySelector('#inputLesson')
-  if(page===0&&bindPicker)bindPicker(form,()=>({...spec,topic:field.value}))
+  if(page===0&&bindPicker)bindPicker(form,()=>({...spec,topic:field.value,art}))
+  if(page===3&&figures)form.elements.art.onchange=()=>{art=form.elements.art.value}
   const paper=page===4?bindPaper(form,spec.grade):null
   if(field){
    field.value=spec[key]
@@ -48,7 +51,7 @@ export function startActivity({panel,modal,icon,esc,submit,seed={},visual,picker
     spec.paper=paper()
     if(!spec.paper)return
     modal.close()
-    submit({...spec},tr('Atividade')+' '+spec.paper.number+' · '+spec.topic+'\n'+spec.grade+' · '+short(levels,spec.level)+' · '+short(layouts,spec.layout)+' · '+String(spec.count)+' '+tr(spec.count===1?'questão':'questões'))
+    submit({...spec},tr('Atividade')+' '+spec.paper.number+' · '+spec.topic+'\n'+spec.grade+' · '+short(levels,spec.level)+' · '+short(layouts,spec.layout)+' · '+String(spec.count)+' '+tr(spec.count===1?'questão':'questões'),art)
    }else{page++;draw()}
   }
  }
