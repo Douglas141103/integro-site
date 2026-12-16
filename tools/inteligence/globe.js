@@ -22,7 +22,9 @@ export function globe(canvas,intro=false){
  function draw(now){
   if(!canvas.isConnected)return
   let t=(now-start)/1000
-  const loop=intro==='loop';if(loop)t=t%4.2
+  const transfer=intro==='transfer',loop=intro==='loop'||transfer
+  if(transfer)t*=1.86
+  if(loop)t=t%4.2
   if(!reduced&&(!intro||loop||t<3.25))frame=requestAnimationFrame(draw)
   if(now-last<(intro?23:48)&&last)return
   last=now

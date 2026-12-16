@@ -1,4 +1,4 @@
-# Integro Intelligence 1.5.3
+# Integro Intelligence 1.5.4
 
 A aplicação publicada em /intelligence/ e o APK compartilham a interface e a conta. A URL /inteligence/ redireciona para o endereço atualizado. O esquema PostgreSQL, a função e o pacote do Android mantêm os nomes internos anteriores para preservar as contas, o histórico e as atualizações.
 
@@ -36,7 +36,7 @@ Aplique a migração de preços depois da migração da carteira. Publique a int
 
 ## Arquivos
 
-No chat, o ícone de arquivo permite pedir Word, Excel ou PDF. O roteador também reconhece pedidos por escrito. A resposta armazenada contém o conteúdo e o formato. A conversão em DOCX, XLSX ou PDF é local, com as bibliotecas do aplicativo carregadas sob demanda. O histórico permite gerar o download outra vez sem chamada de IA. Cada tabela Markdown vira uma aba de Excel, com cabeçalho na linha 1. Somente fórmulas aritméticas locais e funções simples são convertidas em fórmulas executáveis. No Android o seletor do sistema salva o arquivo.
+No chat, o ícone de arquivo permite pedir Word, Excel ou PDF. O roteador também reconhece pedidos por escrito. A resposta armazenada contém o conteúdo e o formato. A conversão em DOCX, XLSX ou PDF é local, com as bibliotecas do aplicativo carregadas sob demanda. O histórico permite gerar o download outra vez sem chamada de IA. Cada tabela Markdown vira uma aba de Excel, com cabeçalho na linha 1. Somente fórmulas aritméticas locais e funções simples são convertidas em fórmulas executáveis. No Android 10 ou superior o arquivo vai direto para Downloads. O Android 8 e o 9 usam o seletor do sistema.
 
 ## Compilação
 
@@ -105,3 +105,9 @@ Em Atividade ou Plano de aula, use Carregar modelo padrão e selecione o DOCX da
 O arquivo completo de até 10 MB é salvo na área privada da conta. Remova dados pessoais, comentários e revisões antes de importá-lo. O documento pode usar parágrafos numerados, tabelas ou marcadores como {{escola}}, {{título}}, {{série}}, {{questão 1}}, {{objetivos}}, {{metodologia}} e {{avaliação}}. São aceitos até 120 campos variáveis, com 1 a 16 questões nas atividades. O número de questões no Word segue os campos marcados. Confira a paginação de textos longos no editor. Modelos com macros, objetos incorporados ou controles ActiveX não são suportados.
 
 Nos PDFs de duas colunas com divisória e numeração contínua, o aplicativo usa as posições dos números e das linhas para definir os espaços. A confirmação informa quantas questões foram encontradas. Em modelos sem essas referências, confira o mapeamento visual antes de salvar. Para implantar, aplique a migração intelligence_native_word antes de atualizar a função integro-inteligence e os clientes.
+
+### Downloads na versão 1.5.4
+
+Tocar em Baixar inicia a animação do globo e dos neurônios. A preparação tem duração indeterminada. Na gravação, o Android informa o número de bytes escritos. O indicador chega a 100% depois que o fluxo é fechado e o arquivo é publicado. O botão Abrir entrega ao aplicativo escolhido pelo sistema uma permissão temporária de leitura apenas para o último arquivo salvo. O botão Compartilhar continua usando a cópia temporária.
+
+No site, o navegador gerencia a gravação e a escolha da pasta. O comando Abrir usa os mesmos bytes enviados ao navegador. PDF e imagens são exibidos localmente. DOCX e XLSX têm uma prévia simplificada. Use Ajuda e privacidade e Testar arquivos para testar os três formatos sem gastar tokens.

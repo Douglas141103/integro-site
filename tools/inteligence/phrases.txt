@@ -462,3 +462,21 @@ Conteúdo|Contenido|Inhalt|Content
 Questão|Pregunta|Aufgabe|Question
 Limpar|Borrar|Leeren|Clear
 Este modelo tem duas colunas. Para esta turma, a folha usará uma coluna.|Esta plantilla tiene dos columnas. Para este curso se usará una.|Diese Vorlage hat zwei Spalten. Für diese Klasse wird eine Spalte verwendet.|This template has two columns. The worksheet for this class will use one column.
+Abrir|Abrir|Öffnen|Open
+Abrir arquivo|Abrir archivo|Datei öffnen|Open file
+Preparando arquivo…|Preparando archivo…|Datei wird vorbereitet…|Preparing file…
+Escolha a pasta|Elige una carpeta|Ordner auswählen|Choose a folder
+Salvando…|Guardando…|Wird gespeichert…|Saving…
+Baixando…|Descargando…|Download läuft…|Downloading…
+Salvo em Downloads|Guardado en Descargas|In Downloads gespeichert|Saved to Downloads
+Arquivo salvo|Archivo guardado|Datei gespeichert|File saved
+Pronto para abrir|Listo para abrir|Bereit zum Öffnen|Ready to open
+Download iniciado|Descarga iniciada|Download gestartet|Download started
+Falha no download|Error de descarga|Download fehlgeschlagen|Download failed
+Tente novamente.|Inténtalo de nuevo.|Bitte erneut versuchen.|Try again.
+Verifique a pasta Downloads antes de tentar de novo.|Comprueba Descargas antes de volver a intentarlo.|Prüfe vor einem erneuten Versuch den Ordner Downloads.|Check Downloads before trying again.
+Confira o espaço disponível e tente de novo.|Comprueba el espacio disponible y vuelve a intentarlo.|Prüfe den verfügbaren Speicher und versuche es erneut.|Check your available storage and try again.
+Prévia simplificada. Para editar, abra o arquivo em Downloads.|Vista previa simplificada. Para editar, abre el archivo en Descargas.|Vereinfachte Vorschau. Zum Bearbeiten die Datei unter Downloads öffnen.|Simplified preview. Open the file in Downloads to edit.
+Abra o arquivo pela lista de downloads do navegador.|Abre el archivo desde las descargas del navegador.|Öffne die Datei über die Downloads des Browsers.|Open the file from your browser’s downloads.
+Baixar|Descargar|Herunterladen|Download
+Baixar PDF|Descargar PDF|PDF herunterladen|Download PDF

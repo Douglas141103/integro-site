@@ -7,7 +7,8 @@ import {importPattern,renderPdf,accepts} from './models.js'
 import {catalog,description,findPreset,example} from './catalog.js'
 import {separate,visual} from './formulas.js'
 import {startActivity} from './activity.js'
-import {saveDocument,savePicture} from './office.js'
+import {withDownload,installer,forgetDownload} from './downloads.js'
+import {saveDocument,savePicture,viewOffice} from './office.js'
 import {lang,language,translateUI,tr,proof,purpose,forgetProof} from './locale.js'
 import {globe,splash} from './globe.js'
 import icons from './icons.js'
@@ -532,6 +533,7 @@ async function load(){
  catch(e){if(!user)list();toast(e.message)}
 }
 function resetAuth(){
+ forgetDownload()
  token='';put('session','');shopData=null;$('#shopLink').hidden=true;$('#topup').hidden=true;user=null;usage=null;access.innerHTML=guestAccess
  history.replaceChildren();threads=[];usageDial();applyOwner()
  modal.close();clearChat();list()
@@ -806,16 +808,48 @@ function tutor(seed={}){
   fieldOfChat(q);send({preventDefault(){}})
  }})
 }
-async function download(answer,type,b,share=false,sheet=null,teaching=null,pic=null){
- if(b.disabled)return
+async function viewDownloaded(file){
+ const type=file.name.split('.').pop()
+ panel('Abrir arquivo','<div class="dlView"><b class="raw"></b><small>Preparando a prévia…</small></div>')
+ const box=$('.dlView'),waiting=box.querySelector('small')
+ box.querySelector('b').textContent=file.name
  try{
-  b.disabled=true
-  const imageData=typeof pic==='function'?await pic():pic
-  const result=await saveDocument(answer,type,tr('Planilha'),lang,share,sheet,await printMeta(teaching,type,sheet),imageData)
-  if(result==='downloaded')toast('O arquivo foi baixado. Compartilhe pela pasta de downloads.')
+  if(type==='pdf'){
+   const bytes=new Uint8Array(await file.arrayBuffer())
+   if(!box.isConnected)return
+   const page=el('',box,'<div class="patternStage"><small>Preparando a prévia…</small><canvas hidden></canvas></div><div class="sampleNav" hidden>'+small('previousPage','arrow-left','Voltar')+'<span></span>'+small('nextPage','chevron-right','Continuar')+'</div>')
+   page.id='patternPreview';waiting.hidden=true
+   await showPages(page,bytes)
+  }else if(type==='jpg'||type==='png'){
+   const img=new Image(),url=URL.createObjectURL(file)
+   img.alt=file.name;img.src=url
+   try{await img.decode();box.append(img)}finally{URL.revokeObjectURL(url)}
+  }else{
+   const bytes=new Uint8Array(await file.arrayBuffer())
+   if(!box.isConnected)return
+   await viewOffice(bytes,type,el('dlOffice raw',box))
+   box.querySelector('.dlOffice').before(Object.assign(document.createElement('small'),{textContent:tr('Prévia simplificada. Para editar, abra o arquivo em Downloads.')}))
+  }
+  waiting.remove()
+ }catch{
+  waiting.hidden=false;waiting.textContent=tr('Abra o arquivo pela lista de downloads do navegador.')
+  box.querySelector('#patternPreview,.dlOffice')?.remove()
  }
- catch(e){toast(e.message==='fieldOverflow'?'O texto ultrapassa o campo. Ajuste o modelo antes de imprimir.':'Erro ao criar o arquivo. Tente novamente.')}
+}
+async function saveAction(b,type,share,create){
+ if(b.disabled)return
+ b.disabled=true
+ try{
+  if(!share)await withDownload(type,create,viewDownloaded)
+  else if(await create(null)==='downloaded')toast('O arquivo foi baixado. Compartilhe pela pasta de downloads.')
+ }catch(e){toast(e.message==='fieldOverflow'?'O texto ultrapassa o campo. Ajuste o modelo antes de imprimir.':'Erro ao criar o arquivo. Tente novamente.')}
  finally{b.disabled=false}
+}
+function download(answer,type,b,share=false,sheet=null,teaching=null,pic=null){
+ return saveAction(b,type,share,async job=>{
+  const imageData=typeof pic==='function'?await pic():pic
+  return saveDocument(answer,type,tr('Planilha'),lang,share,sheet,await printMeta(teaching,type,sheet),imageData,false,job)
+ })
 }
 function testFiles(){
  const doc=['# '+tr('Pauta de reunião'),'**'+tr('Objetivo')+'**  '+tr('Organizar a feira de ciências.'),'1. '+tr('Escolher os temas dos projetos.')+'\n2. '+tr('Definir o prazo de entrega.')].join('\n\n')
@@ -879,7 +913,7 @@ function downloads(root,x,actions){
    key.innerHTML='<summary>'+icon('key-round')+'<span>Gabarito do professor</span>'+icon('chevron-down')+'</summary>'
    formatted(x.teaching.key,key)
    for(const a of key.querySelectorAll('a')){a.removeAttribute('href')}
-   const bar=el('fileBar',key,btn('keyPdf','Salvar PDF','download','primary')+btn('keyShare','Compartilhar','share-2','secondary'))
+   const bar=el('fileBar',key,btn('keyPdf','Baixar PDF','download','primary')+btn('keyShare','Compartilhar','share-2','secondary'))
    ;[...bar.children].forEach((b,j)=>b.onclick=()=>requireLayout(()=>download('# '+tr('Gabarito do professor')+'\n\n'+x.teaching.key,'pdf',b,!!j,null,{...x.teaching,type:'key',caption:''})))
    root.insertBefore(key,body)
   }
@@ -896,7 +930,7 @@ function downloads(root,x,actions){
  }
  if(Object.hasOwn(info,primary)){
   const [title,i]=info[primary]
-  const box=el('downloadBox',root,'<div class="fileHeading">'+icon(i)+'<div><strong>'+(native?'Word no modelo original':x.worksheet?'Atividade em PDF':title)+'</strong><small class="raw">'+esc(x.worksheet?.title||(x.teaching?x.answer.split('\n')[0].replace(/^#+\s*/,''):'.'+primary))+'</small></div></div><div class="fileBar">'+btn('convert','Salvar','download','primary')+btn('share','Compartilhar','share-2','secondary')+'</div>')
+  const box=el('downloadBox',root,'<div class="fileHeading">'+icon(i)+'<div><strong>'+(native?'Word no modelo original':x.worksheet?'Atividade em PDF':title)+'</strong><small class="raw">'+esc(x.worksheet?.title||(x.teaching?x.answer.split('\n')[0].replace(/^#+\s*/,''):'.'+primary))+'</small></div></div><div class="fileBar">'+btn('convert','Baixar','download','primary')+btn('share','Compartilhar','share-2','secondary')+'</div>')
   if(spec){
    editButton=document.createElement('button')
    editButton.className='editSheet'
@@ -1008,13 +1042,11 @@ function showImage(parent,data,actions){
  const mime=data.startsWith('iVBOR')?'png':'jpeg'
  const pic=new Image();pic.src='data:image/'+mime+';base64,'+data;pic.className='result';pic.alt='Imagem gerada pelo Integro Intelligence'
  parent.insertBefore(pic,actions)
- const bar=el('fileBar imageBar',parent,btn('save','Salvar','download','primary')+btn('share','Compartilhar','share-2','secondary'))
+ const bar=el('fileBar imageBar',parent,btn('save','Baixar','download','primary')+btn('share','Compartilhar','share-2','secondary'))
  parent.insertBefore(bar,actions)
- for(const b of bar.querySelectorAll('button'))b.onclick=async()=>{
-  try{
-   b.disabled=true
-   if(await savePicture(data,b.dataset.act==='share')==='downloaded')toast('O arquivo foi baixado. Compartilhe pela pasta de downloads.')
-  }catch(e){toast(e.message==='fieldOverflow'?'O texto ultrapassa o campo. Ajuste o modelo antes de imprimir.':'Erro ao criar o arquivo. Tente novamente.')}finally{b.disabled=false}
+ for(const b of bar.querySelectorAll('button'))b.onclick=()=>{
+  const share=b.dataset.act==='share'
+  return saveAction(b,mime==='jpeg'?'jpg':mime,share,job=>savePicture(data,share,job))
  }
 }
 function formatted(source,parent){
@@ -1138,8 +1170,9 @@ field.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&!matchMedia
 $('#compose').onsubmit=send
 if(!window.IntegroApp){
  const apk=document.createElement('a')
- apk.href='Integro-Intelligence-1.5.3.apk';apk.download='Integro-Intelligence-1.5.3.apk'
+ apk.href='Integro-Intelligence-1.5.4.apk';apk.download='Integro-Intelligence-1.5.4.apk'
  apk.innerHTML=icon('download')+'Baixar para Android'
+ apk.onclick=e=>{if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();installer(apk)}
  $('.sidefoot').prepend(apk)
 }
 $('#shade').onclick=()=>app.classList.remove('open')

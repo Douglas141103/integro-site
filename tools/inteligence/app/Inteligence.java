@@ -4,6 +4,7 @@ import android.content.*;
 import android.graphics.Color;
 import android.os.*;
 import android.net.Uri;
+import android.provider.MediaStore;
 import android.view.*;
 import android.webkit.*;
 import android.util.Base64;
@@ -16,7 +17,6 @@ public final class Inteligence extends Activity {
  private static final String HOME=ORIGIN+"/intelligence/index.html";
  private WebView web;
  private ValueCallback<Uri[]> picker;
- private byte[] bytes;
  private volatile String language="pt-BR";
  private String local(String pt,String es,String de,String en){
   return "es".equals(language)?es:"de".equals(language)?de:"en".equals(language)?en:pt;
@@ -180,44 +180,130 @@ public final class Inteligence extends Activity {
   }
 
   @JavascriptInterface public void language(String lang){if(lang!=null&&lang.matches("pt-BR|es|de|en"))language=lang;}
-  @JavascriptInterface public void document(String data,String ext,String title){
-   if(!validData(data,ext)){
-    note(local("Arquivo inválido.","Archivo no válido.","Ungültige Datei.","Invalid file."));return;
+  @JavascriptInterface public void download(String data,String ext,String title,String key){
+   if(key==null||!key.matches("[0-9a-z]{6,48}"))return;
+   runOnUiThread(()->{
+    if(!localPage())return;
+    if(pending!=null||!validData(data,ext)){signal(key,"error",0,0,"");return;}
+    Download job=new Download(key,ext,suggested(title,ext));
+    pending=job;
+    new Thread(()->{
+     try{
+      job.payload=Base64.decode(data,Base64.DEFAULT);
+      if(job.payload.length==0)throw new IOException();
+      if(Build.VERSION.SDK_INT>=29)write(job,null);
+      else runOnUiThread(()->pickDestination(job));
+     }catch(Exception e){finishDownload(job,null);}
+    },"IntegroDownload").start();
+   });
+  }
+  @JavascriptInterface public void openDownload(String key){
+   runOnUiThread(()->{
+    if(!localPage()||lastUri==null||key==null||!key.equals(lastKey))return;
+    try{
+     Intent i=new Intent(Intent.ACTION_VIEW).setDataAndType(lastUri,lastMime);
+     i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+     i.setClipData(ClipData.newRawUri("Integro Intelligence",lastUri));
+     startActivity(i);
+    }catch(ActivityNotFoundException e){
+     note(local("Instale um aplicativo compatível para abrir este arquivo.","Instala una aplicación compatible para abrir el archivo.","Installiere zum Öffnen eine passende App.","Install a compatible app to open this file."));
+    }catch(Exception e){
+     note(local("Não foi possível abrir o arquivo.","No se pudo abrir el archivo.","Datei konnte nicht geöffnet werden.","Could not open the file."));
+    }
+   });
+  }
+ }
+ // Only the last completed receipt can open a file. No paths or URIs come from JavaScript.
+ private static final class Download {
+  final String key,ext;
+  String name;
+  byte[] payload;
+  Download(String key,String ext,String name){this.key=key;this.ext=ext;this.name=name;}
+ }
+ private Download pending;
+ private Uri lastUri;
+ private String lastKey,lastMime;
+ private boolean localPage(){
+  return !isFinishing()&&!isDestroyed()&&web!=null&&HOME.equals(web.getUrl());
+ }
+ private void signal(String key,String status,int written,int total,String name){
+  runOnUiThread(()->{
+   if(!localPage())return;
+   org.json.JSONArray args=new org.json.JSONArray();
+   args.put(key).put(status).put(written).put(total).put(name);
+   web.evaluateJavascript("window.integroTransfer&&window.integroTransfer.apply(null,"+args.toString()+")",null);
+  });
+ }
+ private void pickDestination(Download job){
+  if(!localPage()||pending!=job)return;
+  signal(job.key,"select",0,job.payload.length,job.name);
+  Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+   .setType(media(job.ext)).putExtra(Intent.EXTRA_TITLE,job.name);
+  try{startActivityForResult(i,8);}catch(Exception e){finishDownload(job,null);}
+ }
+ private void finishDownload(Download job,Uri saved){
+  runOnUiThread(()->{
+   if(pending!=job)return;
+   pending=null;
+   if(saved==null){signal(job.key,"error",0,0,job.name);return;}
+   lastUri=saved;lastKey=job.key;lastMime=media(job.ext);
+   signal(job.key,Build.VERSION.SDK_INT>=29?"downloads":"saved",job.payload.length,job.payload.length,job.name);
+  });
+ }
+ private void write(Download job,Uri selected){
+  ContentResolver resolver=getContentResolver();
+  Uri dest=selected;
+  final boolean automatic=selected==null;
+  try{
+   if(automatic){
+    if(Build.VERSION.SDK_INT<29)throw new IOException();
+    ContentValues fields=new ContentValues();
+    fields.put(MediaStore.MediaColumns.DISPLAY_NAME,job.name);
+    fields.put(MediaStore.MediaColumns.MIME_TYPE,media(job.ext));
+    fields.put(MediaStore.MediaColumns.RELATIVE_PATH,Environment.DIRECTORY_DOWNLOADS);
+    fields.put(MediaStore.MediaColumns.IS_PENDING,1);
+    dest=resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI,fields);
+    if(dest==null)throw new IOException();
    }
-   final String filename=suggested(title,ext);
-   try{
-    final byte[] decoded=Base64.decode(data,Base64.DEFAULT);
-    runOnUiThread(()->{
-     if(!HOME.equals(web.getUrl())||bytes!=null)return;
-     bytes=decoded;
-     String mime=media(ext);
-     Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(mime);
-     i.putExtra(Intent.EXTRA_TITLE,filename);
-     try{startActivityForResult(i,8);}catch(Exception ex){bytes=null;note(local("Não foi possível salvar.","No se pudo guardar.","Speichern fehlgeschlagen.","Could not save."));}
-    });
-   }catch(IllegalArgumentException e){note(local("Arquivo inválido.","Archivo no válido.","Ungültige Datei.","Invalid file."));}
+   final int size=job.payload.length;
+   signal(job.key,"writing",0,size,job.name);
+   try(OutputStream out=resolver.openOutputStream(dest,"w")){
+    if(out==null)throw new IOException();
+    long last=0;
+    for(int offset=0;offset<size;){
+     int n=Math.min(65536,size-offset);
+     out.write(job.payload,offset,n);
+     offset+=n;
+     long now=SystemClock.elapsedRealtime();
+     if(now-last>=65||offset==size){signal(job.key,"writing",offset,size,job.name);last=now;}
+    }
+    out.flush();
+   }
+   if(automatic&&Build.VERSION.SDK_INT>=29){
+    ContentValues fields=new ContentValues();
+    fields.put(MediaStore.MediaColumns.IS_PENDING,0);
+    if(resolver.update(dest,fields,null,null)!=1)throw new IOException();
+   }
+  }catch(Exception e){
+   if(automatic&&dest!=null)try{resolver.delete(dest,null,null);}catch(Exception ignored){}
+   finishDownload(job,null);return;
   }
-  @JavascriptInterface public void save(String data){
-   document(data,data!=null&&data.startsWith("iVBOR")?"png":"jpg","Intelligence-"+System.currentTimeMillis());
-  }
+  // Providers may have added a suffix to disambiguate a duplicate name.
+  try(android.database.Cursor cursor=resolver.query(dest,new String[]{android.provider.OpenableColumns.DISPLAY_NAME},null,null,null)){
+   if(cursor!=null&&cursor.moveToFirst()&&!cursor.isNull(0))job.name=cursor.getString(0);
+  }catch(Exception ignored){}
+  finishDownload(job,dest);
  }
  @Override protected void onActivityResult(int request,int result,Intent data){
   super.onActivityResult(request,result,data);
   Uri uri=result==RESULT_OK&&data!=null?data.getData():null;
   if(uri!=null&&!"content".equals(uri.getScheme()))uri=null;
   if(request==7&&picker!=null){picker.onReceiveValue(uri==null?null:new Uri[]{uri});picker=null;}
-  if(request==8){
-   final Uri dest=uri;final byte[] payload=bytes;bytes=null;
-   if(result!=RESULT_OK)return;
-   String problem=local("Não foi possível salvar. Tente baixar de novo.","No se pudo guardar. Inténtalo de nuevo.","Speichern fehlgeschlagen. Bitte erneut herunterladen.","Could not save. Try downloading again.");
-   if(dest==null||payload==null){note(problem);return;}
-   new Thread(()->{
-    try(OutputStream out=getContentResolver().openOutputStream(dest)){
-     if(out==null)throw new IOException();
-     out.write(payload);
-    }catch(Exception ex){note(problem);return;}
-    note(local("Arquivo salvo.","Archivo guardado.","Datei gespeichert.","File saved."));
-   }).start();
+  if(request==8&&pending!=null&&Build.VERSION.SDK_INT<29){
+   Download job=pending;final Uri dest=uri;
+   if(result!=RESULT_OK){pending=null;signal(job.key,"cancel",0,0,"");return;}
+   if(dest==null){finishDownload(job,null);return;}
+   new Thread(()->write(job,dest),"IntegroSave").start();
   }
  }
  @Override public void onBackPressed(){web.evaluateJavascript("Boolean(window.integroBack && window.integroBack())",v->{if(!"true".equals(v))finish();});}

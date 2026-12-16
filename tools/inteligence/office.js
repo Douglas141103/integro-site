@@ -1,4 +1,5 @@
-import {makeWord} from './nativeWord.js'
+import {downloadFile} from './downloads.js'
+import {makeWord,readWord,encodeWord} from './nativeWord.js'
 import {patternPages} from './pdfPattern.mjs'
 import {activityTitle,patternPaper} from './sheetLayout.js'
 // Downloads stay on this device. No third-party conversion or uploaded files.
@@ -12,7 +13,7 @@ const dark='142A20',green='006C46'
 const scripts={}
 function loadLib(lib){
  if(!scripts[lib])scripts[lib]=new Promise((ok,fail)=>{
-  const tag=document.createElement('script');tag.src=lib+'.js?v=153'
+  const tag=document.createElement('script');tag.src=lib+'.js?v=154'
   tag.onerror=()=>{delete scripts[lib];tag.remove();fail(Error(lib))}
   tag.onload=()=>window[lib]?ok(window[lib]):tag.onerror()
   document.head.append(tag)
@@ -229,13 +230,14 @@ function fileName(s){
  const clean=String(s||'').normalize('NFC').replace(/[^\p{L}\p{N} _-]/gu,' ').replace(/\s+/g,' ').slice(0,76).trim()
  return clean&&!/^(con|prn|aux|nul|com\d|lpt\d)$/i.test(clean)?clean:'Integro-Intelligence-'+suffix()
 }
-async function transfer(bytes,type,base,share,base64){
+async function transfer(bytes,type,base,share,base64,job){
  if(window.IntegroApp){
   if(!base64){
    let raw='';for(let i=0;i<bytes.length;i+=16384)raw+=String.fromCharCode(...bytes.subarray(i,i+16384))
    base64=btoa(raw)
   }
   if(share&&window.IntegroApp.share){window.IntegroApp.share(base64,type,base);return}
+  if(job&&window.IntegroApp.download)return job.native(base64,type,base)
   if(type==='jpg'||type==='png')window.IntegroApp.save(base64)
   else window.IntegroApp.document(base64,type,base)
   return share?'downloaded':'saved'
@@ -249,15 +251,13 @@ async function transfer(bytes,type,base,share,base64){
    }
   }catch(e){if(e.name==='AbortError')return 'cancelled'}
  }
- const url=URL.createObjectURL(file)
- const a=document.createElement('a');a.href=url;a.download=file.name
- document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)
- return share?'downloaded':'saved'
+ downloadFile(file)
+ return share?'downloaded':file
 }
-export async function savePicture(data,share){
- return transfer(null,data.startsWith('iVBOR')?'png':'jpg','Intelligence-'+suffix(),share,data)
+export async function savePicture(data,share,job){
+ return transfer(null,data.startsWith('iVBOR')?'png':'jpg','Intelligence-'+suffix(),share,data,job)
 }
-export async function saveDocument(s,type,label,lang='pt-BR',share=false,worksheet=null,teaching=null,image=null,preview=false){
+export async function saveDocument(s,type,label,lang='pt-BR',share=false,worksheet=null,teaching=null,image=null,preview=false,job=null){
  const items=[]
  const prep=v=>separate(String(v||'').replace(/[\u{1F300}-\u{1FAFF}\uFE0F\u200D]/gu,'').trim().replace(/^→\s+/,''),items)
  if(worksheet){
@@ -279,5 +279,74 @@ export async function saveDocument(s,type,label,lang='pt-BR',share=false,workshe
  }else if(type==='docx')bytes=await word(s,items,teaching,image,worksheet)
  else bytes=await book(s,label,lang)
  const title=tokens.find(t=>t.type==='heading')
- return transfer(bytes,type,fileName((worksheet?String(worksheet.spec.paper.number).padStart(2,'0')+' - '+worksheet.title:(title?text(title.tokens):'')).replace(/⟬II\d+⟭/g,'')),share)
+ return transfer(bytes,type,fileName((worksheet?String(worksheet.spec.paper.number).padStart(2,'0')+' - '+worksheet.title:(title?text(title.tokens):'')).replace(/⟬II\d+⟭/g,'')),share,null,job)
+}
+
+// Local, read-only view of the actual Office bytes handed to the browser.
+export async function viewOffice(bytes,type,host){
+ function add(parent,tag,text){
+  const el=document.createElement(tag)
+  if(text!=null)el.textContent=text
+  parent.append(el);return el
+ }
+ if(type==='xlsx'){
+  const lib=await loadLib('ExcelJS'),book=new lib.Workbook()
+  await book.xlsx.load(bytes)
+  book.eachSheet(sheet=>{
+   add(host,'h3',sheet.name)
+   const table=add(host,'table')
+   sheet.eachRow((row,i)=>{
+    const tr=add(table,'tr')
+    row.eachCell({includeEmpty:true},cell=>{
+     const v=cell.value
+     const text=cell.formula?(v?.result??'='+cell.formula):cell.text
+     add(tr,i===1?'th':'td',text)
+    })
+   })
+  })
+  return
+ }
+ const {files,docs}=readWord(bytes,'activity')
+ const math='http://schemas.openxmlformats.org/officeDocument/2006/math'
+ const present=(node,name)=>[...node.children].some(n=>n.localName===name)
+ function draw(node,parent,rel){
+  const name=node.localName
+  if(name==='t'){parent.append(document.createTextNode(node.textContent));return}
+  if(name==='br'){add(parent,'br');return}
+  if(name==='tab'){parent.append('    ');return}
+  if(name==='blip'){
+   const id=[...node.attributes].find(a=>a.localName==='embed')?.value
+   const src=rel.get(id)
+   if(src)add(parent,'img').src=src
+   return
+  }
+  if(name==='rPr'||name==='pPr'||name==='del'||name==='fallback'||name==='Fallback')return
+  const tag=({tbl:'table',tr:'tr',tc:'td',p:'p',r:'span',num:'span',den:'span',sup:'sup',sub:'sub'})[name]
+  if(tag&&typeof tag==='string')parent=add(parent,tag)
+  if(name==='r'){
+   const props=[...node.children].find(n=>n.localName==='rPr')
+   if(props&&present(props,'b'))parent.style.fontWeight='700'
+   if(props&&present(props,'i'))parent.style.fontStyle='italic'
+  }
+  if(node.namespaceURI===math){
+   if(name==='f'){parent=add(parent,'span');parent.className='dlFraction'}
+   if(name==='rad')parent.append('√')
+  }
+  for(const child of node.children)draw(child,parent,rel)
+ }
+ for(const part of Object.keys(docs).sort((a,b)=>rank(a)-rank(b))){
+  const rel=new Map(),raw=files[part.replace('word/','word/_rels/')+'.rels']
+  if(raw){
+   const xml=new DOMParser().parseFromString(new TextDecoder().decode(raw),'application/xml')
+   for(const link of xml.documentElement.children){
+    const dest=link.getAttribute('Target')||''
+    if(!/^media\/[\w.-]+\.(?:png|jpe?g)$/i.test(dest))continue
+    const payload=files['word/'+dest]
+    if(!payload)continue
+    rel.set(link.getAttribute('Id'),'data:image/'+(/png$/i.test(dest)?'png':'jpeg')+';base64,'+encodeWord(payload))
+   }
+  }
+  draw(docs[part].documentElement,add(host,'section'),rel)
+ }
+ function rank(p){return p.includes('header')?0:p.includes('footer')?2:1}
 }

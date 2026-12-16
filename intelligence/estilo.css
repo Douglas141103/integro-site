@@ -613,3 +613,54 @@ header{gap:10px}
 #modelForm .wordFields span{overflow-wrap:anywhere}
 .wordOutline{width:100%;background:white;text-align:left;padding:16px}
 .wordOutline div{padding:8px;border-bottom:1px solid #dfeae3}
+
+/* Download receipt stays above the composer and works inside Export as well. */
+#downloadStatus{position:fixed;z-index:30;bottom:max(24px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(395px,calc(100vw - 24px));padding:10px 12px;display:flex;gap:10px;align-items:center;min-height:78px;border:1px solid #bfe5d6;border-radius:22px;color:var(--ink);background:linear-gradient(114deg,#f0fff8 0%,#fff 43%);box-shadow:0 3px 10px #073f2c0b,0 14px 40px #083a2930;animation:receiptIn .22s ease-out;transition:min-height .25s,padding .25s;letter-spacing:-.015em}
+@keyframes receiptIn{from{opacity:0;transform:translate(-50%,9px)}}
+.dlArt{position:relative;width:88px;height:65px;display:grid;place-items:center;flex:none;transition:width .25s,height .25s}
+.dlArt canvas{width:100%;height:100%;position:absolute;inset:0}
+.dlArt svg{display:none;width:21px;height:21px;stroke-width:2.35}
+.dlCopy{min-width:0;flex:1}
+.dlTitle{display:flex;align-items:center;gap:5px;justify-content:space-between}
+.dlTitle strong{font:750 14px/1.25 Manrope,Inter,sans-serif;color:#11422f;overflow-wrap:anywhere}
+.dlTitle b{color:#00724d;font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:650}
+.dlCopy>span{display:block;margin-top:4px;color:#506b5e;font-size:12px;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;unicode-bidi:isolate}
+.dlCopy progress{display:block;appearance:none;-webkit-appearance:none;border:0;background:#d9eee5;border-radius:6px;width:100%;height:5px;margin-top:9px;overflow:hidden;accent-color:var(--g)}
+.dlCopy progress::-webkit-progress-bar{background:transparent}
+.dlCopy progress::-webkit-progress-value{background:linear-gradient(90deg,#00ab79,var(--g));border-radius:6px;transition:width .13s linear}
+.dlCopy progress:indeterminate{background:linear-gradient(95deg,transparent 23%,#00a56f 50%,transparent 77%) 0/65% 100% no-repeat #d9eee5;animation:receiptBusy 1.3s ease-in-out infinite}
+@keyframes receiptBusy{from{background-position:-168%}to{background-position:268%}}
+#downloadStatus .dlOpen{display:flex;flex:none;justify-content:center;min-height:41px;padding:0 15px;border-radius:14px;color:#fff;background:#00764e;font-weight:640;font-size:14px}
+#downloadStatus .dlOpen:hover{background:#005d3e}
+#downloadStatus .dlClose{width:31px;height:41px;flex:none;justify-content:center;font-weight:400;font-size:22px;color:#627b71}
+#downloadStatus.dlDone,#downloadStatus.dlFailed{gap:7px;padding-right:7px}
+#downloadStatus.dlDone .dlArt{width:70px;height:52px}
+#downloadStatus.dlCompact{min-height:67px}
+#downloadStatus.dlCompact .dlArt{width:37px;height:37px;margin-right:3px;border-radius:50%;background:#d8f6e8;color:#00784e}
+.dlCompact .dlArt svg{display:block}
+.dlCompact progress,.dlCompact .dlTitle b,.dlCompact canvas{display:none}
+#downloadStatus.dlFailed{background:#fff;border-color:#f3d6d2}
+.dlFailed .dlTitle strong{color:#a92d1d}
+.dlFailed .dlArt{display:none}
+.dlFailed .dlCopy span{white-space:normal;line-height:1.4}
+#modal:has(.dlView){width:min(740px,calc(100vw - 20px))}
+.dlView>b{display:block;overflow-wrap:anywhere;font-size:14px;margin-bottom:12px}
+.dlView img{display:block;max-width:100%;margin:auto;max-height:68dvh;border-radius:9px}
+.dlOffice{max-height:60dvh;overflow:auto;overscroll-behavior:contain}
+.dlOffice h3{font-size:15px;color:var(--dark);margin:6px 0}
+.dlOffice table{border-collapse:collapse;margin:0 0 14px;width:100%}
+.dlOffice td,.dlOffice th{padding:8px;border:1px solid var(--border);min-width:75px;vertical-align:top;font-size:13px;text-align:left}
+.dlOffice th{background:#edf8f2;color:var(--dark)}
+.dlOffice p{font-size:14px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink);margin:0 0 8px}
+.dlOffice td p{margin:0}
+.dlFraction{display:inline-flex;flex-direction:column;align-items:stretch;text-align:center;vertical-align:middle}
+.dlFraction>span:first-child{border-bottom:1px solid}
+@media(max-width:380px){
+ #downloadStatus{gap:6px;padding-left:9px}
+ #downloadStatus.dlDone .dlArt{width:50px;height:40px}
+ #downloadStatus.dlCompact .dlArt{width:32px;height:32px}
+ #downloadStatus .dlOpen{padding:0 11px}
+ .dlTitle strong{font-size:13px}
+ .dlTitle{flex-wrap:wrap}
+}
+@media(prefers-reduced-motion:reduce){#downloadStatus,.dlCopy progress:indeterminate{animation:none}}
