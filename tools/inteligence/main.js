@@ -1,10 +1,11 @@
+import {activeLayout,intersect} from './structural.js'
 import {decodeWord,readWord,wordMap,reviewWord} from './nativeWord.js'
 import {measuredBackgrounds} from './measured.js'
-import {mappedPages,reviewMap,eraseFields,snapMap} from './visionLayout.js'
+import {mappedPages,reviewMap,eraseFields,snapMap,taggedPages,scanLayout} from './visionLayout.js'
 import {isPricing,priceFor,validQty,tokensFor,centsFromText} from './pricing.mjs'
 import {patternPaper,paperFields,bindPaper,paperOf,activityTitle} from './sheetLayout.js'
 import {warmPrint,clearPrints} from './printQueue.js'
-import {importPattern,openPages,warmReader,clearFrames,accepts} from './models.js'
+import {renderStructure,importPattern,openPages,warmReader,clearFrames,accepts} from './models.js'
 import {catalog,description,findPreset,example} from './catalog.js'
 import {separate,visual} from './formulas.js'
 import {startActivity} from './activity.js'
@@ -400,10 +401,10 @@ function editModel(item={data:{}},scope='',reopen=null,source=null){
  const aiBox=document.createElement('div')
  aiBox.className='aiLayout'
  aiBox.hidden=true
- aiBox.innerHTML='<small>Use um modelo sem dados pessoais. A IA recebe imagens das páginas e o texto. A análise usa tokens uma vez por pedido. A prévia e os ajustes são gratuitos.</small><button type="button" class="analyze">Analisar layout com IA</button><button type="button" class="manual">Marcar áreas manualmente</button><button type="button" class="useText">Usar somente o texto</button><div class="areaReview" hidden></div>'
+ aiBox.innerHTML='<small>Use um modelo sem dados pessoais. A análise opcional por IA recebe o texto e as páginas e usa tokens. A marcação manual é gratuita.</small><button type="button" class="analyze">Identificar campos com IA</button><button type="button" class="manual">Marcar áreas manualmente</button><button type="button" class="useText">Usar somente o texto</button><div class="areaReview" hidden></div>'
  $('#importHint').after(aiBox)
  const analyze=aiBox.querySelector('.analyze'),review=aiBox.querySelector('.areaReview')
- let originals=[],fallback=null,decided=true,docx=null,parsed=null,measured=null
+ let inputFile,detected=null,patternSource='',originals=[],fallback=null,decided=true,docx=null,parsed=null,measured=null
  const originalNote=aiBox.querySelector('small').textContent
  function loadWord(){
   const kind=frm.elements.kind.value
@@ -428,8 +429,14 @@ function editModel(item={data:{}},scope='',reopen=null,source=null){
   if(docx&&!parsed)$('#importHint').textContent='Escolha Atividade ou Plano de aula para usar o Word.'
   if(visual?.v===3)$('#importHint').textContent='Word original · O app preencherá uma cópia com os mesmos estilos, tabelas e cabeçalhos.'
   if(visual?.measured)$('#importHint').textContent='Layout conferido pelas posições do PDF · '+visual.total+' questões em duas colunas · '+visual.pages.length+' páginas de atividade.'+(originals.length>visual.pages.length?' Páginas finais sem questões foram separadas.':'')
-  if(measured)analyze.hidden=!!visual?.measured
-  else analyze.hidden=false
+  const structured=visual?.structured
+  if(structured){
+   const n=visual.pages.filter(p=>!p.skip).length
+   $('#importHint').textContent=(visual.scan?'Linhas identificadas · ':'Estrutura do PDF · ')+visual.total+' questões · '+(visual.columns===2?'2 colunas · ':'')+n+' de '+visual.pages.length+' páginas'
+   aiBox.querySelector('small').textContent=visual.scan?'Confira as linhas reconhecidas na imagem. Cada área deve conter apenas o texto a substituir.':'Leitura no dispositivo, sem gastar tokens. As figuras e linhas de resposta serão mantidas. Confira as áreas antes de salvar.'
+  }
+  analyze.hidden=!!visual?.measured||!!structured
+  aiBox.querySelector('.useText').hidden=!!docx||!!structured||!!visual?.measured
   frm.querySelector('.primary').disabled=!decided
   aiBox.querySelector('.useText').textContent=fallback?'Usar layout detectado no dispositivo':'Usar somente o texto'
   if(originals.length)$('#filePreview').hidden=visual?.v===2||$('#filePreview').width===300
@@ -437,15 +444,16 @@ function editModel(item={data:{}},scope='',reopen=null,source=null){
  }
  function useMap(layout){
   visual=layout;decided=true
-  reviewMap(review,layout,originals,frm.elements.kind.value)
+  reviewMap(review,layout,originals,frm.elements.kind.value,()=>{if(layout.structured)showLayout()})
   if(!frm.elements.pattern.value.trim())frm.elements.pattern.value=layout.description||'Usar os campos do modelo visual.'
   showLayout()
   review.scrollIntoView({block:'nearest'})
  }
  aiBox.querySelector('.manual').onclick=()=>useMap(mappedPages({pages:[]},originals))
  aiBox.querySelector('.useText').onclick=()=>{
-  if(measured)return useMeasured()
-  visual=fallback;decided=true;showLayout()
+  if(detected&&frm.elements.kind.value==='activity')return useMap(JSON.parse(JSON.stringify(detected)))
+  if(measured&&frm.elements.kind.value==='activity')return useMeasured()
+  visual=frm.elements.kind.value==='activity'?fallback:null;decided=true;showLayout()
  }
  analyze.onclick=async()=>{
   if((!originals.length&&!docx)||analyze.disabled)return
@@ -471,9 +479,27 @@ function editModel(item={data:{}},scope='',reopen=null,source=null){
     analyze.textContent='Analisar novamente com IA'
     return
    }
-   const data=await call('analyzeLayout',{scope:frm.elements.kind.value,pattern:frm.elements.pattern.value,pages:originals.map(p=>p.data),geometry:JSON.stringify(originals.map(({cells,anchors})=>({cells,anchors}))).slice(0,45000)})
+   const included=originals.filter(p=>!p.auxiliary)
+   if(!included.length)throw Error('Somente páginas de apoio. Confira o arquivo ou marque as áreas manualmente.')
+   if(frm.elements.kind.value==='activity'){
+    const tagged=await taggedPages(included)
+    if(!tagged)throw Error('Não foi possível separar as linhas. Use a marcação manual ou envie uma cópia mais nítida.')
+    const data=await call('analyzeLayout',{scope:'activity',pages:tagged.pages,rowCounts:tagged.counts})
+    if(data.user)state(data)
+    if(!frm.isConnected)return
+    let ix=0
+    const map=scanLayout(data.layout.pages,included,tagged.rows)
+    map.pages=originals.map(p=>p.auxiliary?{w:p.w,h:p.h,skip:true,boxes:[],header:0}:map.pages[ix++])
+    if(!map.total)throw Error('A numeração não ficou clara. Marque as questões manualmente.')
+    useMap(map)
+    return
+   }
+   const geometry=included.map(({cells,anchors,figures})=>({cells,figures,anchors:anchors.slice(0,Math.min(240,Math.floor(530/included.length))).map(a=>a.slice(0,4).concat(String(a[4]||'').slice(0,35)))}))
+   const data=await call('analyzeLayout',{scope:frm.elements.kind.value,pattern:frm.elements.pattern.value,pages:included.map(p=>p.data),geometry:JSON.stringify(geometry).slice(0,45000)})
    if(data.user)state(data)
    if(!frm.isConnected)return
+   let pos=0
+   data.layout.pages=originals.map(p=>p.auxiliary?{skip:true,boxes:[]}:data.layout.pages[pos++])
    useMap(snapMap(mappedPages(data.layout,originals),originals))
    analyze.textContent='Analisar novamente com IA'
   }catch(e){if(frm.isConnected){toast(e.message);analyze.textContent='Tentar novamente com IA'}}
@@ -481,7 +507,10 @@ function editModel(item={data:{}},scope='',reopen=null,source=null){
  }
  frm.elements.kind.onchange=()=>{
   if(docx)loadWord()
-  else if(measured){visual=frm.elements.kind.value==='activity'?measured:null;decided=!!visual}
+  else if(originals.length){
+   if(detected&&frm.elements.kind.value==='activity')return useMap(JSON.parse(JSON.stringify(detected)))
+   visual=frm.elements.kind.value==='activity'?fallback:null;decided=!!visual
+  }
   showLayout()
  }
  showLayout()
@@ -499,15 +528,20 @@ function editModel(item={data:{}},scope='',reopen=null,source=null){
    if(!frm.isConnected)return
    const els=frm.elements
    replaced=true
-   originals=result.source
+   inputFile=f;originals=result.source
    docx=result.word;parsed=null
    measured=scope==='plan'?null:result.measured
-   visual=fallback=scope==='plan'?null:measured||result.visual
-   decided=!!visual||!originals.length
+   detected=scope==='plan'?null:result.structure
    if((originals.length||docx)&&els.kind.value==='auto')els.kind.value=/planejamento|plano de aula/i.test(result.content)?'plan':'activity'
+   fallback=scope==='plan'?null:measured||detected||result.visual
+   visual=els.kind.value==='activity'?fallback:null
+   decided=!!visual||!originals.length
    if(docx){decided=false;loadWord()}
+   else if(visual?.structured)useMap(JSON.parse(JSON.stringify(visual)))
    showLayout()
    els.pattern.value=result.content||(docx?'Preencha os campos da escola.':'')
+   if(originals.some(p=>p.auxiliary))els.pattern.value=originals.filter(p=>!p.auxiliary).flatMap(p=>p.anchors.map(a=>a[4]||'')).join(' ').slice(0,9500)
+   patternSource=els.pattern.value
    if(!els.namedItem('name').value)els.namedItem('name').value=f.name.replace(/\.[^.]+$/,'').slice(0,80)
    els.header.value=result.header
    els.footer.value=result.footer
@@ -534,21 +568,32 @@ function editModel(item={data:{}},scope='',reopen=null,source=null){
    if(data.kind==='plan'&&!fields.some(f=>f.k==='text'))return toast('Selecione ao menos um campo de conteúdo no Word.')
    data.visual=visual;data.header='';data.footer='';data.count=visual.total;data.layout=data.kind==='activity'?'lines':''
   }else if(visual?.v===2){
-   const boxes=visual.pages.flatMap(p=>p.boxes)
+   const {layout,included}=activeLayout(visual,originals)
+   const boxes=layout.pages.flatMap(p=>p.boxes)
+   if(!layout.pages.length)return toast('Inclua pelo menos uma página.')
+   if(originals.length&&visual.pages.some(p=>p.skip)&&data.pattern===patternSource)data.pattern=included.flatMap(p=>p.anchors.map(a=>a[4]||'')).join(' ').trim().slice(0,9500)||layout.description||'Usar as áreas selecionadas.'
+   if(layout.structured){
+    let current=false
+    for(const [i,p] of layout.pages.entries())for(const b of p.boxes){
+     if(b.follow&&!current)return toast('Falta a questão anterior a uma continuação. Confira as páginas selecionadas.')
+     if(!b.follow)current=b.k==='item'
+     if(!layout.scan&&inputFile&&included[i]?.figures?.some(f=>intersect(f,b)))return toast('Uma área cobre parte de uma imagem. Ajuste a marcação antes de salvar.')
+    }
+   }
    const total=boxes.filter(b=>b.k==='item').length
    if(data.kind==='activity'?!total:!boxes.some(b=>['text','item'].includes(b.k)))return toast(data.kind==='activity'?'Marque ao menos uma questão.':'Marque ao menos uma área de conteúdo.')
    if(boxes.length>120)return toast('Use até 120 áreas por modelo.')
    if(data.kind==='activity'&&!visual.measured){
-    for(const page of visual.pages){
+    for(const page of layout.pages){
      const boxes=page.boxes
      if(boxes.some((b,i)=>boxes.slice(i+1).some(a=>{
       const w=Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x),h=Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y)
-      return w>3&&h>3&&w*h>.07*Math.min(a.w*a.h,b.w*b.h)
+      return visual.structured?w>0&&h>0:w>3&&h>3&&w*h>.07*Math.min(a.w*a.h,b.w*b.h)
      })))return toast('Há áreas sobrepostas. Ajuste os retângulos antes de salvar.')
     }
    }
-   data.visual=visual;data.header='';data.footer=''
-   data.layout=data.kind==='activity'?(visual.measured?'math':'lines'):'';data.count=Math.min(16,total)
+   data.visual=layout;data.header='';data.footer=''
+   data.layout=data.kind==='activity'?(visual.measured?'math':visual.structured&&boxes.some(b=>b.choice)?(boxes.filter(b=>b.choice).length===total?'choice':'mixed'):'lines'):'';data.count=Math.min(16,total)
   }else if(visual&&data.kind==='activity'){
    data.visual=visual;data.header='';data.footer=''
    data.layout=visual.grid?'math':'lines';data.count=Math.min(16,visual.total)
@@ -563,7 +608,12 @@ function editModel(item={data:{}},scope='',reopen=null,source=null){
   save.disabled=true
   try{
    const old=new Set(library.map(m=>m.id))
-   const pages=docx&&visual?.v===3?[docx]:visual?.v===2&&originals.length?visual.measured?await measuredBackgrounds(originals,visual):await eraseFields(originals,visual):undefined
+   let pages
+   if(docx&&visual?.v===3)pages=[docx]
+   if(visual?.v===2&&originals.length){
+    const {included}=activeLayout(visual,originals)
+    pages=visual.measured?await measuredBackgrounds(originals,visual):visual.structured&&!visual.scan?await renderStructure(inputFile,included,data.visual):await eraseFields(included,data.visual)
+   }
    if(data.visual?.blocks){data.visual={...data.visual};delete data.visual.blocks}
    if(!frm.isConnected)return
    await syncModels('modelput',{modelId:item.id,data,scope:target,activate,pages})
@@ -1266,7 +1316,7 @@ field.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&!matchMedia
 $('#compose').onsubmit=send
 if(!window.IntegroApp){
  const apk=document.createElement('a')
- apk.href='Integro-Intelligence-1.5.5.apk';apk.download='Integro-Intelligence-1.5.5.apk'
+ apk.href='Integro-Intelligence-1.5.6.apk';apk.download='Integro-Intelligence-1.5.6.apk'
  apk.innerHTML=icon('download')+'Baixar para Android'
  apk.onclick=e=>{if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();installer(apk)}
  $('.sidefoot').prepend(apk)

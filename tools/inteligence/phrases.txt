@@ -483,3 +483,16 @@ Baixar PDF|Descargar PDF|PDF herunterladen|Download PDF
 Carregando página…|Cargando página…|Seite wird geladen…|Loading page…
 Lendo o modelo…|Leyendo la plantilla…|Vorlage wird gelesen…|Reading template…
 Divisão|División|Division|Division
+Ver original|Ver original|Original anzeigen|View original
+Ver marcações|Ver marcas|Markierungen anzeigen|Show fields
+Incluir esta página|Incluir esta página|Diese Seite einschließen|Include this page
+Ampliar|Ampliar|Vergrößern|Zoom in
+Reduzir|Reducir|Verkleinern|Zoom out
+Identificar campos com IA|Identificar campos con IA|Felder mit KI erkennen|Identify fields with AI
+Página de apoio fora da atividade.|Página de apoyo excluida.|Zusatzseite ausgeschlossen.|Support page excluded.
+Página fora do modelo.|Página excluida de la plantilla.|Seite ausgeschlossen.|Page excluded from the template.
+Ajustes do cabeçalho|Ajustes del encabezado|Kopfzeile anpassen|Header settings
+Toque em uma área para ajustar.|Toca un área para ajustarla.|Zum Anpassen einen Bereich antippen.|Tap an area to adjust it.
+Leitura no dispositivo, sem gastar tokens. As figuras e linhas de resposta serão mantidas. Confira as áreas antes de salvar.|Lectura en el dispositivo sin consumir tokens. Se mantienen las figuras y las líneas de respuesta. Revisa las áreas antes de guardar.|Lokale Erkennung ohne Tokenverbrauch. Bilder und Antwortlinien bleiben erhalten. Prüfe die Bereiche vor dem Speichern.|Detected on your device without using tokens. Figures and answer lines are retained. Check the fields before saving.
+Confira as linhas reconhecidas na imagem. Cada área deve conter apenas o texto a substituir.|Revisa las líneas detectadas. Cada área debe incluir solo el texto que se reemplazará.|Prüfe die erkannten Zeilen. Jeder Bereich sollte nur den zu ersetzenden Text enthalten.|Check the detected lines. Each area should only include text to replace.
+Use um modelo sem dados pessoais. A análise opcional por IA recebe o texto e as páginas e usa tokens. A marcação manual é gratuita.|Usa una plantilla sin datos personales. El análisis opcional con IA recibe el texto y las páginas y usa tokens. El marcado manual es gratuito.|Nutze eine Vorlage ohne personenbezogene Daten. Die optionale KI-Analyse erhält Text und Seiten und kostet Tokens. Manuelles Markieren ist kostenlos.|Use a template without personal data. Optional AI analysis receives the text and pages and uses tokens. Manual marking is free.

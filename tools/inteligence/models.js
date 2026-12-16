@@ -1,6 +1,7 @@
 import {encodeWord} from './nativeWord.js'
 import {measuredLayout} from './measured.js'
-import {pageImages,photoPage,textPages} from './visionLayout.js'
+import {structuralLayout} from './structural.js'
+import {pageImages,photoPage,textPages,structureBackgrounds} from './visionLayout.js'
 import {readPattern} from './pdfPattern.mjs'
 import {unzipSync,strFromU8} from 'fflate'
 export const accepts='.jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp,.docx,.pdf,.odt,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.oasis.opendocument.text,text/plain,text/markdown'
@@ -107,6 +108,9 @@ function wordText(data,odt=false){
  }
  return blocks.filter(Boolean).join('\n').trim()
 }
+export async function renderStructure(file,source,layout){
+ return pdfFile(new Uint8Array(await file.arrayBuffer()),doc=>structureBackgrounds(doc,source,layout))
+}
 export async function importPattern(file,canvas){
  if(file.size>10*1024*1024)throw Error('size')
  const bytes=new Uint8Array(await file.arrayBuffer())
@@ -148,5 +152,7 @@ export async function importPattern(file,canvas){
  const first=content.split('\n')[0]
  if(!visual&&!header&&/(escola|colegio|colégio|institut|educação|school|schule|escuela|universidade)/i.test(first))header=first
  header=header.replace(/\s+(?:[·|•]\s*)?(?:Atividade|Worksheet|Actividad|Arbeitsblatt)\s+\d+\b.*/i,'').trim()
- return {word,measured:measuredLayout(source),visual,source,content:content.slice(0,9500),header:header.slice(0,170),footer:footer.slice(0,105),truncated:truncated||content.length>9500}
+ const measured=measuredLayout(source)
+ const structure=!measured&&!visual?structuralLayout(source):null
+ return {word,measured,structure,visual,source,content:content.slice(0,9500),header:header.slice(0,170),footer:footer.slice(0,105),truncated:truncated||content.length>9500}
 }

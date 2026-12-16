@@ -119,3 +119,11 @@ O leitor reutiliza o documento durante a navegação e guarda até três página
 Mantenha PrintWorker.js na mesma pasta que PrintLib.js, PDFLib.js e fontkit.js ao montar os recursos do Android. Se a execução em segundo plano estiver indisponível, o aplicativo usa o mesmo gerador na página.
 
 Em operações aritméticas, o comando LaTeX \div exibe ÷. Para a divergência de um campo use \divergence. As frações com \frac e as fórmulas de planilha mantêm a sintaxe original.
+
+### Reconhecimento de modelos de atividade na versão 1.5.6
+
+Em Carregar modelo padrão, a leitura local usa a sequência numérica, as linhas do PDF e a posição das figuras. Acompanhe as questões pela coluna e pela página. O traçado pontilhado indica a continuação de uma questão. Use Ver original e Ampliar para conferir a marcação e Incluir esta página para ajustar a seleção. Páginas de apoio identificadas ficam fora da atividade por padrão. O arquivo original permanece intacto.
+
+Nos PDFs com estrutura reconhecida, o preenchimento separa os caracteres das imagens e dos traços do papel. As figuras são mantidas. Verifique se correspondem ao tema da nova atividade. A prévia e o reconhecimento local não usam tokens. Para digitalizações ou numerações ambíguas, a análise opcional identifica grupos a partir de linhas medidas no aparelho. Essa opção usa tokens e envia cópias das páginas com índices temporários. Revise antes de salvar, principalmente em fotos inclinadas e folhas com marcações manuscritas.
+
+Modelos antigos conservam as posições salvas. Para atualizá-los, abra Editar modelo e carregue novamente o arquivo original no aplicativo. As áreas apagadas no fundo de uma versão anterior não permitem recuperar o texto de origem.

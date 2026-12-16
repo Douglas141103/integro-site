@@ -668,3 +668,22 @@ header{gap:10px}
 #modal small.previewMotion{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;min-height:158px;margin:0;padding:4px 10px 14px;color:#12533d;font:650 14px/1.4 Manrope,Inter,sans-serif;border-radius:12px;background:radial-gradient(ellipse at center,#e3fbef 0%,#f6fcf9 78%)}
 #modal .previewMotion canvas,#modal .patternStage.zoom .previewMotion canvas{display:block;width:min(192px,100%);height:113px;box-shadow:none;background:transparent;cursor:default}
 #modal .patternStage:has(small.previewMotion:not([hidden])){background:#f6fcf9;padding:0}
+
+/* PDF field review */
+#modal .mapScroll{overflow:auto;max-height:54dvh;background:white;overscroll-behavior:contain;position:relative}
+#modal .mapCanvas.larger{width:200%}
+#modal .mapCanvas button{background:#14835b0c;border:1px solid #12836495;touch-action:pan-y pan-x;min-height:0;min-width:0}
+#modal .mapCanvas button[data-kind=text]{background:#1268b00a;border-color:#3979ad88}
+#modal .mapCanvas button[data-kind=follow]{border-style:dashed}
+#modal .mapCanvas button.selected{outline:1.5px solid #d46d08;background:#fdb5421f;touch-action:none}
+#modal .mapCanvas button span{position:absolute;right:100%;top:-1px;font-size:8px;background:#086549;color:white;min-width:11px;line-height:12px;border-radius:3px;font-weight:600}
+#modal .mapCanvas i{height:13px;width:13px}
+.mapTools{display:flex;justify-content:space-between;margin-bottom:9px}
+#modal .mapTools button{font-size:12px;font-weight:650;padding:7px 12px}
+#modal .mapKeep{display:flex;align-items:center;justify-content:flex-start;gap:8px;font-size:13px;font-weight:600;margin:9px 0}
+#modal .mapKeep input{height:18px;width:18px;accent-color:#086549;flex:none}
+.mapInfo{font-size:12px;line-height:1.4;color:#335a4d;margin-top:10px}
+.mapEdit summary{font-size:12px;color:#37594b;cursor:pointer}
+#modal .mapEdit .mapControls{display:grid;grid-template-columns:1fr 1fr}
+#modal .mapControls :is(input,select){grid-column:span 2;min-width:0}
+#modal .aiLayout .mapControls button{padding-inline:5px}

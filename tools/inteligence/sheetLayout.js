@@ -17,7 +17,7 @@ function layoutInfo(v){
  const boxes=v.pages.flatMap(p=>p.boxes)
  const field=boxes.some(b=>b.k==='school')
  const head=field||v.pages.some(p=>p.header)?{field}:null
- const grid=v.pages.some(p=>p.boxes.some(a=>a.k==='item'&&p.boxes.some(b=>b.k==='item'&&a.x+a.w<=b.x+5&&Math.abs(a.y-b.y)<40)))
+ const grid=v.columns===2||v.pages.some(p=>p.boxes.some(a=>a.k==='item'&&p.boxes.some(b=>b.k==='item'&&a.x+a.w<=b.x+5&&Math.abs(a.y-b.y)<40)))
  return {head,grid}
 }
 export function patternPaper(raw,grade,visual){

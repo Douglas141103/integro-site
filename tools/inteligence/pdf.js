@@ -390,14 +390,64 @@ export async function generate(tokens,sheet,lang,items=[],meta=null,image=null){
   const black=rgb(0,0,0),extra=[]
   let task=0,field=0
   const prompt=(it,i)=>(i+1)+') '+it.prompt+it.choices.map((c,j)=>'\n'+String.fromCharCode(65+j)+') '+c).join('')
+  // Place the whole group in a dry run. When a picture or column interrupts
+  // a question, the following region receives only the remaining complete lines.
+  const placements=new Map()
+  if(v.structured&&sheet){
+   const groups=[]
+   let chain
+   for(const pg of v.pages)for(const b of pg.boxes){
+    if(b.follow&&chain)chain.push({pg,b})
+    else{
+     chain=b.k==='item'?[{pg,b}]:null
+     if(chain)groups.push(chain)
+    }
+   }
+   for(const [n,slots] of groups.entries()){
+    const it=sheet.items[n]
+    if(!it)break
+    const initial=prompt(it,n)
+    const width=Math.min(...slots.map(({pg,b})=>pg.w*b.w/1000-2.4))
+    let done=false
+    for(const compact of [false,true]){
+     if(done||compact&&!it.choices.length)break
+     const str=compact?initial.replace(/\n/g,'  '):initial
+     for(let size=10.5;size>=8;size-=.25){
+      const lines=wrap(str,width,size),trial=[]
+      const fullHeight=lines.reduce((h,line)=>h+size*1.22+pad(line,size),.4)-size*.08
+      const fits=slots.find(({pg,b})=>fullHeight<=pg.h*b.h/1000+.2)
+      if(!fits&&slots.length>1&&size>8.5&&slots.some(({pg,b})=>pg.h*b.h/1000>fullHeight*.77))continue
+      let offset=0
+      for(const {pg,b} of (fits?[fits]:slots)){
+       const limit=pg.h*b.h/1000
+       let top=.4
+       while(offset<lines.length){
+        const line=lines[offset],gap=pad(line,size)
+        if(top+size*1.14+gap>limit+.2)break
+        trial.push({b,top:top+gap/2,line,size})
+        top+=size*1.22+gap;offset++
+       }
+      }
+      if(offset!==lines.length)continue
+      for(const {b} of slots)placements.set(b,[])
+      for(const line of trial){
+       placements.get(line.b).push(line)
+      }
+      done=true;break
+     }
+    }
+    if(!done)placements.set(slots[0].b,null)
+   }
+  }
   function place(s,box,pg){
    const inset=box.k==='school'?5:1.2
    const x=box.x*pg.w/1000+inset,y=box.y*pg.h/1000+1,w=box.w*pg.w/1000-inset-1.2,h=box.h*pg.h/1000-2
-   const heading=box.k==='title',font=heading?bold:normal
-   for(let size=heading?16:11.5;size>=8;size-=.5){
+   const subtitle=v.structured&&box.k==='text'&&/^Subtítulo/.test(box.label)
+   const heading=box.k==='title'||subtitle,font=heading?bold:normal
+   for(let size=subtitle?10:heading?16:v.structured?10.5:11.5;size>=8;size-=.5){
     const lines=wrap(s,w,size,font)
     const step=size*1.25
-    if(lines.reduce((acc,line)=>acc+step+pad(line,size),0)-size*.18>h)continue
+    if(lines.reduce((acc,line)=>acc+step+pad(line,size),0)-size*.18>h+(v.structured?.8:0))continue
     let top=y
     for(const line of lines){
      const gap=pad(line,size)
@@ -418,8 +468,14 @@ export async function generate(tokens,sheet,lang,items=[],meta=null,image=null){
    for(const b of pg.boxes){
     let value=''
     if(b.k==='title')value=title+(paper?.number>1?' · '+paper.number:'')
-    if(b.k==='school'&&paper?.header!==false)value=paper?.school||meta.header||'____________________'
+    if(b.k==='school'&&paper?.header!==false)value=paper?.school||meta.header||(v.structured?'':'____________________')
     if(b.k==='text')value=meta.fills?.[field++]||''
+    if(placements.get(b)){
+     if(b.k==='item')task++
+     const x=b.x*pg.w/1000+1.2
+     for(const t of placements.get(b))text(t.line,x,b.y*pg.h/1000+t.top,t.size,normal,black,b.w*pg.w/1000-2.4)
+     continue
+    }
     if(b.k==='item'&&sheet?.items[task])value=prompt(sheet.items[task],task++)
     if(value)place(value,b,pg)
    }
