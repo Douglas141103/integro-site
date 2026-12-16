@@ -1,3 +1,4 @@
+import {isPricing,priceFor,validQty,tokensFor,centsFromText} from './pricing.mjs'
 import {paperFields,bindPaper,paperOf,activityTitle} from './sheetLayout.js'
 import {importPattern,renderPdf,accepts} from './models.js'
 import {catalog,description,findPreset,example} from './catalog.js'
@@ -481,8 +482,6 @@ function about(){
  panel('Ajuda e privacidade','<p>O Intelligence escolhe o modelo e prepara uma descrição antes de criar a imagem. Toque no medidor para ver seu saldo.</p><p>Visitantes não têm histórico salvo. O Instituto guarda os dados da conta e as conversas de usuários cadastrados. Fotos anexadas não ficam no histórico. Os pagamentos são processados pelo Asaas.</p><p>Esses dados servem para recuperar o acesso e conferir a matrícula. As mensagens e fotos são processadas pela OpenAI.</p>'+btn('testFiles','Testar arquivos','file-text')+btn('intro','Rever abertura','rotate-ccw')+'<a class="listbtn" href="licencas.txt" target="_blank" rel="noopener">Créditos e licenças '+icon('external-link')+'</a>')
 }
 const brl=n=>'R$ '+(n/100).toFixed(2).replace('.',',')
-const priceFor=(tokens,t)=>Math.ceil(tokens*t.cents/t.base)
-const validQty=(value,t)=>Number.isSafeInteger(value)&&value>=t.min&&value<=t.max
 function forecast(tokens,t){
  const after=usage.balance+tokens,added=Math.max(0,Math.min(tokens,t.base-usage.balance))
  return dialCard(after,t.base,usage.balance)+
@@ -502,51 +501,43 @@ async function shop(mode='tokens'){
   panel('Histórico de recargas',btn('shop','Recarregar','plus','primary')+(data.orders.length?'<div class="orderlist">'+data.orders.map(o=>'<button class="pack" type="button" data-act="view" data-order="'+esc(o.id)+'"><div><small>'+new Date(o.created).toLocaleString(lang)+'</small>'+(o.tokens?bundle(o.tokens):'<span>Recarga anterior</span>')+'<strong>'+tr(states[o.status])+'</strong></div><b>'+brl(o.amount)+'</b></button>').join('')+'</div>':'<p>Nenhuma recarga ainda.</p>'))
   return
  }
- const t=data.tariff
- if(!t?.base||!usage)return panel('Recarregar','<p>Recargas indisponíveis no momento.</p>'+btn('orders','Histórico de recargas','history'))
- const enabled=t.cents>0
+ const t=data.tokenPricing
+ if(!isPricing(t)||!usage)return panel('Recarregar','<p>Recargas indisponíveis no momento.</p>'+btn('orders','Histórico de recargas','history'))
  const gap=t.base-usage.balance
- const quick=[10,25,50,100].map(p=>[p+'%',Math.round(t.base*p/100)]).filter(([,n])=>validQty(n,t))
- panel('Recarregar','<div class="quickBuy">'+quick.map(([name,n])=>'<button type="button" data-quantity="'+n+'">+'+name+'</button>').join('')+'</div>'+
+ const cards=t.points.map(({tokens,cents})=>
+  '<button type="button" data-quantity="'+tokens+'" aria-pressed="false"><i aria-hidden="true"></i><b>+'+pc(100*tokens/t.base)+'</b><span>'+num(tokens)+' tokens</span><strong>'+brl(cents)+'</strong></button>').join('')
+ panel('Recarregar','<div class="quickBuy">'+cards+'</div>'+
  '<div class="buyInputs"><label>Tokens Integro<input id="buyTokens" inputmode="numeric" maxlength="12" autocomplete="off"></label>'+
  '<label>Valor em reais<input id="buyMoney" inputmode="decimal" maxlength="10" autocomplete="off"></label></div>'+
  (validQty(gap,t)?'<button type="button" data-quantity="'+gap+'" class="fillAll">Completar até 100%</button>':'')+
  '<div id="buyEstimate" aria-live="polite"></div>'+btn('proceed','Revisar recarga','chevron-right','primary')+
  '<small>Pagamento único em reais. Sem renovação automática.</small>'+btn('orders','Histórico de recargas','history'))
  const qty=$('#buyTokens'),money=$('#buyMoney'),estimate=$('#buyEstimate'),next=$('[data-act=proceed]')
- if(!enabled){
-  money.closest('label').hidden=true
-  qty.parentElement.style.gridColumn='1 / -1'
-  next.hidden=true
-  next.nextElementSibling.textContent=tr('Simulação de saldo. A compra por Pix ainda não está disponível.')
- }
  function update(n,origin){
   const valid=validQty(n,t)
   if(origin!==qty)qty.value=valid?num(n):''
-  if(origin!==money)money.value=valid&&enabled?brl(priceFor(n,t)).slice(3):''
-  next.disabled=!valid||!enabled
+  if(origin!==money)money.value=valid?brl(priceFor(n,t)).slice(3):''
+  next.disabled=!valid
   for(const b of $$('[data-quantity]'))b.setAttribute('aria-pressed',String(+b.dataset.quantity===n))
-  estimate.innerHTML=valid?forecast(n,t):'<div class="alert"><span>Escolha uma quantidade entre</span> '+num(t.min)+' <span>e</span> '+num(t.max)+' tokens.</div>'
+  const range=origin===money?[brl(priceFor(t.min,t)),brl(priceFor(t.max,t))]:[num(t.min),num(t.max)+' tokens']
+  estimate.innerHTML=valid?forecast(n,t):'<div class="alert"><span>'+tr(origin===money?'Informe um valor entre':'Escolha uma quantidade entre')+'</span> '+range[0]+' <span>e</span> '+range[1]+'.</div>'
+  next.innerHTML=icon('chevron-right')+'<span>'+tr('Revisar recarga')+'</span>'+(valid?' · '+brl(priceFor(n,t)):'')
   next.onclick=()=>{if(valid)review(n)}
  }
- qty.onfocus=()=>{qty.value=qty.value.replace(/\D/g,'');qty.select()}
+ qty.onfocus=()=>{if(/^\d{1,3}([.,\s]\d{3})+$/.test(qty.value))qty.value=qty.value.replace(/\D/g,'');qty.select()}
  money.onfocus=()=>money.select()
  qty.oninput=()=>{
   const v=qty.value.trim()
   const digits=/^\d+$/.test(v)||((lang==='en'?/^\d{1,3}(,\d{3})+$/:/^\d{1,3}([.\s]\d{3})+$/).test(v))
   update(digits?Number(v.replace(/\D/g,'')):0,qty)
  }
- money.oninput=()=>{
-  const value=money.value.trim()
-  const cents=/^\d+([.,]\d{0,2})?$/.test(value)?Math.round(Number(value.replace(',','.'))*100):0
-  update(Math.floor(cents*t.base/t.cents),money)
- }
+ money.oninput=()=>update(tokensFor(centsFromText(money.value),t),money)
  for(const b of $$('[data-quantity]'))b.onclick=()=>update(+b.dataset.quantity)
- update(validQty(gap,t)?gap:Math.max(t.min,t.base/2))
+ update(validQty(gap,t)?gap:t.min)
 }
 function review(tokens){
- const t=shopData.tariff
- if(!t.cents||!validQty(tokens,t))return
+ const t=shopData.tokenPricing
+ if(!isPricing(t)||!validQty(tokens,t))return
  const req=randomId(),amount=priceFor(tokens,t)
  panel('Confirmar recarga',forecast(tokens,t)+'<div class="walletRows">'+row('Compra avulsa',bundle(tokens))+row('Total no Pix',brl(amount))+'</div>'+
  '<small>Primeiro usamos a franquia gratuita. Ela renova no dia 1º, pelo horário de Manaus. Créditos comprados acumulam.</small><small>O serviço tem limite mensal compartilhado. Créditos não usados permanecem na conta.</small>'+
@@ -557,7 +548,9 @@ function review(tokens){
   pay.disabled=true;pay.textContent=tr('Gerando Pix…')
   try{
    const data=await call('buy',{request:req,tokens,amount})
-   if(pay.isConnected&&modal.open)await pix(data)
+   if(!pay.isConnected||!modal.open)return
+   if(data.status==='pending'&&(data.amount!==amount||data.tokens!==tokens))throw Error(errors.price)
+   await pix(data)
   }catch(e){if(pay.isConnected)toast(e.message)}
   finally{pay.disabled=false;pay.textContent=tr('Pagar com Pix')}
  }
@@ -961,7 +954,7 @@ field.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&!matchMedia
 $('#compose').onsubmit=send
 if(!window.IntegroApp){
  const apk=document.createElement('a')
- apk.href='Integro-Intelligence-1.5.0.apk';apk.download='Integro-Intelligence-1.5.0.apk'
+ apk.href='Integro-Intelligence-1.5.1.apk';apk.download='Integro-Intelligence-1.5.1.apk'
  apk.innerHTML=icon('download')+'Baixar para Android'
  $('.sidefoot').prepend(apk)
 }

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict"
-let serve,rpc=[],price=1590
+let serve,rpc=[],price=2990
 globalThis.Deno={env:{get:()=> 'stub'},serve:(fn)=>serve=fn}
 globalThis.fetch=async (url,r)=>{
  const data=JSON.parse(r.body)
@@ -53,3 +53,50 @@ assert.equal((await test({...order,tokens:undefined,pack:'mini'})).err,'input')
 assert.equal((await test(order)).status,'pending')
 assert.equal(rpc.at(-1).p.tokens,1800000)
 console.log('Mocked requests passed for chat, routing, cache, image, planning, worksheet, validation and order')
+
+// Simulate the payment provider. No external requests or actual charges.
+const paymentId='pay_fixture151',qr='staticFixture151abc',id=crypto.randomUUID()
+let issued,settled=0,payment
+globalThis.fetch=async (url,opt)=>{
+ const req=opt.body?JSON.parse(opt.body):{}
+ if(url.endsWith('/finance_asaas_service'))return Response.json({enabled:true,api_key:'stub'})
+ if(url.endsWith('/inteligence_app')&&req.cmd==='limit')return Response.json({})
+ if(url.endsWith('/intelligence_pay')){
+  const {cmd,p}=req
+  if(cmd==='create'){
+   assert.equal(p.amount,2990)
+   assert.equal(p.tokens,1800000)
+   return Response.json({create:true,id,amount:p.amount,tokens:p.tokens})
+  }
+  if(cmd==='store')return Response.json({id,amount:2990,status:'pending',tokens:1800000,expires:p.expires,png:p.png,payload:p.payload})
+  if(cmd==='check')return Response.json({check:true,amount:2990,qr,id,expires:new Date(Date.now()+1800000).toISOString()})
+  if(cmd==='settle'){
+   assert.deepEqual([p.qr,p.amount,p.payment],[qr,2990,paymentId])
+   settled++
+   return Response.json({status:'paid'})
+  }
+ }
+ if(url.includes('/pix/addressKeys?'))return Response.json({data:[{type:'EVP',status:'ACTIVE',key:'test'}]})
+ if(url.endsWith('/pix/qrCodes/static')){
+  issued=req
+  return Response.json({id:qr,externalReference:req.externalReference,allowsMultiplePayments:false,payload:'000201mock',encodedImage:'iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB'})
+ }
+ if(url.includes('/payments?pixQrCodeId='+qr))return Response.json({data:payment?[payment]:[],hasMore:false})
+ throw Error('unexpected payment step')
+}
+assert.equal((await test(order)).status,'pending')
+assert.equal(issued.value,29.90)
+assert.equal(issued.externalReference,'intelligence:'+id)
+assert.equal(issued.allowsMultiplePayments,false)
+const verify=()=>test({op:'check',id,token:'stub'})
+const ok={id:paymentId,billingType:'PIX',pixQrCodeId:qr,status:'RECEIVED',externalReference:issued.externalReference,value:29.9}
+assert.equal((await verify()).status,'pending')
+for(const bad of [{status:'PENDING'},{value:29.89},{value:29.91},{externalReference:'other'},{pixQrCodeId:'wrong'},{billingType:'BOLETO'},{deleted:true},{refunds:[{}]}]){
+ payment={...ok,...bad}
+ assert.equal((await verify()).status,'pending')
+}
+assert.equal(settled,0)
+payment=ok
+assert.equal((await verify()).status,'paid')
+assert.equal(settled,1)
+console.log('Pix simulation passed for issue, pending, mismatches, refunds and confirmed receipt')

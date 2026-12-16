@@ -434,3 +434,4 @@ Simulação de saldo. A compra por Pix ainda não está disponível.|Simulación
 Esta recarga vai encher|Esta recarga llenará el|Diese Aufladung füllt|This top-up will fill
 Para completar o medidor|Para completar el indicador|Bis 100 %|To fill the meter
 Para a reserva|Para la reserva|Für die Reserve|To reserve
+Informe um valor entre|Indica un importe entre|Gib einen Betrag ein zwischen|Enter an amount between

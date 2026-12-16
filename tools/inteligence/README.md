@@ -1,4 +1,4 @@
-# Integro Intelligence 1.5.0
+# Integro Intelligence 1.5.1
 
 A aplicação publicada em /intelligence/ e o APK compartilham a interface e a conta. A URL /inteligence/ redireciona para o endereço atualizado. O esquema PostgreSQL, a função e o pacote do Android mantêm os nomes internos anteriores para preservar as contas, o histórico e as atualizações.
 
@@ -8,7 +8,7 @@ Aplique as migrações de supabase/migrations em ordem no projeto do Instituto e
 
 A recuperação padrão exige usuário, e-mail, data de nascimento e código de uso único. Para ativar também a entrega por e-mail ao público, configure SMTP próprio, teste a entrega e defina INTELLIGENCE_EMAIL_ENABLED como true na função. O remetente padrão do Supabase é limitado à equipe. Para a confirmação de e-mail e a redefinição de senha, o Supabase Auth utiliza links de acesso de uso único. A configuração de redirecionamento deve permitir https://www.institutointegro.com.br/intelligence/**. Confira a entrega no SMTP do Instituto. A verificação expira em 30 minutos. O usuário também pode redefinir a senha com seu código de recuperação, que é substituído após o uso. A conta do responsável pode confirmar a matrícula ativa em /portal/intelligence.html com uma autorização de 10 minutos. O portal confere a sessão do responsável, a matrícula, o e-mail e a data de nascimento. Não é preciso configurar o envio de e-mail para usar essa opção.
 
-## Uso e pagamentos na versão 1.5.0
+## Uso e pagamentos na versão 1.5.1
 
 Todas as contas recebem mensalmente 1.800.000 tokens Integro, equivalentes a US$ 1,80 de uso de IA. O dia 1º segue o horário de Manaus. A parte gratuita é renovada e a recarga em reais permanece na conta até o uso. O visitante tem uma demonstração de 22.500 tokens para texto. A identificação do aluno permanece disponível.
 
@@ -18,9 +18,21 @@ Cada token Integro vale um milionésimo de dólar de custo estimado da API. A co
 
 O banco reserva orçamento interno, serializa os pedidos da mesma conta e só desconta o pedido concluído. O total de free_debit e paid_debit nunca excede o saldo do início do pedido. O serviço absorve eventual diferença na última geração. Os campos cost e art_cost indicam o custo interno. plan_cost já faz parte de cost. Os limites operacionais compartilhados cap e monthly_total continuam configuráveis em inteligence.settings. O limite separado para imagens deixou de ser usado.
 
-O preço de venda é independente da franquia gratuita. Em inteligence.settings, pix_base_cents guarda o valor em centavos de real de uma recarga de 1.800.000 tokens. Zero deixa apenas a simulação, sem gerar Pix. O servidor calcula o preço proporcional arredondado para cima ao centavo e rejeita divergências. O mínimo é R$ 1,00 e o máximo por pedido é dez vezes o volume mensal. A criação do Pix exige revisão prévia. A conciliação usa o Asaas, confere identificador, valor e status recebido, credita uma única vez e cria um lançamento financeiro. Consulte orders.finance_error e o agendamento intelligence-pix-reconcile.
+As recargas Pix usam cinco faixas. A função intelligence_pay publica os preços de inteligence.settings em tokenPricing e recalcula cada compra antes de emitir a ordem. Os preços são armazenados em centavos. pix_base_cents controla a recarga de 100% e o valor zero pausa todas as vendas.
 
-Aplique a migração da carteira antes de publicar a função e os clientes. Ela para se houver crédito legado, pedido em aberto ou geração em curso. Para testar a medição localmente, execute node --test *.test.mjs em tools/inteligence com Node 22 ou superior. Os testes da função simulam a API e os pagamentos.
+| Medidor | Tokens Integro | Pix | Campo |
+| --- | ---: | ---: | --- |
+| 10% | 180.000 | R$ 4,90 | pix_10_cents |
+| 25% | 450.000 | R$ 9,90 | pix_25_cents |
+| 50% | 900.000 | R$ 16,90 | pix_50_cents |
+| 100% | 1.800.000 | R$ 29,90 | pix_base_cents |
+| 200% | 3.600.000 | R$ 54,90 | pix_200_cents |
+
+Para quantidades intermediárias, a diferença de preço acompanha a fração entre os dois pontos vizinhos, com arredondamento para cima ao centavo. Por exemplo, 75% custa R$ 23,40. Acima de 200%, aplica-se o valor proporcional do pacote de 200% até o teto de 18.000.000 de tokens por compra. O valor digitado em reais retorna a maior quantidade inteira de tokens que cabe naquele preço. Os preços exibidos incluem o Pix. O servidor rejeita preços divergentes. O aplicativo 1.5.0 só entende uma tarifa proporcional e recebe apenas a opção de 100% pelo preço aprovado.
+
+A criação do Pix exige revisão prévia. A conciliação usa o Asaas, confere identificador, valor e status recebido, credita uma única vez e cria um lançamento financeiro. Consulte orders.finance_error e o agendamento intelligence-pix-reconcile.
+
+Aplique a migração de preços depois da migração da carteira. Publique a interface e o APK após confirmar as cinco faixas em shop. Execute node --test *.test.mjs em tools/inteligence com Node 22 ou superior. Os testes da função simulam a API e os pagamentos.
 
 ## Arquivos
 
