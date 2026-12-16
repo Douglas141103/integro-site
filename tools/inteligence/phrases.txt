@@ -543,3 +543,39 @@ O saldo não cobriu a arte das figuras.|No hay saldo suficiente para las ilustra
 Parte das ilustrações não ficou disponível.|Algunas ilustraciones no están disponibles.|Einige Illustrationen sind nicht verfügbar.|Some illustrations were unavailable.
 A arte das figuras não ficou disponível.|Las ilustraciones no están disponibles.|Die Illustrationen sind nicht verfügbar.|The artwork was unavailable.
 Os dados e textos de apoio foram mantidos. Confira a prévia.|Se conservaron los datos y los textos de apoyo. Revisa la vista previa.|Daten und Begleittexte bleiben erhalten. Bitte die Vorschau prüfen.|Data and supporting text were kept. Check the preview.
+Ensino superior|Educación superior|Hochschule|Higher education
+Graduação|Grado|Bachelorstudium|Undergraduate
+Especialização|Especialización|Weiterbildung|Postgraduate specialization
+Mestrado|Maestría|Masterstudium|Master’s
+Doutorado|Doctorado|Promotion|Doctorate
+Nível de formação|Nivel de estudios|Studienniveau|Degree level
+Curso|Carrera|Studiengang|Degree program
+Ex. Administração|Ej. Administración|Z. B. Betriebswirtschaft|E.g. Business administration
+Disciplina|Asignatura|Fach|Course
+Ex. Estatística aplicada|Ej. Estadística aplicada|Z. B. Angewandte Statistik|E.g. Applied statistics
+Semestre ou período|Semestre o período|Fachsemester|Term or semester
+Ex. 3º semestre|Ej. 3.er semestre|Z. B. 3. Semester|E.g. Semester 3
+Tema e objetivos de aprendizagem|Tema y objetivos de aprendizaje|Thema und Lernziele|Topic and learning objectives
+Ex. Interpretar intervalos de confiança em pesquisas de mercado|Ej. Interpretar intervalos de confianza en estudios de mercado|Z. B. Konfidenzintervalle in Marktstudien interpretieren|E.g. Interpret confidence intervals in market research
+Instituição (opcional)|Institución (opcional)|Hochschule (optional)|Institution (optional)
+Prova|Examen|Klausur|Exam
+Teste|Prueba corta|Kurztest|Quiz
+Plano de ensino semestral|Plan semestral|Semesterplan|Semester syllabus
+Plano de unidade|Plan de unidad|Unterrichtseinheit|Unit plan
+Abrangência do plano|Alcance del plan|Planungsumfang|Plan scope
+Duração ou carga horária|Duración o carga horaria|Dauer oder Zeitumfang|Duration or contact hours
+Ex. 60 horas em 15 semanas|Ej. 60 horas en 15 semanas|Z. B. 60 Stunden in 15 Wochen|E.g. 60 hours over 15 weeks
+Ex. 90 minutos|Ej. 90 minutos|Z. B. 90 Minuten|E.g. 90 minutes
+Questões (1 a 15)|Preguntas (1 a 15)|Aufgaben (1 bis 15)|Questions (1 to 15)
+Formato das questões|Formato de preguntas|Aufgabentyp|Question format
+Dificuldade|Dificultad|Schwierigkeit|Difficulty
+Pontuação total|Puntuación total|Gesamtpunktzahl|Total points
+Tempo disponível (opcional)|Tiempo disponible (opcional)|Zeit (optional)|Time allowed (optional)
+Gerar material|Generar material|Material erstellen|Generate material
+A geração usa tokens do saldo.|La generación consume tokens del saldo.|Die Erstellung verbraucht Tokens.|Generation uses tokens from your balance.
+Resultados de aprendizagem, metodologia, cronograma e avaliação.|Resultados de aprendizaje, metodología, cronograma y evaluación.|Lernziele, Methoden, Zeitplan und Bewertung.|Learning outcomes, methods, schedule and assessment.
+Aplicação prática com situações da área e critérios de entrega.|Aplicación práctica con casos del área y criterios de entrega.|Praxisbezogene Aufgaben mit Abgabekriterien.|Applied problems and submission criteria.
+Avaliação com problemas contextualizados e pontuação por questão.|Examen con casos contextualizados y puntos por pregunta.|Klausur mit Fallbeispielen und Punkten je Aufgabe.|Exam with contextual problems and marks per question.
+Verificação rápida da aprendizagem com questões curtas.|Comprobación rápida con preguntas breves.|Kurze Fragen zur Lernkontrolle.|A quick check of learning with short questions.
+Escolha dois ou mais itens para o formato misto.|Elige al menos dos preguntas para el formato mixto.|Für gemischte Aufgaben mindestens zwei wählen.|Mixed format needs at least two questions.
+Use ao menos 0,01 ponto por questão.|Usa al menos 0,01 puntos por pregunta.|Mindestens 0,01 Punkte pro Aufgabe.|Use at least 0.01 points per question.

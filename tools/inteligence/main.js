@@ -1,3 +1,4 @@
+import {universityForm} from './university.mjs'
 import {restoreMap} from './legacyMaps.js'
 import {fromSource,styleModel,useFlow,profileOf} from './styleFlow.js'
 import {activeLayout,intersect} from './structural.js'
@@ -724,10 +725,37 @@ function clearChat(){
  if(user&&threads.length)recents(threads)
 }
 modal.addEventListener('close',()=>{if(!modal.open)stopPreview()})
+function openUniversity(){
+ if(!user)return authForm('login')
+ const plan=modal.querySelector('#planWizard')
+ const lesson=modal.querySelector('#lesson')
+ const seed={kind:plan?'plan':lesson?'activity':'plan',topic:plan?.elements.topic.value??lesson?.querySelector('textarea')?.value??field.value,subject:plan?.elements.subject.value,school:plan?.elements.school.value,duration:plan?.elements.period.value}
+ universityForm({panel,modal,esc,tr,select:settingsSelect,figures:figureOptions,seed,submit:({question,options})=>{
+  if(active||!loaded)return toast('Aguarde a resposta atual.')
+  modal.close()
+  mode(true)
+  selectFile()
+  setImage(false)
+  fieldOfChat(question)
+  send({preventDefault(){}},options)
+ }})
+}
+function universityLink(){
+ const form=modal.querySelector('#planWizard,#pedForm,#lesson')
+ if(form&&(!form.matches('#lesson')||form.querySelector('textarea#inputLesson'))){
+  const button=document.createElement('button')
+  button.type='button'
+  button.dataset.act='university'
+  button.className='uniLink'
+  button.innerHTML=icon('graduation-cap')+'<span>Ensino superior</span>'+icon('chevron-right')
+  form.prepend(button)
+ }
+}
 function panel(title,content){
  stopPreview()
  modal.scrollTop=0
  modal.innerHTML='<div class="pophead"><h2 id="modalTitle">'+esc(title)+'</h2>'+small('close','x','Fechar')+'</div>'+content
+ universityLink()
  if(!modal.open)modal.showModal()
 }
 function welcome(){
@@ -1408,12 +1436,12 @@ async function send(e,override=null){
  const pictureTimer=edu&&(sheet?.art||(override||prefs).art)!=='no'?setTimeout(()=>phase.lastChild.textContent=tr('Preparando e conferindo os recursos visuais…'),14500):null
  const timer=setTimeout(()=>phase.lastChild.textContent=edu?'Preparando o material…':make?'Gerando sua imagem…':fileKind?'Preparando o arquivo…':'Preparando a resposta…',edu?4600:make?4000:1600)
  try{
-  let d=await call('ask',{question:q,thread,mode:edu?'pedagogy':'chat',edu:edu?{...(override||prefs),type:scope,composition:2,figures:1,workflow:2,euAtlas:1,...(sheet?.art?{art:sheet.art}:{}),...(['activity','plan'].includes(scope)?templateRequest(scope):{})}:undefined,image:make,file:fileKind,worksheet:sheet||undefined,photo:pic,context:user?undefined:context})
+  let d=await call('ask',{question:q,thread,mode:edu?'pedagogy':'chat',edu:edu?{...(override||prefs),type:scope,composition:2,figures:1,workflow:2,euAtlas:1,...(sheet?.art?{art:sheet.art}:{}),...(!override?.noTemplate&&['activity','plan'].includes(scope)?templateRequest(scope):{})}:undefined,image:make,file:fileKind,worksheet:sheet||undefined,photo:pic,context:user?undefined:context})
   if(epoch!==gen)return
   state(d);thread=d.thread||null
   if(!user)context=[...context,{question:q,answer:d.answer}].slice(-3)
   phase.remove()
-  if(edu&&scope)once[scope]=null
+  if(edu&&scope&&!override?.noTemplate)once[scope]=null
   if(sheet?.paper&&d.worksheet?.spec)d.worksheet.spec.paper=sheet.paper
   render({...d,question:q,id:d.turn});setImage(false);selectFile()
   if(user)list()
@@ -1467,6 +1495,7 @@ document.addEventListener('click',async e=>{
    case 'modeEdu':mode(true);break
    case 'eduSettings':configuration();break
    case 'templates':await syncModels();galleryPick(prefs.type==='plan'?'plan':prefs.type==='activity'?'activity':lastScope);break
+   case 'university':openUniversity();break
    case 'planning':lastScope='plan';planner();break
    case 'listModels':await modelsMenu();break
    case 'newModel':editModel();break

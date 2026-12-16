@@ -1,4 +1,15 @@
-# Integro Intelligence 1.6.2
+# Integro Intelligence
+
+## Ensino superior na versão web
+
+O atalho Ensino superior aparece na tela inicial e ao criar uma atividade ou um planejamento. O formulário cobre graduação, especialização, mestrado e doutorado. Ele usa o modo pedagógico com modelo acadêmico próprio, sem sobrescrever o modelo de educação básica. O docente escolhe plano de aula, unidade ou semestre, atividade, prova ou teste. Em provas e testes a pontuação é distribuída em centésimos e o eventual resto é atribuído às primeiras questões. O gabarito é opcional e fica separado do texto do estudante.
+
+O servidor aceita o campo opcional edu.academic. Os clientes anteriores podem indicar a etapa e a modalidade no pedido. O APK 1.6.2 contém os menus anteriores.
+
+Testes com Node 24, sem serviços externos e sem gerar cobranças
+
+    node --experimental-strip-types --test university.test.mjs
+
 
 ## Planejamento de figuras por atividade
 
