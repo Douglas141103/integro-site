@@ -1,3 +1,4 @@
+import {fromSource,styleModel,useFlow,profileOf} from './styleFlow.js'
 import {activeLayout,intersect} from './structural.js'
 import {decodeWord,readWord,wordMap,reviewWord} from './nativeWord.js'
 import {measuredBackgrounds} from './measured.js'
@@ -163,7 +164,7 @@ function warmPreview(meta,build){
  if(build){
   // One candidate per idle period, including when an entire thread is restored.
   latestMaterial=build
-  upcoming=meta?.visual?.v===2?meta.visual.ref:null
+  upcoming=!meta?.flow&&meta?.visual?.v===2?meta.visual.ref:null
  }
  if(warming)return
  warming=true
@@ -186,7 +187,7 @@ async function printMeta(meta,type,sheet){
   const data=await call('layoutAsset',{ref:meta.visual.ref})
   return {...meta,docxSource:data.pages[0]}
  }
- if(type!=='pdf'||meta?.type==='key'||meta?.visual?.v!==2||sheet?.spec?.paper?.useSource===false)return meta
+ if(useFlow(meta,sheet)||type!=='pdf'||meta?.type==='key'||meta?.visual?.v!==2||sheet?.spec?.paper?.useSource===false)return meta
  const pages=await layoutPages(meta.visual.ref)
  return {...meta,backgrounds:pages}
 }
@@ -220,11 +221,11 @@ async function showPages(box,bytes){
  await display(1)
 }
 async function showPattern(item,scope,reopen){
- const d=item.data,standard=!!item.id&&defaults[scope]===item.id
+ const d=scope==='activity'?{...item.data,visual:styleModel(item.data.visual)}:item.data,standard=!!item.id&&defaults[scope]===item.id
  const back=()=>galleryPick(scope,reopen)
  panel('Pré-visualização','<div id="patternPreview"><button type="button" class="link" id="backGallery">'+icon('arrow-left')+'Voltar aos modelos</button><h3 class="raw">'+esc(d.name)+'</h3><p class="raw">'+esc(item.id?d.header||tr('Modelo da escola'):d.pattern)+'</p>'+
  '<div class="patternStage"><small id="waitSample">Preparando a prévia…</small><canvas hidden aria-label="Exemplo da primeira página"></canvas></div><div class="sampleNav" hidden>'+small('previousPage','arrow-left','Voltar')+'<span></span>'+small('nextPage','chevron-right','Continuar')+'</div>'+
- '<small>'+(d.visual?.v===3?'O Word mantém o arquivo original. A prévia mostra a estrutura dos campos.':d.visual?'Layout do PDF com enunciados de exemplo.':d.preset?'Exemplo de layout. O conteúdo será adaptado à turma.':'Prévia do texto e das seções importadas.')+'</small>'+
+ '<small>'+(scope==='activity'&&d.visual?'Prévia com conteúdo de exemplo. A quantidade de páginas e a posição das figuras acompanham as novas questões.':d.visual?.v===3?'O Word mantém o arquivo original. A prévia mostra a estrutura dos campos.':d.visual?'Layout do PDF com enunciados de exemplo.':d.preset?'Exemplo de layout. O conteúdo será adaptado à turma.':'Prévia do texto e das seções importadas.')+'</small>'+
  '<div class="pickActions">'+btn('applySample','Usar modelo','check','primary')+btn('pinSample',standard?'Retirar padrão':'Definir como padrão','pin','secondary')+'</div></div>')
  modal.scrollTop=0
  const box=$('#patternPreview'),stage=$('.patternStage'),waiting=$('#waitSample')
@@ -243,7 +244,7 @@ async function showPattern(item,scope,reopen){
   }catch(err){toast(err.message)}finally{b.disabled=false}
  }
  try{
-  if(d.visual?.v===3){
+  if(d.visual?.v===3&&scope!=='activity'){
    waiting.hidden=true
    const list=el('wordOutline',stage)
    for(const field of d.visual.pages[0].boxes){
@@ -258,6 +259,11 @@ async function showPattern(item,scope,reopen){
    lang,title:d.visual.title||d.name,intro:'',spec:{paper:{number:1,header:true,school:'',columns:d.visual.grid?2:1,useSource:true},grade:'4º ano'},
    items:Array.from({length:d.visual.total},(_,i)=>({prompt:i<2*((d.visual.grid?.y.length||1)-1)?(i+2)+' × 5 =':tr('Questão')+' '+(i+1),space:'math',choices:[]}))
   }}:example(d)
+  if(scope==='activity'&&d.visual){
+   const v=d.visual,s=profileOf(v)
+   e.meta={type:'activity',flow:true,visual:v,panels:[{kind:'sequence',before:2,title:tr('Ciclo da água'),nodes:[{label:tr('Evaporação'),detail:''},{label:tr('Condensação'),detail:''},{label:tr('Chuva'),detail:''}]}]}
+   e.sheet={title:tr('A água na natureza'),intro:tr('Observe o esquema e registre suas respostas.'),lang,spec:{grade:'6º ano',paper:{header:true,school:'',columns:s.columns,number:1,useSource:true}},items:[{prompt:tr('Onde encontramos água na natureza?'),space:'lines',choices:[]},{prompt:tr('Que mudança acontece quando o vapor forma gotas de água?'),space:'lines',choices:[]}]}
+  }
   if(d.visual?.v===2){
    e.meta={type:d.kind,visual:d.visual,fills:d.visual.pages.flatMap(p=>p.boxes.filter(b=>b.k==='text').map(b=>b.label||tr('Conteúdo')))}
    if(d.kind!=='activity'){e.text='# '+d.name;e.sheet=null}
@@ -386,7 +392,10 @@ async function modelsMenu(refresh=true){
  }
 }
 function editModel(item={data:{}},scope='',reopen=null,source=null){
- const d=item.data
+ const d={...item.data}
+ if(d.kind==='activity'&&d.visual&&d.visual.v!==4&&!d.visual.profile){
+  d.visual=styleModel(d.visual);d.pattern='Usar o estilo da escola e criar uma atividade nova.'
+ }
  const inp=(name,label,n=80)=>'<label>'+label+'<input name="'+name+'" maxlength="'+n+'" value="'+esc(d[name]||'')+'" '+(name==='name'?'required':'')+'></label>'
  panel(item.id?'Editar modelo':'Novo modelo','<form id="modelForm"><input hidden type="file" id="patternFile" accept="'+accepts+'"><button type="button" id="choosePattern" class="listbtn">'+icon('paperclip')+'Carregar modelo padrão</button><canvas hidden id="filePreview" aria-label="Primeira página do PDF"></canvas><small id="importHint"></small>'+inp('name','Nome do modelo')+'<label>Tipo de material'+settingsSelect('kind',kinds,d.kind||'auto')+'</label>'+inp('grade','Série ou etapa')+inp('header','Cabeçalho',170)+'<label>Estrutura e orientações<textarea name="pattern" rows="6" maxlength="9500" placeholder="Ex. Objetivo, explicação breve, dois exemplos e exercícios.">'+esc(d.pattern||'')+'</textarea></label>'+inp('footer','Rodapé',105)+'<label>Cor do PDF'+settingsSelect('color',{green:'Verde',blue:'Azul',plum:'Violeta',teal:'Petróleo',amber:'Âmbar',mono:'Preto e branco'},d.color)+'</label><label class="checkline"><input type="checkbox" name="activate" '+(!item.id||item.id===(scope?defaults[scope]:pinned)?'checked':'')+'><span>'+(scope?'Definir como padrão':'Usar sempre neste modo')+'</span></label><button class="primary">Salvar modelo</button><div class="bottom">'+btn('goBackModel','Voltar','','link')+(item.id?btn('dropModel','Excluir modelo','','link danger'):'')+'</div></form>')
  let replaced=false,visual=d.visual||null
@@ -411,7 +420,7 @@ function editModel(item={data:{}},scope='',reopen=null,source=null){
   if(!['plan','activity'].includes(kind)){visual=null;parsed=null;decided=false;review.hidden=true;return}
   parsed=readWord(decodeWord(docx),kind)
   visual=wordMap(parsed,kind);decided=true
-  reviewWord(review,parsed,kind)
+  if(kind!=='activity')reviewWord(review,parsed,kind)
  }
  function useMeasured(){
   visual=measured;decided=true;review.hidden=true
@@ -419,6 +428,36 @@ function editModel(item={data:{}},scope='',reopen=null,source=null){
  }
  function showLayout(){
   const use=visual&&(visual.v>=2||frm.elements.kind.value==='activity')
+  const flowing=!!visual&&frm.elements.kind.value==='activity'&&(visual.v===4||visual.v===3)
+  if(flowing){
+   const s=profileOf(visual),f=s.base,sub=s.subtitle
+   $('#importHint').textContent=tr(visual.scanned?'Estilo estimado':'Estilo identificado')+' · '+f[0]+' '+Number(f[1]).toLocaleString(lang)+' pt · '+tr(s.columns===2?'2 colunas':'1 coluna')
+   for(const key of ['header','footer','color'])frm.elements[key].closest('label').hidden=key!=='footer'
+   aiBox.hidden=false
+   analyze.hidden=true;aiBox.querySelector('.manual').hidden=true;aiBox.querySelector('.useText').hidden=true
+   review.hidden=false;review.replaceChildren()
+   aiBox.querySelector('small').textContent=tr(visual.v===3?'A cópia do Word mantém os estilos e o cabeçalho. O corpo da atividade será recriado.':'O app guarda o estilo da folha. As novas perguntas e figuras serão distribuídas conforme o conteúdo.')
+   const sheet=document.createElement('div')
+   sheet.style.cssText='border:1px solid #cbd9d3;border-radius:10px;background:white;padding:13px 14px;display:grid;gap:8px'
+   function sample(face,label){
+    const [family,size,bold,italic,align,caps,color]=face
+    const box=document.createElement('div')
+    box.style.fontFamily=family+', Arial, sans-serif'
+    box.style.fontSize=Math.min(size,17)+'pt';box.style.color='#'+color
+    box.style.textAlign=align;box.style.fontWeight=bold?'700':'400';box.style.fontStyle=italic?'italic':'normal'
+    box.textContent=caps?tr(label).toUpperCase():tr(label)
+    sheet.append(box)
+   }
+   sample(s.heading,'Título da atividade');sample(sub,'Subtítulo')
+   sample(f,'As questões serão criadas para a sua turma.')
+   review.append(sheet)
+   const info=document.createElement('small')
+   info.textContent=tr('Subtítulo')+' · '+sub[0]+' '+Number(sub[1]).toLocaleString(lang)+' pt'+(sub[2]?' · '+tr('Negrito'):'')+'   ·   '+tr('Margem')+' '+(s.margin*25.4/72).toFixed(0)+' mm'
+   review.append(info)
+   if(visual.v===3){const note=document.createElement('small');note.textContent=tr('O arquivo Word será salvo na sua conta. Revise os dados pessoais antes de enviar.');review.append(note)}
+   $('#filePreview').hidden=true;frm.querySelector('.primary').disabled=false
+   return
+  }
   $('#importHint').textContent=use?(visual.v===2?'Layout personalizado · '+visual.pages.length+' pág. · Confira os campos e a ordem antes de salvar.':'Layout do PDF reconhecido · '+visual.pages.length+' pág. · '+visual.total+' espaços. Confira os dados do cabeçalho antes de salvar.'):!decided?'Identifique o layout do arquivo antes de salvar.':replaced?'Somente o texto foi importado. A distribuição e as imagens do arquivo não serão reproduzidas.':'Revise o texto, as seções e os dados da escola antes de salvar.'
   for(const key of ['header','footer','color'])frm.elements[key].closest('label').hidden=!!use
   aiBox.hidden=!originals.length&&!docx
@@ -506,10 +545,11 @@ function editModel(item={data:{}},scope='',reopen=null,source=null){
   finally{lock.forEach(b=>b.disabled=false);frm.elements.kind.disabled=!!scope;if(frm.isConnected)showLayout()}
  }
  frm.elements.kind.onchange=()=>{
-  if(docx)loadWord()
+  if(docx){loadWord();frm.elements.pattern.value=frm.elements.kind.value==='activity'?'Usar o estilo da escola e criar uma atividade nova.':patternSource}
   else if(originals.length){
-   if(detected&&frm.elements.kind.value==='activity')return useMap(JSON.parse(JSON.stringify(detected)))
-   visual=frm.elements.kind.value==='activity'?fallback:null;decided=!!visual
+   visual=frm.elements.kind.value==='activity'?fromSource(originals,measured||detected||fallback):null
+   decided=!!visual
+   frm.elements.pattern.value=visual?'Usar o estilo da escola e criar uma atividade nova.':patternSource
   }
   showLayout()
  }
@@ -534,7 +574,7 @@ function editModel(item={data:{}},scope='',reopen=null,source=null){
    detected=scope==='plan'?null:result.structure
    if((originals.length||docx)&&els.kind.value==='auto')els.kind.value=/planejamento|plano de aula/i.test(result.content)?'plan':'activity'
    fallback=scope==='plan'?null:measured||detected||result.visual
-   visual=els.kind.value==='activity'?fallback:null
+   visual=els.kind.value==='activity'&&originals.length?fromSource(originals,fallback):null
    decided=!!visual||!originals.length
    if(docx){decided=false;loadWord()}
    else if(visual?.structured)useMap(JSON.parse(JSON.stringify(visual)))
@@ -542,9 +582,10 @@ function editModel(item={data:{}},scope='',reopen=null,source=null){
    els.pattern.value=result.content||(docx?'Preencha os campos da escola.':'')
    if(originals.some(p=>p.auxiliary))els.pattern.value=originals.filter(p=>!p.auxiliary).flatMap(p=>p.anchors.map(a=>a[4]||'')).join(' ').slice(0,9500)
    patternSource=els.pattern.value
+   if(els.kind.value==='activity'&&visual)els.pattern.value='Usar o estilo da escola e criar uma atividade nova.'
    if(!els.namedItem('name').value)els.namedItem('name').value=f.name.replace(/\.[^.]+$/,'').slice(0,80)
    els.header.value=result.header
-   els.footer.value=result.footer
+   els.footer.value=els.kind.value==='activity'&&visual?'':result.footer
    if(result.truncated)toast('Trecho importado. Limite de 16 páginas de PDF e 9.500 caracteres.')
    modal.scrollTop=0
   }catch{if(frm.isConnected)toast('Use um PDF, DOCX, ODT, JPG, PNG, WebP, TXT ou MD de até 10 MB.')}
@@ -560,13 +601,16 @@ function editModel(item={data:{}},scope='',reopen=null,source=null){
   if(scope)data.kind=scope
   if(docx&&!parsed)return toast('Selecione Atividade ou Plano de aula e confira os campos do Word.')
   if(docx&&parsed)visual=wordMap(parsed,data.kind)
-  if(visual?.v===3){
+  if(data.kind==='activity'&&visual?.v===4){
+   data.visual=visual;data.header=''
+   data.count=Math.min(16,visual.total||5);data.layout=visual.layout||data.layout||'mixed'
+  }else if(visual?.v===3){
    if(!['activity','plan'].includes(data.kind))return toast('Escolha Atividade ou Plano de aula para o modelo do Word.')
    const fields=visual.pages[0].boxes
-   if(fields.length>120)return toast('Use até 120 campos por modelo.')
-   if(data.kind==='activity'&&(!visual.total||visual.total>16))return toast('Selecione entre 1 e 16 campos de questão no Word.')
+   if(fields.length>120&&data.kind!=='activity')return toast('Use até 120 campos por modelo.')
+   if(data.kind==='activity'&&!visual.profile&&(!visual.total||visual.total>16))return toast('Selecione entre 1 e 16 campos de questão no Word.')
    if(data.kind==='plan'&&!fields.some(f=>f.k==='text'))return toast('Selecione ao menos um campo de conteúdo no Word.')
-   data.visual=visual;data.header='';data.footer='';data.count=visual.total;data.layout=data.kind==='activity'?'lines':''
+   data.visual=visual;data.header='';data.footer='';data.count=data.kind==='activity'?Math.min(16,visual.total||5):visual.total;data.layout=data.kind==='activity'?visual.layout||'lines':''
   }else if(visual?.v===2){
    const {layout,included}=activeLayout(visual,originals)
    const boxes=layout.pages.flatMap(p=>p.boxes)
@@ -925,7 +969,7 @@ function tutor(seed={}){
  if(user&&!edu)mode(true)
  if(!seed.grade)seed.grade=prefs.grade||d?.grade||''
  if(!user)return authForm('signup','Entre ou crie uma conta para usar este recurso.')
- if(d?.visual&&seed.paper?.useSource===undefined)seed.paper={number:seed.paper?.number||1,school:'',header:d.visual.v>=2||!!d.visual.head,columns:d.visual.grid?2:1,useSource:true}
+ if(d?.visual&&seed.paper?.useSource===undefined)seed.paper={number:seed.paper?.number||1,school:seed.paper?.school||'',header:true,columns:profileOf(d.visual).columns,useSource:true}
  if(!d?.visual&&seed.paper?.useSource!==undefined){delete seed.paper;seed.count=Math.min(15,seed.count||5)}
  if(!seed.paper){seed.paper=initialPaper(seed.grade,d?.header);if(d?.header)seed.paper.header=true}
  app.classList.remove('open')
@@ -1017,7 +1061,7 @@ function downloads(root,x,actions){
   if(!spec?.paper)return
   const p=spec.paper
   x.teaching={...x.teaching,header:p.header?p.school:'',paper:p,grade:spec.grade}
-  if(editButton)editButton.querySelector('small').textContent=tr('Atividade')+' '+p.number+' · '+(p.useSource?(native?'Word original':'Layout do PDF'):tr(p.columns===2?'2 colunas':'1 coluna'))+' · '+tr(p.header?'Com cabeçalho':'Sem cabeçalho')
+  if(editButton)editButton.querySelector('small').textContent=tr('Atividade')+' '+p.number+' · '+(p.useSource?tr('Estilo do modelo'):tr(p.columns===2?'2 colunas':'1 coluna'))+' · '+tr(p.header?'Com cabeçalho':'Sem cabeçalho')
  }
  function editSheet(after){
   if(!spec)return
@@ -1069,12 +1113,12 @@ function downloads(root,x,actions){
   }
   const reuse=document.createElement('button')
   reuse.innerHTML=icon('pin')+'Salvar modelo'
-  reuse.onclick=()=>editModel({data:{name:(x.worksheet?.title||x.answer.split('\n')[0].replace(/^#+\s*/, '')).slice(0,80),kind:x.teaching?.type||'activity',grade:x.teaching?.grade||x.worksheet?.spec?.grade,header:x.teaching?.header,footer:x.teaching?.footer,color:x.teaching?.color,visual:x.teaching?.visual,pattern:x.answer.slice(0,9500)}})
+  reuse.onclick=()=>editModel({data:{name:(x.worksheet?.title||x.answer.split('\n')[0].replace(/^#+\s*/, '')).slice(0,80),kind:x.teaching?.type||'activity',grade:x.teaching?.grade||x.worksheet?.spec?.grade,header:x.teaching?.header,footer:x.teaching?.footer,color:x.teaching?.color,visual:x.teaching?.visual,pattern:x.worksheet&&x.teaching?.visual?'Usar o estilo da escola e criar uma atividade nova.':x.answer.slice(0,9500)}})
   actions.insertBefore(reuse,actions.lastChild)
  }
  if(Object.hasOwn(info,primary)){
   const [title,i]=info[primary]
-  const box=el('downloadBox',root,'<div class="fileHeading">'+icon(i)+'<div><strong>'+(native?'Word no modelo original':x.worksheet?'Atividade em PDF':title)+'</strong><small class="raw">'+esc(x.worksheet?.title||(x.teaching?x.answer.split('\n')[0].replace(/^#+\s*/,''):'.'+primary))+'</small></div></div><div class="fileBar">'+btn('convert','Baixar','download','primary')+btn('share','Compartilhar','share-2','secondary')+'</div>')
+  const box=el('downloadBox',root,'<div class="fileHeading">'+icon(i)+'<div><strong>'+(native?x.teaching?.flow?'Atividade em Word':'Word no modelo original':x.worksheet?'Atividade em PDF':title)+'</strong><small class="raw">'+esc(x.worksheet?.title||(x.teaching?x.answer.split('\n')[0].replace(/^#+\s*/,''):'.'+primary))+'</small></div></div><div class="fileBar">'+btn('convert','Baixar','download','primary')+btn('share','Compartilhar','share-2','secondary')+'</div>')
   if(spec){
    editButton=document.createElement('button')
    editButton.className='editSheet'
@@ -1082,7 +1126,7 @@ function downloads(root,x,actions){
    editButton.onclick=()=>editSheet()
    box.insertBefore(editButton,box.querySelector('.fileBar'));applyPrint()
   }
-  if(!native&&(spec||x.teaching?.visual?.v===2)){
+  if((!native||x.teaching?.flow)&&(spec||x.teaching?.visual?.v===2)){
    const makePreview=async valid=>{
     if(!valid())return
     const [meta,pic]=await Promise.all([printMeta(x.teaching,'pdf',x.worksheet),x.pictureData])
@@ -1297,7 +1341,7 @@ async function send(e,override=null){
  scroll()
  const timer=setTimeout(()=>phase.lastChild.textContent=edu?'Preparando o material…':make?'Gerando sua imagem…':fileKind?'Preparando o arquivo…':'Preparando a resposta…',edu?4600:make?4000:1600)
  try{
-  let d=await call('ask',{question:q,thread,mode:edu?'pedagogy':'chat',edu:edu?{...(override||prefs),type:scope,...(['activity','plan'].includes(scope)?templateRequest(scope):{})}:undefined,image:make,file:fileKind,worksheet:sheet||undefined,photo:pic,context:user?undefined:context})
+  let d=await call('ask',{question:q,thread,mode:edu?'pedagogy':'chat',edu:edu?{...(override||prefs),type:scope,composition:2,...(['activity','plan'].includes(scope)?templateRequest(scope):{})}:undefined,image:make,file:fileKind,worksheet:sheet||undefined,photo:pic,context:user?undefined:context})
   if(epoch!==gen)return
   state(d);thread=d.thread||null
   if(!user)context=[...context,{question:q,answer:d.answer}].slice(-3)
@@ -1322,7 +1366,7 @@ field.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&!matchMedia
 $('#compose').onsubmit=send
 if(!window.IntegroApp){
  const apk=document.createElement('a')
- apk.href='Integro-Intelligence-1.5.7.apk';apk.download='Integro-Intelligence-1.5.7.apk'
+ apk.href='Integro-Intelligence-1.5.8.apk';apk.download='Integro-Intelligence-1.5.8.apk'
  apk.innerHTML=icon('download')+'Baixar para Android'
  apk.onclick=e=>{if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();installer(apk)}
  $('.sidefoot').prepend(apk)

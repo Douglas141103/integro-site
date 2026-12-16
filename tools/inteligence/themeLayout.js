@@ -16,7 +16,7 @@ export function annotate(page,source){
   if(!line?.[5])continue
   const mid=b.x+b.w/2,centered=Math.abs(line[0]+line[2]/2-mid)<16&&line[0]>b.x+15
   const caps=entries.every(a=>a[4].toUpperCase()===a[4])&&/[A-ZÀ-Ú]{3}/.test(line[4])
-  b.face=[...line[5],centered||b.k==='title'?'center':line[0]>b.x+b.w*.24&&Math.abs(line[0]+line[2]-b.x-b.w)<10?'right':'left',+caps]
+  b.face=[...line[5].slice(0,4),centered||b.k==='title'?'center':line[0]>b.x+b.w*.24&&Math.abs(line[0]+line[2]-b.x-b.w)<10?'right':'left',+caps]
  }
  const cut=page.header||source.metrics?.vertical?.find(a=>a[0]>330&&a[0]<670)?.[1]||0
  page.frames=(source.figures||[]).filter(r=>r.y+r.h>cut+3&&r.w>=60&&r.h>=32&&r.y+r.h/2<955)

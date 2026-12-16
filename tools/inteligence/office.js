@@ -1,7 +1,8 @@
+import {useFlow,anchorFor} from './styleFlow.js'
 import {preparePanels} from './studyPanels.js'
 import {preparePdf} from './printQueue.js'
 import {downloadFile} from './downloads.js'
-import {makeWord,readWord,encodeWord} from './nativeWord.js'
+import {composeWord,makeWord,readWord,encodeWord} from './nativeWord.js'
 import {patternPages} from './pdfPattern.mjs'
 import {activityTitle,patternPaper} from './sheetLayout.js'
 // Downloads stay on this device. No third-party conversion or uploaded files.
@@ -15,7 +16,7 @@ const dark='142A20',green='006C46'
 const scripts={}
 function loadLib(lib){
  if(!scripts[lib])scripts[lib]=new Promise((ok,fail)=>{
-  const tag=document.createElement('script');tag.src=lib+'.js?v=157'
+  const tag=document.createElement('script');tag.src=lib+'.js?v=158'
   tag.onerror=()=>{delete scripts[lib];tag.remove();fail(Error(lib))}
   tag.onload=()=>window[lib]?ok(window[lib]):tag.onerror()
   document.head.append(tag)
@@ -266,21 +267,40 @@ export async function savePicture(data,share,job){
  return transfer(null,data.startsWith('iVBOR')?'png':'jpg','Intelligence-'+suffix(),share,data,job)
 }
 export async function saveDocument(s,type,label,lang='pt-BR',share=false,worksheet=null,teaching=null,image=null,preview=false,job=null){
+ if(worksheet&&teaching?.flow&&worksheet.spec.paper?.useSource===false){
+  teaching={...teaching,visual:{v:4,columns:worksheet.spec.paper.columns}}
+  worksheet={...worksheet,spec:{...worksheet.spec,paper:{...worksheet.spec.paper,useSource:true,adjusted:true}}}
+ }
  if(type!=='xlsx'&&teaching)teaching=await preparePanels(teaching,worksheet,loadLib,image)
  const items=[]
  const prep=v=>separate(String(v||'').replace(/[\u{1F300}-\u{1FAFF}\uFE0F\u200D]/gu,'').trim().replace(/^→\s+/,''),items)
  if(worksheet){
   const clean=q=>q.replace(/(?:\s*(?:registro|c[aá]lculos?|respostas?|resolu[cç][aã]o|answer|calculations?|respuesta|antwort)\s*:\s*(?:\\?_){2,}[\s.]*)+$/i,'').trim()||q
   const paper=patternPaper(worksheet.spec.paper||{header:!!teaching?.header,school:teaching?.header},worksheet.spec.grade,teaching?.visual)
-  worksheet={...worksheet,spec:{...worksheet.spec,paper},title:prep(activityTitle(worksheet.title)),intro:prep(worksheet.intro),items:worksheet.items.map(t=>({...t,prompt:prep(clean(t.prompt)),choices:(t.choices||[]).map(prep)}))}
+  worksheet={...worksheet,spec:{...worksheet.spec,paper},title:prep(activityTitle(worksheet.title)),intro:prep(worksheet.intro),reading:(worksheet.reading||[]).map(b=>({heading:prep(b.heading),text:prep(b.text)})),items:worksheet.items.map(t=>({...t,prompt:prep(clean(t.prompt)),choices:(t.choices||[]).map(prep)}))}
  }else if(type!=='xlsx')s=prep(s)
  if(type==='docx'&&teaching?.visual?.v===3||type==='pdf'&&teaching?.visual?.v===2)teaching={...teaching,fills:(teaching.fills||[]).map(prep)}
  let tokens=parse(worksheet?'':s),bytes
  const native=type==='docx'&&teaching?.docxSource&&teaching?.visual?.v===3&&worksheet?.spec?.paper?.useSource!==false
- if(type!=='pdf'&&items.length&&!native)await raster(items)
+ const freshWord=type==='docx'&&useFlow(teaching,worksheet)
+ if(type!=='pdf'&&items.length&&!native&&!freshWord)await raster(items)
  if(type==='pdf'){
   bytes=await preparePdf([tokens,worksheet,lang,items,teaching,image],loadLib)
   if(preview)return bytes
+ }else if(freshWord){
+  const d=await loadLib('WordLib')
+  const base=native?Uint8Array.from(atob(teaching.docxSource),c=>c.charCodeAt(0)):new Uint8Array(await (await d.Packer.toBlob(new d.Document({sections:[{children:[new d.Paragraph('')]}]}))).arrayBuffer())
+  let photo=null
+  if(image){
+   const im=new Image()
+   im.src='data:image/'+(image.startsWith('iVBOR')?'png':'jpeg')+';base64,'+image
+   await im.decode()
+   const cv=document.createElement('canvas');cv.width=im.width;cv.height=im.height
+   cv.getContext('2d').drawImage(im,0,0)
+   photo={kind:'photo',data:cv.toDataURL('image/png').split(',')[1],title:teaching.caption,width:cv.width,height:cv.height,before:anchorFor({before:teaching.photoBefore,title:teaching.caption},worksheet)}
+   cv.width=0
+  }
+  bytes=composeWord(base,teaching,worksheet,items,photo)
  }else if(native){
   const heading=worksheet?.title||text(tokens.find(t=>t.type==='heading')?.tokens)||teaching.template
   bytes=makeWord(teaching.docxSource,teaching,worksheet,heading,items)

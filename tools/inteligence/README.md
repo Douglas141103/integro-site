@@ -1,8 +1,12 @@
-# Integro Intelligence 1.5.7
+# Integro Intelligence 1.5.8
 
 ## Modelos e figuras
 
-A importação registra a família, o tamanho em pontos, o peso, a inclinação, a caixa e o alinhamento dos textos reconhecidos. O PDF incorpora Inter e usa famílias equivalentes para fontes indisponíveis. A limpeza separa o cabeçalho das figuras do corpo e conserva os espaços disponíveis. Fundos antigos sem marcação passam por reconhecimento local na exportação.
+A importação registra a família, o tamanho em pontos, o peso, a inclinação, a caixa e o alinhamento dos textos reconhecidos. O PDF incorpora Inter e usa famílias equivalentes para fontes indisponíveis. Na importação de uma atividade em PDF ou foto, o perfil v4 guarda atributos visuais e medidas da página. O texto e as imagens de referência ficam fora desse perfil. Em digitalizações sem camada de texto, a fonte é aproximada. As artes antigas, incluindo marcas incorporadas ao fundo, ficam de fora. O cabeçalho é redesenhado com os dados da nova folha.
+
+O seletor Usar o estilo do modelo conserva o padrão gráfico para uma quantidade variável de questões. O professor pode mudar a quantidade de colunas conforme a etapa. O modo pedagógico envia os novos textos de leitura e a primeira questão que usa cada figura. A montagem mede os blocos e redistribui o material a cada exportação. Perguntas e imagens sem utilidade para o novo tema não reservam espaço. Modelos de outras versões adotam a composição flexível nas novas atividades sem exigir reenvio. Nos modelos anteriores que não registravam fontes, reimporte o arquivo para medir a tipografia.
+
+O DOCX da escola continua privado e serve de base para a exportação em Word. A nova atividade substitui o corpo e preserva as definições de estilo e as partes de cabeçalho e rodapé. Os planejamentos continuam usando seus campos e tabelas. Conversas anteriores conservam o modo de impressão em que foram criadas.
 
 O modo pedagógico gera dados de mapas e esquemas junto com o conteúdo. O editor cria as imagens localmente com Canvas e incorpora os PNGs no PDF e no Word. Os mapas usam os contornos físicos de Natural Earth (1:50m, domínio público) via world-atlas, d3-geo e topojson-client. As coordenadas propostas para o tema devem ser conferidas pelo professor. Não há fronteiras históricas inferidas. O desenho local dispensa a chamada adicional de geração de imagens. A opção sem imagem desativa os painéis.
 

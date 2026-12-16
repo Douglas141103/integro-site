@@ -1,3 +1,4 @@
+import {profileOf,numberLabel,optionLabel} from './styleFlow.js'
 // Keep the OOXML package. Only change selected ranges in existing paragraphs.
 import {unzipSync,zipSync,strFromU8,strToU8} from 'fflate'
 const W='http://schemas.openxmlformats.org/wordprocessingml/2006/main'
@@ -99,9 +100,57 @@ export function readWord(bytes,kind){
  }
  return {files,docs,fields,blocks,info,columns}
 }
+// Resolve the specimen's direct formatting, paragraph styles and inherited
+// styles before discarding any of its body content.
+function wordProfile(parsed){
+ const {docs,files,fields,blocks,columns}=parsed
+ const doc=docs['word/document.xml'],styles=files['word/styles.xml']?read(files['word/styles.xml']):null
+ const attr=(o,k='val')=>o?.getAttributeNS(W,k)
+ const table=new Map((styles?nodes(styles,'style'):[]).map(st=>[attr(st,'styleId'),st]))
+ const def=styles&&nodes(styles,'docDefaults')[0]
+ const spec=profileOf({columns,pages:[]})
+ const first=nodes(doc,'sectPr').at(-1)
+ if(first){
+  const size=local(first,'pgSz'),mar=local(first,'pgMar'),cols=local(first,'cols')
+  const dim=(o,k,base,lo,hi)=>Math.max(lo,Math.min(hi,Math.round(+attr(o,k)/20)||base))
+  spec.w=dim(size,'w',595,360,1200);spec.h=dim(size,'h',842,420,1200)
+  spec.margin=dim(mar,'left',35,21,58);spec.top=dim(mar,'top',31,19,55)
+  spec.gap=dim(cols,'space',22,15,45)
+  spec.separator=['1','true','on'].includes(attr(cols,'sep'))
+ }
+ const select=k=>fields.find(f=>f.k===k&&blocks[f.id].part==='word/document.xml')
+ const sample=(k,base)=>{
+  const f=select(k),p=f&&blocks[f.id].p
+  const inherited=[]
+  let key=(p&&attr(nodes(p,'pStyle')[0]))||'Normal'
+  while(key&&table.has(key)&&inherited.length<10){
+   const st=table.get(key);inherited.push(st);key=attr(nodes(st,'basedOn')[0])
+  }
+  const chain=[p,...inherited,def].filter(Boolean)
+  const get=t=>chain.map(el=>nodes(el,t)[0]).find(Boolean)
+  const font=get('rFonts'),size=Number(attr(get('sz')))/2,tone=attr(get('color'))
+  const bool=(name,otherwise)=>get(name)?+!['0','off','false'].includes(attr(get(name))):otherwise
+  const align=attr(get('jc'))
+  return [attr(font,'ascii')||attr(font,'hAnsi')||base[0],size>=8&&size<=26?size:base[1],bool('b',base[2]),bool('i',base[3]),['left','right','center'].includes(align)?align:base[4],bool('caps',base[5]),/^[a-f0-9]{6}$/i.test(tone)?tone:base[6]]
+ }
+ spec.base=sample('intro',['Calibri',11,0,0,'left',0,'121618'])
+ spec.question=sample('item',spec.base)
+ spec.choice=sample('blank',spec.base)
+ spec.heading=sample('title',[spec.base[0],16,1,0,'center',0,spec.base[6]])
+ spec.subtitle=[spec.base[0],spec.base[1],1,0,'center',0,spec.base[6]]
+ const q=select('item')
+ if(q&&/^\d+\./.test(blocks[q.id].raw))spec.number='1.'
+ spec.reading=!!select('text')
+ return spec
+}
 export function wordMap(parsed,kind){
  const boxes=parsed.fields.filter(b=>b.k!=='keep').map(b=>({...b}))
  const total=boxes.filter(b=>b.k==='item').length
+ if(kind==='activity'){
+  const profile=wordProfile(parsed)
+  const layout=parsed.info.some(b=>/^c[aá]lculos?$/i.test(b.content))?'math':boxes.some(b=>b.k==='blank')?'mixed':'lines'
+  return {v:3,profile,ref:'',total:Math.min(16,total||5),columns:parsed.columns,pages:[{boxes:boxes.slice(0,120).map(({k,id})=>({k,id,label:k}))}],kind,layout}
+ }
  return {v:3,ref:'',total,columns:parsed.columns,pages:[{boxes}],description:'Documento do Word com campos editáveis. Preserve os títulos e a ordem dos campos.',kind}
 }
 export function reviewWord(el,parsed,kind){
@@ -219,6 +268,11 @@ function putPanels(files,doc,edits,drawings,columns){
   }
  }
  for(const pic of drawings.slice(n)){
+  if(pic.at){
+   const run=doc.createElementNS(W,'w:r')
+   run.appendChild(drawing(pic,pic.limit,3100000));pic.at.appendChild(run);changed=true
+   continue
+  }
   const p=doc.createElementNS(W,'w:p'),r=doc.createElementNS(W,'w:r')
   r.appendChild(drawing(pic,limit,3650000));p.appendChild(r)
   dest.before(p);changed=true
@@ -269,5 +323,127 @@ export function makeWord(data,meta,sheet,title,formulas){
  }
  if(putPanels(files,docs['word/document.xml'],edits,meta.drawings||[],v.columns))modified.add('word/document.xml')
  for(const part of modified)files[part]=strToU8(new XMLSerializer().serializeToString(docs[part]))
+ return zipSync(files,{level:6})
+}
+
+// Replace the body in a copy of the actual OOXML package. Retain the style
+// definitions, paper settings, and institutional headers and footers.
+export function composeWord(bytes,meta,sheet,formulas,photo){
+ const parsed=readWord(bytes,'activity')
+ const {files,docs,blocks,fields}=parsed
+ const part='word/document.xml',doc=docs[part],body=nodes(doc,'body')[0]
+ const v=meta.visual,profile=v.v===3&&!v.profile?wordProfile(parsed):profileOf(v)
+ const paper=sheet.spec.paper,pair=paper.columns===2
+ const names=({en:['Worksheet','Name','Class','Date','School','Answer','Calculations'],de:['Arbeitsblatt','Name','Klasse','Datum','Schule','Antwort','Rechenweg'],es:['Actividad','Nombre','Clase','Fecha','Escuela','Respuesta','Cálculos']})[sheet.lang]||['Atividade','Estudante','Turma','Data','Escola','Resposta','Cálculos']
+ const [task,student,grade,date,school,answer,calc]=names
+ const id=task+(sheet.subject&&sheet.lang==='pt-BR'?' de '+sheet.subject:'')+' '+paper.number+'  ·  '+sheet.spec.grade
+ const serialize=node=>strToU8(new XMLSerializer().serializeToString(node))
+ const w=(tag,attrs={},children=[])=>{
+  const node=element(doc,W,tag,children)
+  for(const [name,val] of Object.entries(attrs))node.setAttributeNS(W,'w:'+name,String(val))
+  return node
+ }
+ const sect=nodes(body,'sectPr').at(-1)?.cloneNode(true)||w('sectPr')
+ const oldCols=local(sect,'cols'),count=pair?2:1
+ const cols=w('cols',{num:count,space:Math.round(profile.gap*20),sep:pair&&profile.separator?1:0,equalWidth:1})
+ if(oldCols)oldCols.replaceWith(cols);else sect.append(cols)
+ if(!paper.header)for(const el of nodes(sect,'headerReference'))el.remove()
+ const header=paper.header&&nodes(sect,'headerReference').length
+ const label={school:paper.school||'______________________',title:sheet.title,grade:sheet.spec.grade,number:String(paper.number)}
+ const modified=new Set()
+ for(const f of fields.slice().reverse()){
+  const block=blocks[f.id]
+  if(block.part===part||!block.slot)continue
+  writeText(block.p,block.start,block.end,label[f.k]||'',formulas)
+  modified.add(block.part)
+ }
+ for(const key of modified)files[key]=serialize(docs[key])
+ if(v.v!==3){
+  const pg=w('pgSz',{w:Math.round(profile.w*20),h:Math.round(profile.h*20)})
+  const inset=Math.round(profile.margin*20)
+  const margins=w('pgMar',{top:Math.round(profile.top*20),left:inset,right:inset,bottom:inset,header:200,footer:200,gutter:0})
+  for(const el of ['pgSz','pgMar'])local(sect,el)?.remove()
+  cols.before(pg,margins)
+  if(profile.frame!=='none')cols.before(w('pgBorders',{offsetFrom:'page'},['top','left','bottom','right'].map(n=>w(n,{val:profile.frame==='dash'?'dashed':'single',sz:8,space:15,color:'303636'}))))
+ }
+ // Remove image links from the discarded body only. Header/footer parts
+ // have their own relationships and can share the same media.
+ const relPath='word/_rels/document.xml.rels'
+ if(files[relPath]){
+  const rels=read(files[relPath])
+  const shared=Object.keys(files).filter(name=>name!==relPath&&name.endsWith('.rels')).map(path=>strFromU8(files[path])).join(' ')
+  let removed=false
+  for(const link of Array.from(rels.documentElement.children)){
+   const target=link.getAttribute('Target')||''
+   if(!link.getAttribute('Type')?.endsWith('/image')||!/^media\/[a-z0-9_.-]+$/i.test(target))continue
+   if(!shared.includes(target))delete files['word/'+target]
+   link.remove();removed=true
+  }
+  if(removed)files[relPath]=serialize(rels)
+ }
+ body.replaceChildren()
+ const row=(str,role='base',opt={})=>{
+  const [family,pt,heavy,italic,align,caps,color]=profile[role]
+  const pPr=w('pPr')
+  if(opt.keep)pPr.append(w('keepNext'))
+  pPr.append(w('keepLines'))
+  if(opt.line)pPr.append(w('pBdr',{},['bottom','between'].map(k=>w(k,{val:'single',sz:4,space:1,color:'83898B'}))))
+  pPr.append(w('spacing',{before:opt.before||0,after:opt.after??95,line:opt.line?320:Math.round(220*profile.leading),lineRule:'auto'}),w('jc',{val:opt.align||align}))
+  const rPr=w('rPr',{},[w('rFonts',{ascii:family,hAnsi:family,cs:family})])
+  if(heavy)rPr.append(w('b'))
+  if(italic)rPr.append(w('i'))
+  if(caps)rPr.append(w('caps'))
+  rPr.append(w('color',{val:color}),w('sz',{val:Math.round((opt.pt||pt)*2)}))
+  const p=w('p',{},[pPr,w('r',{},[rPr,w('t')])])
+  writeText(p,0,0,str,formulas);body.append(p)
+  return p
+ }
+ if(paper.header){
+  if(!header&&paper.school)row(paper.school,'subtitle',{align:'center',keep:true})
+  row(id,'subtitle',{keep:true})
+  if(!header&&!paper.school)row(school+'  __________________________________________','base',{keep:true})
+  row(student+'  _____________________________     '+grade+'  ______    '+date+'  ___/___/____','base',{pt:10,keep:true})
+  if(!header&&profile.head==='box'&&sheet.lang==='pt-BR')row('Professor(a)  _________________________________________','base',{pt:10,keep:true})
+ }
+ row(sheet.title,'heading',{keep:true,after:100})
+ const intro=row(sheet.intro,'base',{after:170,align:'center',keep:!pair})
+ if(pair){
+  const top=sect.cloneNode(true)
+  local(top,'cols').replaceWith(w('cols',{num:1}))
+  local(intro,'pPr').append(top)
+  local(sect,'type')?.remove()
+  const mark=w('type',{val:'continuous'})
+  if(local(sect,'pgSz'))local(sect,'pgSz').before(mark);else sect.prepend(mark)
+ }
+ const art=[...(meta.drawings||[])]
+ if(photo)art.push(photo)
+ const drawings=[]
+ const cw=(profile.w-2*profile.margin-(pair?profile.gap:0))/(pair?2:1)
+ function insert(n){
+  for(const pic of art.filter(p=>p.before===n)){
+   const at=row('','base',{align:'center',keep:true,after:70})
+   drawings.push({...pic,at,limit:Math.floor(cw*12450)})
+   if(pic.kind==='photo'&&pic.title)row(pic.title,'base',{align:'center',keep:true,pt:9})
+  }
+ }
+ insert(0)
+ for(const section of sheet.reading||[]){
+  if(section.heading)row(section.heading,'subtitle',{keep:true,after:55})
+  row(section.text,'base',{after:175})
+ }
+ for(const [i,it] of sheet.items.entries()){
+  insert(i+1)
+  row(numberLabel(i+1,profile.number)+' '+it.prompt,'question',{keep:true,before:80,after:65})
+  if(it.space==='choice'){
+   it.choices.forEach((text,j)=>row(optionLabel(j,profile.option)+' '+text,'choice',{keep:j<it.choices.length-1,after:j===it.choices.length-1?160:34}))
+  }else{
+   if(it.space==='math')row(calc,'base',{keep:true,pt:9,after:1150})
+   const n=it.space==='math'?2:Math.max(profile.lines,/(?:explique|justifique|compare|escreva|descreva|argumente)/i.test(it.prompt)?4:2)
+   for(let j=0;j<n;j++)row(j===0&&it.space==='math'?answer:' ','base',{line:true,pt:9,keep:j!==n-1,after:j===n-1?160:35})
+  }
+ }
+ body.append(sect)
+ if(drawings.length)putPanels(files,doc,[{k:'item',block:{p:drawings[0].at}}],drawings,count)
+ files[part]=serialize(doc)
  return zipSync(files,{level:6})
 }

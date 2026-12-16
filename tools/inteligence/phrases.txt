@@ -499,3 +499,27 @@ Use um modelo sem dados pessoais. A análise opcional por IA recebe o texto e as
 Mapas e esquemas|Mapas y esquemas|Karten und Schaubilder|Maps and diagrams
 Figuras no documento|Figuras en el documento|Abbildungen im Dokument|Figures in the document
 Nova figura|Nueva figura|Neues Bild|New figure
+Usar o estilo do modelo|Usar el estilo de la plantilla|Vorlagenstil verwenden|Use template style
+A folha será composta do zero. As figuras acompanham as questões. Deixe a escola em branco para preencher à mão.|La hoja se crea desde cero. Cada imagen acompaña su pregunta. Deja la escuela en blanco para escribirla a mano.|Das Blatt wird neu gesetzt. Bilder stehen bei den Aufgaben. Das Schulfeld kann handschriftlich ausgefüllt werden.|The sheet is laid out from scratch with figures next to their questions. Leave the school blank to fill it in by hand.
+O estilo do modelo será aplicado às novas questões. Escolha o formato.|El estilo se aplica a nuevas preguntas. Elige el formato.|Die neuen Aufgaben übernehmen den Vorlagenstil. Wähle das Format.|New questions will follow the template style. Choose a format.
+Estilo do modelo|Estilo de la plantilla|Vorlagenstil|Template style
+Estilo identificado|Estilo detectado|Stil erkannt|Style detected
+Estilo estimado|Estilo estimado|Stil geschätzt|Estimated style
+O app guarda o estilo da folha. As novas perguntas e figuras serão distribuídas conforme o conteúdo.|Se guarda el estilo de la hoja. Las nuevas preguntas e imágenes se distribuyen según el contenido.|Der Stil wird gespeichert. Neue Aufgaben und Bilder werden passend zum Inhalt angeordnet.|The sheet style is saved. New questions and figures are placed according to the content.
+A cópia do Word mantém os estilos e o cabeçalho. O corpo da atividade será recriado.|La copia de Word conserva los estilos y el encabezado. Se recrea el cuerpo del documento.|Die Word-Kopie behält Stile und Kopfzeile. Der Inhalt wird neu gesetzt.|The Word copy keeps its styles and header. The body is rewritten.
+O arquivo Word será salvo na sua conta. Revise os dados pessoais antes de enviar.|Se guardará el documento Word en tu cuenta. Revisa los datos personales antes de subirlo.|Die Word-Datei wird im Konto gespeichert. Prüfe vorab persönliche Daten.|The Word file will be saved in your account. Check for personal data before uploading.
+Subtítulo|Subtítulo|Untertitel|Subheading
+Título da atividade|Título de la actividad|Titel des Arbeitsblatts|Worksheet title
+Negrito|Negrita|Fett|Bold
+Margem|Margen|Rand|Margin
+Atividade em Word|Actividad en Word|Word-Arbeitsblatt|Word worksheet
+As questões serão criadas para a sua turma.|Las preguntas se crearán para tu clase.|Die Aufgaben entstehen für deine Klasse.|Questions will be written for your class.
+Prévia com conteúdo de exemplo. A quantidade de páginas e a posição das figuras acompanham as novas questões.|Ejemplo de contenido. Las páginas e imágenes se adaptan a las preguntas nuevas.|Beispielinhalt. Seitenanzahl und Bildpositionen passen sich den Aufgaben an.|Sample content. Page count and figure positions adapt to the new questions.
+Ciclo da água|Ciclo del agua|Wasserkreislauf|Water cycle
+Evaporação|Evaporación|Verdunstung|Evaporation
+Condensação|Condensación|Kondensation|Condensation
+Chuva|Lluvia|Regen|Rain
+A água na natureza|El agua en la naturaleza|Wasser in der Natur|Water in nature
+Observe o esquema e registre suas respostas.|Observa el esquema y escribe tus respuestas.|Sieh dir das Schaubild an und notiere deine Antworten.|Look at the diagram and write your answers.
+Onde encontramos água na natureza?|¿Dónde encontramos agua en la naturaleza?|Wo finden wir Wasser in der Natur?|Where can we find water in nature?
+Que mudança acontece quando o vapor forma gotas de água?|¿Qué ocurre cuando el vapor forma gotas de agua?|Was geschieht, wenn Dampf zu Wassertropfen wird?|What change occurs when water vapor forms droplets?

@@ -1,3 +1,5 @@
+import {flowPdf} from './flowPdf.js'
+import {useFlow,profileOf} from './styleFlow.js'
 import {patternPages} from './pdfPattern.mjs'
 import regular from './fonts/400Regular.ttf'
 import strong from './fonts/700Bold.ttf'
@@ -561,6 +563,10 @@ export async function generate(tokens,sheet,lang,items=[],meta=null,image=null){
     top+=extraItem?28:20
    }
   }
+ }
+ if(useFlow(meta,sheet)){
+  await flowPdf({doc,profile:profileOf(meta.visual),sheet,meta,paper,photo,drawings,normal,bold,wrap,measure,pad,fit,text,rule,rgb,L,select:(p,h)=>{page=p;H=h}})
+  return await doc.save()
  }
  if(meta?.visual?.v===2&&meta.type!=='key'&&paper?.useSource!==false){
   if(meta.visual.measured&&sheet){await measuredPrint(meta.visual);supplement(drawings)}

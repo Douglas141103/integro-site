@@ -80,6 +80,19 @@ export async function pageImages(doc,text=[]){
    const [x,y]=v.convertToViewportPoint(t.transform[4],t.transform[5])
    return [Math.round(1000*x/v.width),Math.round(1000*(y-t.height)/v.height),Math.round(1000*t.width/v.width),Math.round(1250*t.height/v.height),t.str.slice(0,300),fontInfo(page,t,factor)]
   })
+  // Sample ink at native text runs. The darkest pixels avoid antialias fringes.
+  if(anchors.length){
+   const ctx=c.getContext('2d'),pixels=ctx.getImageData(0,0,c.width,c.height).data
+   for(const [x,y,w,h,_,f] of anchors){
+    let min=735,ink
+    for(let row=Math.max(0,Math.round(y*c.height/1000));row<Math.min(c.height,Math.round((y+h)*c.height/1000));row+=2)
+     for(let col=Math.max(0,Math.round(x*c.width/1000));col<Math.min(c.width,Math.round((x+w)*c.width/1000),Math.round(x*c.width/1000)+190);col+=2){
+      const j=(row*c.width+col)*4,d=pixels[j]+pixels[j+1]+pixels[j+2]
+      if(d<min){min=d;ink=j}
+     }
+    if(ink!=null&&min<550)f[6]=[pixels[ink],pixels[ink+1],pixels[ink+2]].map(n=>n.toString(16).padStart(2,'0')).join('').toUpperCase()
+   }
+  }
   pages.push({pageNumber:i,figures,nativeText:anchors.length>0,auxiliary:auxiliary({anchors}),metrics:measurePage(c),anchors:anchors.length?anchors:scanAnchors(c),cells:pageGeometry(c),w:clamp(v.width*factor,100,2400),h:clamp(v.height*factor,100,2400),data:compress(c,Math.floor(1760000/doc.numPages))})
   c.width=0;page.cleanup()
  }

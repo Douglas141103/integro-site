@@ -15,7 +15,7 @@ export function startActivity({panel,modal,icon,esc,submit,seed={},visual,picker
   else if(page===1)content='<input id="inputLesson" maxlength="80" required placeholder="Ex. 6º ano do Ensino Fundamental"><div class="grades">'+['Educação Infantil','3º ano','4º ano','6º ano','9º ano','Ensino Médio','EJA'].map(x=>'<button type="button" data-grade="'+x+'">'+x+'</button>').join('')+'</div><small>Digite a etapa da sua turma ou escolha uma sugestão.</small>'
   else if(page===2||page===3)content='<div class="lessonChoices">'+(page===2?levels:layouts).map(([v,title,desc])=>'<label><input type="radio" name="option" value="'+v+'" '+(v===spec[key]?'checked':'')+'><span><strong>'+title+'</strong><small>'+desc+'</small></span></label>').join('')+'</div>'
   else content='<label class="countLabel" for="inputLesson">Quantas questões?</label><div class="howMany"><button type="button" aria-label="Diminuir" data-n="-1">−</button><input id="inputLesson" type="number" required min="1" max="'+max+'" step="1" inputmode="numeric"><button type="button" aria-label="Aumentar" data-n="1">+</button></div>'+paperFields(spec.paper,spec.grade,esc,visual)+'<div class="paperReview"><strong class="raw">'+esc(spec.topic)+'</strong><span class="raw">'+esc(spec.grade)+' · '+esc(short(levels,spec.level))+' · '+esc(short(layouts,spec.layout))+'</span></div><small>Gerar a atividade usa tokens. Ajustar a folha depois é grátis.</small>'
-  if(page===3&&visual)content='<small>O modelo define a distribuição da folha. Escolha o tipo de questão.</small>'+content
+  if(page===3&&visual)content='<small>O estilo do modelo será aplicado às novas questões. Escolha o formato.</small>'+content
   if(page===0&&picker)content=picker+content
   const nav='<div class="stepTrack" aria-hidden="true">'+steps.map((_,i)=>'<i class="'+(i<=page?'done':'')+'"></i>').join('')+'</div>'
   panel('Criar atividade','<form id="lesson">'+nav+'<div class="stepIndex"><span>Etapa</span> '+(page+1)+' / 5</div><h3 id="lessonPrompt">'+prompt+'</h3>'+content+'<div class="lessonNav"><button type="button" class="link" id="prevLesson">'+(page?'Voltar':'Cancelar')+'</button><button type="submit" class="primary"><span>'+(page===4?'Gerar atividade':'Continuar')+'</span>'+icon(page===4?'sparkles':'chevron-right')+'</button></div></form>')
@@ -25,15 +25,6 @@ export function startActivity({panel,modal,icon,esc,submit,seed={},visual,picker
   const paper=page===4?bindPaper(form,spec.grade):null
   if(field){
    field.value=spec[key]
-   if(page===4&&visual?.v===3){
-    const sync=()=>{
-     const native=form.querySelector('#keepSource')?.checked
-     field.readOnly=!!native
-     if(native)field.value=visual.total
-     form.querySelectorAll('[data-n]').forEach(b=>b.disabled=!!native)
-    }
-    form.querySelector('#keepSource')?.addEventListener('change',sync);sync()
-   }
    if(page!==4)field.setAttribute('aria-labelledby','lessonPrompt')
    field.oninput=()=>field.setCustomValidity('')
    if(page<2)field.focus()
