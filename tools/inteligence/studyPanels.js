@@ -36,19 +36,20 @@ const sets=new WeakMap()
 async function composeSet(meta,sheet,loadLib,blob){
  const panels=meta.panels,lang=meta.lang||sheet?.lang||'pt-BR'
  if(!panels?.length||meta.artMode==='no')return []
+ const context=JSON.stringify([sheet?.spec?.topic,sheet?.intro,sheet?.title,sheet?.items?.map(q=>q.prompt)])
  const found=sets.get(panels)
- if(found&&found.blob===blob&&found.lang===lang)return found.job
+ if(found&&found.context===context&&found.blob===blob&&found.lang===lang)return found.job
  const job=(async()=>{
   const bytes=unpackFigures(panels,blob)
   const {composeFigure}=await loadLib('StudyArt')
   const result=[]
   for(const [i,p] of panels.entries()){
-   const drawing=await composeFigure(p,bytes[i],lang)
+   const drawing=await composeFigure(p,bytes[i],lang,sheet)
    result.push({...drawing,index:i+1,before:anchorFor(p,sheet,i)})
   }
   return result
  })()
- sets.set(panels,{blob,lang,job})
+ sets.set(panels,{context,blob,lang,job})
  job.catch(()=>{if(sets.get(panels)?.job===job)sets.delete(panels)})
  return job
 }
@@ -84,11 +85,11 @@ export async function preparePanels(meta,sheet,loadLib,image){
   for(const [i,p] of references.entries()){
    const slot=slots[i],pg=slot&&v.pages[slot.page]
    const ratio=flow?(p.kind==='map'||p.kind==='aegean'?1.27:p.nodes.length>3?1.27:1.86):slot?slot.w*pg.w/(slot.h*pg.h):p.kind==='aegean'?1.25:1.86
-   let key=JSON.stringify([p,ratio])
+   let key=JSON.stringify([p,ratio,sheet?.title,sheet?.spec?.topic,sheet?.intro,sheet?.items?.map(q=>q.prompt)])
    const cacheKey=meta.panels||sheet||meta
    let cache=prepared.get(cacheKey)
    if(!cache){cache=new Map();prepared.set(cacheKey,cache)}
-   if(!cache.has(key))cache.set(key,renderer.drawStudy(p,ratio)||renderer.drawStudy(p,1.05))
+   if(!cache.has(key))cache.set(key,renderer.drawStudy(p,ratio,sheet)||renderer.drawStudy(p,1.05,sheet))
    const pic=cache.get(key)
    if(pic)drawings.push({...pic,...(flow?{before:anchorFor(p,sheet,i)}:{slot})})
   }

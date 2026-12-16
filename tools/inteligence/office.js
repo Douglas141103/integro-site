@@ -19,7 +19,7 @@ export async function worksheetPictures(meta,sheet,blob){
 }
 function loadLib(lib){
  if(!scripts[lib])scripts[lib]=new Promise((ok,fail)=>{
-  const tag=document.createElement('script');tag.src=lib+'.js?v=159'
+  const tag=document.createElement('script');tag.src=lib+'.js?v=160'
   tag.onerror=()=>{delete scripts[lib];tag.remove();fail(Error(lib))}
   tag.onload=()=>window[lib]?ok(window[lib]):tag.onerror()
   document.head.append(tag)
@@ -71,7 +71,7 @@ async function word(s,items,meta,image,sheet){
  const drawings=meta?.drawings||[]
  const attached=meta?.figureVersion===1&&meta.type!=='key'
  const artwork=drawings.map(pic=>{
-  const scale=Math.min((sheet?.spec?.paper?.columns===2?310:465)/pic.width,289/pic.height)
+  const scale=Math.min((sheet?.spec?.paper?.columns===2?310:pic.printMap?606:465)/pic.width,(pic.printMap?535:289)/pic.height)
   return new d.Paragraph({alignment:'center',keepNext:attached,spacing:{after:140},children:[new d.ImageRun({type:pic.data.startsWith('/9j/')?'jpg':'png',altText:{title:pic.title,description:pic.description||pic.title,name:pic.title},data:Uint8Array.from(atob(pic.data),c=>c.charCodeAt(0)),transformation:{width:Math.round(pic.width*scale),height:Math.round(pic.height*scale)}})]})
  })
  const green=({blue:'185890',mono:'222222',plum:'704383',teal:'006976',amber:'904810'})[meta?.color]||'006C46'

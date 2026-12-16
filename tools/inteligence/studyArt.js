@@ -1,3 +1,4 @@
+import {mapOptions,brazilMap} from './brazil.js'
 import {drawChart} from './chart.js'
 import {geoEquirectangular,geoPath} from 'd3-geo'
 import {feature} from 'topojson-client'
@@ -170,7 +171,9 @@ function scheme(c,w,h,s){
  }
  return true
 }
-export function drawStudy(s,aspect=1.75){
+export function drawStudy(s,aspect=1.75,sheet){
+ const br=mapOptions(s,sheet)
+ if(br)return brazilMap(s,br,null)
  const w=760,h=Math.round(w/Math.min(2.36,Math.max(.92,aspect)))
  const canvas=document.createElement('canvas');canvas.width=w*2;canvas.height=h*2
  const c=canvas.getContext('2d');c.scale(2,2)
@@ -191,7 +194,7 @@ const labels={
  es:['Mapa','Gráfico','Esquema','Secuencia','Comparación','Texto de apoyo'],
  de:['Karte','Diagramm','Schema','Abfolge','Vergleich','Lesetext']
 }
-export async function composeFigure(p,photo,lang='pt-BR'){
+export async function composeFigure(p,photo,lang='pt-BR',sheet){
  const base={title:p.title,kind:p.kind,before:p.before,description:p.description||p.title}
  let im=null
  if(photo){
@@ -200,6 +203,8 @@ export async function composeFigure(p,photo,lang='pt-BR'){
   await im.decode()
   if(p.kind==='scene')return {...base,width:im.naturalWidth,height:im.naturalHeight,data:photo}
  }
+ const br=mapOptions(p,sheet)
+ if(br)return brazilMap(p,br,im)
  const w=760,scene=p.kind==='scene',region=p.kind==='map',stat=!!p.points
  const ix=scene?5:region?0:stat?1:p.kind==='sequence'?3:p.kind==='compare'?4:2
  const tag=(labels[lang]||labels['pt-BR'])[ix]
@@ -208,7 +213,8 @@ export async function composeFigure(p,photo,lang='pt-BR'){
  const lines=scene?wrap(c,p.description,w-64,26):[]
  const inner=scene?40+lines.length*35:region?508:stat?Math.max(390,p.points.length*58):p.nodes.length>3?500:312
  const h=offset+inner
- c.canvas.width=w*2;c.canvas.height=h*2;c.scale(2,2)
+ const dpi=region||stat?3:2
+ c.canvas.width=w*dpi;c.canvas.height=h*dpi;c.scale(dpi,dpi)
  c.fillStyle='white';c.fillRect(0,0,w,h)
  const lead=im?offset+17:23
  if(im){
@@ -222,7 +228,8 @@ export async function composeFigure(p,photo,lang='pt-BR'){
  if(im&&titles.length===2)titles.forEach((t,i)=>write(c,t,lead,67+i*39,32,'bold',ink,'left',rem))
  else write(c,p.title,lead,im?82:60,34,'bold',ink,'left',rem)
  c.save();c.translate(0,offset)
- const spec={...p,composed:true,lang}
+ const useOutline=stat&&/\b(?:pint\w*|colori\w*|sem preenchimento|paint|colour in)\b/.test(norm([sheet?.items?.[p.before-1]?.prompt,p.title,p.outline?'pintar':''].join(' ')))
+ const spec={...p,composed:true,lang,useOutline}
  if(scene)lines.forEach((s,i)=>write(c,s,32,34+35*i,26,500,ink,'left',w-64))
  else if(stat)drawChart(c,w,inner,spec,write,line,lang)
  else if(region){

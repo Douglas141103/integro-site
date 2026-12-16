@@ -35,16 +35,22 @@ export function drawChart(c,w,h,p,write,line,lang){
    const a=(t.start*2-.5)*Math.PI,b=(t.end*2-.5)*Math.PI
    if(t.value>0){
     c.beginPath();c.moveTo(x,y);c.arc(x,y,r,a,b);c.closePath()
-    c.fillStyle=hues[i];c.fill();c.lineWidth=3;c.strokeStyle='white';c.stroke()
+    c.fillStyle=p.useOutline?'white':hues[i];c.fill();c.lineWidth=3;c.strokeStyle=p.useOutline?ink:'white';c.stroke()
     if(t.end-t.start>.027)write(c,String(i+1),x+Math.cos((a+b)/2)*r*.70,y+Math.sin((a+b)/2)*r*.70,25,'bold',ink,'center',28,true)
    }
    const cy=start+(i+.5)*dy
-   c.fillStyle=hues[i];c.fillRect(w*.50,cy-15,30,30)
-   write(c,String(i+1),w*.50+15,cy,22,'bold','white')
+   if(p.useOutline){c.lineWidth=2;c.strokeStyle=ink;c.strokeRect(w*.50,cy-15,30,30)}
+   else{c.fillStyle=hues[i];c.fillRect(w*.50,cy-15,30,30)}
+   write(c,String(i+1),w*.50+15,cy,22,'bold',p.useOutline?ink:'white')
    write(c,t.label,w*.50+42,cy,24,600,ink,'left',w*.285)
    write(c,fmt(t.value),w-15,cy,24,'bold',ink,'right',w*.134)
   }
   return
+ }
+ function plot(x,y,w,h){
+  if(!w||!h)return
+  if(p.useOutline){c.fillStyle='white';c.fillRect(x,y,w,h);c.strokeStyle=ink;c.lineWidth=2.5;c.strokeRect(x,y,w,h)}
+  else c.fillRect(x,y,w,h)
  }
  const bar=p.kind==='bar',trend=p.kind==='line'
  const left=bar?Math.min(218,Math.max(106,...p.points.map(p=>p.label.length*13+18))):Math.min(165,Math.max(53,...data.ticks.map(t=>fmt(t.value).length*12+18)))
@@ -64,7 +70,7 @@ export function drawChart(c,w,h,p,write,line,lang){
   c.fillStyle=col
   if(bar){
    const y=top+(i+.5)*dy,bh=Math.min(dy*.58,51)
-   c.fillRect(Math.min(pos,zero),y-bh/2,Math.abs(pos-zero),bh)
+   plot(Math.min(pos,zero),y-bh/2,Math.abs(pos-zero),bh)
    write(c,t.label,left-12,y,24,600,ink,'right',left-19)
    const side=pos>right-30||t.value<0&&pos>left+68
    write(c,fmt(t.value),pos+(side?-9:9),y,24,'bold',ink,side?'right':'left',Math.min(126,side?pos-left-10:right-pos+46),true)
@@ -72,7 +78,7 @@ export function drawChart(c,w,h,p,write,line,lang){
    const x=left+dx*(i+.5),bw=Math.min(95,dx*.55)
    if(trend){
     c.beginPath();c.arc(x,pos,8,0,Math.PI*2);c.fill();c.strokeStyle='white';c.lineWidth=2;c.stroke()
-   }else c.fillRect(x-bw/2,Math.min(pos,zero),bw,Math.abs(pos-zero))
+   }else plot(x-bw/2,Math.min(pos,zero),bw,Math.abs(pos-zero))
    write(c,fmt(t.value),x,pos+(t.value<0&&pos<bottom-26?20:-21),25,'bold',ink,'center',dx-6,true)
    const words=t.label.split(' ')
    const pair=words.length>1&&t.label.length>dx/13

@@ -271,7 +271,7 @@ function putPanels(files,doc,edits,drawings,columns){
  for(const pic of drawings.slice(n)){
   if(pic.at){
    const run=doc.createElementNS(W,'w:r')
-   run.appendChild(drawing(pic,pic.limit,3100000));pic.at.appendChild(run);changed=true
+   run.appendChild(drawing(pic,pic.limit,pic.printMap?5450000:3100000));pic.at.appendChild(run);changed=true
    continue
   }
   const p=doc.createElementNS(W,'w:p'),r=doc.createElementNS(W,'w:r')

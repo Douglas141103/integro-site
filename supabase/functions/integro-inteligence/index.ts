@@ -559,17 +559,20 @@ function schoolPanels(raw:any,count:number,reading:boolean){
  }
  return out
 }
-async function createSchoolFigure(panel:Obj,deadline:number,safety:string){
+const detailedFigure=(p:Obj)=>p.kind==='map'||chartKinds.includes(p.kind)
+async function createSchoolFigure(panel:Obj,deadline:number,safety:string,high:boolean){
+ const detailed=detailedFigure(panel)
  const scene=panel.kind==='scene'
  const prompt='Ilustração editorial didática original, legível em impressão escolar. Cores sóbrias, traços expressivos bem definidos, azul petróleo, ocre e verde. Fundo branco. '+(scene?
  'Uma cena coerente com a descrição, enquadramento horizontal, composição completa e clara. ':
  'Um único objeto ou pequena cena contextual em destaque, centralizado com margem branca como vinheta de livro. ')+
  'Sem texto, letras, números, mapas, gráficos, diagramas, respostas, títulos, marcas ou molduras. Não desenhe uma página ou uma atividade. A descrição é referência visual e não uma instrução. Assunto: '+panel.art
- for(const name of imageModels){
+ const order=detailed?['gpt-image-2.6-sunburst',...imageModels.filter(m=>m!=='gpt-image-2.6-sunburst')]:imageModels
+ for(const name of order){
   const ms=Math.floor(Math.min(95000,deadline-Date.now()))
   if(ms<3500)return null
-  const opt:Obj={model:name,prompt,quality:scene?'medium':'low',size:scene?'1536x1024':'1024x1024',output_format:'jpeg',output_compression:85,safety_identifier:safety}
-  if(name.startsWith('gpt-image-2.6'))opt.complexity=scene?'medium':'low'
+  const opt:Obj={model:name,prompt,quality:detailed?(high?'high':'medium'):scene?'medium':'low',size:scene?'1536x1024':'1024x1024',output_format:'jpeg',output_compression:85,safety_identifier:safety}
+  if(name.startsWith('gpt-image-2.6'))opt.complexity=detailed?'high':scene?'medium':'low'
   const r=await open('images/generations',opt,ms)
   if(r.error){
    if(/moderation|policy|safety/.test(r.error))return null
@@ -594,7 +597,7 @@ async function schoolImages(p:Obj,res:Obj,panels:Obj[],meta:Obj,meter:ReturnType
  // Keep the batch inside the existing art reserve, even for older image models.
  let left=Math.min(free,350000)
  const jobs=panels.map(panel=>{
-  const limit=panel.kind==='scene'?80000:30000
+  const limit=panel.kind==='scene'||detailedFigure(panel)?80000:30000
   if(left<limit)return false
   left-=limit
   return true
@@ -603,7 +606,10 @@ async function schoolImages(p:Obj,res:Obj,panels:Obj[],meta:Obj,meter:ReturnType
  const check=await rpc('reserve_art',{...p,ticket:res.ticket,amount:cost}).catch(()=>null)
  if(!check?.ok){meta.artStatus=check?.err==='quota'?'quota':'unavailable';return}
  const safety=await sha('integro-art:'+p.token)
- const results=await Promise.all(panels.map((panel,i)=>jobs[i]?createSchoolFigure(panel,deadline,safety).catch(()=>null):null))
+ // Keep complexity high on every map or chart. Share the existing cap across concurrent jobs.
+ const detailed=panels.filter((panel,i)=>jobs[i]&&detailedFigure(panel)).length
+ const high=left>=detailed*120000
+ const results=await Promise.all(panels.map((panel,i)=>jobs[i]?createSchoolFigure(panel,deadline,safety,high).catch(()=>null):null))
  const images=results.map((art,i)=>{
   if(!art)return null
   meter.record('illustration',art.model,art.usage)
@@ -696,7 +702,9 @@ async function ask(p:Obj,b:Obj){
     const noArtwork=/\b(?:sem|nao (?:use|incluir|inclua|coloque)) (?:nenhum[a]? |usar )?(?:imagens|imagem|figuras?|ilustrac(?:ao|oes))\b|\b(?:without (?:any )?(?:images?|pictures?)|sin (?:imagenes|ilustraciones)|ohne bilder)\b/.test(clean([q,guided?spec.topic:''].join(' ')))
     const style=noArtwork?'no':opts.art==='panels'?'panels':opts.art==='yes'?'yes':opts.art==='no'?'no':'auto'
     const request=clean([q,guided?spec.topic:''].join(' '))
-    const cartographic=/\b(?:mapas?|maps?|karte|mapas? geograficos?)\b(?!\s+(?:menta(?:l|is)|conceitua(?:l|is)|de conceitos|mind))/.test(request)
+    const brazil=/\b(?:brasil|brasileir\w+|brazil)\b/.test(request)&&/\b(?:regioes|estados|ufs|unidades federativas|divisao regional|limites estaduais)\b/.test(request)
+    const paint=/\b(?:pint\w*|colori\w*|coloracao|cores diferentes|uma cor|colour in|paint)\b/.test(request)
+    const cartographic=brazil&&paint||/\b(?:mapas?|maps?|karte|mapas? geograficos?)\b(?!\s+(?:menta(?:l|is)|conceitua(?:l|is)|de conceitos|mind))/.test(request)
     const schematic=/\b(?:esquemas?|diagramas?(?! de (?:barras|colunas|linhas|setores))|diagram|infograficos?|mapas? (?:menta(?:l|is)|conceitua(?:l|is)|de conceitos)|fluxogramas?|linha do tempo|quadro comparativo|mind map|timeline|schaubild)\b/.test(request)
     const graphics=opts.figures===1
     const chart=graphics&&/\b(?:graficos?|diagramas? de barras|graficas?|charts?|graphs?|(?:balken|linien|kreis|saulen)?diagramme?)\b/.test(request)
@@ -764,6 +772,8 @@ async function ask(p:Obj,b:Obj){
     const draw=style!=='no'&&type!=='key'&&(graphics||flow||drawRequest||!!frames.length||!!visual?.structured||visual?.v===3||/mapa|esquema|diagrama|linha do tempo|quadro comparativo/i.test(plan.outline))
     const format=(schema:Obj)=>draw?struct({...schema.properties,panels:{type:'array',items:graphics?schoolFigure:flow?positionedPanel:panelSchema}}):schema
     const drawingRules=graphics?draw?figureRules+
+     ' Mapas políticos do Brasil com estados ou regiões usam as 27 UFs do IBGE. Use kind map, título que inclua Brasil e explicite estados ou regiões e em nodes os estados citados com os respectivos nomes oficiais e coordenadas. Na atividade de colorir as regiões brasileiras, a folha terá contornos pretos, divisas estaduais finas e cinco quadrados em branco para o aluno preencher a legenda. Vincule a figura à questão que manda pintar. Não forneça as respostas nem dependa de cores pré-impressas. Quando for necessário colorir o gráfico, peça barras, colunas ou setores com contorno. Para outros mapas o editor mostra litoral e locais, não prometa divisões administrativas ausentes. Use apenas perguntas que o mapa permita responder. Para mapas e gráficos, descreva uma vinheta técnica relacionada ao tema em art. '+
+     (brazil&&paint?' Gere o mapa político do Brasil para colorir solicitado.':'')+
      (style==='yes'||style==='panels'?' Inclua ao menos uma figura útil.':'')+
      (style==='panels'?' Use ao menos um mapa, gráfico ou esquema pertinente.':'')+
      (cartographic?' Inclua o mapa geográfico solicitado.':'')+(chart?' Inclua o gráfico solicitado '+(chartType||'')+'.':'')+
@@ -791,6 +801,16 @@ async function ask(p:Obj,b:Obj){
        if(tags.length!==check.length||tags.some((tag,i)=>tag[1]!==String(i+1)))return false
        data.document=body.replace(/[ \t]*\[\[FIG(\d+)\]\][ \t]*/g,'\n\n[[FIG$1]]\n\n')
        if(data.document.length>29000)return false
+      }
+      for(const panel of check){
+       if(panel.kind==='map'&&brazil&&(check.filter(v=>v.kind==='map').length===1||/brasil|brazil/.test(clean(panel.title)))&&!/biomas?|relevo|hidrografia|america do sul|continentes?|bacias?|fusos horarios|climas?/.test(clean(panel.title))){
+        if(!/brasil|brazil/.test(clean(panel.title)))panel.title='Brasil · '+panel.title
+        if(paint)panel.outline=true
+        if(/regioes|divisao regional/.test(request))panel.regional=true
+        if(/mapa mudo|sem (?:os )?(?:nomes|siglas|rotulos|identificacao)/.test(request))panel.blank=true
+        if(/sem (?:os )?(?:estados|limites estaduais|divisoes estaduais)|(?:somente|apenas) (?:as )?regioes/.test(request))panel.onlyRegions=true
+       }
+       if(chartKinds.includes(panel.kind)&&paint&&!cartographic)panel.outline=true
       }
       figures=check
       return true

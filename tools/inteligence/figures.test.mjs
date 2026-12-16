@@ -50,6 +50,7 @@ test('Criar Imagem vincula artes distintas ao mapa, ao gráfico e à questão, m
  assert.equal(res.err,undefined)
  assert.equal(res.teaching.artStatus,'ready')
  assert.equal(images.length,3)
+ assert.ok(images.slice(0,2).every(x=>x.model==='gpt-image-2.6-sunburst'&&x.complexity==='high'))
  assert.equal(holds,1)
  assert.ok(images.every(x=>x.output_format==='jpeg'&&x.model.startsWith('gpt-image-')&&!/Roma|Coliseu|Responda|Creta|Rodes|24|stub|6º/.test(x.prompt)))
  const forms=specs[0].properties.panels.items.anyOf

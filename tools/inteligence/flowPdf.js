@@ -132,7 +132,7 @@ export async function flowPdf({doc,profile:s,sheet,meta,paper,photo,drawings,nor
  }
  const visualRows=(n,other)=>{
   const pics=all.filter(d=>d.before===n)
-  const maxH=Math.min(pair?215:275,Math.max(98,(maxHeight-other-28)/Math.max(1,pics.length)-15))
+  const maxH=Math.min(pics.some(p=>p.printMap)?450:pair?215:275,Math.max(98,(maxHeight-other-28)/Math.max(1,pics.length)-15))
   return pics.flatMap(d=>visual(d,maxH))
  }
  const reading=sheet.reading||[]

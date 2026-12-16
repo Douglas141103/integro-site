@@ -212,7 +212,7 @@ export async function generate(tokens,sheet,lang,items=[],meta=null,image=null){
    }
    if(attached){
     const pics=drawings.filter(d=>(d.before||1)===i+1)
-    const max=Math.max(88,Math.min(pair?205:265,(B-118-rowTotal(parts))/Math.max(1,pics.length)-12))
+    const max=Math.max(88,Math.min(pics.some(d=>d.printMap)?450:pair?205:265,(B-118-rowTotal(parts))/Math.max(1,pics.length)-12))
     const rows=pics.map(({img})=>{
      const h=Math.min(max,img.height*width/img.width)
      return {h:h+10,paint:(x,top)=>fit(img,x,top,width,h)}
@@ -307,7 +307,7 @@ export async function generate(tokens,sheet,lang,items=[],meta=null,image=null){
   for(const t of tokens){
    const tag=attached&&t.type==='paragraph'&&t.text?.trim().match(/^\[\[FIG([1-4])\]\]$/)
    if(tag&&drawings[tag[1]-1]){
-    const {img}=drawings[tag[1]-1],h=Math.min(267,img.height*A/img.width)
+    const {img,printMap}=drawings[tag[1]-1],h=Math.min(printMap?422:267,img.height*A/img.width)
     need(h+98);fit(img,M,y,A,h);y+=h+12
    }else if(t.type==='heading'){
     const size=t.depth===1?21:t.depth===2?15:12.5

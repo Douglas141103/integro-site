@@ -1,4 +1,12 @@
-# Integro Intelligence 1.5.9
+# Integro Intelligence 1.6.0
+
+## Mapas para colorir e gráficos
+
+A prévia e a exportação de mapas políticos do Brasil usam os limites das 27 unidades da Federação do IBGE. Os mapas para pintar as cinco regiões trazem contornos regionais reforçados e uma legenda em branco. O pedido pode incluir “mapa mudo”, “apenas as regiões” ou “com siglas”. Para atualizar uma folha com mapa estruturado de uma conversa anterior, abra a prévia novamente e baixe uma nova cópia.
+
+A malha local em brMesh.json vem da [API de Malhas do IBGE](https://servicodados.ibge.gov.br/api/v3/malhas/paises/BR?formato=application/vnd.geo+json&qualidade=intermediaria&intrarregiao=UF), consultada em 16/12/2026. O arquivo agrupa anéis por código de UF e armazena os vértices em milésimos de grau. Segmentos coincidentes entre UFs de regiões distintas formam as divisas regionais. A classificação usa o primeiro dígito do código do IBGE.
+
+A vinheta de mapas e gráficos prioriza a variante Sunburst com complexidade alta, dentro do orçamento disponível. A malha geográfica e os valores numéricos definem a geometria. Barras, colunas e setores para pintar têm o interior branco. Os mapas de outros países ainda usam o litoral e os locais indicados.
 
 ## Modelos e figuras
 
