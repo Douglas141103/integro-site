@@ -1,4 +1,4 @@
-# Integro Intelligence 1.5.1
+# Integro Intelligence 1.5.2
 
 A aplicação publicada em /intelligence/ e o APK compartilham a interface e a conta. A URL /inteligence/ redireciona para o endereço atualizado. O esquema PostgreSQL, a função e o pacote do Android mantêm os nomes internos anteriores para preservar as contas, o histórico e as atualizações.
 
@@ -68,7 +68,7 @@ Para validar esta versão, confirme o login pelas duas opções, a recusa de uma
 
 O seletor de modo fica junto ao campo de mensagem. O professor pode incluir um gabarito separado no mesmo pedido. Uma falha na ilustração mantém o material de texto.
 
-Em Meus modelos, salve a estrutura de um documento e defina cabeçalho, rodapé, série, tipo e cor. A importação aceita TXT, MD, DOCX ou PDF com texto selecionável, até 10 MB. A leitura é local, limitada a 16 páginas de PDF e 9.500 caracteres. O modelo salvo contém o texto revisado e as configurações. Não há OCR nem cópia fiel de diagramação e logotipos. O modelo fixo acompanha a conta. A seleção automática considera a série e o tipo. Revise eventuais dados pessoais antes de salvar.
+Em Meus modelos, salve a estrutura de um documento e defina cabeçalho, rodapé, série, tipo e cor. A importação aceita TXT, MD, DOCX ou PDF com texto selecionável, até 10 MB. A leitura é local, limitada a 16 páginas de PDF e 9.500 caracteres. O modelo salvo contém o texto revisado, as configurações e, em atividades com layout reconhecido, a geometria e o recorte do cabeçalho. O modelo fixo acompanha a conta. A seleção automática considera a série e o tipo. Revise eventuais dados pessoais antes de salvar.
 
 Em cada pedido pedagógico, uma etapa de análise define objetivo, conhecimentos prévios, dificuldade, intervenções, evidência de aprendizagem e estrutura. A etapa seguinte gera o documento. O roteiro de atividade coleta tema, série, dificuldade, formato e quantidade. A análise e o gabarito complementar ficam fora do arquivo do aluno.
 
@@ -84,6 +84,16 @@ As configurações originais ficam na conversa junto com a atividade. O botão E
 
 No modo Pedagógico, abra Modelos ou entre por Criar atividade e Criar planejamento. As duas galerias têm 12 opções cada. Uma prévia usa dados de exemplo e o motor de PDF local. Toque na página para ampliar. Usar modelo vale para o pedido atual. Definir como padrão grava o modelo na conta por finalidade, sem alterar o outro padrão. Retirar padrão volta à escolha automática. Salvos abre a lista pessoal.
 
-Carregar modelo padrão permite escolher DOCX, PDF com texto, ODT, TXT e MD. Confira as seções, o nome da escola e o rodapé antes de salvar. O analisador de DOCX lê parágrafos, cabeçalho, rodapé e células de tabelas. O PDF tem prévia local da primeira página. O texto salvo orienta a geração, com limite de 9.500 caracteres e leitura de até 16 páginas de PDF. Não há OCR, reprodução de logotipos ou garantia de formatação idêntica. O arquivo original permanece no dispositivo. A estrutura revisada e os campos configurados são gravados na conta e usados na geração.
+Carregar modelo padrão permite escolher DOCX, PDF com texto, ODT, TXT e MD. Confira as seções, o nome da escola e o rodapé antes de salvar. O analisador de DOCX lê parágrafos, cabeçalho, rodapé e células de tabelas. O PDF tem prévia local da primeira página. O texto salvo orienta a geração, com limite de 9.500 caracteres e leitura de até 16 páginas de PDF. Arquivos digitalizados sem texto exigem conversão prévia. O arquivo original permanece no dispositivo. A estrutura revisada e os campos configurados são gravados na conta e usados na geração.
+
+### Layout de atividades em PDF na versão 1.5.2
+
+Aplique a migração intelligence_layout_assets antes de publicar o servidor. Ao importar um modelo de até 10 MB, use Analisar layout com IA para revisar áreas de uma atividade ou planejamento. A análise envia imagens JPEG das páginas, texto e medidas à API, contabiliza uma análise bem-sucedida no medidor e não cria uma conversa. O editor também permite marcar as áreas manualmente sem uma chamada à IA. O conteúdo dentro dos retângulos é substituído. Tudo fora deles continua no fundo, inclusive textos preexistentes. Confira os campos e use arquivos sem dados pessoais.
+
+O modo visual admite PDF com ou sem texto, JPG, PNG e WebP. Para DOCX, ODT, TXT e MD, o app reconstrói uma aproximação da estrutura a partir do texto, tabelas e primeira imagem. Para preservar a diagramação, prefira exportar o original em PDF. Limites de análise de até 16 páginas, 120 áreas e 1,83 MB de páginas comprimidas. Arquivos muito complexos podem precisar de divisão ou ajuste manual. A opção de texto simples permanece disponível. O fundo rasterizado com os campos apagados é salvo separadamente na conta, acessível apenas com a sessão do titular. O mesmo fundo permanece disponível para documentos do histórico. A exportação PDF aplica a diagramação visual. Em Word a apresentação editável pode variar.
+
+A leitura local complementar reconhece folhas A4 em retrato com texto, até dez páginas, questões numeradas e áreas de resposta identificáveis ou grade inicial com duas colunas de itens por letra. Registra as posições do título, questões e espaços, a moldura, o rodapé de texto e o recorte do cabeçalho. Confira o cabeçalho antes de salvar, inclusive os campos já preenchidos. O recorte fica no modelo privado e nas atividades que o utilizam. Na leitura local o cabeçalho não é enviado ao modelo de linguagem como imagem.
+
+Use a prévia para conferir a distribuição. O assistente sugere a quantidade de espaços reconhecidos, limitada a 16 itens por geração. A opção Manter layout do PDF fica disponível na identificação e em Editar folha. Duas colunas exigem turma a partir do 4º ano. Enunciados muito extensos continuam em folha extra. O PDF preserva a geometria reconhecida e o Word usa uma tabela editável com alturas aproximadas. O app avisa quando somente o texto foi importado. Fontes, elementos gráficos fora do cabeçalho e formatos diferentes podem variar.
 
 A migração de padrões por finalidade deve preceder a atualização da função e dos clientes. Teste com node --test catalog.test.mjs sheetLayout.test.mjs spreadsheet.test.mjs e confirme o comportamento em uma conta de teste.

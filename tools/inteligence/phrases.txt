@@ -435,3 +435,21 @@ Esta recarga vai encher|Esta recarga llenará el|Diese Aufladung füllt|This top
 Para completar o medidor|Para completar el indicador|Bis 100 %|To fill the meter
 Para a reserva|Para la reserva|Für die Reserve|To reserve
 Informe um valor entre|Indica un importe entre|Gib einen Betrag ein zwischen|Enter an amount between
+
+Prévia do PDF|Vista previa del PDF|PDF-Vorschau|PDF preview
+Manter layout do PDF|Conservar el diseño del PDF|PDF-Layout beibehalten|Keep PDF layout
+Layout do PDF com enunciados de exemplo.|Diseño del PDF con preguntas de ejemplo.|PDF-Layout mit Beispielaufgaben.|PDF layout with sample questions.
+Questão|Pregunta|Aufgabe|Question
+Conteúdo|Contenido|Inhalt|Content
+Analisar layout com IA|Analizar diseño con IA|Layout mit KI analysieren|Analyze layout with AI
+Analisar novamente com IA|Volver a analizar con IA|Erneut mit KI analysieren|Analyze again with AI
+Marcar áreas manualmente|Marcar áreas manualmente|Bereiche manuell markieren|Mark areas manually
+Usar somente o texto|Usar solo el texto|Nur Text verwenden|Use text only
+Usar layout detectado no dispositivo|Usar diseño detectado en el dispositivo|Auf dem Gerät erkanntes Layout verwenden|Use layout detected on device
+Use um modelo sem dados pessoais. A IA recebe imagens das páginas e o texto. A análise usa tokens uma vez por pedido. A prévia e os ajustes são gratuitos.|Use una plantilla sin datos personales. La IA recibe imágenes de las páginas y el texto. Cada análisis usa tokens. La vista previa y los ajustes son gratuitos.|Bitte eine Vorlage ohne personenbezogene Daten verwenden. Die KI erhält Seitenbilder und Text. Jede Analyse verbraucht Tokens. Vorschau und Anpassungen sind kostenlos.|Use a template without personal data. AI receives page images and text. Each analysis uses tokens. Previews and adjustments are free.
+Analisando as páginas…|Analizando las páginas…|Seiten werden analysiert…|Analyzing pages…
+Tentar novamente com IA|Reintentar con IA|Erneut mit KI versuchen|Try again with AI
+Excluir área|Eliminar área|Bereich entfernen|Remove area
++ Área|+ Área|+ Bereich|+ Area
+Descrição do campo|Descripción del campo|Feldbeschreibung|Field description
+Confira as áreas marcadas. O conteúdo delas será substituído. Arraste para mover ou puxe o canto para redimensionar. O restante será mantido.|Revise las zonas marcadas. Su contenido será reemplazado. Arrastre para mover o tire de la esquina para cambiar el tamaño. Se mantiene el resto.|Prüfen Sie die markierten Bereiche. Ihr Inhalt wird ersetzt. Zum Verschieben ziehen oder an der Ecke die Größe ändern. Der Rest bleibt erhalten.|Review the marked areas. Their content will be replaced. Drag to move or pull the corner to resize. The rest stays in place.

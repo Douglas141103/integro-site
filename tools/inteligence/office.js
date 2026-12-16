@@ -1,4 +1,5 @@
-import {activityTitle,paperOf} from './sheetLayout.js'
+import {patternPages} from './pdfPattern.mjs'
+import {activityTitle,patternPaper} from './sheetLayout.js'
 // Downloads stay on this device. No third-party conversion or uploaded files.
 import {separate,raster} from './formulas.js'
 import {marked} from 'marked'
@@ -10,7 +11,7 @@ const dark='142A20',green='006C46'
 const scripts={}
 function loadLib(lib){
  if(!scripts[lib])scripts[lib]=new Promise((ok,fail)=>{
-  const tag=document.createElement('script');tag.src=lib+'.js?v=151'
+  const tag=document.createElement('script');tag.src=lib+'.js?v=152'
   tag.onerror=()=>{delete scripts[lib];tag.remove();fail(Error(lib))}
   tag.onload=()=>window[lib]?ok(window[lib]):tag.onerror()
   document.head.append(tag)
@@ -86,6 +87,53 @@ async function word(s,items,meta,image,sheet){
  }
  function para(tokens,extra={},style={}){
   return new d.Paragraph({spacing:{after:145,line:300},...extra,children:inline(tokens,{font:'Calibri',size:23,color:dark,...style})})
+ }
+ if(sheet?.spec.paper?.useSource&&meta?.visual?.v===1){
+  const v=meta.visual,paper=sheet.spec.paper
+  const p=(value,opts={},style={})=>new d.Paragraph({spacing:{before:0,after:65},...opts,children:glyphs(value,{size:23,color:'000000',font:'Arial',...style})})
+  const pic=(data,width,height,opts={})=>new d.Paragraph({...opts,alignment:'center',spacing:{after:20},children:[new d.ImageRun({type:data.startsWith('iVBOR')?'png':'jpg',data:Uint8Array.from(atob(data),c=>c.charCodeAt(0)),transformation:{width:Math.round(width),height:Math.round(height)}})]})
+  const margin={top:620,bottom:730,left:660,right:660,header:300,footer:260}
+  const border={color:'000000',size:13,space:24,style:v.frame?.[4]?'dotDash':'single'}
+  const borders=v.frame?{pageBorders:{offsetFrom:'page'},pageBorderTop:border,pageBorderLeft:border,pageBorderRight:border,pageBorderBottom:border}:undefined
+  const footers=v.footer?{default:new d.Footer({children:[p(v.footer.text,{alignment:'right'},{size:20})]})}:undefined
+  for(const [idx,page] of patternPages(v,sheet).entries()){
+   let pageBreakBefore=idx>0
+   if(page.head){
+    const [, ,w,h]=page.head.box
+    let data=page.head.data
+    if(paper.school&&page.head.field){
+     const image=new Image()
+     image.src='data:image/jpeg;base64,'+data;await image.decode()
+     const c=document.createElement('canvas');c.width=image.naturalWidth;c.height=image.naturalHeight
+     const ctx=c.getContext('2d'),[x,y,max]=page.head.field
+     ctx.drawImage(image,0,0);ctx.scale(c.width/w,c.height/h);ctx.font='11px Arial'
+     ctx.fillText(paper.school,x-page.head.box[0],y-page.head.box[1]-1,max)
+     data=c.toDataURL('image/jpeg',.95).split(',')[1]
+    }
+    body.push(pic(data,700,700*h/w))
+   }
+   if(page.title)body.push(p(page.title,{alignment:'center',spacing:{before:40,after:140}},{bold:true,size:32}))
+   if(page.grid){
+    body.push(p(page.instruction))
+    imageWidth=315
+    const rows=page.grid.map((row,i)=>new d.TableRow({
+     height:{value:Math.round(18*(v.grid.y[i+1]-v.grid.y[i])),rule:'atLeast'},cantSplit:true,
+     children:row.map(value=>new d.TableCell({width:{type:d.WidthType.PERCENTAGE,size:50},children:[p(value)]}))
+    }))
+    body.push(new d.Table({width:{type:d.WidthType.PERCENTAGE,size:100},rows}))
+   }
+   imageWidth=680
+   if(page.section){body.push(p(page.section,{pageBreakBefore,spacing:{after:850}}));pageBreakBefore=false}
+   for(const block of page.blocks){
+    const after=Math.max(120,Math.round((block.bottom-block.y-38)*16))
+    body.push(p(block.text,{pageBreakBefore,keepLines:true,keepNext:block.response,spacing:{after:block.response?110:after}}))
+    if(block.response)body.push(p('R:',{spacing:{after}}))
+    pageBreakBefore=false
+   }
+  }
+  if(image){body.push(pic(image,430,430,{pageBreakBefore:true}));if(meta.caption)body.push(p(meta.caption))}
+  const doc=new d.Document({creator:paper.school,title:sheet.title,sections:[{footers,properties:{page:{size:{width:11906,height:16838},margin,borders}},children:body}]})
+  return new Uint8Array(await (await d.Packer.toBlob(doc)).arrayBuffer())
  }
  if(sheet){
   const paper=sheet.spec.paper,pair=paper?.columns===2
@@ -213,9 +261,10 @@ export async function saveDocument(s,type,label,lang='pt-BR',share=false,workshe
  const prep=v=>separate(String(v||'').replace(/[\u{1F300}-\u{1FAFF}\uFE0F\u200D]/gu,'').trim().replace(/^→\s+/,''),items)
  if(worksheet){
   const clean=q=>q.replace(/(?:\s*(?:registro|c[aá]lculos?|respostas?|resolu[cç][aã]o|answer|calculations?|respuesta|antwort)\s*:\s*(?:\\?_){2,}[\s.]*)+$/i,'').trim()||q
-  const paper=paperOf(worksheet.spec.paper||{header:!!teaching?.header,school:teaching?.header},worksheet.spec.grade)
+  const paper=patternPaper(worksheet.spec.paper||{header:!!teaching?.header,school:teaching?.header},worksheet.spec.grade,teaching?.visual)
   worksheet={...worksheet,spec:{...worksheet.spec,paper},title:prep(activityTitle(worksheet.title)),intro:prep(worksheet.intro),items:worksheet.items.map(t=>({...t,prompt:prep(clean(t.prompt)),choices:(t.choices||[]).map(prep)}))}
  }else if(type!=='xlsx')s=prep(s)
+ if(type==='pdf'&&teaching?.visual?.v===2)teaching={...teaching,fills:(teaching.fills||[]).map(prep)}
  let tokens=parse(worksheet?'':s),bytes
  if(items.length)await raster(items)
  if(type==='pdf'){

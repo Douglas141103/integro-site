@@ -587,3 +587,22 @@ header{gap:10px}
 .fillNote b{color:#006b45}
 #buyEstimate{min-height:0}
 @media(max-width:378px){.walletHero{gap:9px}.walletHero svg{width:53px}.dialCard{padding:13px}.walletLine{font-size:12px}.buyInputs input{font-size:14px;padding-inline:8px}.quickBuy button{font-size:12px}}
+#modal .paperSettings .checkline{display:flex;align-items:center;gap:10px;padding:11px 12px;background:#eef8f2;border-radius:12px}
+#modal .paperSettings .checkline>span{margin:0}
+#modal .paperSettings #keepSource{height:19px;width:19px;padding:0;flex:none;accent-color:#076546}
+#modal #importHint{display:block;line-height:1.48}
+.aiLayout{display:grid;gap:10px;background:#f0f7f4;padding:12px;border-radius:16px}
+#modal .aiLayout small{margin:0;line-height:1.45}
+.aiLayout button{background:white;border:1px solid #bfd7cb;color:#11503a;border-radius:11px;padding:10px;font-weight:600;font-size:13px}
+.aiLayout .analyze{background:#096346;color:white}
+.aiLayout .useText{background:transparent;border:0;padding:2px}
+.areaReview p{font-size:13px;line-height:1.38;margin:5px 0}
+.pageArrows,.mapControls{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;margin:8px 0}
+.pageArrows button{width:36px;padding:5px;font-size:20px}
+.pageArrows button:disabled{opacity:.4}
+.mapCanvas{position:relative;background:white;box-shadow:0 1px 5px #183e2822}
+.mapCanvas img{display:block;width:100%;pointer-events:none}
+#modal .mapCanvas button{position:absolute;display:block;border:1px solid #107e65;background:#25b59740;color:#06442f;font-size:11px;padding:0;touch-action:none;border-radius:1px;line-height:1;cursor:move}
+#modal .mapCanvas button.selected{outline:2px solid #e68516;background:#ffce7855;z-index:2}
+.mapCanvas i{display:none;position:absolute;right:-6px;bottom:-6px;background:#cb660a;border:2px solid white;width:16px;height:16px;border-radius:50%;cursor:nwse-resize}
+.mapCanvas .selected i{display:block}

@@ -1,3 +1,4 @@
+import {patternPages} from './pdfPattern.mjs'
 import regular from './fonts/400Regular.ttf'
 import strong from './fonts/700Bold.ttf'
 const dict={
@@ -15,7 +16,8 @@ export async function generate(tokens,sheet,lang,items=[],meta=null,image=null){
  doc.registerFontkit(window.fontkit)
  const [normal,bold]=await Promise.all([regular,strong].map(data=>doc.embedFont(data,{subset:true,features:{liga:false}})))
  const L=dict[sheet?.lang||lang]||dict['pt-BR']
- const W=595.28,H=841.89,M=43,B=H-55,A=W-2*M
+ let H=841.89
+ const W=595.28,M=43,B=H-55,A=W-2*M
  const ink=rgb(.085,.16,.18),muted=rgb(.28,.38,.4),green=({plum:rgb(.42,.23,.51),teal:rgb(.015,.38,.44),amber:rgb(.54,.28,.065)})[meta?.color]|| (meta?.color==="blue"?rgb(.08,.31,.54):meta?.color==="mono"?rgb(.1,.1,.1):rgb(.01,.38,.28)),light=({plum:rgb(.96,.94,.98),teal:rgb(.92,.97,.98),amber:rgb(.995,.96,.90)})[meta?.color]|| (meta?.color==="blue"?rgb(.93,.96,.99):meta?.color==="mono"?rgb(.95,.95,.95):rgb(.925,.963,.945)),line=rgb(.69,.76,.75),grid=rgb(.79,.84,.83),white=rgb(1,1,1)
  const paper=sheet?.spec?.paper||meta?.paper
  const numbered=L[0]+(paper?' '+paper.number:'')
@@ -286,6 +288,153 @@ export async function generate(tokens,sheet,lang,items=[],meta=null,image=null){
    else if(t.type==='hr'){need(20);rule(M,y,W-M,y);y+=16}
    else if(t.type!=='html'&&t.text)block(t.tokens?plain(t.tokens):t.text,11,normal,ink,meta?.type==='key'?6:10,indent)
   }
+ }
+ async function fillMappedPages(v){
+  if(meta.backgrounds?.length!==v.pages.length)throw Error('layout')
+  const black=rgb(0,0,0),extra=[]
+  let task=0,field=0
+  const prompt=(it,i)=>(i+1)+') '+it.prompt+it.choices.map((c,j)=>'\n'+String.fromCharCode(65+j)+') '+c).join('')
+  function place(s,box,pg){
+   const inset=box.k==='school'?5:1.2
+   const x=box.x*pg.w/1000+inset,y=box.y*pg.h/1000+1,w=box.w*pg.w/1000-inset-1.2,h=box.h*pg.h/1000-2
+   const heading=box.k==='title',font=heading?bold:normal
+   for(let size=heading?16:11.5;size>=8;size-=.5){
+    const lines=wrap(s,w,size,font)
+    const step=size*1.25
+    if(lines.reduce((acc,line)=>acc+step+pad(line,size),0)-size*.18>h)continue
+    let top=y
+    for(const line of lines){
+     const gap=pad(line,size)
+     text(line,heading?x+Math.max(0,(w-measure(line,size,font))/2):x,top+gap/2,size,font,black,w)
+     top+=step+gap
+    }
+    return
+   }
+   const n=extra.push(s)
+   if(h>=7&&w>=13)text('['+n+']',x,y,8,bold,black,w)
+  }
+  for(const [idx,pg] of v.pages.entries()){
+   const bg=await doc.embedJpg(meta.backgrounds[idx])
+   H=pg.h
+   page=doc.addPage([pg.w,pg.h])
+   page.drawImage(bg,{x:0,y:0,width:pg.w,height:pg.h})
+   if(paper&&!paper.header&&pg.header)rect(0,0,pg.w,pg.h*pg.header/1000,white)
+   for(const b of pg.boxes){
+    let value=''
+    if(b.k==='title')value=title+(paper?.number>1?' · '+paper.number:'')
+    if(b.k==='school'&&paper?.header!==false)value=paper?.school||meta.header||'____________________'
+    if(b.k==='text')value=meta.fills?.[field++]||''
+    if(b.k==='item'&&sheet?.items[task])value=prompt(sheet.items[task],task++)
+    if(value)place(value,b,pg)
+   }
+  }
+  H=841.89
+  while(sheet?.items[task])extra.push(prompt(sheet.items[task],task++))
+  if(photo){
+   page=doc.addPage([W,H])
+   const k=Math.min(A/photo.width,550/photo.height)
+   page.drawImage(photo,{x:(W-photo.width*k)/2,y:H-M-photo.height*k,width:photo.width*k,height:photo.height*k})
+   if(meta.caption)extra.push(meta.caption)
+  }
+  if(extra.length){
+   page=doc.addPage([W,H]);let top=M
+   for(const [i,value] of extra.entries()){
+    for(const line of wrap('['+(i+1)+'] '+value,A,12)){
+     const gap=pad(line,12)
+     if(top+gap+20>B){page=doc.addPage([W,H]);top=M}
+     text(line,M,top+gap/2,12,normal,black,A)
+     top+=18+gap
+    }
+    top+=sheet?90:20
+   }
+  }
+ }
+ if(meta?.visual?.v===2&&meta.type!=='key'&&paper?.useSource!==false){
+  await fillMappedPages(meta.visual)
+  return await doc.save()
+ }
+ async function printPattern(v){
+  const black=rgb(0,0,0),left=v.left,width=(v.frame?.[2]||W-24)-left-7,top=(v.frame?.[1]||24)+24
+  function nextPage(){
+   page=doc.addPage([W,H])
+   if(v.frame){
+    const [l,t,r,b,dash]=v.frame
+    for(const [x,y,u,z] of [[l,t,r,t],[r,t,r,b],[r,b,l,b],[l,b,l,t]]){
+     page.drawLine({start:{x,y:H-y},end:{x:u,y:H-z},thickness:1.9,color:black,...(dash?{dashArray:[6,2,1.6,2]}:{})})
+    }
+   }
+   if(v.footer)single(v.footer.text,v.footer.x,v.footer.y,W-v.footer.x-30,11,normal,rgb(.28,.28,.28))
+  }
+  function single(value,x,baseline,w,size=12,font=normal,c=black){
+   size=Math.min(size,size*w/Math.max(measure(value,size,font),1))
+   text(value,x??(W-measure(value,size,font))/2,baseline-size,size,font,c,w)
+  }
+  const deferred=[]
+  function content(value,x,baseline,w,bottom,reply){
+   let size=12,lines,height
+   for(;size>=9;size-=.5){
+    lines=wrap(value,w,size)
+    height=lines.reduce((sum,line)=>sum+size*(reply?1.82:1.36)+pad(line,size),0)
+    if(height+(reply?size*1.4:0)<=bottom-baseline+size)break
+   }
+   if(size<9){
+    // Never clip a long question or draw on the next worksheet cell.
+    const ref='['+(deferred.push({value,reply}))+']'
+    single(value.split(' ')[0]+' '+ref,x,baseline,w)
+    return
+   }
+   let y=baseline-size
+   for(const line of lines){
+    const extra=pad(line,size)
+    text(line,x,y+extra/2,size,normal,black,w)
+    y+=size*(reply?1.82:1.36)+extra
+   }
+   if(reply)text('R:',x,y,size,normal,black)
+  }
+  for(const p of patternPages(v,sheet)){
+   nextPage()
+   if(p.head){
+    const [x,y,w,h]=p.head.box
+    page.drawImage(await doc.embedJpg(p.head.data),{x,y:H-y-h,width:w,height:h})
+    if(p.head.field&&paper.school){
+     const [a,b,c]=p.head.field
+     single(paper.school,a,b-1,c,11)
+    }
+   }
+   if(p.title)single(p.title,null,v.titleY,width,16,bold)
+   if(p.grid){
+    single(p.instruction,left,v.start,width)
+    const {x,y}=v.grid
+    for(const u of x)rule(u,y[0],u,y.at(-1),black,.6)
+    for(const z of y)rule(x[0],z,x[2],z,black,.6)
+    p.grid.forEach((row,i)=>row.forEach((value,j)=>{
+     if(value)content(value,x[j]+5.5,y[i]+14.5,x[j+1]-x[j]-11,y[i+1]-10,false)
+    }))
+   }
+   if(p.section)single(p.section,left,top,width)
+   for(const q of p.blocks)content(q.text,left,q.y,width,q.bottom,q.response)
+  }
+  if(photo){
+   nextPage()
+   const k=Math.min(width/photo.width,510/photo.height)
+   page.drawImage(photo,{x:(W-photo.width*k)/2,y:H-top-photo.height*k,width:photo.width*k,height:photo.height*k})
+   if(meta.caption)content(meta.caption,left,top+photo.height*k+24,width,785,false)
+  }
+  for(const [i,q] of deferred.entries()){
+   nextPage()
+   let y=top
+   for(const line of wrap('['+(i+1)+'] '+q.value,width,12)){
+    const extra=pad(line,12)
+    if(y+extra+20>(v.frame?.[3]||810)){nextPage();y=top}
+    text(line,left,y-12+extra/2,12,normal,black,width)
+    y+=17+extra
+   }
+   if(q.reply)text('R:',left,y-12,12,normal,black)
+  }
+ }
+ if(sheet&&meta?.visual?.v===1&&paper?.useSource===true){
+  await printPattern(meta.visual)
+  return await doc.save()
  }
  fresh()
  if(sheet)renderSheet(sheet);else{if(tokens[0]?.type!=='heading')illustration();render(tokens)}
