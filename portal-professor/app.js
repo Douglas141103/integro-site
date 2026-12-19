@@ -133,28 +133,8 @@ function formatMultiline(value = '') {
   return escapeHtml(value || '').replace(/\n/g, '<br>');
 }
 
-function openActionSection(sectionId = 'actionHome') {
-  const sections = Array.from(document.querySelectorAll('.action-section'));
-  const triggers = Array.from(document.querySelectorAll('.action-trigger'));
-
-  sections.forEach(section => {
-    section.classList.toggle('active', section.id === sectionId);
-  });
-
-  triggers.forEach(trigger => {
-    trigger.classList.toggle('active', trigger.dataset.sectionTarget === sectionId);
-  });
-
-  history.replaceState(
-    null,
-    '',
-    sectionId === 'actionHome' ? window.location.pathname : `#${sectionId}`
-  );
-
-  document.getElementById(sectionId)?.scrollIntoView({
-    behavior: 'smooth',
-    block: 'start'
-  });
+function openActionSection(sectionId) {
+  window.teacherPortal.open(sectionId);
 }
 
 function setPlanSubmitMode() {
@@ -391,7 +371,7 @@ function renderAttendanceCalendar(records = []) {
       <button
         type="button"
         class="calendar-day ${scheduled ? 'scheduled' : ''} ${status ? `status-${status}` : ''}"
-        data-date="${iso}"
+        aria-label="${formatDateBR(iso)}, ${escapeHtml(label)}" data-date="${iso}"
       >
         <strong>${day}</strong>
         <span>${escapeHtml(label)}</span>
@@ -498,12 +478,21 @@ async function populateDashboard() {
 
   state.selectedStudentId = select.value;
 
-  await loadStudentSection(state.selectedStudentId);
+  select.disabled = true;
+  try { await loadStudentSection(state.selectedStudentId); }
+  finally { select.disabled = false; }
 
   select.addEventListener('change', async (event) => {
     state.selectedStudentId = event.target.value;
     resetPlanEditingState(true);
-    await loadStudentSection(state.selectedStudentId);
+    select.disabled = true;
+    window.teacherPortal.loading(true);
+    try {
+      await loadStudentSection(state.selectedStudentId);
+      window.teacherPortal.ready();
+    } catch (error) {
+      window.teacherPortal.loading(false, true);
+    } finally { select.disabled = false; }
   });
 }
 
@@ -642,33 +631,13 @@ async function loadStudentSection(studentId) {
   await loadAttendanceForSelectedStudent();
 }
 
-function setupActionNavigation() {
-  const triggers = Array.from(document.querySelectorAll('.action-trigger'));
-  const backButtons = Array.from(document.querySelectorAll('.action-back'));
-
-  triggers.forEach(trigger => {
-    trigger.addEventListener('click', () => {
-      openActionSection(trigger.dataset.sectionTarget || 'actionHome');
-    });
-  });
-
-  backButtons.forEach(button => {
-    button.addEventListener('click', () => {
-      openActionSection('actionHome');
-    });
-  });
-
-  const initialHash = window.location.hash ? window.location.hash.replace('#', '') : '';
-  openActionSection(initialHash && document.getElementById(initialHash) ? initialHash : 'actionHome');
-}
-
 async function initDashboardPage() {
   const {
     data: { session }
   } = await supabaseClient.auth.getSession();
 
   if (!session?.user) {
-    window.location.href = './index.html';
+    window.location.replace(window.teacherPortal.signIn());
     return;
   }
 
@@ -683,8 +652,8 @@ async function initDashboardPage() {
     window.location.href = './index.html';
   });
 
-  setupActionNavigation();
   await populateDashboard();
+  window.teacherPortal.ready();
 
   document.getElementById('planForm')?.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -1123,6 +1092,7 @@ if (page === 'dashboard-professor') {
   initDashboardPage().catch((error) => {
     console.error(error);
 
+    window.teacherPortal.loading(false, true);
     setText('welcomeName', 'Erro');
 
     const helper = document.createElement('p');

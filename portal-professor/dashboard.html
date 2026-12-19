@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Professor | INTEGRO</title>
-  <link rel="stylesheet" href="styles.css" />
+  <title>Portal do Professor | INTEGRO</title>
+  <link rel="stylesheet" href="styles.css?v=20261219-t1" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../portal/config.js"></script>
 
@@ -398,54 +398,89 @@
     }
   </style>
   <link rel="stylesheet" href="/assets/portal-ui.css?v=20261008-ui2" />
-  <script defer src="/assets/portal-ui.js?v=20261215"></script>
+  <link rel="stylesheet" href="/portal-familia/familia.css?v=20261219-p1">
+  <link rel="stylesheet" href="/portal/parceiro.css?v=20261219-p2">
+  <link rel="stylesheet" href="./professor.css?v=20261219-t1">
+  <script defer src="/assets/portal-ui.js?v=20261219-t1"></script>
 </head>
 
-<body data-page="dashboard-professor" data-portal-ui="workspace">
-  <header class="topbar">
-    <div class="topbar-brand">
-      <img src="../logo-whatsapp.png" alt="INTEGRO" class="brand-logo small" />
-      <div>
-        <div class="eyebrow">PORTAL DO PROFESSOR</div>
-        <strong>INTEGRO</strong>
-      </div>
-    </div>
-
-    <div class="topbar-actions">
-      <a class="btn btn-secondary small-btn" href="/aulas-online/">Aulas online</a>
-      <span id="welcomeName" class="pill">Carregando...</span>
-      <button id="logoutBtn" class="btn btn-secondary small-btn">Sair</button>
-    </div>
+<body data-page="dashboard-professor" data-portal-ui="workspace" data-partner="teacher">
+  <header class="family-bar">
+    <div class="family-brand"><img src="/portal-familia/marca.webp" alt="" width="48" height="48">
+      <div><span>INSTITUTO INTEGRO</span><h1>Portal do Professor</h1></div></div>
+    <button id="account-trigger" type="button" aria-label="Minha conta" aria-haspopup="dialog" aria-controls="family-account">
+      <span id="initials"><svg class="fi fi-user" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 21v-1a8 6 0 0 1 16 0v1M12 3a4 4 0 1 1 0 8 4 4 0 0 1 0-8Z"/></svg></span><span class="account-label">Minha conta</span><svg class="fi fi-down" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+    </button>
   </header>
-
+  <dialog id="family-account" aria-labelledby="account-title">
+    <form method="dialog"><button aria-label="Fechar" class="account-close"><svg class="fi fi-close" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></svg></button></form>
+    <h2 id="account-title">Minha conta</h2>
+    <strong id="user-chip">Carregando…</strong><p id="profile-role"></p>
+    <a href="/portal-acessos.html"><svg class="fi fi-switch" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h17l-4-4m5 12H4l4 4"/></svg>Trocar de portal</a>
+    <a href="/"><svg class="fi fi-back" aria-hidden="true" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Site principal</a>
+    <button id="logoutBtn" type="button"><svg class="fi fi-logout" aria-hidden="true" viewBox="0 0 24 24"><path d="M10 3H5q-2 0-2 2v14q0 2 2 2h5m-1-9h13m-5-5 5 5-5 5"/></svg>Sair da conta</button>
+  </dialog>
   <main class="dashboard-wrap">
-    <section class="hero-card">
-      <div>
-        <div class="eyebrow">GESTÃO PEDAGÓGICA</div>
-        <h1>Painel do professor</h1>
-        <p>Selecione o aluno e escolha o que deseja fazer pelos botões abaixo.</p>
+    <div id="teacherHome">
+      <div class="partner-profile"><span class="eyebrow">Gestão pedagógica</span>
+        <h2 id="welcomeName">Carregando…</h2></div>
+      <div class="family-theme">    <section class="class-hero" aria-labelledby="class-title">
+      <div class="class-copy">
+        <h2 id="class-title">Aulas online</h2>
+        <p id="class-summary" aria-live="polite">Consulte a agenda e entre na sala.</p>
+        <div class="quick-grid"><a class="class-link" href="/aulas-online/"><svg class="fi fi-camera" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5h10q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V7q0-2 2-2ZM16 10l6-4v12l-6-4"/></svg>Acessar aulas<svg class="fi fi-arrow" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a></div>
       </div>
-
-      <div class="selector-card">
-        <label for="studentSelect">Aluno</label>
-        <select id="studentSelect"></select>
+      <img alt="" src="/portal-familia/aulas.webp" fetchpriority="high" width="750" height="563">
+    </section>
+</div>
+    </div>
+    <div id="teacherTask" hidden><nav class="partner-tools" aria-label="Navegação do professor">
+  <a href="./dashboard.html" class="teacher-back"><svg class="fi" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Voltar ao menu</a>
+  <a href="/aulas-online/"><svg class="fi" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h12v14H3zM15 10l7-4v12l-7-4"/></svg>Aulas online</a>
+</nav>
+      <div class="partner-banner"><span class="p-art" aria-hidden="true"></span><div>
+        <small>Portal do Professor</small><h1 tabindex="-1" id="teacherTitle"></h1>
+      </div></div>
+    </div>
+    <div class="teacher-student"><span class="p-art p-4" aria-hidden="true"></span>
+      <div><label for="studentSelect">Aluno</label>
+        <select id="studentSelect" aria-describedby="studentMeta"><option value="">Carregando alunos…</option></select>
         <p id="studentMeta" class="helper"></p>
       </div>
-    </section>
-
-    <section class="grid stats-grid">
+    </div>
+    <p id="studentLoading" role="status">Carregando dados do aluno…</p>
+    <section class="action-section active" id="actionHome">
+<section class="partner-group"><h2>Rotina do aluno</h2><div class="partner-grid action-menu">
+<button class="action-trigger partner-tile" type="button" data-section-target="attendanceSection"><span class="p-art p-calendar" aria-hidden="true"></span><span><strong>Frequência</strong><small>Dias e presenças</small></span></button>
+<button class="action-trigger partner-tile" type="button" data-section-target="materialSection"><span class="p-art p-folder" aria-hidden="true"></span><span><strong>Materiais</strong><small>Enviar e consultar arquivos</small></span></button>
+<button class="action-trigger partner-tile" type="button" data-section-target="announcementSection"><span class="p-art p-notice" aria-hidden="true"></span><span><strong>Comunicados</strong><small>Publicar avisos</small></span></button>
+<button class="action-trigger partner-tile" type="button" data-section-target="messageSection"><span class="p-art p-message" aria-hidden="true"></span><span><strong>Recados</strong><small>Escrever à família</small></span></button>
+</div></section>
+<section class="partner-group"><h2>Planejamento</h2><div class="partner-grid action-menu">
+<a class="partner-tile" href="./planejador-ia.html"><span class="p-art p-5" aria-hidden="true"></span><span><strong>Planejador com IA</strong><small>Preparar aula e gerar PDF</small></span></a>
+<button class="action-trigger partner-tile" type="button" data-section-target="aiWeeklyPlanSection"><span class="p-art p-7" aria-hidden="true"></span><span><strong>Plano semanal com IA</strong><small>Usar o perfil do aluno</small></span></button>
+<button class="action-trigger partner-tile" type="button" data-section-target="planSection"><span class="p-art p-book" aria-hidden="true"></span><span><strong>Plano de estudo</strong><small>Definir o que estudar</small></span></button>
+<button class="action-trigger partner-tile" type="button" data-section-target="savedPlansSection"><span class="p-art p-8" aria-hidden="true"></span><span><strong>Planos salvos</strong><small>Revisar e reutilizar</small></span></button>
+</div></section>
+<section class="partner-group"><h2>Acompanhamento</h2><div class="partner-grid action-menu">
+<button class="action-trigger partner-tile" type="button" data-section-target="profileSection"><span class="p-art p-4" aria-hidden="true"></span><span><strong>Perfil pedagógico</strong><small>Habilidades e dificuldades</small></span></button>
+<button class="action-trigger partner-tile" type="button" data-section-target="progressSection"><span class="p-art p-chart" aria-hidden="true"></span><span><strong>Evolução</strong><small>Avaliar a semana com IA</small></span></button>
+<button class="action-trigger partner-tile" type="button" data-section-target="recordsSection"><span class="p-art p-2" aria-hidden="true"></span><span><strong>Registros</strong><small>Consultar o histórico</small></span></button>
+</div></section>
+</section>
+<section id="studentStats"><h2>Resumo do aluno</h2>    <section class="grid stats-grid">
       <article class="stat-card">
-        <span>Planos registrados</span>
+        <span>Planos</span>
         <strong id="plansCount">0</strong>
       </article>
 
       <article class="stat-card">
-        <span>Materiais do aluno</span>
+        <span>Materiais</span>
         <strong id="materialsCount">0</strong>
       </article>
 
       <article class="stat-card">
-        <span>Evoluções lançadas</span>
+        <span>Evoluções</span>
         <strong id="progressCount">0</strong>
       </article>
 
@@ -455,102 +490,23 @@
       </article>
 
       <article class="stat-card">
-        <span>Frequências no mês</span>
+        <span>Registros de frequência</span>
         <strong id="attendanceCount">0</strong>
       </article>
     </section>
 
-    <section id="actionHome" class="panel-card action-section active">
-      <div class="section-heading">
-        <div>
-          <div class="eyebrow">AÇÕES DO PROFESSOR</div>
-          <h2>O que você deseja fazer?</h2>
-          <p class="helper">Cada botão abre apenas a área necessária para o lançamento do aluno selecionado.</p>
-        </div>
-
-        <div class="action-menu">
-          <a href="planejador-ia.html" class="action-card" style="text-decoration: none; color: inherit;">
-            <span class="action-icon">IA</span>
-            <strong>Planejador INTEGRO com IA</strong>
-            <small>Gerar plano coletivo, individualizado ou de intervenção em PDF.</small>
-          </a>
-
-          <button type="button" class="action-card action-trigger" data-section-target="profileSection">
-            <span class="action-icon">P</span>
-            <strong>Perfil pedagógico do aluno</strong>
-            <small>Registrar nível, dificuldades, habilidades e mediações por área.</small>
-          </button>
-
-          <button type="button" class="action-card action-trigger" data-section-target="aiWeeklyPlanSection">
-            <span class="action-icon">AI</span>
-            <strong>Plano semanal com IA</strong>
-            <small>Gerar plano individual usando perfil pedagógico e evolução do aluno.</small>
-          </button>
-
-          <button type="button" class="action-card action-trigger" data-section-target="planSection">
-            <span class="action-icon">1</span>
-            <strong>Plano de estudo</strong>
-            <small>Registrar o que o aluno vai estudar.</small>
-          </button>
-
-          <button type="button" class="action-card action-trigger" data-section-target="materialSection">
-            <span class="action-icon">2</span>
-            <strong>Material individual</strong>
-            <small>Enviar, consultar e excluir materiais do aluno.</small>
-          </button>
-
-          <button type="button" class="action-card action-trigger" data-section-target="progressSection">
-            <span class="action-icon">3</span>
-            <strong>Evolução individual</strong>
-            <small>Registrar avanços, dificuldades e próximos passos.</small>
-          </button>
-
-          <button type="button" class="action-card action-trigger" data-section-target="announcementSection">
-            <span class="action-icon">4</span>
-            <strong>Comunicado</strong>
-            <small>Publicar aviso para a família.</small>
-          </button>
-
-          <button type="button" class="action-card action-trigger" data-section-target="messageSection">
-            <span class="action-icon">5</span>
-            <strong>Recado para família</strong>
-            <small>Enviar mensagem ao responsável.</small>
-          </button>
-
-          <button type="button" class="action-card action-trigger" data-section-target="attendanceSection">
-            <span class="action-icon">6</span>
-            <strong>Frequência do aluno</strong>
-            <small>Definir dias de atendimento e lançar presença no calendário.</small>
-          </button>
-
-
-          <button type="button" class="action-card action-trigger" data-section-target="savedPlansSection">
-            <span class="action-icon">8</span>
-            <strong>Planos salvos do aluno</strong>
-            <small>Consultar planos por data, área e status, com opção de imprimir, copiar e reutilizar.</small>
-          </button>
-
-          <button type="button" class="action-card action-trigger" data-section-target="recordsSection">
-            <span class="action-icon">7</span>
-            <strong>Consultar registros</strong>
-            <small>Ver planos, materiais, frequência e evolução.</small>
-          </button>
-        </div>
-      </div>
-    </section>
-
-    <section id="profileSection" class="panel-card action-section">
+</section>
+    <section id="profileSection" class="panel-card action-section" inert>
   <div class="section-heading">
     <div>
       <div class="eyebrow">PERFIL PEDAGÓGICO</div>
       <h2>Perfil pedagógico geral do aluno</h2>
       <p class="helper">
-        Construa o perfil do aluno a partir da série, das áreas avaliadas e dos grandes requisitos de aprendizagem.
-        O professor marca o nível observado, registra observações curtas e o sistema organiza o perfil pedagógico para uso nos planos semanais.
+        Escolha a série e a área. Marque o nível observado e registre as habilidades e dificuldades para orientar os planos semanais.
       </p>
     </div>
 
-    <button type="button" class="btn btn-secondary small-btn action-back">Voltar</button>
+    
   </div>
 
   <form id="profileForm" class="stack">
@@ -685,7 +641,7 @@
   </form>
 </section>
 
-    <section id="aiWeeklyPlanSection" class="panel-card action-section">
+    <section id="aiWeeklyPlanSection" class="panel-card action-section" inert>
       <div class="section-heading">
         <div>
           <div class="eyebrow">PLANO INDIVIDUALIZADO COM IA</div>
@@ -695,7 +651,7 @@
           </p>
         </div>
 
-        <button type="button" class="btn btn-secondary small-btn action-back">Voltar</button>
+        
       </div>
 
       <form id="aiWeeklyPlanForm" class="stack">
@@ -803,13 +759,13 @@
       </div>
     </section>
 
-    <section id="planSection" class="panel-card action-section">
+    <section id="planSection" class="panel-card action-section" inert>
       <div class="section-heading">
         <div>
           <div class="eyebrow">PLANEJAMENTO</div>
           <h2>O que o aluno vai estudar</h2>
         </div>
-        <button type="button" class="btn btn-secondary small-btn action-back">Voltar</button>
+        
       </div>
 
       <form id="planForm" class="stack">
@@ -841,13 +797,13 @@
       </form>
     </section>
 
-    <section id="materialSection" class="panel-card action-section">
+    <section id="materialSection" class="panel-card action-section" inert>
       <div class="section-heading">
         <div>
           <div class="eyebrow">ARQUIVOS</div>
           <h2>Material individual</h2>
         </div>
-        <button type="button" class="btn btn-secondary small-btn action-back">Voltar</button>
+        
       </div>
 
       <form id="materialForm" class="stack">
@@ -890,7 +846,7 @@
       <div id="managedMaterialsList" class="record-list"></div>
     </section>
 
-    <section id="progressSection" class="panel-card action-section">
+    <section id="progressSection" class="panel-card action-section" inert>
       <div class="section-heading">
         <div>
           <div class="eyebrow">ACOMPANHAMENTO</div>
@@ -899,7 +855,7 @@
             Marque evidências rápidas da semana. A IA cruza perfil pedagógico, plano aplicado e histórico para gerar a evolução e orientar o próximo plano.
           </p>
         </div>
-        <button type="button" class="btn btn-secondary small-btn action-back">Voltar</button>
+        
       </div>
 
       <form id="progressForm" class="stack">
@@ -1121,13 +1077,13 @@
       </form>
     </section>
 
-    <section id="announcementSection" class="panel-card action-section">
+    <section id="announcementSection" class="panel-card action-section" inert>
       <div class="section-heading">
         <div>
           <div class="eyebrow">COMUNICAÇÃO</div>
           <h2>Comunicado para a família</h2>
         </div>
-        <button type="button" class="btn btn-secondary small-btn action-back">Voltar</button>
+        
       </div>
 
       <form id="announcementForm" class="stack">
@@ -1146,13 +1102,13 @@
       </form>
     </section>
 
-    <section id="messageSection" class="panel-card action-section">
+    <section id="messageSection" class="panel-card action-section" inert>
       <div class="section-heading">
         <div>
           <div class="eyebrow">RECADOS</div>
           <h2>Recado para a família</h2>
         </div>
-        <button type="button" class="btn btn-secondary small-btn action-back">Voltar</button>
+        
       </div>
 
       <form id="messageForm" class="stack">
@@ -1171,15 +1127,15 @@
       </form>
     </section>
 
-    <section id="attendanceSection" class="panel-card action-section">
+    <section id="attendanceSection" class="panel-card action-section" inert>
       <div class="section-heading">
         <div>
           <div class="eyebrow">FREQUÊNCIA</div>
           <h2>Frequência do aluno</h2>
-          <p class="helper">Defina os dias em que o aluno vem e clique no calendário para lançar a frequência.</p>
+          <p class="helper">Escolha o mês e o status antes de tocar no dia. O lançamento é imediato.</p>
           <a class="btn btn-secondary small-btn" href="../portal/presenca-facial.html#nfc" target="_blank" rel="noopener">Abrir leitor de cartão NFC</a>
         </div>
-        <button type="button" class="btn btn-secondary small-btn action-back">Voltar</button>
+        
       </div>
 
       <div class="grid two-cols attendance-layout">
@@ -1225,6 +1181,7 @@
             <input type="text" id="attendanceNotes" placeholder="Ex.: chegou atrasado, saiu mais cedo, justificativa..." />
           </label>
 
+          <div class="attendance-key"><span>Previsto</span><span>Presente</span><span>Ausente</span><span>Justificada</span></div>
           <div id="attendanceCalendar" class="attendance-calendar"></div>
           <p id="attendanceMessage" class="helper"></p>
         </div>
@@ -1233,7 +1190,7 @@
 
 
 
-    <section id="savedPlansSection" class="panel-card action-section">
+    <section id="savedPlansSection" class="panel-card action-section" inert>
       <div class="section-heading">
         <div>
           <div class="eyebrow">BANCO DE PLANOS</div>
@@ -1242,7 +1199,7 @@
             Consulte os planos já registrados para o aluno selecionado. Use os filtros para localizar por data, área, status ou palavra-chave.
           </p>
         </div>
-        <button type="button" class="btn btn-secondary small-btn action-back">Voltar</button>
+        
       </div>
 
       <div class="saved-plans-filter-card">
@@ -1383,14 +1340,14 @@
       </div>
     </section>
 
-    <section id="recordsSection" class="action-section">
+    <section id="recordsSection" class="action-section" inert>
       <article class="panel-card">
         <div class="section-heading">
           <div>
             <div class="eyebrow">CONSULTA</div>
             <h2>Resumo do aluno</h2>
           </div>
-          <button type="button" class="btn btn-secondary small-btn action-back">Voltar</button>
+          
         </div>
 
         <div class="mini-list">
@@ -1431,7 +1388,12 @@
     </section>
   </main>
 
-  <script src="app.js?v=20261021-materials-admin1"></script>
+  <footer class="family-footer">
+    <a href="/" id="integroBackToSite">Site principal</a>
+    <div id="home-install-slot"></div>
+  </footer>
+<script src="./professor.js?v=20261219-t1"></script>
+  <script src="app.js?v=20261219-t1"></script>
 
   <script>
     (function initPedagogicalProfileModule() {
@@ -3458,12 +3420,8 @@
         }
       });
 
-      document.querySelectorAll('[data-section-target="aiWeeklyPlanSection"]').forEach((button) => {
-        button.addEventListener("click", () => {
-          if (areaInput.value) {
-            setTimeout(loadCorrectProfile, 350);
-          }
-        });
+      document.addEventListener("teacher-open", ({detail}) => {
+        if (detail === "aiWeeklyPlanSection" && areaInput.value) scheduleLoad();
       });
     })();
 
@@ -3894,12 +3852,7 @@ Essa ação remove o registro do Supabase e não poderá ser desfeita. Deseja co
       }
 
       function openSection(sectionId) {
-        document.querySelectorAll(".action-section").forEach((section) => section.classList.remove("active"));
-        const target = document.getElementById(sectionId);
-        if (target) {
-          target.classList.add("active");
-          target.scrollIntoView({ behavior: "smooth", block: "start" });
-        }
+        openActionSection(sectionId);
       }
 
       function usePlanAsBase(plan) {
@@ -4102,17 +4055,10 @@ Essa ação remove o registro do Supabase e não poderá ser desfeita. Deseja co
         setMessage("", "");
       });
 
-      document.querySelectorAll('[data-section-target="savedPlansSection"]').forEach((button) => {
-        button.addEventListener("click", () => {
-          setTimeout(() => {
-            if (!startDateInput.value && !endDateInput.value) {
-              setCurrentMonthFilter();
-            }
-            if (studentSelect.value) {
-              loadSavedPlans();
-            }
-          }, 350);
-        });
+      document.addEventListener("teacher-open", ({detail}) => {
+        if (detail !== "savedPlansSection" || !studentSelect.value) return;
+        if (!startDateInput.value && !endDateInput.value) setCurrentMonthFilter();
+        loadSavedPlans();
       });
     })();
 
@@ -4120,6 +4066,6 @@ Essa ação remove o registro do Supabase e não poderá ser desfeita. Deseja co
 
   <!-- PWA INTEGRO -->
   <script src="/pwa-install.js?v=20261012-box4"></script>
-  <script src="/voltar-site.js"></script>
+  
 </body>
 </html>

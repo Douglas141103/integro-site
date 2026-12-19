@@ -131,7 +131,7 @@
       margin-top: 20px;
     }
 
-    button {
+    main button {
       border: none;
       border-radius: 12px;
       padding: 13px 18px;
@@ -142,7 +142,7 @@
       color: white;
     }
 
-    button:hover {
+    main button:hover {
       background: #15542d;
     }
 
@@ -187,43 +187,58 @@
     }
   </style>
   <link rel="stylesheet" href="/assets/portal-ui.css?v=20261008-ui2" />
-  <script defer src="/assets/portal-ui.js?v=20261215"></script>
+  <link rel="stylesheet" href="/portal-familia/familia.css?v=20261219-p1">
+  <link rel="stylesheet" href="/portal/parceiro.css?v=20261219-p2">
+  <link rel="stylesheet" href="./professor.css?v=20261219-t1">
+  <script defer src="/assets/portal-ui.js?v=20261219-t1"></script>
 </head>
 
-<body data-portal-ui="workspace">
-  <header class="topo">
-    <div>
-      <h1>Planejador Pedagógico INTEGRO</h1>
-      <div>Portal do Professor</div>
-    </div>
-
-    <a href="dashboard.html">Voltar ao painel</a>
+<body data-portal-ui="workspace" data-partner="teacher" data-page="teacher-planner">
+  <header class="family-bar">
+    <div class="family-brand"><img src="/portal-familia/marca.webp" alt="" width="48" height="48">
+      <div><span>INSTITUTO INTEGRO</span><h1>Portal do Professor</h1></div></div>
+    <button id="account-trigger" type="button" aria-label="Minha conta" aria-haspopup="dialog" aria-controls="family-account">
+      <span id="initials"><svg class="fi fi-user" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 21v-1a8 6 0 0 1 16 0v1M12 3a4 4 0 1 1 0 8 4 4 0 0 1 0-8Z"/></svg></span><span class="account-label">Minha conta</span><svg class="fi fi-down" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+    </button>
   </header>
-
-  <main class="container">
+  <dialog id="family-account" aria-labelledby="account-title">
+    <form method="dialog"><button aria-label="Fechar" class="account-close"><svg class="fi fi-close" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></svg></button></form>
+    <h2 id="account-title">Minha conta</h2>
+    <strong id="user-chip">Carregando…</strong><p id="profile-role"></p>
+    <a href="/portal-acessos.html"><svg class="fi fi-switch" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h17l-4-4m5 12H4l4 4"/></svg>Trocar de portal</a>
+    <a href="/"><svg class="fi fi-back" aria-hidden="true" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Site principal</a>
+    <button id="logoutBtn" type="button"><svg class="fi fi-logout" aria-hidden="true" viewBox="0 0 24 24"><path d="M10 3H5q-2 0-2 2v14q0 2 2 2h5m-1-9h13m-5-5 5 5-5 5"/></svg>Sair da conta</button>
+  </dialog>
+<main class="container">
+<nav class="partner-tools" aria-label="Navegação do professor">
+  <a href="./dashboard.html" class="teacher-back"><svg class="fi" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Voltar ao menu</a>
+  <a href="/aulas-online/"><svg class="fi" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h12v14H3zM15 10l7-4v12l-7-4"/></svg>Aulas online</a>
+</nav>
+    <div class="partner-banner"><span aria-hidden="true" class="p-art p-5"></span>
+      <div><small>Planejamento</small><h1>Planejador com IA</h1></div>
+    </div>
     <section class="card">
-      <h2>Gerar planejamento com IA</h2>
+      <h2>Dados da aula</h2>
 
       <div class="aviso">
-        Preencha os dados abaixo. A IA irá gerar um planejamento no padrão INTEGRO.
-        Após a geração, o professor poderá revisar e modificar o texto antes de salvar em PDF.
+        Escolha o tipo de plano e preencha os dados da aula. Você poderá revisar o texto antes de gerar o PDF.
       </div>
 
       <div class="grid">
         <div>
-          <label>Professor(a)</label>
+          <label for="professor">Professor(a)</label>
           <input id="professor" placeholder="Nome do professor logado" />
         </div>
 
         <div>
-          <label>Coordenador(a) pedagógico(a)</label>
+          <label for="coordenador">Coordenador(a) pedagógico(a)</label>
           <input id="coordenador" placeholder="Nome do coordenador pedagógico" />
         </div>
       </div>
 
       <div class="grid">
         <div>
-          <label>Tipo de planejamento</label>
+          <label for="modo">Tipo de planejamento</label>
           <select id="modo" onchange="alternarTipoPlano()">
             <option value="coletivo">Plano coletivo</option>
             <option value="individualizado">Plano individualizado por aluno</option>
@@ -232,7 +247,7 @@
         </div>
 
         <div>
-          <label>Disciplina / Área</label>
+          <label for="disciplina">Disciplina / Área</label>
           <select id="disciplina">
             <option value="">Selecione</option>
             <option>Português</option>
@@ -251,35 +266,35 @@
 
       <div class="grid">
         <div>
-          <label>Série/Ano</label>
+          <label for="serie">Série/Ano</label>
           <input id="serie" placeholder="Ex.: 4º ano, 6º ano, Jardim II" />
         </div>
 
         <div>
-          <label>Tempo de aula</label>
+          <label for="tempo">Tempo de aula</label>
           <input id="tempo" placeholder="Ex.: 50 minutos, 1 hora, 2 horas" />
         </div>
       </div>
 
-      <label>Assunto da aula</label>
+      <label for="assunto">Assunto da aula</label>
       <input id="assunto" placeholder="Ex.: perímetro, pontuação, leitura silábica, frações..." />
 
-      <label>Objetivo principal</label>
+      <label for="objetivo">Objetivo principal</label>
       <input id="objetivo" placeholder="Ex.: compreender o conceito de perímetro em situações práticas." />
 
-      <label>Perfil da turma</label>
+      <label for="perfilTurma">Perfil da turma</label>
       <textarea id="perfilTurma" placeholder="Ex.: turma com dificuldade de leitura, alunos em nível inicial, turma agitada, alunos que precisam de apoio visual..."></textarea>
 
       <div id="alunoBox" class="aluno-box">
         <h3>Dados individualizados do aluno</h3>
 
-        <label>Nome do aluno</label>
+        <label for="nomeAluno">Nome do aluno</label>
         <input id="nomeAluno" placeholder="Nome do aluno" />
 
-        <label>Dificuldade pedagógica observada</label>
+        <label for="dificuldadeAluno">Dificuldade pedagógica observada</label>
         <textarea id="dificuldadeAluno" placeholder="Ex.: dificuldade na leitura de sílabas, pouca atenção, dificuldade em adição, não reconhece algumas letras..."></textarea>
 
-        <label>Nível atual do aluno</label>
+        <label for="nivelAluno">Nível atual do aluno</label>
         <textarea id="nivelAluno" placeholder="Ex.: lê sílabas simples, reconhece números até 20, precisa de apoio visual, realiza atividade com mediação..."></textarea>
       </div>
 
@@ -297,7 +312,7 @@
         Revise o planejamento abaixo. Você pode modificar qualquer parte antes de gerar o PDF.
       </div>
 
-      <label>Texto editável do planejamento</label>
+      <label for="editorPlanejamento">Texto editável do planejamento</label>
       <textarea id="editorPlanejamento"></textarea>
 
       <div class="linha-botoes">
@@ -306,13 +321,21 @@
       </div>
     </section>
   </main>
-
+<footer class="family-footer">
+    <a href="/" id="integroBackToSite">Site principal</a>
+    <div id="home-install-slot"></div>
+  </footer>
+<script src="./professor.js?v=20261219-t1"></script>
   <script>
      const SUPABASE_URL = "https://kvdfnmwuxmpalsyuytwt.supabase.co";
     const SUPABASE_ANON_KEY = "sb_publishable_GP076p73HPtaU7Q6EyK3Mg_5fYc7pAu";
 
     const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
+    document.getElementById("logoutBtn").addEventListener("click", async () => {
+      await supabaseClient.auth.signOut();
+      window.location.href = "./index.html";
+    });
     document.addEventListener("DOMContentLoaded", async () => {
       await carregarProfessorLogado();
       alternarTipoPlano();

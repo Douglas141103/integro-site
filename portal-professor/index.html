@@ -4,181 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Portal do Professor | INTEGRO</title>
-
-  <link rel="stylesheet" href="styles.css" />
-
-  <style>
-    .login-shell {
-      min-height: 100vh;
-      display: grid;
-      grid-template-columns: minmax(320px, 1fr) 420px;
-      gap: 32px;
-      align-items: center;
-      max-width: 1180px;
-      margin: 0 auto;
-      padding: 40px 24px;
-    }
-
-    .login-card {
-      background: #ffffff;
-      border: 1px solid #d9ebe3;
-      border-radius: 24px;
-      padding: 34px;
-      box-shadow: 0 18px 45px rgba(0, 60, 35, 0.08);
-    }
-
-    .brand-row {
-      display: flex;
-      align-items: center;
-      gap: 18px;
-      margin-bottom: 22px;
-    }
-
-    .brand-row img {
-      width: 70px;
-      height: auto;
-    }
-
-    .eyebrow {
-      color: #00513b;
-      font-weight: 800;
-      letter-spacing: 0.08em;
-      font-size: 0.82rem;
-      text-transform: uppercase;
-      margin: 0 0 4px;
-    }
-
-    .brand-title {
-      color: #003f30;
-      font-size: 2.1rem;
-      line-height: 1;
-      margin: 0;
-      font-weight: 900;
-    }
-
-    .login-card p {
-      color: #53655f;
-      font-size: 1rem;
-      margin: 0 0 26px;
-    }
-
-    .form-group {
-      margin-bottom: 16px;
-    }
-
-    .form-group label {
-      display: block;
-      color: #003f30;
-      font-weight: 800;
-      margin-bottom: 8px;
-    }
-
-    .form-group input {
-      width: 100%;
-      border: 1px solid #cfe2d9;
-      border-radius: 14px;
-      padding: 14px 16px;
-      font-size: 1rem;
-      outline: none;
-      background: #ffffff;
-    }
-
-    .form-group input:focus {
-      border-color: #0f7a58;
-      box-shadow: 0 0 0 3px rgba(15, 122, 88, 0.12);
-    }
-
-    .btn-main {
-      width: 100%;
-      border: none;
-      border-radius: 999px;
-      padding: 15px 18px;
-      font-size: 1rem;
-      font-weight: 800;
-      color: #ffffff;
-      background: #117a5a;
-      cursor: pointer;
-      margin-top: 8px;
-    }
-
-    .btn-main:hover {
-      background: #075f45;
-    }
-
-    .btn-secondary {
-      width: 100%;
-      border: none;
-      border-radius: 999px;
-      padding: 14px 18px;
-      font-size: 1rem;
-      font-weight: 800;
-      color: #004434;
-      background: #e4f1ec;
-      cursor: pointer;
-      margin-top: 14px;
-    }
-
-    .login-message {
-      margin-top: 16px;
-      font-weight: 700;
-      color: #b42318;
-      min-height: 22px;
-    }
-
-    .login-message.success {
-      color: #0f7a58;
-    }
-
-    .info-card {
-      background: linear-gradient(160deg, #075f45, #1d7f5d);
-      color: #ffffff;
-      border-radius: 24px;
-      padding: 34px;
-      min-height: 360px;
-      box-shadow: 0 18px 45px rgba(0, 60, 35, 0.14);
-    }
-
-    .info-card h2 {
-      font-size: 1.55rem;
-      margin: 0 0 18px;
-    }
-
-    .info-card ul {
-      margin: 0;
-      padding-left: 20px;
-      line-height: 1.8;
-      font-size: 1rem;
-    }
-
-    @media (max-width: 900px) {
-      .login-shell {
-        grid-template-columns: 1fr;
-        padding: 22px 14px;
-      }
-
-      .login-card,
-      .info-card {
-        padding: 24px;
-        border-radius: 20px;
-      }
-
-      .brand-row {
-        align-items: flex-start;
-      }
-
-      .brand-row img {
-        width: 58px;
-      }
-
-      .brand-title {
-        font-size: 1.75rem;
-      }
-
-      .info-card {
-        min-height: auto;
-      }
-    }
-  </style>
+  <meta name="robots" content="noindex,nofollow" />
+  <link rel="preload" href="/portal-familia/aulas.webp" as="image">
   <!-- PWA INTEGRO -->
 <link rel="manifest" href="/manifest.webmanifest" />
 <meta name="theme-color" content="#004d3a" />
@@ -188,84 +15,54 @@
 <meta name="apple-mobile-web-app-title" content="INTEGRO" />
 <link rel="apple-touch-icon" href="/assets/pwa/icon-192.png" />
   <link rel="stylesheet" href="/assets/portal-ui.css?v=20261008-ui2" />
-  <script defer src="/assets/portal-ui.js?v=20261215"></script>
+  <link rel="stylesheet" href="/portal-familia/familia.css?v=20261219-p1">
+  <link rel="stylesheet" href="/portal/parceiro.css?v=20261219-p2">
+  <link rel="stylesheet" href="./professor.css?v=20261219-t1">
+  <script defer src="/assets/portal-ui.js?v=20261219-t1"></script>
 </head>
-
-<body data-page="login-professor" data-portal-ui="login">
-  <main class="login-shell">
-    <section class="login-card">
-      <div class="brand-row">
-        <img src="../logo-whatsapp.png" alt="Logo INTEGRO" />
-        <div>
-          <p class="eyebrow">Portal do Professor</p>
-          <h1 class="brand-title">INTEGRO</h1>
+<body data-partner="teacher" data-page="login-professor" class="family-theme auth-body" data-portal-ui="login">
+  <main class="family-login">
+    <div class="login-art" aria-hidden="true">
+      <img src="/portal-familia/aulas.webp" alt="" width="750" height="563" fetchpriority="high">
+      <strong>Aulas online</strong>
+      <p>Acesse a agenda e as salas da sua escola.</p>
+    </div>
+    <section class="login-area">
+      <div class="family-brand"><img src="/portal-familia/marca.webp" alt="" width="48" height="48">
+      <div><span>INSTITUTO INTEGRO</span><h1>Portal do Professor</h1></div></div>
+      <p class="login-intro">Entre com sua conta de professor.</p>
+      <div id="config-warning" class="hidden feedback error">O acesso está indisponível. Tente novamente mais tarde.</div>
+      <form method="post" id="login-form">
+        <div class="login-modes" role="group" aria-label="O que deseja acessar?">
+          <button type="button" data-mode="portal" aria-pressed="true"><svg class="fi fi-user" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 21v-1a8 6 0 0 1 16 0v1M12 3a4 4 0 1 1 0 8 4 4 0 0 1 0-8Z"/></svg>Portal</button>
+          <button type="button" data-mode="aulas-online" aria-pressed="false"><svg class="fi fi-camera" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5h10q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V7q0-2 2-2ZM16 10l6-4v12l-6-4"/></svg>Aulas online</button>
         </div>
-      </div>
-
-      <p>
-        Área para lançar plano de estudo, materiais, evolução individual,
-        frequência e comunicados dos alunos.
-      </p>
-
-      <form id="loginForm">
-        <div class="form-group">
-          <label for="email">E-mail</label>
-          <input
-            type="email"
-            id="email"
-            name="email"
-            placeholder="professor@escola.com"
-            autocomplete="email"
-            required
-          />
-        </div>
-
-        <div class="form-group">
-          <label for="password">Senha</label>
-          <input
-            type="password"
-            id="password"
-            name="password"
-            placeholder="Digite sua senha"
-            autocomplete="current-password"
-            required
-          />
-        </div>
-
-        <button class="btn-main" id="loginBtn" type="submit">
-          Entrar no portal
-        </button>
-
-        <button class="btn-secondary" id="resetPasswordBtn" type="button">
-          Esqueci minha senha
-        </button>
-
-        <div id="loginMessage" class="login-message"></div>
+        <label for="email">E-mail
+          <span class="input-box"><svg class="fi fi-mail" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h18v14H3ZM3 6l9 7 9-7"/></svg><input name="email" id="email" type="email" autocomplete="username" placeholder="nome@exemplo.com" required></span>
+        </label>
+        <label for="password">Senha
+          <span class="input-box"><svg class="fi fi-lock" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 10h14v11H5ZM8 10V7a4 4 0 1 1 8 0v3m-4 4v3"/></svg><input name="password" id="password" type="password" autocomplete="current-password" placeholder="Digite sua senha" required></span>
+        </label>
+        <button id="login-button" type="submit" disabled><span>Entrar no portal</span><svg class="fi fi-arrow" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
       </form>
+      <div id="loginMessage" class="feedback" role="status"></div>
+      <button id="forgot-password" type="button">Esqueci minha senha</button>
     </section>
-
-    <aside class="info-card">
-      <h2>O que o professor faz aqui</h2>
-      <ul>
-        <li>Seleciona o aluno e define o que ele vai estudar.</li>
-        <li>Faz upload de materiais individualizados.</li>
-        <li>Registra evolução e próximos passos.</li>
-        <li>Lança a frequência do aluno.</li>
-        <li>Publica comunicados para a família.</li>
-        <li>Envia recados diretamente ao responsável.</li>
-      </ul>
-    </aside>
   </main>
-
+<footer class="family-footer">
+    <a href="/" id="integroBackToSite">Site principal</a>
+    <div id="home-install-slot"></div>
+  </footer>
+  <script src="./professor.js?v=20261219-t1"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../portal/config.js"></script>
 
   <script>
     const config = window.INTEGRO_SUPABASE || null;
     const messageBox = document.getElementById("loginMessage");
-    const loginForm = document.getElementById("loginForm");
-    const loginBtn = document.getElementById("loginBtn");
-    const resetPasswordBtn = document.getElementById("resetPasswordBtn");
+    const loginForm = document.getElementById("login-form");
+    const loginBtn = document.getElementById("login-button");
+    const resetPasswordBtn = document.getElementById("forgot-password");
 
     function showMessage(text, type = "error") {
       messageBox.textContent = text || "";
@@ -276,11 +73,13 @@
 
     function setLoading(isLoading) {
       loginBtn.disabled = isLoading;
-      loginBtn.textContent = isLoading ? "Entrando..." : "Entrar no portal";
+      loginBtn.querySelector('span').textContent = isLoading ? "Entrando…" : window.teacherPortal.loginLabel();
+      document.querySelectorAll('.login-modes button').forEach(button=>button.disabled=isLoading);
     }
 
     if (!config || !config.url || !config.anonKey || !window.supabase) {
-      showMessage("Configuração do Supabase não encontrada. Verifique o config.js.");
+      showMessage("Não foi possível iniciar o acesso. Recarregue a página.");
+      throw new Error("Login indisponível");
     }
 
     const supabaseClient = window.supabase.createClient(
@@ -319,8 +118,11 @@
       return profile;
     }
 
+    let attempted = false;
     loginForm.addEventListener("submit", async (event) => {
       event.preventDefault();
+      if(loginBtn.disabled) return;
+      attempted = true;
       showMessage("");
       setLoading(true);
 
@@ -345,9 +147,7 @@
 
         showMessage("Login realizado com sucesso. Redirecionando...", "success");
 
-        setTimeout(() => {
-          window.location.href = "./dashboard.html";
-        }, 500);
+        window.location.href = window.teacherPortal.target();
       } catch (error) {
         showMessage(error.message || "Erro ao fazer login.");
       } finally {
@@ -382,21 +182,22 @@
       try {
         const { data } = await supabaseClient.auth.getSession();
 
-        if (!data.session || !data.session.user) {
+        if (attempted || !data.session || !data.session.user) {
           return;
         }
 
         await validateProfessorAccess(data.session.user.id);
-        window.location.href = "./dashboard.html";
+        if (!attempted) window.location.href = window.teacherPortal.target();
       } catch (error) {
-        await supabaseClient.auth.signOut();
+        if (!attempted) await supabaseClient.auth.signOut();
       }
     }
 
+    loginBtn.disabled = false;
     redirectIfAlreadyLoggedIn();
   </script>
   <!-- PWA INTEGRO -->
 <script src="/pwa-install.js?v=20261012-box4"></script>
-  <script src="/voltar-site.js"></script>
+  
 </body>
 </html>

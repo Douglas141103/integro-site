@@ -1,0 +1,107 @@
+@media screen{
+body[data-partner="teacher"]{--green-800:#00634a;--verde-principal:#00634a;--verde-claro:#edf9f3;--verde-borda:#cee4dc}
+body[data-partner="teacher"] .family-brand h1{letter-spacing:-.04em}
+body[data-partner="teacher"] .drawer-brand strong{font-size:17px}
+#loginMessage:not(:empty){margin:12px 0;font-weight:700;color:#a43832;overflow-wrap:anywhere}
+#loginMessage.success{color:var(--primary)}
+body[data-partner="teacher"] .family-footer{margin:0;background:transparent;border:none}
+body[data-partner="teacher"] .family-footer #integroBackToSite{border:0;text-decoration:none}
+body[data-partner="teacher"] main.dashboard-wrap{display:block}
+#teacherHome .partner-profile{padding:6px 2px 14px}
+#teacherHome .eyebrow,.teacher-student label{font:950 11px/1.4 Familia,system-ui;text-transform:uppercase;letter-spacing:.09em;color:#11634d}
+#teacherHome .class-hero .quick-grid{display:block}
+#teacherHome .class-link{color:#123830;text-decoration:none}
+#teacherHome #welcomeName{margin:2px 0 0;outline:none}
+#teacherHome{margin-bottom:16px}
+#teacherTask h1{margin-bottom:0}
+.teacher-student{display:flex;align-items:center;gap:14px;padding:12px 18px;background:white;border-radius:19px;border:1px solid var(--line);margin-bottom:15px;box-shadow:0 3px 6px #00392804}
+.teacher-student>div{min-width:0;flex:1;display:grid;align-items:center;grid-template-columns:1fr minmax(160px,38%);gap:0 15px}
+.teacher-student label{grid-column:1;margin-left:4px}
+body[data-partner] .teacher-student select{cursor:pointer;min-width:0;border:0;color:#133932;width:100%;background:#fff;font:925 19px/1.25 Familia,system-ui;height:38px;padding:0 20px 0 0;text-overflow:ellipsis}
+.teacher-student #studentMeta{grid-area:1/2/3/3;overflow-wrap:anywhere;text-align:right;font-size:14px;color:var(--sub);margin:0}
+#actionHome .partner-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+#actionHome .partner-group:last-child .partner-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+#actionHome .partner-tile{box-shadow:0 4px 10px #06291706}
+#actionHome .partner-tile small{font-weight:650}
+.p-folder,.p-notice,.p-message{background-image:url('/portal-familia/icones.webp');background-size:400% 200%}
+.p-folder{background-position:33.333% 0}.p-notice{background-position:33.333% 100%}.p-message{background-position:66.667% 100%}
+#studentStats h2{margin:24px 0 12px}
+#studentStats .stats-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+#studentStats .stat-card{padding:15px;display:flex;flex-direction:column-reverse;justify-content:flex-end;align-items:start;gap:2px;min-width:0;border-color:var(--line)}
+#studentStats .stat-card strong{font:950 24px Familia,system-ui;color:var(--primary);margin:0}
+#studentStats .stat-card span{font:750 14px/1.2 Familia,system-ui;color:var(--sub);overflow-wrap:anywhere}
+body[data-partner="teacher"] main :is(.panel-card,.card){border-radius:20px;padding:clamp(16px,2.5vw,28px);border-color:var(--line);min-width:0;overflow-wrap:anywhere;box-shadow:0 4px 12px #10493404}
+.dashboard-wrap :is(.section-heading,.quick-panel-head,.saved-plan-head){align-items:start;flex-wrap:wrap;gap:10px}
+.dashboard-wrap .section-heading .eyebrow{display:none}
+.dashboard-wrap .section-heading h2,.dashboard-wrap h3{margin:0 0 8px;line-height:1.22}
+.dashboard-wrap .helper{font-size:15px;line-height:1.5;margin:0;color:var(--sub)}
+.dashboard-wrap .helper.error{color:#a52727}
+.dashboard-wrap .helper:empty{display:none}
+.dashboard-wrap .section-heading,.dashboard-wrap .stack,.dashboard-wrap .grid{gap:15px}
+.dashboard-wrap :is(.grid,.stack,.quick-panel,.section-heading,.record-list,.record-item,.saved-plan-card,.quick-panel-head)>*{min-width:0;max-width:100%}
+body[data-partner="teacher"] .dashboard-wrap :is(input:not([type=checkbox],[type=radio]),select,textarea):not(#studentSelect){min-width:0;max-width:100%;padding:12px;font-size:16px;border:1px solid #cbded8;border-radius:12px;background:white;color:var(--ink);min-height:46px}
+body[data-partner="teacher"] .dashboard-wrap textarea{line-height:1.45}
+body[data-partner="teacher"] main .btn,.linha-botoes button{display:inline-flex;justify-content:center;align-items:center;text-align:center;gap:6px;min-height:46px;max-width:100%;line-height:1.3;padding:12px 15px;white-space:normal;text-decoration:none;overflow-wrap:anywhere;cursor:pointer;font-size:15px}
+body[data-partner="teacher"] main .btn-secondary{background:#e9f5ef;color:#145747}
+body[data-partner="teacher"] main .btn:disabled{opacity:.6;cursor:wait}
+.dashboard-wrap input[type=checkbox]{accent-color:var(--primary);width:18px;height:18px;flex:none}
+.dashboard-wrap :is(.quick-panel,.saved-plan-card,.record-item,.mini-list){background:#f6faf8;border-radius:16px;border-color:var(--line)}
+.dashboard-wrap .record-item{line-height:1.5;padding:16px}
+.dashboard-wrap .record-item p{white-space:pre-wrap;overflow-wrap:anywhere}
+.dashboard-wrap .record-item .record-actions{align-items:center;flex-wrap:wrap}
+.dashboard-wrap .attendance-layout{grid-template-columns:minmax(240px, .72fr) minmax(0,1.28fr)}
+#attendanceSection .section-heading a{margin-top:12px}
+#attendanceSection .weekday-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#attendanceSection .weekday-grid label{padding:10px;gap:6px;border-radius:12px;font-size:14px;min-height:44px}
+#attendanceSection .weekday-grid label:has(:checked){background:#e3f7ed;color:#065441;border-color:#7bc8a9}
+#attendanceCalendar{gap:4px}
+#attendanceCalendar .calendar-day{padding:6px 2px;min-height:54px;align-items:center;justify-content:center;border-radius:11px;min-width:0;gap:3px}
+#attendanceCalendar .empty-day{background:none;border:none}
+#attendanceCalendar .calendar-weekday{padding:3px 0}
+#attendanceCalendar .calendar-day span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.attendance-key{display:flex;flex-wrap:wrap;gap:5px 12px;color:var(--sub);font-size:13px;font-weight:800}
+.attendance-key span{display:flex;align-items:center;gap:4px}
+.attendance-key span:before,#attendanceCalendar .calendar-day:after{display:block;content:'';background:var(--dot);width:8px;height:8px;border-radius:50%}
+.attendance-key span:first-child,#attendanceCalendar .scheduled{--dot:#5075c4}
+.attendance-key span:nth-child(2),#attendanceCalendar .status-presente{--dot:#09855c}
+.attendance-key span:nth-child(3),#attendanceCalendar .status-ausente{--dot:#cd4343}
+.attendance-key span:nth-child(4),#attendanceCalendar .status-justificada{--dot:#d2950e}
+body[data-page="teacher-planner"] .aviso{padding:12px 14px;border:0;color:#28574a;line-height:1.5}
+body[data-page="teacher-planner"] main .grid>*{min-width:0}
+body[data-page="teacher-planner"] main textarea{line-height:1.45}
+body[data-page="teacher-planner"] .linha-botoes button{border-radius:13px;font-weight:850}
+@media(max-width:1160px){
+ .dashboard-wrap .attendance-layout{grid-template-columns:minmax(0,1fr)}
+ #actionHome .partner-tile small{display:none}
+}
+@media(max-width:760px){
+ #actionHome .partner-grid,#actionHome .partner-group:last-child .partner-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #actionHome .partner-group:last-child .partner-tile:last-child{grid-column:1/-1}
+ #actionHome .partner-group h2,#studentStats h2{font-size:19px;margin:18px 0 9px}
+ #studentStats .stats-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ #studentStats .stat-card{padding:10px 13px;align-items:center;justify-content:space-between;flex-direction:row}
+ #studentStats .stat-card:last-child{grid-column:1/-1}
+ .teacher-student{gap:10px;padding:10px 12px;border-radius:16px}
+ .teacher-student>div{display:block}
+ .teacher-student #studentMeta{font-size:13px;text-align:left;margin-left:4px}
+ .teacher-student .p-art{width:42px;height:42px}
+ body[data-partner] .teacher-student select{height:33px;font-size:17px;padding-right:8px}
+ .dashboard-wrap .two-cols,body[data-page="teacher-planner"] main .grid{grid-template-columns:minmax(0,1fr)}
+ .dashboard-wrap .section-heading,.dashboard-wrap .stack,.dashboard-wrap .grid{gap:12px}
+ .dashboard-wrap .helper{font-size:14px}
+ .dashboard-wrap .quick-panel{padding:12px}
+ #attendanceCalendar .calendar-day{min-height:46px}
+ #attendanceSection .weekday-grid label{font-size:13px;padding:7px}
+ body[data-page="teacher-planner"] main .grid{gap:0}
+ .linha-botoes button{width:100%}
+}
+@media(max-width:390px){
+ body[data-partner] .family-bar .family-brand h1{font-size:15px}
+ body[data-partner="teacher"] #actionHome .partner-tile{flex-direction:column;justify-content:center;text-align:center;min-height:98px;gap:5px}
+ .teacher-student .p-art{width:34px;height:34px}
+}
+}
+#studentLoading:not([hidden]){color:#215e52;font-weight:800;background:#e5f5ef;border-radius:12px;padding:12px 14px}
+.dashboard-wrap .action-section[inert]{display:none}
+body[data-partner="teacher"] .portal-wordmark{border-radius:9px}
+@media(min-width:901px){body[data-partner="teacher"] .drawer-brand strong{font-size:15px}}

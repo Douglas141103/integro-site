@@ -60,7 +60,7 @@
   const family = page.startsWith('/portal-familia/');
   const teacher = page.startsWith('/portal-professor/');
   const home = family ? '/portal-familia/dashboard.html' : teacher ? '/portal-professor/dashboard.html' : '/portal/dashboard.html';
-  const partner = !!body.dataset.partner;
+  const illustrated = !!body.dataset.partner;
   const scope = family ? 'Portal da Família' : teacher ? 'Portal do Professor' : body.dataset.partner ? 'Portal do Parceiro' : 'Portal de Gestão';
   const mobile = matchMedia('(max-width: 900px)');
   let collapsed = false;
@@ -71,7 +71,7 @@
   const logo = create('img'); logo.src = '/logo-whatsapp.png'; logo.alt = ''; brand.append(logo, create('strong', '', 'INTEGRO'));
   const close = button('Fechar menu', 'close', 'portal-icon-button'); close.setAttribute('aria-label', 'Fechar menu');
   sideHead.append(brand, close); sidebar.append(sideHead, create('p', 'portal-scope', scope));
-  if (partner) {
+  if (illustrated) {
     logo.src = '/portal-familia/marca.webp';
     const identity = create('span', 'drawer-brand');
     identity.append(create('small', '', 'Instituto Integro'), create('strong', '', scope));
@@ -82,9 +82,9 @@
   const shortcut = create('kbd', '', 'Ctrl K'); searchButton.append(shortcut); sidebar.append(searchButton);
   const nav = create('nav', 'portal-nav'); nav.setAttribute('aria-label', 'Áreas do portal'); sidebar.append(nav);
   // Use the same artwork as the partner dashboard and its module menus.
-  const routeArt = { home:'home', school:0, book:2, money:3, scan:1, grid:'box' };
+  const routeArt = { home:'home', school:0, book:2, money:3, scan:1, grid:'box', spark:5 };
   function artwork(glyph) {
-    const art = create('span', 'p-art p-' + routeArt[glyph]);
+    const art = create('span', 'p-art p-' + (glyph.startsWith('teacher-') ? glyph.slice(8) : routeArt[glyph]));
     art.setAttribute('aria-hidden', 'true');
     return art;
   }
@@ -93,14 +93,15 @@
   if (!family && !teacher) routes.push(
     ['/portal/gestao-escolar.html', 'Gestão escolar', 'school'], ['/portal/financeiro.html', 'Financeiro', 'money'],
     ['/portal/cursos.html', 'Cursos e turmas', 'book'], ['/portal/presenca-facial.html', 'Presença facial e NFC', 'scan']);
-  if (partner) routes.unshift(['/aulas-online/','Aulas online','lessons']);
+  if (illustrated) routes.unshift(['/aulas-online/','Aulas online','lessons']);
   if(page==='/portal/integro-box.html')routes.push(['/portal/integro-box.html','Gestão do Integro Box','grid']);
   const familyLinks = family ? [...main.querySelectorAll('.family-section-buttons a[data-family-tab]')] : [];
   for (const link of familyLinks) routes.push([link.href, link.querySelector('strong').textContent.trim(), 'arrow']);
+  if (teacher && window.teacherPortal?.links) routes.push(...window.teacherPortal.links);
   const commands = [];
   routes.forEach(([href, label, glyph]) => {
     const link = create('a', 'portal-nav-link'); link.href = href; link.append(icon(glyph), create('span', '', label));
-    if (partner && glyph === 'lessons') {
+    if (illustrated && glyph === 'lessons') {
       const image = create('img'); image.alt = ''; image.src = '/portal-familia/aulas.webp';
       const action = create('span', 'drawer-action', 'Acessar');
       action.setAttribute('aria-hidden','true'); action.append(icon('arrow'));
@@ -108,8 +109,18 @@
       link.replaceChildren(create('strong','',label), action, image);
       nav.append(link,create('p','portal-nav-caption','Menu principal'));
     } else {
-      if (partner) link.replaceChild(artwork(glyph), link.firstChild);
+      if (glyph.startsWith('teacher-') && !nav.querySelector('.teacher-route')) {
+        nav.append(create('p','portal-nav-caption teacher-route','Atalhos do professor'));
+      }
+      if (illustrated) link.replaceChild(artwork(glyph), link.firstChild);
       nav.append(link);
+    }
+    if (teacher && href === home && page === home) {
+      link.addEventListener('click', e => {
+        if (!e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey && window.teacherPortal) {
+          e.preventDefault(); if (mobile.matches) setSidebar(false); window.teacherPortal.open('actionHome');
+        }
+      });
     }
     if (page === href) link.setAttribute('aria-current', 'page');
     const area = familyLinks.find(item => item.href === href);
@@ -119,7 +130,7 @@
     }
     commands.push({ label, group: 'Área', href, source: area, glyph });
   });
-  if (partner) {
+  if (illustrated && !teacher) {
     // Mirror only cards the dashboard has already authorized for this profile.
     for (const card of main.querySelectorAll('#boxManagementCard, .partner-group a[data-etelvina-survey][href*="resultados.html"]')) {
       const shortcut = create('a','portal-nav-link');
@@ -187,6 +198,10 @@
   }
   function go(command) {
     if (mobile.matches) setSidebar(false);
+    if (teacher && page === home && command.href === home && window.teacherPortal) {
+      window.teacherPortal.open('actionHome');
+      return;
+    }
     if (familyLinks.includes(command.source)) {
       command.source.click();
       return;
@@ -199,11 +214,16 @@
     } else location.assign(command.href);
   }
   function syncContext() {
+    if (teacher && page===home) {
+      const overview=nav.querySelector('.p-home')?.closest('a');
+      if (main.querySelector('.action-trigger.active')) overview?.removeAttribute('aria-current');
+      else overview?.setAttribute('aria-current','page');
+    }
     context.replaceChildren(); const list = localCommands(); if (!list.length) return;
-    context.append(create('p', 'portal-nav-caption', partner ? 'Nesta área' : 'Nesta página'));
+    context.append(create('p', 'portal-nav-caption', teacher ? 'Atalhos do professor' : illustrated ? 'Nesta área' : 'Nesta página'));
     list.forEach(command => {
       const node = button(command.label, 'arrow', 'portal-context-link');
-      const art = partner && command.source.querySelector('.p-art');
+      const art = illustrated && command.source.querySelector('.p-art');
       if (art) node.replaceChild(art.cloneNode(true),node.firstChild);
       node.setAttribute('aria-pressed', String(command.source.classList.contains('active')));
       node.addEventListener('click', () => go(command)); context.append(node);
@@ -230,7 +250,7 @@
     count.textContent = matches.length ? `${matches.length} ${matches.length === 1 ? 'atalho disponível' : 'atalhos disponíveis'}` : 'Nenhum atalho encontrado. Tente outro termo.';
     matches.forEach(command => {
       const row = button(command.label, 'arrow', 'portal-command-result'); row.append(create('small', '', command.group));
-      if (partner) {
+      if (illustrated) {
         const art = command.glyph === 'lessons' ? create('img','drawer-thumb') :
           command.glyph ? artwork(command.glyph) : (command.source || command.card)?.querySelector('.p-art')?.cloneNode(true);
         if (command.glyph === 'lessons') { art.src='/portal-familia/aulas.webp'; art.alt=''; }
@@ -241,8 +261,8 @@
   }
   function openSearch() {
     // Read existing visible links only; never index names, records or form values.
-    const links = [...document.querySelectorAll('.module-actions a, .quick-grid a')].filter(available).map(source => ({label: (partner && source.querySelector('strong') || source).textContent.trim(), group: 'Atalho', href: source.href, card: source}));
-    searchable = [...commands, ...localCommands(), ...links.filter(link=>!partner || !commands.some(c=>new URL(c.href,location.href).href===link.href))].filter((value, index, all) => all.findIndex(other => other.label === value.label) === index);
+    const links = [...document.querySelectorAll('.module-actions a, .quick-grid a')].filter(available).map(source => ({label: (illustrated && source.querySelector('strong') || source).textContent.trim(), group: 'Atalho', href: source.href, card: source}));
+    searchable = [...commands, ...localCommands(), ...links.filter(link=>!illustrated || !commands.some(c=>new URL(c.href,location.href).href===link.href))].filter((value, index, all) => all.findIndex(other => other.label === value.label) === index);
     input.value = ''; renderSearch(); if (mobile.matches) setSidebar(false); search.showModal(); input.focus();
   }
   dismiss.addEventListener('click', () => search.close());
