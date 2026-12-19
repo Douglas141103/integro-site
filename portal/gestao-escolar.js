@@ -327,7 +327,7 @@
   async function loadStudents() {
     const { data, error } = await client
       .from('students')
-      .select('id, full_name, birth_date, guardian_1_name, guardian_1_cpf, guardian_1_email, guardian_1_phone, guardian_2_name, guardian_2_phone, active, enrollment_status, reserved_at, enrolled_at, notes, school_id, monthly_due_day, package_id')
+      .select('id, full_name, birth_date, guardian_1_name, guardian_1_cpf, guardian_1_email, guardian_1_phone, guardian_2_name, guardian_2_phone, active, enrollment_status, reserved_at, enrolled_at, notes, school_id, monthly_due_day, package_id, shift')
       .eq('school_id', profile.school_id)
       .order('full_name', { ascending: true });
 
@@ -336,6 +336,10 @@
     }
 
     students = data || [];
+    if (window.IntegroStudentShifts) {
+      window.IntegroStudentShifts.render(students, financePackages);
+      return;
+    }
 
     const enrolledCount = students.filter(isStudentEnrolled).length;
     const reservedCount = students.filter(isStudentReserved).length;
@@ -588,6 +592,7 @@
 
       const payload = {
         full_name: $('studentName').value.trim(),
+        shift: $('studentShift')?.value || 'manha',
         birth_date: $('studentBirthDate').value || null,
         guardian_1_name: $('guardianPrimaryName').value.trim(),
         guardian_1_cpf: $('guardianPrimaryCpf').value.trim(),
@@ -715,6 +720,7 @@
     clearStatus('studentEditStatus');
 
     value('editStudentId', s.id);
+    value('editStudentShift', s.shift);
     value('editStudentName', s.full_name);
     value('editStudentBirthDate', s.birth_date);
     value('editGuardianPrimaryName', s.guardian_1_name);
@@ -753,6 +759,7 @@
 
       const payload = {
         full_name: $('editStudentName').value.trim(),
+        shift: $('editStudentShift')?.value || oldStudent?.shift || null,
         birth_date: $('editStudentBirthDate').value || null,
         guardian_1_name: $('editGuardianPrimaryName').value.trim(),
         guardian_1_cpf: $('editGuardianPrimaryCpf').value.trim(),
@@ -891,7 +898,7 @@
 
       const { data: freshStudent, error: studentError } = await client
         .from('students')
-        .select('id, full_name, birth_date, guardian_1_name, guardian_1_cpf, guardian_1_email, guardian_1_phone, guardian_2_name, guardian_2_phone, active, enrollment_status, notes, school_id, monthly_due_day, package_id')
+        .select('id, full_name, birth_date, guardian_1_name, guardian_1_cpf, guardian_1_email, guardian_1_phone, guardian_2_name, guardian_2_phone, active, enrollment_status, notes, school_id, monthly_due_day, package_id, shift')
         .eq('id', studentId)
         .eq('school_id', profile.school_id)
         .maybeSingle();
@@ -1135,6 +1142,11 @@
         <div class="field">
           <span class="label">Data de nascimento</span>
           <span class="value">${safe(formatDateBR(student.birth_date) || '-')}</span>
+        </div>
+
+        <div class="field">
+          <span class="label">Turno</span>
+          <span class="value">${safe(window.IntegroStudentShifts?.label(student.shift) || student.shift || '-')}</span>
         </div>
 
         <div class="field">

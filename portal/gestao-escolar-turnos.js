@@ -2,29 +2,17 @@
   if (window.__INTEGRO_GESTAO_ESCOLAR_TURNOS__) return;
   window.__INTEGRO_GESTAO_ESCOLAR_TURNOS__ = true;
 
-  const cfg = window.INTEGRO_SUPABASE;
-  const supabaseGlobal = window.supabase;
-
-  if (!cfg || !cfg.url || !cfg.anonKey || !supabaseGlobal?.createClient) return;
-
-  const client = supabaseGlobal.createClient(cfg.url, cfg.anonKey);
-
-  let profile = null;
+  let students = [];
   let packages = [];
-  let shiftColumnAvailable = true;
-  let rendering = false;
 
   const SHIFT_OPTIONS = [
     ["manha", "Manhã"],
     ["tarde", "Tarde"],
     ["noite", "Noite"],
+    ["online", "Online"],
   ];
 
-  const STATUS_OPTIONS = [
-    ["matriculado", "Matriculados"],
-    ["pre_matricula", "Pré-matrículas"],
-    ["inativo", "Inativos"],
-  ];
+  const SHIFT_ORDER = [...SHIFT_OPTIONS.map(([key]) => key), "sem_turno"];
 
   function $(id) {
     return document.getElementById(id);
@@ -78,35 +66,13 @@
   }
 
   function shiftLabel(shiftValue) {
-    const labels = {
-      manha: "Manhã",
-      tarde: "Tarde",
-      noite: "Noite",
-    };
-
-    return labels[shiftValue] || "Sem turno";
-  }
-
-  function normalizeShift(valueToNormalize) {
-    const value = String(valueToNormalize || "").trim().toLowerCase();
-    if (["manha", "manhã", "matutino", "manha/matutino"].includes(value)) return "manha";
-    if (["tarde", "vespertino"].includes(value)) return "tarde";
-    if (["noite", "noturno"].includes(value)) return "noite";
-    return "manha";
+    return SHIFT_OPTIONS.find(([key]) => key === shiftValue)?.[1] || "Sem turno";
   }
 
   function getPackageName(packageId) {
     const item = packages.find((p) => p.id === packageId);
     if (!item) return "-";
     return `${item.name} — ${moneyBR(item.default_amount)}`;
-  }
-
-  function showStatus(message, type = "ok") {
-    const status = $("studentStatus") || $("statusBox");
-    if (!status || !message) return;
-    status.className = status.id === "studentStatus" ? `status show ${type}` : `status ${type}`;
-    status.hidden = false;
-    status.textContent = message;
   }
 
   function optionHtml(selectedValue = "") {
@@ -136,7 +102,7 @@
       .turno-counts {
         margin-top: 14px;
         display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-columns: repeat(4, minmax(0, 1fr));
         gap: 10px;
       }
 
@@ -271,9 +237,7 @@
         Turno
         <select id="studentShiftFilter">
           <option value="todos">Todos os turnos</option>
-          <option value="manha">Manhã</option>
-          <option value="tarde">Tarde</option>
-          <option value="noite">Noite</option>
+          ${optionHtml()}
           <option value="sem_turno">Sem turno</option>
         </select>
       </label>
@@ -311,81 +275,13 @@
     });
   }
 
-  async function getProfile() {
-    if (profile?.school_id) return profile;
-
-    const { data: userData, error: userError } = await client.auth.getUser();
-    if (userError || !userData?.user?.id) throw new Error("Usuário não autenticado.");
-
-    const { data, error } = await client
-      .from("profiles")
-      .select("id, full_name, role, school_id")
-      .eq("id", userData.user.id)
-      .maybeSingle();
-
-    if (error) throw error;
-    if (!data?.school_id) throw new Error("Perfil sem unidade vinculada.");
-
-    profile = data;
-    return profile;
-  }
-
-  async function getAccessToken() {
-    const { data } = await client.auth.getSession();
-    const token = data?.session?.access_token;
-    if (!token) throw new Error("Sessão inválida. Saia e entre novamente.");
-    return token;
-  }
-
-  async function loadPackages() {
-    const currentProfile = await getProfile();
-
-    const { data, error } = await client
-      .from("finance_packages")
-      .select("id, name, default_amount, active, is_reservation")
-      .eq("school_id", currentProfile.school_id)
-      .eq("active", true)
-      .order("name", { ascending: true });
-
-    if (error) {
-      packages = [];
-      return;
-    }
-
-    packages = (data || []).filter(p => !p.is_reservation);
-  }
-
-  async function loadStudents() {
-    const currentProfile = await getProfile();
-
-    let response = await client
-      .from("students")
-      .select("id, full_name, birth_date, guardian_1_name, guardian_1_cpf, guardian_1_email, guardian_1_phone, guardian_2_name, guardian_2_phone, active, enrollment_status, reserved_at, enrolled_at, notes, school_id, monthly_due_day, package_id, shift")
-      .eq("school_id", currentProfile.school_id)
-      .order("full_name", { ascending: true });
-
-    if (response.error && /shift|column/i.test(response.error.message || "")) {
-      shiftColumnAvailable = false;
-      response = await client
-        .from("students")
-        .select("id, full_name, birth_date, guardian_1_name, guardian_1_cpf, guardian_1_email, guardian_1_phone, guardian_2_name, guardian_2_phone, active, enrollment_status, reserved_at, enrolled_at, notes, school_id, monthly_due_day, package_id")
-        .eq("school_id", currentProfile.school_id)
-        .order("full_name", { ascending: true });
-    }
-
-    if (response.error) throw response.error;
-
-    return response.data || [];
-  }
-
   function updateLinkStudentSelect(students) {
     const select = $("linkStudent");
     if (!select) return;
 
     const enrolled = students.filter((student) => getEnrollmentStatus(student) === "matriculado");
-    const groups = ["manha", "tarde", "noite", "sem_turno"];
 
-    select.innerHTML = '<option value="">Selecione um aluno matriculado</option>' + groups.map((group) => {
+    select.innerHTML = '<option value="">Selecione um aluno matriculado</option>' + SHIFT_ORDER.map((group) => {
       const items = enrolled.filter((student) => (student.shift || "sem_turno") === group);
       if (!items.length) return "";
       return `
@@ -423,278 +319,113 @@
     }).join("");
   }
 
-  async function renderStudentsByShift() {
-    if (rendering) return;
-    rendering = true;
+  function renderStudentsByShift() {
+    const table = $("studentsTable");
+    if (!table) return;
 
-    try {
-      addStyles();
-      ensureInactiveMetric();
-      ensureShiftFields();
-      ensureFilters();
-      await loadPackages();
+    const theadRow = document.querySelector("#painel-alunos table thead tr");
+    if (theadRow) {
+      theadRow.innerHTML = `
+        <th>Aluno</th>
+        <th>Turno</th>
+        <th>Nascimento</th>
+        <th>Responsável</th>
+        <th>Telefone</th>
+        <th>Situação</th>
+        <th>Ações</th>
+      `;
+    }
 
-      const table = $("studentsTable");
-      if (!table) return;
+    updateCounts(students);
+    updateLinkStudentSelect(students);
 
-      const theadRow = document.querySelector("#painel-alunos table thead tr");
-      if (theadRow) {
-        theadRow.innerHTML = `
-          <th>Aluno</th>
-          <th>Turno</th>
-          <th>Nascimento</th>
-          <th>Responsável</th>
-          <th>Telefone</th>
-          <th>Situação</th>
-          <th>Ações</th>
-        `;
-      }
+    const search = String($("studentSearchFilter")?.value || "").trim().toLowerCase();
+    const shiftFilter = $("studentShiftFilter")?.value || "todos";
+    const statusFilter = $("studentStatusFilter")?.value || "todos";
 
-      const students = await loadStudents();
-      updateCounts(students);
-      updateLinkStudentSelect(students);
+    let filtered = students.filter((student) => {
+      const studentShift = student.shift || "sem_turno";
+      const status = getEnrollmentStatus(student);
+      const searchBase = [
+        student.full_name,
+        student.guardian_1_name,
+        student.guardian_1_email,
+        student.guardian_1_phone,
+        student.guardian_1_cpf,
+      ].filter(Boolean).join(" ").toLowerCase();
 
-      const search = String($("studentSearchFilter")?.value || "").trim().toLowerCase();
-      const shiftFilter = $("studentShiftFilter")?.value || "todos";
-      const statusFilter = $("studentStatusFilter")?.value || "todos";
+      if (shiftFilter !== "todos" && studentShift !== shiftFilter) return false;
+      if (statusFilter !== "todos" && status !== statusFilter) return false;
+      if (search && !searchBase.includes(search)) return false;
+      return true;
+    });
 
-      let filtered = students.filter((student) => {
-        const studentShift = student.shift || "sem_turno";
-        const status = getEnrollmentStatus(student);
-        const searchBase = [
-          student.full_name,
-          student.guardian_1_name,
-          student.guardian_1_email,
-          student.guardian_1_phone,
-          student.guardian_1_cpf,
-        ].filter(Boolean).join(" ").toLowerCase();
+    const rows = [];
 
-        if (shiftFilter !== "todos" && studentShift !== shiftFilter) return false;
-        if (statusFilter !== "todos" && status !== statusFilter) return false;
-        if (search && !searchBase.includes(search)) return false;
-        return true;
-      });
+    SHIFT_ORDER.forEach((shift) => {
+      const groupStudents = filtered.filter((student) => (student.shift || "sem_turno") === shift);
+      if (!groupStudents.length) return;
 
-      const order = ["manha", "tarde", "noite", "sem_turno"];
-      const rows = [];
+      rows.push(`
+        <tr class="turno-group-row">
+          <td colspan="7">${shiftLabel(shift)} — ${groupStudents.length} aluno(s)</td>
+        </tr>
+      `);
 
-      order.forEach((shift) => {
-        const groupStudents = filtered.filter((student) => (student.shift || "sem_turno") === shift);
-        if (!groupStudents.length) return;
-
+      groupStudents.forEach((student) => {
+        const enrollmentStatus = getEnrollmentStatus(student);
         rows.push(`
-          <tr class="turno-group-row">
-            <td colspan="7">${shiftLabel(shift)} — ${groupStudents.length} aluno(s)</td>
+          <tr>
+            <td>
+              <strong>${safe(student.full_name)}</strong><br>
+              <span class="small">CPF resp.: ${safe(student.guardian_1_cpf || "-")}</span><br>
+              <span class="small">Vencimento: ${student.monthly_due_day ? "dia " + safe(student.monthly_due_day) : "-"}</span><br>
+              <span class="small">Pacote: ${safe(getPackageName(student.package_id))}</span>
+            </td>
+            <td><span class="turno-badge">${safe(shiftLabel(student.shift))}</span></td>
+            <td>${safe(formatDateBR(student.birth_date) || "-")}</td>
+            <td>
+              ${safe(student.guardian_1_name || "-")}<br>
+              <span class="small">${safe(student.guardian_1_email || "")}</span><br>
+              <span class="small">${safe(student.guardian_2_name ? "Outro resp.: " + student.guardian_2_name : "")}</span>
+            </td>
+            <td>
+              ${safe(student.guardian_1_phone || "-")}<br>
+              <span class="small">${safe(student.guardian_2_phone || "")}</span>
+            </td>
+            <td><span class="situacao-badge ${safe(enrollmentStatus)}">${safe(enrollmentLabel(enrollmentStatus))}</span></td>
+            <td>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                ${enrollmentStatus === "pre_matricula" ? `<button class="btn-small" type="button" data-enroll-student="${safe(student.id)}" style="background:#dcfce7;color:#166534;">Matricular</button>` : ""}
+                <button class="btn-small" type="button" data-edit-student="${safe(student.id)}">Editar</button>
+                <button class="btn-small" type="button" data-print-student="${safe(student.id)}" style="background:#e8f4ee;color:#114a3b;">Imprimir ficha</button>
+                <button class="btn-small" type="button" data-delete-student="${safe(student.id)}" style="background:#fee2e2;color:#991b1b;">Excluir</button>
+              </div>
+            </td>
           </tr>
         `);
-
-        groupStudents.forEach((student) => {
-          const enrollmentStatus = getEnrollmentStatus(student);
-          rows.push(`
-            <tr>
-              <td>
-                <strong>${safe(student.full_name)}</strong><br>
-                <span class="small">CPF resp.: ${safe(student.guardian_1_cpf || "-")}</span><br>
-                <span class="small">Vencimento: ${student.monthly_due_day ? "dia " + safe(student.monthly_due_day) : "-"}</span><br>
-                <span class="small">Pacote: ${safe(getPackageName(student.package_id))}</span>
-              </td>
-              <td><span class="turno-badge">${safe(shiftLabel(student.shift))}</span></td>
-              <td>${safe(formatDateBR(student.birth_date) || "-")}</td>
-              <td>
-                ${safe(student.guardian_1_name || "-")}<br>
-                <span class="small">${safe(student.guardian_1_email || "")}</span><br>
-                <span class="small">${safe(student.guardian_2_name ? "Outro resp.: " + student.guardian_2_name : "")}</span>
-              </td>
-              <td>
-                ${safe(student.guardian_1_phone || "-")}<br>
-                <span class="small">${safe(student.guardian_2_phone || "")}</span>
-              </td>
-              <td><span class="situacao-badge ${safe(enrollmentStatus)}">${safe(enrollmentLabel(enrollmentStatus))}</span></td>
-              <td>
-                <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                  ${enrollmentStatus === "pre_matricula" ? `<button class="btn-small" type="button" data-enroll-student="${safe(student.id)}" style="background:#dcfce7;color:#166534;">Matricular</button>` : ""}
-                  <button class="btn-small" type="button" data-edit-student="${safe(student.id)}">Editar</button>
-                  <button class="btn-small" type="button" data-print-student="${safe(student.id)}" style="background:#e8f4ee;color:#114a3b;">Imprimir ficha</button>
-                  <button class="btn-small" type="button" data-delete-student="${safe(student.id)}" style="background:#fee2e2;color:#991b1b;">Excluir</button>
-                </div>
-              </td>
-            </tr>
-          `);
-        });
       });
-
-      if (!rows.length) {
-        rows.push('<tr><td colspan="7" class="empty">Nenhum aluno encontrado para os filtros selecionados.</td></tr>');
-      }
-
-      table.innerHTML = rows.join("");
-
-      const oldWarning = $("turnoColumnWarning");
-      if (oldWarning) oldWarning.remove();
-
-      if (!shiftColumnAvailable) {
-        const warning = document.createElement("div");
-        warning.id = "turnoColumnWarning";
-        warning.className = "turno-warning";
-        warning.textContent = "Para salvar o turno no cadastro, é necessário criar a coluna shift na tabela students. Rode o SQL informado pelo ChatGPT no Supabase.";
-        $("painel-alunos")?.querySelector(".mini")?.insertAdjacentElement("afterend", warning);
-      }
-    } catch (error) {
-      console.error(error);
-      showStatus("Não foi possível carregar alunos por turno: " + (error.message || "erro desconhecido"), "error");
-    } finally {
-      rendering = false;
-    }
-  }
-
-  async function updateStudentShiftById(studentId, shift) {
-    if (!studentId || !shiftColumnAvailable) return;
-
-    const currentProfile = await getProfile();
-
-    const { error } = await client
-      .from("students")
-      .update({ shift: normalizeShift(shift) })
-      .eq("id", studentId)
-      .eq("school_id", currentProfile.school_id);
-
-    if (error) throw error;
-  }
-
-  async function updateLatestCreatedStudentShift(data) {
-    if (!shiftColumnAvailable) return;
-    if (!data.fullName || !data.email) return;
-
-    const currentProfile = await getProfile();
-
-    const { data: rows, error } = await client
-      .from("students")
-      .select("id, full_name, guardian_1_email, created_at")
-      .eq("school_id", currentProfile.school_id)
-      .ilike("full_name", data.fullName)
-      .ilike("guardian_1_email", data.email)
-      .order("created_at", { ascending: false })
-      .limit(1);
-
-    if (error) throw error;
-
-    const student = rows?.[0];
-    if (!student?.id) return;
-
-    await updateStudentShiftById(student.id, data.shift);
-  }
-
-  function attachShiftPersistence() {
-    const studentForm = $("studentForm");
-    if (studentForm && !studentForm.dataset.turnoAttached) {
-      studentForm.dataset.turnoAttached = "true";
-      studentForm.addEventListener("submit", () => {
-        const data = {
-          shift: $("studentShift")?.value || "manha",
-          fullName: $("studentName")?.value.trim() || "",
-          email: $("guardianPrimaryEmail")?.value.trim().toLowerCase() || "",
-        };
-
-        [1800, 3500, 6000].forEach((delay) => {
-          setTimeout(async () => {
-            try {
-              await updateLatestCreatedStudentShift(data);
-              await renderStudentsByShift();
-            } catch (error) {
-              console.warn("INTEGRO: turno do aluno ainda não foi salvo.", error);
-            }
-          }, delay);
-        });
-      });
-    }
-
-    const editForm = $("studentEditForm");
-    if (editForm && !editForm.dataset.turnoAttached) {
-      editForm.dataset.turnoAttached = "true";
-      editForm.addEventListener("submit", () => {
-        const id = $("editStudentId")?.value || "";
-        const shift = $("editStudentShift")?.value || "manha";
-
-        [900, 1800, 3500].forEach((delay) => {
-          setTimeout(async () => {
-            try {
-              await updateStudentShiftById(id, shift);
-              await renderStudentsByShift();
-            } catch (error) {
-              console.warn("INTEGRO: turno editado ainda não foi salvo.", error);
-            }
-          }, delay);
-        });
-      });
-    }
-  }
-
-  function attachEditFill() {
-    document.addEventListener("click", async (event) => {
-      const button = event.target.closest("[data-edit-student]");
-      if (!button) return;
-
-      const studentId = button.getAttribute("data-edit-student");
-      setTimeout(async () => {
-        try {
-          const currentProfile = await getProfile();
-          const { data, error } = await client
-            .from("students")
-            .select("id, shift")
-            .eq("id", studentId)
-            .eq("school_id", currentProfile.school_id)
-            .maybeSingle();
-
-          if (error && /shift|column/i.test(error.message || "")) {
-            shiftColumnAvailable = false;
-            return;
-          }
-
-          value("editStudentShift", normalizeShift(data?.shift || "manha"));
-        } catch (error) {
-          console.warn("INTEGRO: não foi possível preencher o turno do aluno.", error);
-        }
-      }, 300);
     });
+
+    if (!rows.length) {
+      rows.push('<tr><td colspan="7" class="empty">Nenhum aluno encontrado para os filtros selecionados.</td></tr>');
+    }
+
+    table.innerHTML = rows.join("");
   }
 
-  function attachFiltersAndHooks() {
-    attachShiftPersistence();
-    attachEditFill();
+  // A gestão já lê os alunos da unidade. A lista e os filtros usam essa mesma leitura.
+  window.IntegroStudentShifts = {
+    label: shiftLabel,
+    render(rows, plans) {
+      students = rows;
+      packages = plans;
+      renderStudentsByShift();
+    },
+  };
 
-    document.addEventListener("click", (event) => {
-      if (
-        event.target.closest("[data-enroll-student]") ||
-        event.target.closest("[data-delete-student]") ||
-        event.target.closest("#cancelStudentEdit") ||
-        event.target.closest("#closeStudentEdit")
-      ) {
-        setTimeout(renderStudentsByShift, 1200);
-        setTimeout(renderStudentsByShift, 3000);
-      }
-    });
-  }
-
-  async function start() {
-    addStyles();
-    ensureInactiveMetric();
-    ensureShiftFields();
-    ensureFilters();
-    attachFiltersAndHooks();
-
-    setTimeout(renderStudentsByShift, 1200);
-    setTimeout(renderStudentsByShift, 3000);
-    setInterval(() => {
-      if (document.getElementById("painel-alunos")) {
-        ensureShiftFields();
-        ensureFilters();
-      }
-    }, 3000);
-  }
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", start);
-  } else {
-    start();
-  }
+  addStyles();
+  ensureInactiveMetric();
+  ensureShiftFields();
+  ensureFilters();
 })();

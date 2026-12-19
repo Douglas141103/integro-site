@@ -335,13 +335,13 @@
       loadScript("financeCyclePolicyScript", "/portal/financeiro-cycle-policy.js?v=20261116-vacation-1");
       loadScript("cashExtractsScript", "/portal/financeiro-recolho-extratos.js?v=20261116-vacation-1");
       loadScript("cashAcionistaScript", "/portal/financeiro-recolho-acionista.js?v=20261116-vacation-1");
-      loadScript("financeMonthlyCalculatorScript", "/portal/financeiro-calculadora-mensalidades.js?v=20260704-calculadora-financeiro-v1");
+      loadScript("financeMonthlyCalculatorScript", "/portal/financeiro-calculadora-mensalidades.js?v=20261218-online");
       loadScript("financeBalanceReconciliationScript", "/portal/financeiro-saldo-reconciliacao.js?v=20261116-vacation-1");
     }
 
     const isSchoolManagementPage = location.pathname.endsWith("/portal/gestao-escolar.html") || location.pathname.includes("/portal/gestao-escolar");
     if (isSchoolManagementPage) {
-      loadScript("schoolShiftStudentsScript", "/portal/gestao-escolar-turnos.js?v=20261112-reserva1");
+      loadScript("schoolShiftStudentsScript", "/portal/gestao-escolar-turnos.js?v=20261218-online");
       loadScript("schoolStatusSeparatedScript", "/portal/gestao-escolar-status-separado.js?v=20260704-status-separado-v1");
     }
 

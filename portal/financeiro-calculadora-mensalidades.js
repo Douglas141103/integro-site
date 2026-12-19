@@ -63,6 +63,7 @@
       manha: "Manhã",
       tarde: "Tarde",
       noite: "Noite",
+      online: "Online",
     };
     return labels[shift] || "Sem turno";
   }
@@ -363,6 +364,7 @@
                 <option value="manha">Manhã</option>
                 <option value="tarde">Tarde</option>
                 <option value="noite">Noite</option>
+                <option value="online">Online</option>
                 <option value="sem_turno">Sem turno</option>
               </select>
             </label>
