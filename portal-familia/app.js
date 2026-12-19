@@ -131,7 +131,7 @@ async function requireSession() {
   const session = data.session;
 
   if (!session) {
-    window.location.href = './index.html';
+    window.location.href = './index.html' + window.location.hash;
     return null;
   }
 
@@ -548,13 +548,19 @@ function renderPlans(items) {
     : '<div class="empty-state">Ainda não há um plano de estudos lançado para este aluno.</div>';
 }
 
+function setCount(count, number, label) {
+  count.textContent = String(number);
+  count.dataset.unit = label + (number === 1 ? '' : 's');
+  count.setAttribute('aria-label', number+' '+count.dataset.unit);
+}
+
 function renderMaterials(items) {
   const list = document.getElementById('materials-list');
   const count = document.getElementById('materials-count');
 
   if (!list || !count) return;
 
-  count.textContent = String(items.length);
+  setCount(count, items.length, 'arquivo');
 
   list.innerHTML = items.length
     ? items.map(item => `
@@ -608,7 +614,7 @@ function renderAnnouncements(items) {
 
   if (!list || !count) return;
 
-  count.textContent = String(items.length);
+  setCount(count, items.length, 'aviso');
 
   list.innerHTML = items.length
     ? items.map(item => `
@@ -629,7 +635,11 @@ function renderAttendance(schedule = [], records = []) {
   const listEl = document.getElementById('attendance-list');
   const monthInput = document.getElementById('family-attendance-month');
 
-  if (count) count.textContent = String(records.length);
+  if (count) {
+    setCount(count, records.length, 'registro');
+    count.title = 'Registros em '+state.attendanceMonth.toLocaleDateString('pt-BR',{month:'long',year:'numeric'});
+    count.setAttribute('aria-label',count.title+' · '+records.length);
+  }
   if (monthInput) monthInput.value = monthValue(state.attendanceMonth);
 
   const scheduledWeekdays = new Set(schedule.map(item => Number(item.weekday)));
@@ -666,11 +676,12 @@ function renderAttendance(schedule = [], records = []) {
         <div class="calendar-day ${scheduled ? 'scheduled' : ''} ${status ? `status-${status}` : ''}">
           <strong>${day}</strong>
           <span>${escapeHtml(label)}</span>
+          <abbr aria-hidden="true" title="${escapeHtml(label)}">${escapeHtml(({presente:'P',ausente:'F',justificada:'J'})[status] || (scheduled ? '•' : ''))}</abbr>
         </div>
       `);
     }
 
-    calendarEl.innerHTML = cells.join('');
+    calendarEl.innerHTML = cells.join('') + '<div class="calendar-key">P · Presença &nbsp; F · Falta &nbsp; J · Justificada &nbsp; • Previsto</div>';
   }
 
   if (listEl) {
@@ -713,6 +724,7 @@ function renderStudentHeader(student) {
   const school = state.schoolMap.get(student.school_id);
 
   document.getElementById('student-name').textContent = student.full_name || 'Estudante';
+  document.getElementById('panel-student').textContent = student.full_name || 'Estudante';
   document.getElementById('welcome-copy').textContent =
     `${school?.name || 'Escola não informada'} • ${student.active ? 'Acompanhamento ativo' : 'Acompanhamento inativo'}`;
 }
@@ -726,6 +738,7 @@ function renderStudentSelector(students) {
     .map(student => `<option value="${escapeHtml(student.id)}">${escapeHtml(student.full_name)}</option>`)
     .join('');
 
+  document.getElementById('switch-student').hidden = students.length <= 1;
   if (students.length <= 1) {
     select.disabled = true;
   }
@@ -734,58 +747,109 @@ function renderStudentSelector(students) {
     const next = state.students.find(item => item.id === select.value);
 
     if (next) {
+      drafts.set(state.selectedStudent.id,document.getElementById('message-text').value);
+      document.getElementById('message-text').value = drafts.get(next.id) || '';
+      document.getElementById('message-feedback').textContent = '';
       state.selectedStudent = next;
+      updateClassSummary();
       await refreshStudentView();
     }
   });
 }
 
+const drafts = new Map();
+let viewVersion = 0, agendaVersion = 0;
+const defaultClassCopy = 'Confira os horários e entre na sala da turma.';
+async function updateClassSummary() {
+  if (state.profile?.role !== 'responsavel' || !state.selectedStudent) return;
+  const studentId = state.selectedStudent.id;
+  const current = ++agendaVersion;
+  const summary = document.getElementById('class-summary');
+  if (summary.dataset.student !== studentId) {
+    summary.dataset.student = studentId;
+    summary.textContent = defaultClassCopy;
+  }
+  let text = defaultClassCopy;
+  try {
+    const {data,error} = await supabase.rpc('online_portal',{p_action:'list',p_data:{}});
+    if (error) throw error;
+    const now = Date.now();
+    // Match the online agenda's 30-minute grace period for an open room.
+    const lessons = data.classes.filter(group => group.active && group.students.some(s=>s.id===studentId))
+      .flatMap(group=>group.lessons).filter(l=>Date.parse(l.ends_at)+1800000>=now)
+      .sort((a,b)=>Date.parse(a.starts_at)-Date.parse(b.starts_at));
+    const live = lessons.find(l=>l.status==='live');
+    const scheduled = lessons.find(l=>l.status==='scheduled' && Date.parse(l.ends_at)>now);
+    if (live) text = 'Sala aberta · '+(live.title || 'Aula ao vivo');
+    else if (scheduled) {
+      const date = new Date(scheduled.starts_at);
+      const day = date.toDateString()===new Date(now).toDateString() ? 'hoje' :
+        date.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'});
+      const time = date.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+      text = date.getTime()<=now ? 'Aguardando a abertura da sala.' : 'Próxima aula · '+day+' às '+time;
+    }
+  } catch { /* Keep the agenda link usable even when the preview is unavailable. */ }
+  if (current===agendaVersion && state.selectedStudent.id===studentId && text!==summary.textContent) summary.textContent = text;
+}
+
 async function refreshStudentView() {
   if (!state.selectedStudent) return;
 
+  const version = ++viewVersion;
+  const id = state.selectedStudent.id;
+  const submit = document.querySelector('#message-form button');
   renderStudentHeader(state.selectedStudent);
-
-  state.teacherRecipientId = await resolveTeacherRecipientId(state.selectedStudent.id);
-
-  const [
-    plans,
-    materials,
-    progress,
-    announcements,
-    messages,
-    attendanceSchedule,
-    attendanceRecords
-  ] = await Promise.all([
-    loadPlans(state.selectedStudent.id),
-    loadStudentMaterials(state.selectedStudent.id),
-    loadProgress(state.selectedStudent.id),
-    loadAnnouncements(state.selectedStudent.id),
-    loadMessages(state.selectedStudent.id, state.profile.id),
-    loadAttendanceSchedule(state.selectedStudent.id),
-    loadAttendanceRecords(state.selectedStudent.id)
-  ]);
-
-  renderPlans(plans);
-  renderMaterials(materials);
-  renderProgress(progress);
-  renderAnnouncements(announcements);
-  renderMessages(messages, state.profile.id);
-  renderAttendance(attendanceSchedule, attendanceRecords);
+  state.teacherRecipientId = null;
+  submit.disabled = true;
+  const lists = ['plans-list','materials-list','progress-list','announcements-list','messages-list','attendance-list'];
+  for (const name of lists) document.getElementById(name).textContent = 'Carregando…';
+  for (const name of ['attendance-schedule','attendance-calendar','materials-count','announcements-count','attendance-count'])
+    document.getElementById(name).replaceChildren();
+  setFeedback('');
+  try {
+    const [recipient,plans,materials,progress,announcements,messages,schedule,records] = await Promise.all([
+      resolveTeacherRecipientId(id), loadPlans(id), loadStudentMaterials(id), loadProgress(id),
+      loadAnnouncements(id), loadMessages(id,state.profile.id), loadAttendanceSchedule(id), loadAttendanceRecords(id)
+    ]);
+    if (version !== viewVersion) return;
+    state.teacherRecipientId = recipient;
+    renderPlans(plans);
+    renderMaterials(materials);
+    renderProgress(progress);
+    renderAnnouncements(announcements);
+    renderMessages(messages,state.profile.id);
+    renderAttendance(schedule,records);
+    submit.disabled = false;
+  } catch {
+    if (version !== viewVersion) return;
+    const message = 'Não foi possível carregar os dados. Atualize a página para tentar novamente.';
+    for (const name of lists) document.getElementById(name).textContent = message;
+    setFeedback(message,'error');
+  }
 }
 
 async function sendMessage(event) {
   event.preventDefault();
 
+  const submit = document.querySelector('#message-form button');
+  if (submit.disabled || !state.selectedStudent) return;
+  const version = viewVersion;
+  const note = document.getElementById('message-feedback');
+  const feedback = (message,type) => {
+    note.textContent = message;
+    note.className = 'feedback '+type;
+  };
   const textarea = document.getElementById('message-text');
   const text = textarea.value.trim();
 
   if (!text) {
-    setFeedback('Digite a mensagem antes de enviar.', 'error');
+    feedback('Digite a mensagem antes de enviar.', 'error');
     return;
   }
 
   try {
-    setFeedback('Enviando recado...', 'success');
+    submit.disabled = true;
+    feedback('Enviando recado...', 'success');
 
     const payload = {
       student_id: state.selectedStudent.id,
@@ -800,11 +864,15 @@ async function sendMessage(event) {
 
     if (error) throw error;
 
-    textarea.value = '';
+    drafts.delete(payload.student_id);
+    if (version !== viewVersion) return;
+    if (textarea.value.trim() === text) textarea.value = '';
 
-    renderMessages(await loadMessages(state.selectedStudent.id, state.profile.id), state.profile.id);
+    const messages = await loadMessages(payload.student_id, state.profile.id);
+    if (version !== viewVersion) return;
+    renderMessages(messages, state.profile.id);
 
-    setFeedback(
+    feedback(
       state.teacherRecipientId
         ? 'Recado enviado com sucesso.'
         : 'Recado salvo, mas ainda não há professor vinculado a este aluno.',
@@ -812,13 +880,18 @@ async function sendMessage(event) {
     );
   } catch (error) {
     console.error(error);
-    setFeedback(error.message || 'Não foi possível enviar o recado.', 'error');
+    if (version===viewVersion) feedback(error.message || 'Não foi possível enviar o recado.', 'error');
+  } finally {
+    if (version===viewVersion) submit.disabled = false;
   }
 }
 
 function familyLoginDestination() {
-  return new URLSearchParams(location.search).get('next') === 'integro-box'
-    ? '/integro-box/jogar.html' : './dashboard.html';
+  const next = new URLSearchParams(location.search).get('next');
+  if (next === 'integro-box') return '/integro-box/jogar.html';
+  if (next === 'aulas-online') return '/aulas-online/';
+  const section = location.hash;
+  return './dashboard.html' + (/^#(study-plan|materials|progress|attendance|announcements|messages|courses-online)$/.test(section) ? section : '');
 }
 
 async function handleLoginPage() {
@@ -879,6 +952,9 @@ async function handleDashboardPage() {
 
     document.getElementById('user-chip').textContent = profile.full_name || session.user.email;
     document.getElementById('profile-role').textContent = translateRole(profile.role);
+    const parts = (profile.full_name || '').trim().split(/\s+/);
+    if (parts[0]) document.getElementById('initials').textContent =
+      (parts[0][0] + (parts.length > 1 ? parts[parts.length-1][0] : '')).toUpperCase();
 
     if (!['responsavel', 'integro_admin', 'professor', 'coordenacao', 'diretor'].includes(profile.role)) {
       throw new Error('Este usuário não está habilitado para o portal da família.');
@@ -893,12 +969,19 @@ async function handleDashboardPage() {
     state.selectedStudent = state.students[0];
 
     renderStudentSelector(state.students);
+    document.dispatchEvent(new Event('family-student-ready'));
+    if (profile.role === 'responsavel') {
+      updateClassSummary();
+      document.addEventListener('visibilitychange',()=>{
+        if (!document.hidden) updateClassSummary();
+      });
+      setInterval(()=>{ if (!document.hidden) updateClassSummary(); },60000);
+    }
 
     await refreshStudentView();
-
-    setFeedback('');
   } catch (error) {
     console.error(error);
+    if (!state.selectedStudent) document.getElementById('student-name').textContent = 'Área da família';
     setFeedback(error.message || 'Não foi possível carregar a área da família.', 'error');
   }
 }

@@ -260,44 +260,6 @@
     document.head.appendChild(style);
   }
 
-  function atualizarLogin() {
-    const copy = document.querySelector(".auth-card .muted");
-    if (copy) copy.textContent = "Acompanhe o plano de estudos, materiais, evolução, frequência, notas, componentes curriculares dos cursos e atividades online do estudante.";
-
-    const list = document.querySelector(".feature-list");
-    if (list && !list.dataset.cursosAviso) {
-      list.dataset.cursosAviso = "true";
-      list.innerHTML = `
-        <li>O que o estudante vai estudar na semana</li>
-        <li>Arquivos e materiais individualizados</li>
-        <li>Notas, médias e componentes curriculares dos cursos</li>
-        <li>Atividades online, aulas e acompanhamento dos cursos</li>
-        <li>Evolução, frequência e acompanhamento do aluno</li>
-        <li>Comunicados e recados com a equipe</li>
-      `;
-    }
-  }
-
-  function abrirSecaoFamilia(sectionId) {
-    document.querySelectorAll(".family-section-panel").forEach((panel) => {
-      panel.classList.toggle("active", panel.id === sectionId);
-    });
-
-    document.querySelectorAll("[data-family-tab]").forEach((button) => {
-      button.classList.toggle("active", button.dataset.familyTab === sectionId);
-    });
-
-    const target = document.getElementById(sectionId);
-    if (target) {
-      window.scrollTo({
-        top: target.getBoundingClientRect().top + window.scrollY - 120,
-        behavior: "smooth",
-      });
-    }
-
-    if (history.replaceState) history.replaceState(null, "", "#" + sectionId);
-  }
-
   function abrirSubAba(tipo) {
     document.querySelectorAll("[data-curso-subtab]").forEach((button) => {
       button.classList.toggle("active", button.dataset.cursoSubtab === tipo);
@@ -312,8 +274,7 @@
 
   function baseBoxHtml() {
     return `
-      <h4>Acompanhamento dos cursos</h4>
-      <p>Esta área mostra os dados reais lançados na Gestão de Cursos: notas, médias, componentes curriculares/módulos e atividades online vinculadas ao estudante selecionado.</p>
+
       <div class="familia-cursos-grid">
         <button class="familia-curso-btn active" type="button" data-curso-subtab="notas">Notas e médias</button>
         <button class="familia-curso-btn" type="button" data-curso-subtab="componentes">Componentes curriculares</button>
@@ -329,55 +290,6 @@
         <div id="cursoOnlineDados" class="curso-empty">Carregando atividades online...</div>
       </div>
     `;
-  }
-
-  function criarAreaDashboard() {
-    addCss();
-
-    const hero = document.querySelector(".hero-actions");
-    if (hero && !hero.querySelector('[data-family-tab="courses-online"]')) {
-      const btn = document.createElement("button");
-      btn.className = "btn btn-light family-tab-button";
-      btn.type = "button";
-      btn.dataset.familyTab = "courses-online";
-      btn.textContent = "Cursos e notas";
-      hero.insertBefore(btn, hero.children[1] || null);
-    }
-
-    const menu = document.querySelector(".family-section-buttons");
-    if (menu && !menu.querySelector('[data-family-tab="courses-online"]')) {
-      const btn = document.createElement("button");
-      btn.className = "family-nav-button";
-      btn.type = "button";
-      btn.dataset.familyTab = "courses-online";
-      btn.innerHTML = '<span class="family-nav-icon">3</span><strong>Cursos, notas e online</strong><small>Acompanhe componentes curriculares, notas e atividades online.</small>';
-
-      const ref = menu.querySelector('[data-family-tab="materials"]');
-      ref ? ref.insertAdjacentElement("afterend", btn) : menu.appendChild(btn);
-    }
-
-    const grid = document.querySelector(".family-single-view");
-    if (grid && !document.getElementById("courses-online")) {
-      const section = document.createElement("section");
-      section.id = "courses-online";
-      section.className = "content-card family-section-panel";
-      section.innerHTML = `
-        <div class="section-head">
-          <div>
-            <p class="eyebrow">Cursos e atividades online</p>
-            <h3>Notas e componentes curriculares</h3>
-            <p class="muted">Acompanhe os cursos em que o aluno está matriculado, os módulos/matérias, notas, médias e atividades online lançadas pela equipe.</p>
-          </div>
-        </div>
-        <div class="familia-cursos-aviso">${baseBoxHtml()}</div>
-      `;
-
-      const ref = document.getElementById("materials");
-      ref ? ref.insertAdjacentElement("afterend", section) : grid.appendChild(section);
-    } else if (document.getElementById("courses-online") && !document.querySelector("[data-curso-subtab]")) {
-      const box = document.querySelector("#courses-online .familia-cursos-aviso");
-      if (box) box.innerHTML = baseBoxHtml();
-    }
   }
 
   function selectedStudent() {
@@ -482,7 +394,7 @@
 
     if (!data.enrollments?.length) {
       target.className = "curso-empty";
-      target.innerHTML = "Nenhuma matrícula em curso foi encontrada para este aluno. Verifique se a matrícula do curso foi feita usando o aluno da base, ou se o nome digitado na matrícula é igual ao nome do aluno no portal da família.";
+      target.innerHTML = "Nenhum curso vinculado a este aluno no momento.";
       return;
     }
 
@@ -623,6 +535,7 @@
     }).join("");
   }
 
+  let revision = 0;
   async function refreshDados() {
     const student = selectedStudent();
     if (!student.id) return;
@@ -631,6 +544,7 @@
       return renderPainel(document.querySelector("[data-curso-subtab].active")?.dataset.cursoSubtab || "notas");
     }
 
+    const current = ++revision;
     lastStudentId = student.id;
     lastData = null;
 
@@ -643,63 +557,45 @@
     });
 
     try {
-      lastData = await loadData();
+      const data = await loadData();
+      if (current !== revision || student.id !== selectedStudent().id) return;
+      lastData = data;
       renderPainel(document.querySelector("[data-curso-subtab].active")?.dataset.cursoSubtab || "notas");
     } catch (error) {
+      if (current !== revision || student.id !== selectedStudent().id) return;
       console.error(error);
       ["cursoNotasDados", "cursoComponentesDados", "cursoOnlineDados"].forEach((id) => {
         const el = document.getElementById(id);
         if (el) {
           el.className = "curso-empty";
-          el.innerHTML = "Não foi possível carregar os dados dos cursos. Verifique se as permissões/RLS das tabelas course_enrollments, course_modules, course_assessments, course_grades e course_lessons permitem leitura pelo responsável. Detalhe: " + safe(error.message || "erro desconhecido");
+          el.textContent = "Não foi possível consultar os cursos. Tente novamente em instantes.";
         }
       });
     }
   }
 
-  function start() {
-    atualizarLogin();
-
-    document.addEventListener("click", (event) => {
-      const tab = event.target.closest("[data-family-tab]");
-      if (tab && tab.dataset.familyTab === "courses-online") {
-        event.preventDefault();
-        criarAreaDashboard();
-        abrirSecaoFamilia("courses-online");
-        setTimeout(refreshDados, 250);
-      }
-
-      const sub = event.target.closest("[data-curso-subtab]");
-      if (sub) {
-        event.preventDefault();
-        abrirSubAba(sub.dataset.cursoSubtab);
-        setTimeout(refreshDados, 100);
-      }
-    });
-
-    document.addEventListener("change", (event) => {
-      if (event.target && event.target.id === "student-selector") {
-        lastStudentId = "";
-        lastData = null;
-        setTimeout(refreshDados, 700);
-      }
-    });
-
-    if (location.pathname.includes("/portal-familia/dashboard.html")) {
-      let tries = 0;
-      const timer = setInterval(() => {
-        tries += 1;
-        criarAreaDashboard();
-        if (document.getElementById("student-selector")?.value) {
-          refreshDados();
-          clearInterval(timer);
-        } else if (tries > 40) {
-          clearInterval(timer);
-        }
-      }, 300);
+  const box = document.querySelector("#courses-online .familia-cursos-aviso");
+  if (!box) return;
+  addCss();
+  box.innerHTML = baseBoxHtml();
+  box.addEventListener('click', event => {
+    const sub = event.target.closest('[data-curso-subtab]');
+    if (sub) {
+      abrirSubAba(sub.dataset.cursoSubtab);
+      if (!lastData) refreshDados();
     }
-  }
-
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
-  else start();
+  });
+  const refreshIfOpen = () => {
+    if (box.closest('.family-section-panel').classList.contains('active')) refreshDados();
+  };
+  document.addEventListener('family-courses', refreshDados);
+  document.addEventListener('family-student-ready', refreshIfOpen);
+  document.getElementById('student-selector').addEventListener('change', () => {
+    revision++;
+    lastStudentId = '';
+    lastData = null;
+    box.querySelectorAll('[data-curso-panel] > div').forEach(node=>node.replaceChildren());
+    refreshIfOpen();
+  });
+  refreshIfOpen();
 })();
