@@ -3,6 +3,7 @@
 const lobby=document.getElementById('lobby');
 if(!lobby||lobby.dataset.catalogReady)return;
 const games=[
+ ['cruzagrama','Cruzagrama','#playCruzagrama','Desafios','Arraste blocos de letras e cruze palavras em 60 fases de conhecimentos gerais, história e geografia.'],
  ['lume-dash','Lume Dash','#playLume','Aventura','Deslize por 60 labirintos, colete cristais e escape da serpente de rubi.'],
  ['cristais-mundo','A Aventura dos Cristais · O Mundo','#playCristais','Aventura','Dê a volta ao mundo com Lumi e festeje em Parintins. Encontre os três fragmentos de cada cidade e complete seu passaporte.'],
  ['turbo-3d','Turbo 3D · Grande Prêmio','#playTurbo','Corrida','Dispute 12 corridas ou explore a Cidade Costeira. Desça do carro, caminhe entre os moradores e encontre missões no mapa.'],

@@ -9,6 +9,12 @@ if(sharkLink){try{sessionStorage.setItem(sharkKey,String(Date.now()));sessionSto
 const lumeLink=new URLSearchParams(location.search).get('jogo')==='lume-dash';
 const lumeKey='box-lume-request';
 if(lumeLink){try{sessionStorage.removeItem(sharkKey);sessionStorage.setItem(lumeKey,String(Date.now()))}catch{}}
+const crossLink=new URLSearchParams(location.search).get('jogo')==='cruzagrama';
+const crossKey='box-cruzagrama-request';
+try{
+ if(crossLink){sessionStorage.removeItem(sharkKey);sessionStorage.removeItem(lumeKey);sessionStorage.setItem(crossKey,String(Date.now()))}
+ else if(sharkLink||lumeLink)sessionStorage.removeItem(crossKey);
+}catch{}
 const message=document.getElementById('boxGateMessage');
 const gate=document.getElementById('boxGate');
 const phase=text=>{message.textContent=text;};
@@ -31,6 +37,7 @@ function lock(){
  window.BoxDamas?.stop();
  window.BoxTurbo?.stop();
  window.BoxLume?.stop();
+ window.BoxCruzagrama?.stop();
  window.BoxDescubra?.stop();
  window.BoxBounce?.stop();
  window.BoxInterDance?.stop();
@@ -86,14 +93,20 @@ try {
   if(!unloaded)await script('./damas/v1/loader.js');
   if(!unloaded)await script('./turbo/v2/loader.js');
   if(!unloaded)await script('./lume/loader.js?v=20261218-60').catch(()=>console.warn('Lume Dash indisponível'));
+  if(!unloaded)await script('./cruzagrama/loader.js?v=20261219-cross').catch(()=>console.warn('Cruzagrama indisponível'));
   phase('Organizando seu catálogo…');
-  if(!unloaded)await script('./catalog.js?v=20261218-lume60');
+  if(!unloaded)await script('./catalog.js?v=20261219-cross');
   if(!unloaded){gate.setAttribute('aria-busy','false');document.body.classList.remove('box-locked');gate.hidden=true;const {startIntGem}=await import('./intgem.js?v=20261118-ovo-loja-artes1');await startIntGem({user});void window.BoxMultiplayer?.resumeDeparture();}
   let openLume=lumeLink;
   try{openLume ||= Date.now()-Number(sessionStorage.getItem(lumeKey))<900000;sessionStorage.removeItem(lumeKey)}catch{}
   let openShark=sharkLink;
   try{openShark ||= !lumeLink&&Date.now()-Number(sessionStorage.getItem(sharkKey))<900000;sessionStorage.removeItem(sharkKey)}catch{}
-  if(!unloaded&&openShark&&window.BoxShark){
+  let openCross=crossLink;
+  try{openCross ||= !sharkLink&&!lumeLink&&Date.now()-Number(sessionStorage.getItem(crossKey))<900000;sessionStorage.removeItem(crossKey)}catch{}
+  if(!unloaded&&openCross&&window.BoxCruzagrama){
+   const url=new URL(location.href);url.searchParams.delete('jogo');history.replaceState(history.state,'',url);
+   document.getElementById('playCruzagrama')?.click();
+  }else if(!unloaded&&openShark&&window.BoxShark){
    const url=new URL(location.href);url.searchParams.delete('jogo');history.replaceState(history.state,'',url);
    document.getElementById('playShark')?.click();
   }else if(!unloaded&&openLume&&window.BoxLume){
