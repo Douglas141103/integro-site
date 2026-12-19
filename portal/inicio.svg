@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<defs>
+ <linearGradient id="roof" x2=".65" y2="1"><stop stop-color="#93ffee"/><stop offset=".5" stop-color="#18b995"/><stop offset="1" stop-color="#007357"/></linearGradient>
+ <linearGradient id="walls" x2=".26" y2="1"><stop stop-color="#f3b440"/><stop offset=".55" stop-color="#fff0a1"/><stop offset="1" stop-color="#f2b248"/></linearGradient>
+ <linearGradient id="door" x2=".4" y2="1"><stop stop-color="#163d71"/><stop offset="1" stop-color="#428bd8"/></linearGradient>
+</defs>
+<ellipse cx="32" cy="57" rx="23" ry="3" fill="#005640" opacity=".15"/>
+<rect x="41" y="10" width="10" height="18" rx="3" fill="#ff9853"/>
+<path fill="#ae641f" d="M9 28 32 10l23 18v22q0 7-7 7H16q-7 0-7-7z"/>
+<path fill="url(#walls)" d="M10 28 32 10l22 18v20q0 7-7 7H17q-7 0-7-7z"/>
+<path fill="#b57a2e" opacity=".6" d="M10 27 32 9l22 18v9L32 18 10 36z"/>
+<path fill="none" stroke="#004e41" stroke-width="10" stroke-linecap="round" d="M7 30 28 12q4-4 8 0l21 18"/>
+<path fill="none" stroke="url(#roof)" stroke-width="10" stroke-linecap="round" d="M7 28 28 10q4-4 8 0l21 18"/>
+<path fill="none" stroke="#c4ffed" opacity=".75" stroke-width="2.2" stroke-linecap="round" d="m6 25 21-18q5-4 10 0l14 12"/>
+<path fill="#fffbce" d="M20 55V42a12 12 0 0 1 24 0v13"/>
+<path fill="url(#door)" d="M23 56V42a9 9 0 0 1 18 0v14"/>
+<circle cx="36" cy="46" r="2.2" fill="#ffe178"/>
+</svg>

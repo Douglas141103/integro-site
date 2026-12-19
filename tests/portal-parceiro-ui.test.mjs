@@ -95,3 +95,40 @@ test('grade pages keep the selected assessment view through back navigation',asy
   assert.equal(w.location.search,'?area=avaliacoes&aba=grades');
   assert(d.querySelector('#avaliacoes.active'));
 });
+test('mobile partner drawer highlights lessons, keeps the active page, and avoids duplicated search destinations',t=>{
+  const {d}=page(t,'dashboard');
+  d.querySelector('[aria-controls="portal-shell-nav"]').click();
+  const drawer=d.querySelector('.portal-sidebar');
+  assert(drawer.open);
+  assert.equal(drawer.querySelector('.portal-nav a').pathname,'/aulas-online/');
+  assert(drawer.querySelector('.drawer-lessons img'));
+  assert(drawer.querySelector('[aria-current="page"] .p-home'));
+  for(const id of [0,1,2,3])assert(drawer.querySelector('.portal-nav .p-'+id));
+  drawer.querySelector('.portal-search-trigger').click();
+  assert(!drawer.open);
+  assert(d.querySelector('.portal-command-dialog').open);
+  assert.equal(d.querySelectorAll('.portal-command-result .p-1').length,2); // presence and terminal
+  assert.equal(d.querySelectorAll('.portal-command-result .drawer-thumb').length,1);
+});
+test('restricted drawer links mirror the dashboard cards only while authorized',async t=>{
+  const {d}=page(t,'dashboard');
+  for (const id of ['#boxManagementCard','a[href*="pesquisa-satisfacao/resultados"]']){
+    const card=d.querySelector('main '+id);
+    const count=()=>[...d.querySelectorAll('.portal-nav a')].filter(a=>a.href===card.href).length;
+    assert.equal(count(),0);
+    card.hidden=false;await tick();assert.equal(count(),1);
+    card.hidden=true;await tick();assert.equal(count(),0);
+  }
+});
+test('partner drawer opens a task, closes on mobile, and updates selected task and art',async t=>{
+  const {w,d}=page(t,'gestao-escolar','?area=painel-aluno');
+  await tick();
+  d.querySelector('[aria-controls="portal-shell-nav"]').click();
+  const task=d.querySelector('.portal-context-link .p-5');
+  assert(task);
+  task.click();await tick();
+  assert(!d.querySelector('.portal-sidebar').open);
+  assert.equal(w.location.search,'?area=painel-professor');
+  assert(d.querySelector('.portal-context-link[aria-pressed="true"] .p-5'));
+  assert.equal(d.activeElement,d.querySelector('.partner-banner h1'));
+});

@@ -60,6 +60,7 @@
   const family = page.startsWith('/portal-familia/');
   const teacher = page.startsWith('/portal-professor/');
   const home = family ? '/portal-familia/dashboard.html' : teacher ? '/portal-professor/dashboard.html' : '/portal/dashboard.html';
+  const partner = !!body.dataset.partner;
   const scope = family ? 'Portal da Família' : teacher ? 'Portal do Professor' : body.dataset.partner ? 'Portal do Parceiro' : 'Portal de Gestão';
   const mobile = matchMedia('(max-width: 900px)');
   let collapsed = false;
@@ -70,29 +71,68 @@
   const logo = create('img'); logo.src = '/logo-whatsapp.png'; logo.alt = ''; brand.append(logo, create('strong', '', 'INTEGRO'));
   const close = button('Fechar menu', 'close', 'portal-icon-button'); close.setAttribute('aria-label', 'Fechar menu');
   sideHead.append(brand, close); sidebar.append(sideHead, create('p', 'portal-scope', scope));
+  if (partner) {
+    logo.src = '/portal-familia/marca.webp';
+    const identity = create('span', 'drawer-brand');
+    identity.append(create('small', '', 'Instituto Integro'), create('strong', '', scope));
+    brand.replaceChildren(logo, identity);
+    sidebar.querySelector('.portal-scope').remove();
+  }
   const searchButton = button('Buscar no portal', 'search', 'portal-search-trigger');
   const shortcut = create('kbd', '', 'Ctrl K'); searchButton.append(shortcut); sidebar.append(searchButton);
   const nav = create('nav', 'portal-nav'); nav.setAttribute('aria-label', 'Áreas do portal'); sidebar.append(nav);
+  // Use the same artwork as the partner dashboard and its module menus.
+  const routeArt = { home:'home', school:0, book:2, money:3, scan:1, grid:'box' };
+  function artwork(glyph) {
+    const art = create('span', 'p-art p-' + routeArt[glyph]);
+    art.setAttribute('aria-hidden', 'true');
+    return art;
+  }
   const routes = [[home, 'Visão geral', 'home']];
   if (teacher) routes.push(['/portal-professor/planejador-ia.html', 'Planejador com IA', 'spark']);
   if (!family && !teacher) routes.push(
     ['/portal/gestao-escolar.html', 'Gestão escolar', 'school'], ['/portal/financeiro.html', 'Financeiro', 'money'],
     ['/portal/cursos.html', 'Cursos e turmas', 'book'], ['/portal/presenca-facial.html', 'Presença facial e NFC', 'scan']);
-  if (body.dataset.partner) routes.push(['/aulas-online/','Aulas online','book']);
+  if (partner) routes.unshift(['/aulas-online/','Aulas online','lessons']);
   if(page==='/portal/integro-box.html')routes.push(['/portal/integro-box.html','Gestão do Integro Box','grid']);
   const familyLinks = family ? [...main.querySelectorAll('.family-section-buttons a[data-family-tab]')] : [];
   for (const link of familyLinks) routes.push([link.href, link.querySelector('strong').textContent.trim(), 'arrow']);
   const commands = [];
   routes.forEach(([href, label, glyph]) => {
     const link = create('a', 'portal-nav-link'); link.href = href; link.append(icon(glyph), create('span', '', label));
+    if (partner && glyph === 'lessons') {
+      const image = create('img'); image.alt = ''; image.src = '/portal-familia/aulas.webp';
+      const action = create('span', 'drawer-action', 'Acessar');
+      action.setAttribute('aria-hidden','true'); action.append(icon('arrow'));
+      link.classList.add('drawer-lessons');
+      link.replaceChildren(create('strong','',label), action, image);
+      nav.append(link,create('p','portal-nav-caption','Menu principal'));
+    } else {
+      if (partner) link.replaceChild(artwork(glyph), link.firstChild);
+      nav.append(link);
+    }
     if (page === href) link.setAttribute('aria-current', 'page');
     const area = familyLinks.find(item => item.href === href);
     if (area) {
       link.dataset.familyPage = area.dataset.familyTab;
       link.replaceChild(area.querySelector('.family-nav-icon').cloneNode(true), link.firstChild);
     }
-    nav.append(link); commands.push({ label, group: 'Área', href, source: area });
+    commands.push({ label, group: 'Área', href, source: area, glyph });
   });
+  if (partner) {
+    // Mirror only cards the dashboard has already authorized for this profile.
+    for (const card of main.querySelectorAll('#boxManagementCard, .partner-group a[data-etelvina-survey][href*="resultados.html"]')) {
+      const shortcut = create('a','portal-nav-link');
+      shortcut.href = card.href;
+      shortcut.append(card.querySelector('.p-art').cloneNode(true), create('span','',card.querySelector('strong').textContent));
+      function syncCard() {
+        if (available(card)) { if (!shortcut.isConnected) nav.append(shortcut); }
+        else shortcut.remove();
+      }
+      new MutationObserver(syncCard).observe(card,{attributes:true,attributeFilter:['hidden','class','style']});
+      syncCard();
+    }
+  }
   const context = create('div', 'portal-context'); sidebar.append(context);
   const foot = create('div', 'portal-side-footer');
   const portals = create('a', 'portal-nav-link'); portals.href = '/portal-acessos.html'; portals.append(icon('grid'), create('span', '', 'Trocar de portal'));
@@ -153,15 +193,18 @@
     }
     if (command.source) {
       if (!available(command.source)) return;
-      command.source.click(); command.source.focus({ preventScroll: true });
+      command.source.click();
+      if (!command.source.closest("[data-partner-offstage]")) command.source.focus({ preventScroll: true });
       syncContext();
     } else location.assign(command.href);
   }
   function syncContext() {
     context.replaceChildren(); const list = localCommands(); if (!list.length) return;
-    context.append(create('p', 'portal-nav-caption', 'Nesta página'));
+    context.append(create('p', 'portal-nav-caption', partner ? 'Nesta área' : 'Nesta página'));
     list.forEach(command => {
       const node = button(command.label, 'arrow', 'portal-context-link');
+      const art = partner && command.source.querySelector('.p-art');
+      if (art) node.replaceChild(art.cloneNode(true),node.firstChild);
       node.setAttribute('aria-pressed', String(command.source.classList.contains('active')));
       node.addEventListener('click', () => go(command)); context.append(node);
     });
@@ -187,13 +230,19 @@
     count.textContent = matches.length ? `${matches.length} ${matches.length === 1 ? 'atalho disponível' : 'atalhos disponíveis'}` : 'Nenhum atalho encontrado. Tente outro termo.';
     matches.forEach(command => {
       const row = button(command.label, 'arrow', 'portal-command-result'); row.append(create('small', '', command.group));
+      if (partner) {
+        const art = command.glyph === 'lessons' ? create('img','drawer-thumb') :
+          command.glyph ? artwork(command.glyph) : (command.source || command.card)?.querySelector('.p-art')?.cloneNode(true);
+        if (command.glyph === 'lessons') { art.src='/portal-familia/aulas.webp'; art.alt=''; }
+        if (art) row.replaceChild(art,row.firstChild);
+      }
       row.addEventListener('click', () => { search.close(); go(command); }); results.append(row);
     });
   }
   function openSearch() {
     // Read existing visible links only; never index names, records or form values.
-    const links = [...document.querySelectorAll('.module-actions a, .quick-grid a')].filter(available).map(source => ({label: source.textContent.trim(), group: 'Atalho', href: source.href}));
-    searchable = [...commands, ...localCommands(), ...links].filter((value, index, all) => all.findIndex(other => other.label === value.label) === index);
+    const links = [...document.querySelectorAll('.module-actions a, .quick-grid a')].filter(available).map(source => ({label: (partner && source.querySelector('strong') || source).textContent.trim(), group: 'Atalho', href: source.href, card: source}));
+    searchable = [...commands, ...localCommands(), ...links.filter(link=>!partner || !commands.some(c=>new URL(c.href,location.href).href===link.href))].filter((value, index, all) => all.findIndex(other => other.label === value.label) === index);
     input.value = ''; renderSearch(); if (mobile.matches) setSidebar(false); search.showModal(); input.focus();
   }
   dismiss.addEventListener('click', () => search.close());
