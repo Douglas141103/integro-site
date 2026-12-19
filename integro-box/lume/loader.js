@@ -3,8 +3,8 @@
  const lobby=document.getElementById('lobby'),home=document.getElementById('brandHome');
  if(!lobby||!home||!window.BoxStorage||window.BoxLume)return;
  const card=document.createElement('article');card.className='card';
- card.innerHTML='<div class="card-body"><h3>Lume Dash</h3><p>Deslize por 18 labirintos, colete cristais e escape da serpente de rubi.</p><button id="playLume" class="btn">Jogar Lume</button></div>';
- const desc={en:'Dash through 18 mazes, collect crystals and escape the ruby serpent.',de:'Sause durch 18 Labyrinthe, sammle Kristalle und entkomme der Rubinschlange.'}[window.BoxI18n?.language];
+ card.innerHTML='<div class="card-body"><h3>Lume Dash</h3><p>Deslize por 60 labirintos, colete cristais e escape da serpente de rubi.</p><button id="playLume" class="btn">Jogar Lume</button></div>';
+ const desc={en:'Dash through 60 mazes, collect crystals and escape the ruby serpent.',de:'Sause durch 60 Labyrinthe, sammle Kristalle und entkomme der Rubinschlange.'}[window.BoxI18n?.language];
  if(desc)card.querySelector('p').textContent=desc;
  lobby.querySelector('.cards').prepend(card);
  const app=document.createElement('section');app.id='lumeApp';app.hidden=true;app.setAttribute('aria-label','Lume Dash');
@@ -19,7 +19,7 @@
    home.click();for(const id of ['lobby','play','posterView','footer'])document.getElementById(id)?.classList.add('hidden');
    previousOverflow=document.body.style.overflow;document.body.style.overflow='hidden';app.hidden=false;document.body.classList.add('lume-playing');
    frame=document.createElement('iframe');frame.title='Lume Dash';frame.allow='fullscreen';frame.allowFullscreen=true;
-   frame.style.cssText='width:100%;height:100%;border:0;display:block';frame.src='./lume/index.html?v=20261218-1';app.replaceChildren(frame);
+   frame.style.cssText='width:100%;height:100%;border:0;display:block';frame.src='./lume/index.html?v=20261218-60';app.replaceChildren(frame);
   }catch{exit();}finally{opening=false;}
  }
  function receive(event){if(event.origin===location.origin&&frame&&event.source===frame.contentWindow&&event.data?.type==='integro-lume-exit')exit();}

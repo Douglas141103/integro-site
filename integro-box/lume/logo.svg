@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 486 268">
+ <defs>
+  <linearGradient id="sun" x2="0" y2="1"><stop stop-color="#fff9a6"/><stop offset=".27" stop-color="#ffea32"/><stop offset=".53" stop-color="#ffd015"/><stop offset=".54" stop-color="#ffb514"/><stop offset="1" stop-color="#ff8707"/></linearGradient>
+  <linearGradient id="lagoon" x2="0" y2="1"><stop stop-color="#efffff"/><stop offset=".23" stop-color="#85ffe8"/><stop offset=".54" stop-color="#24f3dc"/><stop offset=".55" stop-color="#00e2c1"/><stop offset="1" stop-color="#04b8ca"/></linearGradient>
+  <path id="lume" d="M9 0H43V72H88L84 100H9ZM94 0H128V59Q128 76 144 76Q160 76 160 59V0H194V61Q194 103 144 103Q94 103 94 61ZM205 0H243L264 44L286 0H324V100H292V48L272 85H256L236 48V100H205ZM336 0H424L421 26H369V38H412V60H369V74H424L420 100H336Z"/>
+  <path id="dash" fill-rule="evenodd" d="M4 0H54Q109 0 109 50Q109 100 53 100H4ZM38 26V74H51Q74 74 74 50Q74 26 51 26ZM143 0H186L223 100H186L181 83H147L141 100H106ZM164 25L153 61H174ZM307 33Q293 23 271 23Q259 23 259 30Q259 35 279 38Q313 43 313 68Q313 103 266 103Q242 103 220 90L231 67Q248 78 269 78Q280 78 280 71Q280 66 260 63Q226 57 226 32Q226 -3 271 -3Q297 -3 317 9ZM324 0H358V36H392V0H426V100H392V63H358V100H324Z"/>
+  <path id="spark" d="M0 -21Q2 -3 17 0Q2 2 0 21Q-2 2 -17 0Q-2 -3 0 -21" fill="white"/>
+ </defs>
+ <g transform="translate(55 30) rotate(-3) skewX(-13)" stroke-linejoin="round">
+  <g stroke="#031425" stroke-width="20"><use href="#lume"/><use href="#lume" y="15"/><use href="#dash" y="112"/><use href="#dash" y="129"/></g>
+  <g stroke-width="4">
+    <use href="#lume" y="11" fill="#a44509" stroke="#a44509"/><use href="#lume" y="6" fill="#d85b02" stroke="#e06800"/><use href="#lume" fill="url(#sun)" stroke="#fff775"/>
+    <use href="#dash" y="125" fill="#004478" stroke="#004478"/><use href="#dash" y="119" fill="#008694" stroke="#008694"/><use href="#dash" y="112" fill="url(#lagoon)" stroke="#affff6"/>
+  </g>
+  <path d="M14 18V5H29M99 18V5H115M211 18V5H234M342 18V5H390M11 128V117H43M149 118H175M329 132V118H345" stroke="#fff" fill="none" stroke-width="5" stroke-linecap="round"/>
+  <use href="#spark" x="44" y="70"/><use href="#spark" x="409" y="3"/><use href="#spark" x="180" y="117"/><use href="#spark" x="391" y="179"/>
+ </g>
+</svg>

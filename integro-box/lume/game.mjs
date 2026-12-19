@@ -1,5 +1,5 @@
-import {Round,count} from './engine.mjs';
-import {Scene} from './art.mjs';
+import {Round,count,restore,perWorld,worldOf} from './engine.mjs?v=60a';
+import {Scene} from './art.mjs?v=60a';
 const $=s=>document.querySelector(s),canvas=$('#world'),scene=new Scene(canvas),modal=$('#modal');
 if(window===parent||!parent.BoxLume||!parent.BoxStorage){
  location.replace('../jogar.html?jogo=lume-dash');
@@ -7,16 +7,23 @@ if(window===parent||!parent.BoxLume||!parent.BoxStorage){
  const lang=parent.BoxI18n?.language||'pt';
  document.documentElement.lang=lang;
  const tr=(pt,en,de)=>lang==='en'?en:lang==='de'?de:pt;
- const zone=[tr('Ruínas de Jade','Jade Ruins','Jaderuinen'),tr('Gruta Violeta','Violet Grotto','Violette Grotte'),tr('Templo das Marés','Tidal Temple','Gezeitentempel')];
+ const zone=[tr('Ruínas de Jade','Jade Ruins','Jaderuinen'),tr('Gruta Violeta','Violet Grotto','Violette Grotte'),tr('Templo das Marés','Tidal Temple','Gezeitentempel'),
+   tr('Forja de Lava','Lava Forge','Lavaschmiede'),tr('Selva Esmeralda','Emerald Jungle','Smaragdwald'),
+   tr('Picos de Gelo','Ice Peaks','Eisgipfel'),tr('Vale das Rosas','Rose Valley','Rosental'),
+   tr('Céu de Ametista','Amethyst Sky','Amethysthimmel'),tr('Dunas de Ouro','Golden Dunes','Goldene Dünen'),
+   tr('Santuário do Sol','Sun Sanctuary','Sonnentempel')];
+ const hues=[0,92,28,199,-59,19,144,70,220,-15];
+ const worldName=i=>tr('Mundo','World','Welt')+' '+(i+1)+' / '+zone.length;
+ const icon=(id)=>'<svg aria-hidden="true"><use href="#'+id+'"/></svg>';
+ const closeText=tr('Fechar','Close','Schließen'),guideText=tr('Como jogar','How to play','Spielanleitung');
+ let page=0;
+ const pad=n=>String(n).padStart(2,'0');
  const phase=tr('Fase','Level','Level'),menu=tr('Menu inicial','Main menu','Hauptmenü'),again=tr('Tentar de novo','Try again','Erneut versuchen');
- const intro=tr('Deslize até a parede, siga os cristais e chegue ao portal antes da serpente.','Dash from wall to wall. Follow the crystals to the portal before the serpent catches you.','Gleite von Wand zu Wand. Folge den Kristallen zum Portal und entkomme der Schlange.');
+ const intro=tr('Siga a trilha de cristais, pegue as três estrelas e alcance o portal antes da serpente.','Follow the crystals, collect three stars and reach the portal before the serpent catches you.','Folge den Kristallen, sammle drei Sterne und erreiche das Portal vor der Schlange.');
  const train=tr('Treino','Practice','Übung'),levels=tr('Fases','Levels','Level'),best=tr('Recorde','Best time','Bestzeit');
  const label=n=>phase+' '+String(n).padStart(2,'0');
- let prefs={unlocked:1,chosen:1,times:{},sound:true};
- try{
-   const obj=JSON.parse(parent.BoxStorage.getItem('lume-dash-v1'));
-   if(obj&&obj.times&&Number.isInteger(obj.unlocked)&&obj.unlocked<=count&&obj.chosen>=1&&obj.chosen<=obj.unlocked)prefs={...prefs,...obj};
- }catch{}
+ let prefs=restore();
+ try{prefs=restore(JSON.parse(parent.BoxStorage.getItem('lume-dash-v1')))}catch{}
  function save(){try{parent.BoxStorage.setItem('lume-dash-v1',JSON.stringify(prefs))}catch{}}
  const time=n=>n.toLocaleString(lang,{minimumFractionDigits:1,maximumFractionDigits:1})+' s';
  let level=prefs.chosen,practice=false,r,state='home',sound,raf=0,prev=0,t=0,touch=null,delay=0;
@@ -46,39 +53,108 @@ if(window===parent||!parent.BoxLume||!parent.BoxStorage){
  function toggleSound(){prefs.sound=!prefs.sound;save();soundLabel();audio();beep(740)}
  function home(){
    state='home';modal.close();cancelAnimationFrame(raf);$('#hud').hidden=true;$('#menu').hidden=false;
-   $('#chapter').textContent=label(level)+' / '+count;
-   $('#zone').textContent=zone[Math.floor((level-1)/6)];
-   $('#summary').textContent=practice?tr('Explore sem a serpente. Os espinhos ainda machucam. Jogue no modo normal para liberar novas fases.','Explore without the serpent. Avoid thorns. Play in normal mode to unlock levels.','Übe ohne Schlange. Meide Dornen. Schalte Level im normalen Modus frei.'):intro;
-   $('#mode').textContent=practice?tr('✓ Treino','✓ Practice','✓ Übung'):train;
+   $('#chapter').textContent=label(level);
+   $('#zone').textContent=zone[worldOf(level)];
+   $('#total span').textContent=(Object.keys(prefs.times).length*3)+' / '+count*3;
+   $('#mode span').textContent=practice?'✓ '+train:train;
    $('#mode').setAttribute('aria-pressed',practice);
    $('#start span').textContent=practice?tr('Treinar','Practice','Üben'):tr('Jogar','Play','Spielen');
    $('#select span').textContent=levels;
-   $('#record').textContent=prefs.times[level]?best+' · '+time(prefs.times[level]):tr('Deslize na tela ou use as setas e WASD','Swipe or use arrow keys and WASD','Wischen oder Pfeiltasten und WASD nutzen');
+   $('#record').textContent=practice?tr('Sem serpente e sem salvar recordes','No serpent or saved records','Ohne Schlange und Bestzeiten'):
+     prefs.times[level]?best+' · '+time(prefs.times[level]):tr('Deslize na tela ou use as setas e WASD','Swipe or use the arrow keys or WASD','Wischen, Pfeiltasten oder WASD');
+   $('#guide').setAttribute('aria-label',guideText);
    soundLabel();
  }
  function button(name,fn,primary=false){
    const b=document.createElement('button');b.textContent=name;b.onclick=fn;
    if(primary)b.className='primary';return b;
  }
- function show(title,sub,body,actions,extra){
+ function newPanel(title,sub,style){
+   modal.className=style;
    const panel=$('#panel');panel.replaceChildren();
-   const add=(tag,txt)=>{const el=document.createElement(tag);el.textContent=txt;panel.append(el)};
-   add('small',sub);add('h2',title);if(extra)panel.append(extra);if(body)add('p',body);
-   actions.forEach(([name,fn],i)=>panel.append(button(name,fn,!i&&!extra?.classList.contains('levels'))));
-   if(!modal.open)modal.showModal();
-   panel.querySelector('.chosen,button.primary')?.focus({preventScroll:true});
+   const close=button('',()=>state==='paused'?resume():home());
+   close.className='icon close';close.innerHTML=icon('cross');close.setAttribute('aria-label',closeText);panel.append(close);
+   const kicker=document.createElement('small');kicker.textContent=sub;
+   const heading=document.createElement('h2');heading.id='dialogTitle';heading.textContent=title;
+   panel.append(kicker,heading);return panel;
  }
- function select(){
-   state='select';
-   const grid=document.createElement('div');grid.className='levels';
-   for(let i=1;i<=count;i++){
-     const b=button(i,()=>{level=i;prefs.chosen=i;save();home()});
-     b.disabled=i>prefs.unlocked;
-     if(b.disabled)b.innerHTML='<svg><use href="#lock"/></svg>';
-     b.setAttribute('aria-label',label(i));b.classList.toggle('passed',!!prefs.times[i]);
-     b.classList.toggle('chosen',i===level);grid.append(b);
+ function present(){
+   if(!modal.open)modal.showModal();
+   const focus=modal.querySelector('.chosen,.primary,.nav:not(:disabled)')||modal.querySelector('button');
+   focus?.focus({preventScroll:true});modal.scrollTop=0;
+ }
+ function show(title,sub,body,actions,extra){
+   const won=state==='result'&&r.done==='win';
+   const panel=newPanel(title,sub,won?'success':state==='paused'?'break':'loss');
+   if(extra)panel.append(extra);
+   else{
+     const stamp=document.createElement('div');stamp.className='stamp';stamp.innerHTML=icon(state==='paused'?'pause':'fail');
+     panel.prepend(stamp);
    }
-   show(levels,'Lume Dash',tr('Complete cada fase no modo normal para liberar a próxima.','Complete a level in normal mode to unlock the next.','Schließe ein Level im normalen Modus ab, um das nächste freizuschalten.'),[[tr('Voltar','Back','Zurück'),home]],grid);
+   const summary=document.createElement('p');summary.textContent=body;panel.append(summary);
+   if(!won){
+     const status=document.createElement('div');status.className='readout';
+     status.innerHTML=icon('gem')+r.gems+' / '+r.target+icon('time')+time(r.time);panel.append(status);
+   }
+   const controls=document.createElement('div');controls.className='actions';
+   actions.forEach(([name,fn],i)=>{
+     const b=button(name,fn,!i);
+     const sym=name===menu?'home':name===train?'train':name===again?'again':
+         i===0?'play':state==='paused'&&i===2?(prefs.sound?'volume':'mute'):'again';
+     b.insertAdjacentHTML('afterbegin',icon(sym));controls.append(b);
+   });
+   panel.append(controls);present();
+ }
+ function guide(){
+   state='guide';
+   const panel=newPanel(guideText,'Lume Dash','guide');
+   const tips=[
+    ['play',tr('Deslize em qualquer direção ou use as setas e WASD. Lume só para na parede.','Swipe or use the arrow keys or WASD. Lume stops at walls.','Wische oder nutze Pfeiltasten oder WASD. Lume hält an Wänden an.')],
+    ['gem',intro],
+    ['fail',tr('Evite espinhos vermelhos. O cristal azul congela a serpente por alguns segundos.','Avoid red thorns. Blue crystals briefly freeze the serpent.','Meide rote Dornen. Blaue Kristalle frieren die Schlange kurz ein.')],
+    ['train',tr('No treino, explore sem a serpente. Para liberar fases, jogue no modo normal.','Practice without the serpent. Play in normal mode to unlock levels.','Übe ohne Schlange. Schalte Level im normalen Modus frei.')]];
+   for(const [sym,txt] of tips){
+     const line=document.createElement('p');line.innerHTML=icon(sym);line.append(txt);panel.append(line);
+   }
+   panel.append(button(tr('Entendi','Got it','Verstanden'),home,true));present();
+ }
+ function select(i=worldOf(level)){
+   if(i<0||i>=zone.length)return;
+   page=i;state='select';
+   const panel=newPanel(zone[i],worldName(i),'atlas');
+   modal.style.setProperty('--angle',hues[i]+'deg');
+   const offset=i*perWorld;
+   const road=document.createElement('div');road.className='road';
+   road.innerHTML='<svg class="trail" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M16 32Q32 15 50 22T84 32C99 41 99 62 84 72Q66 89 50 82T16 72"/></svg>';
+   for(let j=0;j<perWorld;j++){
+     const n=offset+j+1,record=prefs.times[n];
+     const b=button('',()=>{level=n;prefs.chosen=n;save();home();$('#start').focus({preventScroll:true})});
+     b.disabled=n>prefs.unlocked;
+     b.className='node'+(record?' passed':'')+(n===level?' chosen':'');
+     b.style.left=[16,50,84,84,50,16][j]+'%';
+     b.style.top=[32,22,32,72,82,72][j]+'%';
+     b.setAttribute('aria-label',label(n)+(record?' · '+time(record):''));
+     b.innerHTML='<b>'+pad(n)+'</b>'+(record?'<em>★★★</em><span>'+time(record)+'</span>':b.disabled?icon('lock'):'');
+     road.append(b);
+   }
+   let x0=null;
+   road.onpointerdown=e=>{x0=e.clientX};
+   road.onpointerup=e=>{if(x0!==null&&Math.abs(x0-e.clientX)>54)select(i+Math.sign(x0-e.clientX));x0=null};
+   const pager=document.createElement('div');pager.className='pager';
+   for(const d of [-1,1]){
+     const bt=button('',()=>select(i+d));bt.className='icon nav';
+     bt.disabled=!zone[i+d];bt.innerHTML=icon('back');
+     bt.setAttribute('aria-label',d<0?tr('Mundo anterior','Previous world','Vorige Welt'):tr('Próximo mundo','Next world','Nächste Welt'));
+     pager.append(bt);
+     if(d===-1)for(let k=0;k<zone.length;k++){
+       const dot=button('',()=>select(k));dot.className='dot';dot.setAttribute('aria-label',worldName(k)+' '+zone[k]);
+       dot.setAttribute('aria-current',String(k===i));pager.append(dot);
+     }
+   }
+   const note=document.createElement('p');
+   note.textContent=offset>=prefs.unlocked?tr('Conclua a fase ','Complete level ','Schließe Level ')+offset+tr(' para abrir este mundo.',' to open this world.',' ab, um diese Welt zu öffnen.'):
+     tr('Selecione uma fase para jogar.','Choose a level to play.','Wähle ein Level.');
+   panel.append(road,pager,note);present();
  }
  function begin(){
    cancelAnimationFrame(raf);modal.close();audio();beep(520,.14,.05,0,790);
@@ -96,7 +172,7 @@ if(window===parent||!parent.BoxLume||!parent.BoxStorage){
        prefs.unlocked=Math.max(prefs.unlocked,Math.min(count,level+1));
        prefs.chosen=Math.min(count,level+1);save();
      }
-     const award=document.createElement('div');award.className='award';award.textContent='★'.repeat(r.stars);
+     const award=document.createElement('div');award.className='award';award.innerHTML=icon('star').repeat(r.stars);
      const last=level===count;
      const head=practice?tr('Treino concluído','Practice complete','Übung geschafft'):last?tr('Templos conquistados!','Temples conquered!','Alle Tempel geschafft!'):tr('Fase concluída!','Level complete!','Level geschafft!');
      const choices=[];
@@ -138,7 +214,9 @@ if(window===parent||!parent.BoxLume||!parent.BoxStorage){
  const keys={ArrowRight:0,ArrowDown:1,ArrowLeft:2,ArrowUp:3,d:0,s:1,a:2,w:3};
  addEventListener('keydown',e=>{
    if(e.ctrlKey||e.altKey||e.metaKey||e.repeat)return;
-   if(state==='play'){
+   if(state==='select'&&['ArrowLeft','ArrowRight'].includes(e.key)){
+     e.preventDefault();select(page+(e.key==='ArrowRight'?1:-1));
+   }else if(state==='play'){
      const d=keys[e.key]??keys[e.key.toLowerCase()];
      if(typeof d==='number'){e.preventDefault();r.input(d)}
      else if(['Escape','p','P',' '].includes(e.key)){e.preventDefault();pause()}
@@ -160,8 +238,13 @@ if(window===parent||!parent.BoxLume||!parent.BoxStorage){
  addEventListener('blur',pause);
  document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
  $('#pauseBtn').setAttribute('aria-label',tr('Pausar','Pause','Pause'));$('#pauseBtn').onclick=pause;
- $('#start').onclick=begin;$('#select').onclick=select;$('#mode').onclick=()=>{practice=!practice;home()};
+ $('#start').onclick=begin;$('#select').onclick=()=>select();$('#guide').onclick=guide;$('#mode').onclick=()=>{practice=!practice;home()};
  $('#exit').onclick=()=>parent.postMessage({type:'integro-lume-exit'},location.origin);
  $('#sound').onclick=toggleSound;
+ for(let n=0;n<28;n++){
+   const mote=document.createElement('i');
+   mote.style.cssText='left:'+((n*61.63)%100)+'%;top:'+((n*37.42)%100)+'%;animation-delay:-'+(n*.83)+'s';
+   $('.motes').append(mote);
+ }
  home();
 }

@@ -82,9 +82,9 @@ try {
   if(!unloaded)await script('./cristais/loader.js?v=20261204-i18n');
   if(!unloaded)await script('./damas/v1/loader.js');
   if(!unloaded)await script('./turbo/v2/loader.js');
-  if(!unloaded)await script('./lume/loader.js?v=20261218-1').catch(()=>console.warn('Lume Dash indisponível'));
+  if(!unloaded)await script('./lume/loader.js?v=20261218-60').catch(()=>console.warn('Lume Dash indisponível'));
   phase('Organizando seu catálogo…');
-  if(!unloaded)await script('./catalog.js?v=20261218-lume1');
+  if(!unloaded)await script('./catalog.js?v=20261218-lume60');
   if(!unloaded){gate.setAttribute('aria-busy','false');document.body.classList.remove('box-locked');gate.hidden=true;const {startIntGem}=await import('./intgem.js?v=20261118-ovo-loja-artes1');await startIntGem({user});void window.BoxMultiplayer?.resumeDeparture();}
   let openLume=lumeLink;
   try{openLume ||= Date.now()-Number(sessionStorage.getItem(lumeKey))<900000;sessionStorage.removeItem(lumeKey)}catch{}

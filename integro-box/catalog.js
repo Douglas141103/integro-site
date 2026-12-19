@@ -3,7 +3,7 @@
 const lobby=document.getElementById('lobby');
 if(!lobby||lobby.dataset.catalogReady)return;
 const games=[
- ['lume-dash','Lume Dash','#playLume','Aventura','Deslize por 18 labirintos, colete cristais e escape da serpente de rubi.'],
+ ['lume-dash','Lume Dash','#playLume','Aventura','Deslize por 60 labirintos, colete cristais e escape da serpente de rubi.'],
  ['cristais-mundo','A Aventura dos Cristais · O Mundo','#playCristais','Aventura','Dê a volta ao mundo com Lumi e festeje em Parintins. Encontre os três fragmentos de cada cidade e complete seu passaporte.'],
  ['turbo-3d','Turbo 3D · Grande Prêmio','#playTurbo','Corrida','Dispute 12 corridas ou explore a Cidade Costeira. Desça do carro, caminhe entre os moradores e encontre missões no mapa.'],
  ['damas-duelo','Damas 3D · Duelo das Rainhas','#playDamas','Desafios','Jogue contra o computador ou em dupla no mesmo aparelho. Capture na diagonal e transforme suas peças em rainhas.'],

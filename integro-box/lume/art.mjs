@@ -1,9 +1,16 @@
-import {point,random,key,dirs} from './engine.mjs';
+import {point,random,key,dirs,worldOf} from './engine.mjs?v=60a';
 const TAU=Math.PI*2;
 const palettes=[
  ['#031420','#0b3e46','#22736d','#55cf9c','#56f8dd','#258747','#94ec57'],
  ['#0a0922','#28204b','#574887','#b087eb','#9beeff','#4763ce','#ff97ce'],
- ['#071128','#172e59','#235888','#51b8d5','#8cffe1','#128d90','#67ebf3']
+ ['#071128','#172e59','#235888','#51b8d5','#8cffe1','#128d90','#67ebf3'],
+ ['#1e0e18','#592236','#943f35','#ff9449','#ffeb85','#cb512e','#ffdb5d'],
+ ['#071c1b','#1f4437','#558148','#aeed6e','#f4ffc1','#299346','#ccf77e'],
+ ['#071b30','#124159','#4587a1','#93d7ff','#f1ffff','#3871a9','#abfff9'],
+ ['#251124','#5b244e','#a24470','#fe8ca0','#ffed95','#cf5b91','#ffd4a3'],
+ ['#17112a','#3b2758','#664fa5','#8e9ffe','#4dfff0','#6958b1','#9effee'],
+ ['#1b161e','#583726','#986230','#fac85b','#fffcbe','#b77124','#fff181'],
+ ['#090e24','#25325b','#2a687b','#3be8cc','#ffd365','#977036','#ffda5d']
 ];
 let c,colors;
 function disk(x,y,r,fill,h=r){
@@ -151,7 +158,7 @@ export class Scene{
  }
  set(r){
    this.r=r;this.particles=[];this.tiles.clear();this.layer=null;this.x=1.25;this.y=1.35;
-   colors=palettes[Math.floor((r.level-1)/6)];
+   colors=palettes[worldOf(r.level)];
  }
  burst(p,kind){
    const color=kind==='star'?'#ffce2f':kind==='gem'?'#6affed':kind==='caught'||kind==='thorn'?'#ff4757':'#fff3a8';

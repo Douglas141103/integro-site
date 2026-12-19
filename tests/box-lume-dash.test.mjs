@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {Round,dirs,key,count} from '../integro-box/lume/engine.mjs';
+import {Round,dirs,key,count,restore,worldOf,perWorld} from '../integro-box/lume/engine.mjs';
 for(let l=1;l<=count;l++){
   for(const fps of [30,60,120]){
     const r=new Round(l);
@@ -31,3 +31,19 @@ for(let level=3;level<=count;level++){
  }
 }
 console.log('OK')
+assert.equal(count,60);
+assert.equal(perWorld,6);
+assert.equal(worldOf(19),3);
+assert.equal(worldOf(60),9);
+const times=Object.fromEntries(Array.from({length:18},(_,i)=>[i+1,i+4.1]));
+assert.deepEqual(restore({chosen:18,unlocked:18,times,sound:false}),{chosen:19,unlocked:19,times,sound:false});
+assert.equal(restore({chosen:18,unlocked:18,times:{17:8}}).chosen,18);
+assert.equal(restore({chosen:60,unlocked:60,times:{60:24}}).unlocked,60);
+assert.equal(restore(null).unlocked,1);
+const shapes=new Set();
+for(let level=1;level<=count;level++){
+ const r=new Round(level);
+ assert.equal(r.path.filter(p=>p.kind==='star').length,3);
+ shapes.add(r.path.map(p=>key(p.x,p.y)).join(';'));
+}
+assert.equal(shapes.size,count);

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#031521">
 <title>Lume Dash · Integro Box</title>
-<link rel="stylesheet" href="game.css">
+<link rel="stylesheet" href="game.css?v=60a">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -17,6 +17,15 @@
 <symbol id="play" viewBox="0 0 24 24"><path d="M6 4v16l14-8z" fill="currentColor"/></symbol>
 <symbol id="lock" viewBox="0 0 24 24"><path d="M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3"/></symbol>
 <symbol id="gem" viewBox="0 0 24 24"><path d="M2 9l4-5h12l4 5-10 12z" fill="#3ae5c0" stroke="#90fff1"/><path d="M3 9h18M9 5L7 9l5 11 5-11-2-4" stroke="white" stroke-width="1"/></symbol>
+<symbol id="star" viewBox="0 0 24 24"><path d="M12 1.6l3.2 6.6 7.3 1-5.3 5.2 1.3 7.1-6.5-3.4-6.5 3.4 1.3-7.1-5.3-5.2 7.3-1z" stroke="#fff08a" fill="#ffbf15" stroke-width="1.5"/></symbol>
+<symbol id="map" viewBox="0 0 24 24"><path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17m6 3V5" stroke="#85ffe7" fill="#0a7f85"/></symbol>
+<symbol id="train" viewBox="0 0 24 24"><path d="M19 4a10 10 0 1 0 2 11M16 9a5 5 0 1 0 1 4M12 12l8-8M22 2v4l-4 1V3z" stroke="#bafff0"/></symbol>
+<symbol id="help" viewBox="0 0 24 24"><path d="M7 8c0-7 11-7 11-.4 0 4.5-6 4-6 8M12 20h.1" stroke-width="3.4"/></symbol>
+<symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19" stroke-width="3"/></symbol>
+<symbol id="again" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 2 8M4 4v6h6"/></symbol>
+<symbol id="home" viewBox="0 0 24 24"><path d="M2 11L12 2l10 9M5 9v12h5v-7h4v7h5V9"/></symbol>
+<symbol id="time" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8.5"/><path d="M12 8v5l3 2M9 1h6"/></symbol>
+<symbol id="fail" viewBox="0 0 24 24"><path d="M3 10L2 4l7 3 3-5 3 5 7-3-1 6-3 8-6 4-6-4z" fill="#d62d4e" stroke="#ff887f"/><path d="M7 11l3 2m7-2-3 2" stroke="#fff180"/></symbol>
 </defs></svg>
 <canvas id="world" aria-label="Lume Dash"></canvas>
 <div id="hud" hidden>
@@ -26,19 +35,27 @@
  <div id="hint"></div>
 </div>
 <main id="menu">
- <header><button id="exit"><svg><use href="#back"/></svg>Integro Box</button><button id="sound" class="icon"><svg><use href="#volume"/></svg></button></header>
+ <img id="scenery" src="temple.webp" alt="" fetchpriority="high">
+ <div class="motes" aria-hidden="true"></div>
+ <header>
+  <button id="exit"><svg><use href="#back"/></svg>Integro Box</button>
+  <div id="total"><svg><use href="#star"/></svg><span></span></div>
+  <button class="icon" id="guide"><svg><use href="#help"/></svg></button>
+  <button id="sound" class="icon"><svg><use href="#volume"/></svg></button>
+ </header>
  <section id="landing">
- <img alt="Lume Dash" src="../assets/catalog-v1/lume-dash.webp" fetchpriority="high">
- <div class="copy">
- <small id="chapter"></small>
- <h1 id="zone"></h1>
- <p id="summary"></p>
- <button class="primary" id="start"><svg><use href="#play"/></svg><span></span></button>
- <div class="tools"><button id="select"><svg><use href="#grid"/></svg><span></span></button><button id="mode" aria-pressed="false"></button></div>
- <div class="record" id="record"></div>
- </div>
+  <h1><img src="logo.svg" alt="Lume Dash"></h1>
+  <div class="copy">
+   <div class="location"><svg><use href="#gem"/></svg><span id="zone"></span></div>
+   <button class="primary" id="start"><svg><use href="#play"/></svg><span></span><b id="chapter"></b></button>
+   <div class="tools">
+    <button id="select"><svg><use href="#map"/></svg><span></span></button>
+    <button id="mode" aria-pressed="false"><svg><use href="#train"/></svg><span></span></button>
+   </div>
+   <div id="record"></div>
+  </div>
  </section>
 </main>
-<dialog id="modal"><div id="panel"></div></dialog>
-<script type="module" src="game.mjs"></script>
+<dialog id="modal" aria-labelledby="dialogTitle"><div id="panel"></div></dialog>
+<script type="module" src="game.mjs?v=60a"></script>
 </body></html>
