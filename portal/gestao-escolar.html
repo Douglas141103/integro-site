@@ -9,7 +9,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./config.js"></script>
   <script defer id="schoolShiftStudentsScript" src="./gestao-escolar-turnos.js?v=20261218-online"></script>
-  <script defer src="./gestao-escolar.js?v=20261218-online"></script>
+  <script defer src="./gestao-escolar.js?v=p1-20261218-online"></script>
   <link rel="stylesheet" href="./gestao-diagnosticos.css">
   <script defer src="./vendor/qrcode-generator-1.4.4.js"></script>
   <script type="module" src="./family-access.mjs?v=20261019-1"></script>
@@ -593,29 +593,32 @@
   <link rel="apple-touch-icon" href="/assets/pwa/icon-192.png" />
   <link rel="stylesheet" href="/assets/portal-ui.css?v=20261008-ui2" />
   <link rel="stylesheet" href="/assets/gestao-layout.css?v=20261011-1" />
-  <script defer src="/assets/portal-ui.js?v=20261215"></script>
+  <script defer src="/assets/portal-ui.js?v=20261219-p1"></script>
+  <link rel="stylesheet" href="./parceiro.css?v=20261219-p1">
+  <script defer src="./parceiro.js?v=20261219-p1"></script>
 </head>
 
-<body data-portal-ui="workspace" data-portal-page="gestao">
-  <header class="topbar">
-    <div class="brand">
-      <img src="../logo-whatsapp.png" alt="INTEGRO" />
-      <div>
-        <small>PORTAL DO PARCEIRO</small>
-        <strong>Gestão Escolar</strong>
-      </div>
-    </div>
-
-    <div class="actions">
-      <span id="userBadge" class="pill">Carregando...</span>
-      <a class="pill" href="./dashboard.html">Voltar ao portal</a>
-      <button id="logoutBtn" class="btn-secondary" type="button">Sair</button>
-    </div>
+<body data-partner="gestao-escolar" data-portal-ui="workspace" data-portal-page="gestao">
+    <header class="family-bar">
+    <div class="family-brand"><img src="/portal-familia/marca.webp" alt="" width="48" height="48">
+      <div><span>INSTITUTO INTEGRO</span><h1>Portal do Parceiro</h1></div></div>
+    <button id="account-trigger" type="button" aria-label="Minha conta" aria-haspopup="dialog" aria-controls="family-account">
+      <span id="initials"><svg class="fi fi-user" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 21v-1a8 6 0 0 1 16 0v1M12 3a4 4 0 1 1 0 8 4 4 0 0 1 0-8Z"/></svg></span><span class="account-label">Minha conta</span><svg class="fi fi-down" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+    </button>
   </header>
+  <dialog id="family-account" aria-labelledby="account-title">
+    <form method="dialog"><button aria-label="Fechar" class="account-close"><svg class="fi fi-close" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></svg></button></form>
+    <h2 id="account-title">Minha conta</h2>
+    <strong id="userBadge">Carregando…</strong><p id="profile-role"></p>
+    <a href="/portal-acessos.html"><svg class="fi fi-switch" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h17l-4-4m5 12H4l4 4"/></svg>Trocar de portal</a>
+    <a href="/"><svg class="fi fi-back" aria-hidden="true" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Site principal</a>
+    <button id="logoutBtn" type="button"><svg class="fi fi-logout" aria-hidden="true" viewBox="0 0 24 24"><path d="M10 3H5q-2 0-2 2v14q0 2 2 2h5m-1-9h13m-5-5 5 5-5 5"/></svg>Sair da conta</button>
+  </dialog>
+
 
   <main class="wrap">
     <section class="hero">
-      <h1>Pessoas e gestão escolar</h1>
+      <h1>Gestão escolar</h1>
       <p>
         Use esta área para organizar a equipe, cadastrar alunos, criar vínculos pedagógicos e manter os dados da empresa que aparecerão em documentos, fichas, recibos e relatórios.
       </p>
@@ -646,7 +649,7 @@
     <section class="gestao-menu-card">
       <div class="section-title-block">
         <small>Acesso rápido</small>
-        <h2>O que deseja fazer?</h2>
+        <h2>Acesso rápido</h2>
         <p>Escolha uma área para abrir somente o que você precisa usar no momento.</p>
       </div>
 
@@ -1454,60 +1457,13 @@
       </div>
     </div>
   </main>
+<footer class="family-footer">
+    <a href="/" id="integroBackToSite">Site principal</a>
+    <div id="home-install-slot"></div>
+  </footer>
 
-  <script>
-    (function () {
-      function showGestaoPanel(panelId) {
-        const panels = document.querySelectorAll(".gestao-panel");
-        const buttons = document.querySelectorAll("[data-gestao-tab]");
 
-        panels.forEach(function (panel) {
-          panel.classList.toggle("active", panel.id === panelId);
-        });
 
-        buttons.forEach(function (button) {
-          button.classList.toggle("active", button.dataset.gestaoTab === panelId);
-        });
-
-        if (history.replaceState) {
-          history.replaceState(null, "", "#" + panelId);
-        }
-
-        const target = document.getElementById(panelId);
-
-        if (target) {
-          const top = target.getBoundingClientRect().top + window.scrollY - 110;
-          window.scrollTo({ top: top, behavior: "smooth" });
-        }
-      }
-
-      document.addEventListener("click", function (event) {
-        const button = event.target.closest("[data-gestao-tab]");
-        if (!button) return;
-        showGestaoPanel(button.dataset.gestaoTab);
-      });
-
-      window.addEventListener("DOMContentLoaded", function () {
-        const hash = (window.location.hash || "").replace("#", "");
-        const allowed = [
-          "painel-professor",
-          "painel-diagnosticos",
-          "painel-aluno",
-          "painel-vinculo",
-          "painel-professores",
-          "painel-alunos",
-          "painel-vinculos",
-          "painel-empresa",
-          "painel-uso-api",
-          "painel-pesquisa"
-        ];
-
-        setTimeout(function () {
-          showGestaoPanel(allowed.includes(hash) ? hash : "painel-professor");
-        }, 250);
-      });
-    })();
-  </script>
 
   <script src="/pwa-install.js?v=20261218-online"></script>
   <script type="module" src="./gestao-pesquisa-satisfacao.js?v=20260807"></script>

@@ -40,7 +40,12 @@ function safePostLoginTarget() {
     '/pesquisa-satisfacao/resultados.html',
     '/portal/dashboard.html',
     '/portal/intelligence.html',
-    '/portal/gestao-escolar.html'
+    '/portal/gestao-escolar.html',
+    '/portal/cursos.html',
+    '/portal/financeiro.html',
+    '/portal/presenca-facial.html',
+    '/portal/integro-box.html',
+    '/aulas-online/'
   ]);
 
   if (!requested || requested.startsWith('//')) return './dashboard.html';
@@ -50,7 +55,11 @@ function safePostLoginTarget() {
     if (target.origin !== window.location.origin || !allowed.has(target.pathname)) {
       return './dashboard.html';
     }
-    return `${target.pathname}${target.hash || ''}`;
+    const section = target.searchParams.get('area');
+    const query = /^[a-z0-9-]{1,60}$/.test(section || '') ? '?area=' + section : '';
+    const view = target.searchParams.get('aba');
+    const sub = section==='avaliacoes' && ['activities','new','grades'].includes(view) ? '&aba='+view : '';
+    return target.pathname + query + sub + (target.hash || '');
   } catch {
     return './dashboard.html';
   }

@@ -251,7 +251,7 @@ async function init() {
   state.user = authData?.user;
 
   if (!state.user) {
-    window.location.href = './index.html';
+    window.location.href = './index.html?next=' + encodeURIComponent(location.pathname + location.search + location.hash);
     return;
   }
 

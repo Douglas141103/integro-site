@@ -239,7 +239,7 @@ function switchTab(tabName) {
   if (tabName === 'terminal') state.mode = 'terminal';
   if (tabName === 'cadastro') state.mode = 'enrollment';
   if (!['terminal', 'cadastro'].includes(tabName) && state.cameraRunning) stopCamera();
-  history.replaceState(null, '', `#${tabName}`);
+  if (!document.body.dataset.partner) history.replaceState(null, '', `#${tabName}`);
 }
 
 async function requireAuthorizedSession() {
@@ -250,7 +250,7 @@ async function requireAuthorizedSession() {
   state.session = sessionData?.session || null;
 
   if (!state.session) {
-    window.location.href = './index.html';
+    window.location.href = './index.html?next=' + encodeURIComponent(location.pathname + location.search + location.hash);
     return false;
   }
 
@@ -1194,6 +1194,10 @@ async function toggleFullscreen() {
 }
 
 function bindEvents() {
+  document.addEventListener('partner-leave-terminal', () => {
+    nfc?.stop();
+    if (state.cameraRunning) stopCamera();
+  });
   document.querySelectorAll('.tab-button').forEach(button => {
     button.addEventListener('click', () => switchTab(button.dataset.tab));
   });

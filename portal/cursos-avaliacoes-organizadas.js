@@ -475,15 +475,15 @@
 
         <nav class="course-subnav" aria-label="Organização de atividades e notas">
           <button type="button" class="course-subnav-button" data-course-view="activities">
-            <strong>Atividades cadastradas</strong>
+            <svg aria-hidden="true" class="fi" viewBox="0 0 24 24"><path d="M4 5h16v15H4zM8 10h8m-8 5h5"/></svg><strong>Atividades</strong>
             <small>Consulte, edite ou exclua atividades existentes.</small>
           </button>
           <button type="button" class="course-subnav-button" data-course-view="new">
-            <strong>Nova atividade</strong>
+            <svg aria-hidden="true" class="fi" viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></svg><strong>Criar</strong>
             <small>Cadastre prova, trabalho, prática ou atividade.</small>
           </button>
           <button type="button" class="course-subnav-button active" data-course-view="grades">
-            <strong>Lançar notas</strong>
+            <svg aria-hidden="true" class="fi" viewBox="0 0 24 24"><path d="M5 3h14v18H5zM8 12l3 3 5-6"/></svg><strong>Notas</strong>
             <small>Escolha módulo e atividade antes de preencher as notas.</small>
           </button>
         </nav>
@@ -821,7 +821,12 @@
     renderGradeActivities();
   }
 
-  function switchView(view) {
+  function restoreView() {
+    const view = new URLSearchParams(location.search).get('aba');
+    switchView(['activities','new','grades'].includes(view)?view:'grades',false);
+  }
+  function switchView(view, navigate=true) {
+    if (navigate) document.dispatchEvent(new CustomEvent('partner-course-view',{detail:view}));
     state.activeView = view;
     document.querySelectorAll("[data-course-view]").forEach((button) => {
       button.classList.toggle("active", button.dataset.courseView === view && button.classList.contains("course-subnav-button"));
@@ -1056,10 +1061,11 @@
       addStyles();
       buildLayout();
       bindEvents();
+      document.addEventListener('partner-assessments',restoreView);
       clearAssessmentForm();
       await loadContext();
       await reloadData();
-      switchView("grades");
+      restoreView();
     } catch (error) {
       console.error(error);
       showMessage(error.message || "Erro ao organizar atividades e notas.", "error");

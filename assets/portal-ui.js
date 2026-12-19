@@ -60,7 +60,7 @@
   const family = page.startsWith('/portal-familia/');
   const teacher = page.startsWith('/portal-professor/');
   const home = family ? '/portal-familia/dashboard.html' : teacher ? '/portal-professor/dashboard.html' : '/portal/dashboard.html';
-  const scope = family ? 'Portal da Família' : teacher ? 'Portal do Professor' : 'Portal de Gestão';
+  const scope = family ? 'Portal da Família' : teacher ? 'Portal do Professor' : body.dataset.partner ? 'Portal do Parceiro' : 'Portal de Gestão';
   const mobile = matchMedia('(max-width: 900px)');
   let collapsed = false;
   try { collapsed = localStorage.getItem('integro:sidebar-collapsed') === 'true'; } catch {}
@@ -78,6 +78,7 @@
   if (!family && !teacher) routes.push(
     ['/portal/gestao-escolar.html', 'Gestão escolar', 'school'], ['/portal/financeiro.html', 'Financeiro', 'money'],
     ['/portal/cursos.html', 'Cursos e turmas', 'book'], ['/portal/presenca-facial.html', 'Presença facial e NFC', 'scan']);
+  if (body.dataset.partner) routes.push(['/aulas-online/','Aulas online','book']);
   if(page==='/portal/integro-box.html')routes.push(['/portal/integro-box.html','Gestão do Integro Box','grid']);
   const familyLinks = family ? [...main.querySelectorAll('.family-section-buttons a[data-family-tab]')] : [];
   for (const link of familyLinks) routes.push([link.href, link.querySelector('strong').textContent.trim(), 'arrow']);
@@ -132,6 +133,9 @@
     if (el.closest('[hidden], .hidden') || el.disabled) return false;
     // Check ancestors too: authorization can hide a whole group.
     for (let node = el; node && node !== body; node = node.parentElement) {
+      // The partner menu also supplies drawer links while a page replaces its grid.
+      // A hidden or disabled item must still pass the checks above.
+      if (node !== el && node.hasAttribute('data-partner-offstage')) continue;
       const style = getComputedStyle(node); if (style.display === 'none' || style.visibility === 'hidden') return false;
     }
     return true;

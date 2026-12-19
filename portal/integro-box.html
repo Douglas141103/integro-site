@@ -2,9 +2,26 @@
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Gestão do Integro Box | Instituto Integro</title>
 <link rel="stylesheet" href="/assets/portal-ui.css?v=20261008-ui2"><link rel="stylesheet" href="./integro-box.css?v=20261012-1">
-<script defer src="/assets/portal-ui.js?v=20261215"></script></head>
-<body data-portal-ui="workspace"><header class="topbar"><a class="brand" href="./dashboard.html"><img src="/logo-whatsapp.png" alt=""><span>INSTITUTO INTEGRO<strong>Gestão do Integro Box</strong></span></a><nav class="top-actions"><span id="managerName"></span><a href="./dashboard.html">Voltar ao portal</a><button id="logout" type="button">Sair</button></nav></header>
-<main class="box-management"><p class="eyebrow">APRENDER, BRINCAR, ACOMPANHAR</p><h1>Cada aventura, mais perto.</h1><p class="intro">Entenda como as famílias usam os jogos e acompanhe a participação no Integro Box.</p>
+<script defer src="/assets/portal-ui.js?v=20261219-p1"></script>  <link rel="stylesheet" href="./parceiro.css?v=20261219-p1">
+  <script defer src="./parceiro.js?v=20261219-p1"></script>
+</head>
+<body data-partner="integro-box" data-portal-ui="workspace">  <header class="family-bar">
+    <div class="family-brand"><img src="/portal-familia/marca.webp" alt="" width="48" height="48">
+      <div><span>INSTITUTO INTEGRO</span><h1>Portal do Parceiro</h1></div></div>
+    <button id="account-trigger" type="button" aria-label="Minha conta" aria-haspopup="dialog" aria-controls="family-account">
+      <span id="initials"><svg class="fi fi-user" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 21v-1a8 6 0 0 1 16 0v1M12 3a4 4 0 1 1 0 8 4 4 0 0 1 0-8Z"/></svg></span><span class="account-label">Minha conta</span><svg class="fi fi-down" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+    </button>
+  </header>
+  <dialog id="family-account" aria-labelledby="account-title">
+    <form method="dialog"><button aria-label="Fechar" class="account-close"><svg class="fi fi-close" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></svg></button></form>
+    <h2 id="account-title">Minha conta</h2>
+    <strong id="managerName">Carregando…</strong><p id="profile-role"></p>
+    <a href="/portal-acessos.html"><svg class="fi fi-switch" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h17l-4-4m5 12H4l4 4"/></svg>Trocar de portal</a>
+    <a href="/"><svg class="fi fi-back" aria-hidden="true" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Site principal</a>
+    <button id="logout" type="button"><svg class="fi fi-logout" aria-hidden="true" viewBox="0 0 24 24"><path d="M10 3H5q-2 0-2 2v14q0 2 2 2h5m-1-9h13m-5-5 5 5-5 5"/></svg>Sair da conta</button>
+  </dialog>
+
+<main class="box-management"><p class="eyebrow">APRENDER, BRINCAR, ACOMPANHAR</p><h1>Gestão do Integro Box</h1><p class="intro">Entenda como as famílias usam os jogos e acompanhe a participação no Integro Box.</p>
 <p id="feedback" role="status" aria-live="polite">Verificando seu acesso…</p><a id="loginLink" href="./index.html" hidden>Entrar no Portal de Gestão</a>
 <div id="management" hidden>
 <div class="scope-line"><span id="scope"></span><span id="updated"></span><button id="refresh" type="button">Atualizar agora ↻</button></div>
@@ -15,4 +32,9 @@
 <section class="panel"><p class="eyebrow">HISTÓRICO</p><h2>Sessões e jogos acessados</h2><p class="muted">Abra uma sessão para ver a sequência de jogos, salas e duração. Sessões sem novos sinais são consideradas desconectadas após 70 segundos.</p><div id="sessions"></div><div class="pagination"><button id="previous" type="button">← Anteriores</button><span id="pageInfo"></span><button id="next" type="button">Próximas →</button></div></section>
 <section class="panel"><p class="eyebrow">AVENTURAS EM GRUPO</p><h2>Salas multiplayer</h2><p class="muted">Até 100 salas recentes no recorte. Participantes e tempos respeitam os filtros e o alcance do seu acesso.</p><div id="rooms" class="room-grid"></div></section>
 <section class="panel"><h2>Supervisão do chat</h2><p>Até 100 mensagens recentes, revisadas pela IA, com denúncias e opção de ocultar. A IA pode cometer erros.</p><button id="chatReviewRefresh" type="button">Atualizar chat</button><p id="chatReviewStatus" role="status"></p><div id="chatReviewList"></div></section><aside class="method"><h2>Como interpretar os dados</h2><p id="trackingSince"></p><p>Os registros representam a conta da família, sem identificar qual criança está usando o aparelho. Tempo ativo é estimado por sinais a cada 30 segundos, com a página visível e interação nos últimos 2 minutos. Abas sobrepostas da mesma conta não somam tempo em dobro. Pausas, suspensão do aparelho e conexão interrompida podem reduzir o tempo medido.</p><p>Último login no portal é a última autenticação registrada. Uma sessão do Box começa a cada abertura ou recarga dos jogos; não equivale a um novo login. Não há histórico de jogos anterior à ativação deste acompanhamento. O chat permite à gestão consultar mensagens dos últimos 7 dias. Não coletamos senhas, localização, imagens ou teclas digitadas.</p></aside>
-</div></main><script src="./config.js"></script><script type="module" src="./integro-box.js?v=20261106-cartoon1"></script></body></html>
+</div></main>
+<footer class="family-footer">
+    <a href="/" id="integroBackToSite">Site principal</a>
+    <div id="home-install-slot"></div>
+  </footer>
+<script src="./config.js"></script><script type="module" src="./integro-box.js?v=p1-20261106-cartoon1"></script></body></html>

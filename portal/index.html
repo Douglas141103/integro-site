@@ -5,10 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Portal do Parceiro | INTEGRO</title>
   <meta name="robots" content="noindex,nofollow" />
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css" />
+  <link rel="preload" href="/portal-familia/aulas.webp" as="image">
   <!-- PWA INTEGRO -->
 <link rel="manifest" href="/manifest.webmanifest" />
 <meta name="theme-color" content="#004d3a" />
@@ -18,62 +15,47 @@
 <meta name="apple-mobile-web-app-title" content="INTEGRO" />
 <link rel="apple-touch-icon" href="/assets/pwa/icon-192.png" />
   <link rel="stylesheet" href="/assets/portal-ui.css?v=20261008-ui2" />
-  <script defer src="/assets/portal-ui.js?v=20261215"></script>
+  <script defer src="/assets/portal-ui.js?v=20261219-p1"></script>
+  <link rel="stylesheet" href="/portal-familia/familia.css?v=20261219-p1">
+  <link rel="stylesheet" href="./parceiro.css?v=20261219-p1">
+  <script defer src="./parceiro.js?v=20261219-p1"></script>
 </head>
-<body class="auth-body" data-portal-ui="login">
-  <main class="auth-shell">
-    <section class="auth-card">
-      <div class="brand-row">
-        <img src="../logo-whatsapp.png" alt="Ícone do INTEGRO" class="brand-mark" />
-        <div>
-          <div class="eyebrow">Portal do Parceiro</div>
-          <h1>INTEGRO</h1>
-          <p class="muted">Acesso restrito para escolas parceiras, coordenação e docentes autorizados.</p>
+
+<body data-partner="login" class="family-theme auth-body" data-portal-ui="login">
+  <main class="family-login">
+    <div class="login-art" aria-hidden="true">
+      <img src="/portal-familia/aulas.webp" alt="" width="750" height="563" fetchpriority="high">
+      <strong>Aulas online</strong>
+      <p>Acesse a agenda e as salas da sua escola.</p>
+    </div>
+    <section class="login-area">
+      <div class="family-brand"><img src="/portal-familia/marca.webp" alt="" width="48" height="48">
+      <div><span>INSTITUTO INTEGRO</span><h1>Portal do Parceiro</h1></div></div>
+      <p class="login-intro">Entre com sua conta da escola.</p>
+      <div id="config-warning" class="hidden feedback error">O acesso está indisponível. Tente novamente mais tarde.</div>
+      <form method="post" id="login-form">
+        <div class="login-modes" role="group" aria-label="O que deseja acessar?">
+          <button type="button" data-mode="portal" aria-pressed="true"><svg class="fi fi-user" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 21v-1a8 6 0 0 1 16 0v1M12 3a4 4 0 1 1 0 8 4 4 0 0 1 0-8Z"/></svg>Portal</button>
+          <button type="button" data-mode="aulas-online" aria-pressed="false"><svg class="fi fi-camera" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5h10q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V7q0-2 2-2ZM16 10l6-4v12l-6-4"/></svg>Aulas online</button>
         </div>
-      </div>
-
-      <div id="config-warning" class="warning hidden">
-        Falta configurar o arquivo <strong>config.js</strong> com a URL e a chave pública do Supabase.
-      </div>
-
-      <form method="post" id="login-form" class="form-stack">
-        <label>
-          <span>E-mail</span>
-          <input id="email" type="email" placeholder="parceiro@escola.com" required />
+        <label for="email">E-mail
+          <span class="input-box"><svg class="fi fi-mail" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h18v14H3ZM3 6l9 7 9-7"/></svg><input id="email" type="email" autocomplete="username" placeholder="nome@exemplo.com" required></span>
         </label>
-
-        <label>
-          <span>Senha</span>
-          <input id="password" type="password" placeholder="••••••••" required />
+        <label for="password">Senha
+          <span class="input-box"><svg class="fi fi-lock" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 10h14v11H5ZM8 10V7a4 4 0 1 1 8 0v3m-4 4v3"/></svg><input id="password" type="password" autocomplete="current-password" placeholder="Digite sua senha" required></span>
         </label>
-
-        <button id="login-button" type="submit" disabled class="btn btn-primary btn-block">Entrar no portal</button>
+        <button id="login-button" type="submit" disabled><span>Entrar no portal</span><svg class="fi fi-arrow" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
       </form>
-
-      <div class="auth-actions">
-        <button id="forgot-password" class="btn btn-light" type="button">Esqueci minha senha</button>
-      </div>
-
-      <p class="fine-print">O acesso é liberado apenas para usuários cadastrados pelo INTEGRO.</p>
-      <div id="auth-feedback" class="feedback"></div>
+      <div id="auth-feedback" class="feedback" role="status"></div>
+      <button id="forgot-password" type="button">Esqueci minha senha</button>
     </section>
-
-    <aside class="auth-panel">
-      <div class="panel-card">
-        <h2>O que a escola encontra aqui</h2>
-        <ul class="feature-list">
-          <li>Materiais pedagógicos exclusivos</li>
-          <li>Comunicados e cronograma do assessoramento</li>
-          <li>Relatórios e documentos por escola</li>
-          <li>Área organizada por perfil de acesso</li>
-        </ul>
-      </div>
-    </aside>
   </main>
-
+<footer class="family-footer">
+    <a href="/" id="integroBackToSite">Site principal</a>
+    <div id="home-install-slot"></div>
+  </footer>
   <script src="./config.js"></script>
-  <script type="module" src="./app.js?v=20261215ii"></script>
-  <!-- PWA INTEGRO -->
-<script src="/pwa-install.js?v=20261012-box4"></script>
+  <script type="module" src="./app.js?v=20261219-p1"></script>
+  <script src="/pwa-install.js?v=20261012-box4"></script>
 </body>
 </html>

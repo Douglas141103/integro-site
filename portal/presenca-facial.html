@@ -13,34 +13,37 @@
   <link rel="stylesheet" href="./presenca-facial.css?v=20261213-nfc1" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./config.js"></script>
-  <script type="module" src="./presenca-facial.js?v=20261213-nfc1"></script>
+  <script type="module" src="./presenca-facial.js?v=p1-20261213-nfc1"></script>
   <link rel="stylesheet" href="/assets/portal-ui.css?v=20261008-ui2" />
-  <script defer src="/assets/portal-ui.js?v=20261215"></script>
+  <script defer src="/assets/portal-ui.js?v=20261219-p1"></script>
+  <link rel="stylesheet" href="./parceiro.css?v=20261219-p1">
+  <script defer src="./parceiro.js?v=20261219-p1"></script>
 </head>
 
-<body data-portal-ui="workspace">
-  <header class="app-header">
-    <a class="brand" href="./dashboard.html" aria-label="Voltar ao Portal do Parceiro">
-      <img src="../logo-whatsapp.png" alt="Instituto Integro" />
-      <span>
-        <small>INSTITUTO INTEGRO</small>
-        <strong>Presença facial e NFC</strong>
-      </span>
-    </a>
-
-    <div class="header-actions">
-      <span id="connectionBadge" class="status-pill neutral">Preparando...</span>
-      <span id="userBadge" class="user-pill">Carregando usuário...</span>
-      <a class="button ghost compact" href="./dashboard.html">Portal</a>
-      <button id="logoutButton" class="button ghost compact" type="button">Sair</button>
-    </div>
+<body data-partner="presenca-facial" data-portal-ui="workspace">
+    <header class="family-bar">
+    <div class="family-brand"><img src="/portal-familia/marca.webp" alt="" width="48" height="48">
+      <div><span>INSTITUTO INTEGRO</span><h1>Portal do Parceiro</h1></div></div>
+    <button id="account-trigger" type="button" aria-label="Minha conta" aria-haspopup="dialog" aria-controls="family-account">
+      <span id="initials"><svg class="fi fi-user" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 21v-1a8 6 0 0 1 16 0v1M12 3a4 4 0 1 1 0 8 4 4 0 0 1 0-8Z"/></svg></span><span class="account-label">Minha conta</span><svg class="fi fi-down" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+    </button>
   </header>
+  <dialog id="family-account" aria-labelledby="account-title">
+    <form method="dialog"><button aria-label="Fechar" class="account-close"><svg class="fi fi-close" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></svg></button></form>
+    <h2 id="account-title">Minha conta</h2>
+    <strong id="userBadge">Carregando…</strong><p id="profile-role"></p>
+    <a href="/portal-acessos.html"><svg class="fi fi-switch" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h17l-4-4m5 12H4l4 4"/></svg>Trocar de portal</a>
+    <a href="/"><svg class="fi fi-back" aria-hidden="true" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Site principal</a>
+    <button id="logoutButton" type="button"><svg class="fi fi-logout" aria-hidden="true" viewBox="0 0 24 24"><path d="M10 3H5q-2 0-2 2v14q0 2 2 2h5m-1-9h13m-5-5 5 5-5 5"/></svg>Sair da conta</button>
+  </dialog>
+
 
   <main class="app-shell">
+    <div id="connectionBadge" class="status-pill neutral">Preparando...</div>
     <section class="intro-card">
       <div>
         <span class="eyebrow">FREQUÊNCIA ESCOLAR</span>
-        <h1>Presença facial e por cartão NFC</h1>
+        <h1>Presença e NFC</h1>
         <p>Use a câmera ou o leitor USB. Os dois métodos registram a presença na mesma chamada.</p>
       </div>
 
@@ -327,6 +330,11 @@
       </article>
     </section>
   </main>
+<footer class="family-footer">
+    <a href="/" id="integroBackToSite">Site principal</a>
+    <div id="home-install-slot"></div>
+  </footer>
+
 
   <canvas id="analysisCanvas" width="80" height="60" hidden></canvas>
   <canvas id="inferenceCanvas" width="640" height="480" hidden></canvas>

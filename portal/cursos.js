@@ -111,7 +111,7 @@
   async function loadContext() {
     const { data: userData, error: userError } = await client.auth.getUser();
     if (userError || !userData?.user) {
-      window.location.href = "./index.html";
+      window.location.href = './index.html?next=' + encodeURIComponent(location.pathname + location.search + location.hash);
       return;
     }
 

@@ -34,6 +34,12 @@
 
       if (!mainTab || !panel || !workspace) return false;
 
+      if (document.body.dataset.partner) {
+        if (new URLSearchParams(location.search).get('area') !== 'avaliacoes') return true;
+        document.querySelector('.course-subnav-button[data-course-view="activities"]')?.click();
+        return true;
+      }
+
       document.querySelectorAll(".tab").forEach((item) => item.classList.remove("active"));
       document.querySelectorAll(".panel").forEach((item) => item.classList.remove("active"));
 

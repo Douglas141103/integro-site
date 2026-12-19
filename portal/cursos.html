@@ -13,24 +13,28 @@
   <meta name="apple-mobile-web-app-title" content="INTEGRO" />
   <link rel="apple-touch-icon" href="/assets/pwa/icon-192.png" />
   <link rel="stylesheet" href="/assets/portal-ui.css?v=20261008-ui2" />
-  <script defer src="/assets/portal-ui.js?v=20261215"></script>
+  <script defer src="/assets/portal-ui.js?v=20261219-p1"></script>
+  <link rel="stylesheet" href="./parceiro.css?v=20261219-p1">
+  <script defer src="./parceiro.js?v=20261219-p1"></script>
 </head>
 
-<body data-portal-ui="workspace">
-  <header class="topbar">
-    <div class="brand">
-      <img src="../logo-whatsapp.png" alt="INTEGRO" onerror="this.style.display='none'" />
-      <div>
-        <span>PORTAL DO PARCEIRO</span>
-        <strong>Gestão de Cursos</strong>
-      </div>
-    </div>
-    <nav class="top-actions">
-      <span id="userBadge" class="pill">Carregando...</span>
-      <a class="btn ghost" href="./dashboard.html">Voltar ao portal</a>
-      <button id="logoutBtn" class="btn ghost" type="button">Sair</button>
-    </nav>
+<body data-partner="cursos" data-portal-ui="workspace">
+    <header class="family-bar">
+    <div class="family-brand"><img src="/portal-familia/marca.webp" alt="" width="48" height="48">
+      <div><span>INSTITUTO INTEGRO</span><h1>Portal do Parceiro</h1></div></div>
+    <button id="account-trigger" type="button" aria-label="Minha conta" aria-haspopup="dialog" aria-controls="family-account">
+      <span id="initials"><svg class="fi fi-user" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 21v-1a8 6 0 0 1 16 0v1M12 3a4 4 0 1 1 0 8 4 4 0 0 1 0-8Z"/></svg></span><span class="account-label">Minha conta</span><svg class="fi fi-down" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+    </button>
   </header>
+  <dialog id="family-account" aria-labelledby="account-title">
+    <form method="dialog"><button aria-label="Fechar" class="account-close"><svg class="fi fi-close" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></svg></button></form>
+    <h2 id="account-title">Minha conta</h2>
+    <strong id="userBadge">Carregando…</strong><p id="profile-role"></p>
+    <a href="/portal-acessos.html"><svg class="fi fi-switch" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h17l-4-4m5 12H4l4 4"/></svg>Trocar de portal</a>
+    <a href="/"><svg class="fi fi-back" aria-hidden="true" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Site principal</a>
+    <button id="logoutBtn" type="button"><svg class="fi fi-logout" aria-hidden="true" viewBox="0 0 24 24"><path d="M10 3H5q-2 0-2 2v14q0 2 2 2h5m-1-9h13m-5-5 5 5-5 5"/></svg>Sair da conta</button>
+  </dialog>
+
 
   <main class="page">
     <section class="hero">
@@ -219,14 +223,22 @@
       </div>
     </section>
   </main>
+<footer class="family-footer">
+    <a href="/" id="integroBackToSite">Site principal</a>
+    <div id="home-install-slot"></div>
+  </footer>
+
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./config.js"></script>
-  <script src="./cursos.js?v=20260624-modulo-cursos-v2"></script>
+  <script src="./cursos.js?v=p1-20260624-modulo-cursos-v2"></script>
   <script src="./cursos-modulos.js?v=20260624-modulos-materias-v1"></script>
   <script src="./cursos-admin.js?v=20260624-excluir-cursos-modulos-turmas-v1"></script>
   <script src="./cursos-modulos-fix.js?v=20260624-salvar-modulo-fix-v1"></script>
   <script src="./cursos-documentos.js?v=20260624-boletim-certificado-v3"></script>
+  <script defer id="coursesAssessmentsWorkspaceScript" src="./cursos-avaliacoes-organizadas.js?v=20261219-p1"></script>
+  <script defer id="coursesAssessmentReturnScript" src="./cursos-avaliacoes-retorno.js?v=20261219-p1"></script>
+  <script defer id="coursesAssessmentSaveFixScript" src="./cursos-avaliacoes-salvar-fix.js?v=20260711-vinculo-modulo-v2"></script>
   <script src="/pwa-install.js?v=20261012-box4"></script>
 </body>
 </html>
