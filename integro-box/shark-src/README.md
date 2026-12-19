@@ -1,6 +1,8 @@
 # Shark — Integro Box
 
-Free-swimming cartoon WebGL 2 game. Open the existing authenticated catalog and select Shark. No automatic game launch. The lightweight catalog loader imports the Three.js bundle only after selection.
+Free-swimming WebGL 2 game with automatic Canvas 2D projection when WebGL 2 is unavailable. Both views share the simulation, camera, inventory and save format. Select Shark from the authenticated catalog or use `jogar.html?jogo=shark` to request launch after authentication. The catalog loader imports the game only after selection.
+
+Menus are rendered by `menus.mjs` and styled by `../shark.css`. World lighting and reef batches live in `water.mjs`. Skin previews in `../assets/shark/skins.webp` are rendered from the game model. The Nunito variable font is distributed with its OFL license. Run `node --test ../../tests/shark*.mjs` to exercise the full set of game tests.
 
 - Ocean: 1,800 × 1,200 world meters, six geographically distinct regions, free vertical movement, landmarks, pearls, regional predators, discoverable destinations and sonar map.
 - Growth: 60 evolutions, strictly smaller prey, physical growth, XP carryover, automatic eating and five one-time missions.

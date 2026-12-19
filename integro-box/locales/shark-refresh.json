@@ -1,0 +1,110 @@
+{
+  "Mapa do oceano": [
+    "Ocean map",
+    "Meereskarte"
+  ],
+  "Jogo pausado": [
+    "Game paused",
+    "Spiel pausiert"
+  ],
+  "Mergulho interrompido": [
+    "Dive interrupted",
+    "Tauchgang unterbrochen"
+  ],
+  "Gaiolas": [
+    "Traps",
+    "Reusen"
+  ],
+  "Melhorias": [
+    "Upgrades",
+    "Upgrades"
+  ],
+  "Visuais": [
+    "Skins",
+    "Designs"
+  ],
+  "Procure o ✓ verde": [
+    "Look for the green ✓",
+    "Suche das grüne ✓"
+  ],
+  "Encoste em peixes de nível menor para comer. O ⚠ marca os predadores. Peixes do seu nível são neutros.": [
+    "Touch lower-level fish to eat them. The ⚠ marks predators. Fish at your level are neutral.",
+    "Berühre Fische niedrigerer Stufen, um sie zu fressen. ⚠ warnt vor Raubfischen. Fische deiner Stufe sind neutral."
+  ],
+  "Ganhe experiência": [
+    "Gain experience",
+    "Sammle Erfahrung"
+  ],
+  "Coma algas brilhantes em qualquer nível. Cada pérola dourada vale 8 moedas.": [
+    "Eat glowing algae at any level. Each golden pearl is worth 8 coins.",
+    "Leuchtende Algen kannst du auf jeder Stufe fressen. Jede goldene Perle ist 8 Münzen wert."
+  ],
+  "Nade e explore": [
+    "Swim and explore",
+    "Schwimmen und erkunden"
+  ],
+  "Arraste o controle ou use WASD e as setas. E sobe e Q desce. Arraste a água para olhar ao redor.": [
+    "Drag the stick or use WASD or the arrow keys. E goes up and Q goes down. Drag the water to look around.",
+    "Ziehe den Stick oder nutze WASD oder die Pfeiltasten. Mit E geht es hoch, mit Q runter. Ziehe am Wasser, um dich umzusehen."
+  ],
+  "Use o impulso": [
+    "Use your boost",
+    "Nutze den Schub"
+  ],
+  "Segure Impulso, Espaço ou Shift para acelerar. Solte para recuperar energia.": [
+    "Hold Boost, Space or Shift to speed up. Release to recover energy.",
+    "Halte Schub, Leertaste oder Umschalt gedrückt, um zu beschleunigen. Lass los, um Energie zu tanken."
+  ],
+  "Ajuste a câmera": [
+    "Adjust the camera",
+    "Kamera einstellen"
+  ],
+  "Use dois dedos, a roda do mouse ou os botões − e +. Toque no olho para nadar em primeira pessoa.": [
+    "Use two fingers, the mouse wheel or − and +. Tap the eye for a first-person view.",
+    "Nutze zwei Finger, das Mausrad oder − und +. Tippe auf das Auge für die Ich-Perspektive."
+  ],
+  "Proteja suas vidas": [
+    "Protect your lives",
+    "Schütze deine Leben"
+  ],
+  "Uma bolha bloqueia um ataque. Ao perder as três vidas, você mantém suas compras e seu nível, mas perde 25% do XP atual.": [
+    "A bubble blocks one attack. Losing all three lives costs you 25% of your current XP. You keep your items and level.",
+    "Eine Blase blockiert einen Angriff. Verlierst du alle drei Leben, behältst du Käufe und Stufe, verlierst aber 25 % deiner aktuellen EP."
+  ],
+  "Som ligado": [
+    "Sound on",
+    "Ton an"
+  ],
+  "Som desligado": [
+    "Sound off",
+    "Ton aus"
+  ],
+  "Você está aqui": [
+    "You are here",
+    "Du bist hier"
+  ],
+  "Jogar Shark ↗": [
+    "Play Shark ↗",
+    "Shark spielen ↗"
+  ],
+  "Menu inicial": [
+    "Main menu",
+    "Hauptmenü"
+  ],
+  "Marque um destino e siga a seta no oceano.": [
+    "Choose a destination and follow the arrow in the ocean.",
+    "Wähle ein Ziel und folge dem Pfeil im Meer."
+  ],
+  "As recompensas entram automaticamente no seu saldo.": [
+    "Rewards are added to your balance automatically.",
+    "Belohnungen werden automatisch gutgeschrieben."
+  ],
+  "Modo leve ativo · Arraste o controle para nadar.": [
+    "Lite mode · Drag the stick to swim.",
+    "Leichter Modus · Ziehe den Stick zum Schwimmen."
+  ],
+  "Pequeno hoje. Gigante amanhã.": [
+    "Small today. Giant tomorrow.",
+    "Heute klein. Morgen riesig."
+  ]
+}

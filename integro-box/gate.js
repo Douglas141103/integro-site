@@ -2,10 +2,13 @@ import {supabase,requireFamily} from './access.js?v=20261204-i18n';
 // Old game links must enter through the catalog before any game installer runs.
 const gameAnchors=new Set(['#interdance','#interdace','#gosnake','#interball','#fruitbox','#egggame','#fuitcort','#integrocraft','#blueworld','#blue-world','#shark','#tower','#descubra']);
 if(gameAnchors.has(location.hash))history.replaceState(history.state,'',location.pathname+location.search);
-// Preserve a request to open Lume through the existing sign-in redirect.
+// Keep only explicit game links across the sign-in redirect.
+const sharkLink=new URLSearchParams(location.search).get('jogo')==='shark';
+const sharkKey='box-shark-request';
+if(sharkLink){try{sessionStorage.setItem(sharkKey,String(Date.now()));sessionStorage.removeItem('box-lume-request')}catch{}}
 const lumeLink=new URLSearchParams(location.search).get('jogo')==='lume-dash';
 const lumeKey='box-lume-request';
-if(lumeLink){try{sessionStorage.setItem(lumeKey,String(Date.now()))}catch{}}
+if(lumeLink){try{sessionStorage.removeItem(sharkKey);sessionStorage.setItem(lumeKey,String(Date.now()))}catch{}}
 const message=document.getElementById('boxGateMessage');
 const gate=document.getElementById('boxGate');
 const phase=text=>{message.textContent=text;};
@@ -72,7 +75,7 @@ try {
   if(!unloaded)await script('./bounce-render.js?v=20261016-intgem1');
   if(!unloaded)await script('./bounce.js?v=20261016-intgem1');
   if(!unloaded){const {installRush}=await import('./rush.js?v=20261016-eggshop1');installRush();}
-  if(!unloaded){const {installShark}=await import('./shark-loader.js?v=20261021-economy1');installShark();}
+  if(!unloaded){const {installShark}=await import('./shark-loader.js?v=20261219-reef');installShark();}
   if(!unloaded){const {installTower}=await import('./tower-loader.js?v=20261022-tower2');installTower();}
   if(!unloaded){const {installDino}=await import('./dino/loader.mjs?v=20261204-i18n');installDino(supabase);}
   if(!unloaded){const {installEngole}=await import('./engole/loader.mjs?v=20261204-i18n');installEngole(supabase,user);}
@@ -88,7 +91,12 @@ try {
   if(!unloaded){gate.setAttribute('aria-busy','false');document.body.classList.remove('box-locked');gate.hidden=true;const {startIntGem}=await import('./intgem.js?v=20261118-ovo-loja-artes1');await startIntGem({user});void window.BoxMultiplayer?.resumeDeparture();}
   let openLume=lumeLink;
   try{openLume ||= Date.now()-Number(sessionStorage.getItem(lumeKey))<900000;sessionStorage.removeItem(lumeKey)}catch{}
-  if(!unloaded&&openLume&&window.BoxLume){
+  let openShark=sharkLink;
+  try{openShark ||= !lumeLink&&Date.now()-Number(sessionStorage.getItem(sharkKey))<900000;sessionStorage.removeItem(sharkKey)}catch{}
+  if(!unloaded&&openShark&&window.BoxShark){
+   const url=new URL(location.href);url.searchParams.delete('jogo');history.replaceState(history.state,'',url);
+   document.getElementById('playShark')?.click();
+  }else if(!unloaded&&openLume&&window.BoxLume){
    const url=new URL(location.href);url.searchParams.delete('jogo');history.replaceState(history.state,'',url);
    document.getElementById('playLume')?.click();
   }

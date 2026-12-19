@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 584 198">
+<defs>
+<linearGradient id="ice" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".42" stop-color="#f4ffff"/><stop offset=".44" stop-color="#9df9ff"/><stop offset=".91" stop-color="#40ddfb"/><stop offset="1" stop-color="#19abea"/></linearGradient>
+<path id="letters" fill-rule="evenodd" d="M116 55Q95 44 71 49Q26 54 27 90Q26 114 68 118Q84 122 74 130Q61 139 31 126L20 156Q55 169 88 155Q116 143 114 114Q112 95 78 91Q54 89 66 80Q76 74 106 85Z
+M128 43L165 38L161 79L190 76L194 32L231 30L221 140L184 142L187 108L158 111L155 146L119 151Z
+M228 139L272 28Q305 29 322 13Q309 40 340 139L302 138L298 122L268 122L262 138ZM277 96H295L289 61Z
+M345 29Q433 23 438 68Q439 90 419 103L440 149L399 145L383 108H378L376 142L339 139ZM380 60L379 83Q403 85 402 72Q403 60 380 60Z
+M451 40L488 46L485 84L523 51L561 59L507 103L546 166L500 157L482 119L479 155L442 150Z"/>
+</defs>
+<g transform="translate(12 0) skewX(-5)" stroke-linejoin="round">
+<use xlink:href="#letters" transform="translate(0 13)" stroke="#04234f" stroke-width="21" fill="#04234f"/>
+<use xlink:href="#letters" stroke="#04234f" stroke-width="21"/>
+<use xlink:href="#letters" transform="translate(0 8)" fill="#0973c9" stroke="#0973c9" stroke-width="5"/>
+<use xlink:href="#letters" fill="url(#ice)" stroke="#eaffff" stroke-width="4"/>
+<path d="M113 36Q131 34 132 15Q135 33 152 35Q135 38 133 56Q129 39 113 36M404 139Q424 136 426 116Q429 136 448 139Q429 142 426 161Q423 142 404 139" fill="#ffcf37" stroke="#fff6a9" stroke-width="3"/>
+</g></svg>
