@@ -72,7 +72,7 @@ const legacy=el('div','catalog-legacy');legacy.hidden=true;legacy.inert=true;leg
 lobby.replaceChildren(intro,recentSection,filters,titleRow,grid,empty,hero,el('p','catalog-note','Escolha uma aventura. Aprenda brincando.'),legacy);
 lobby.dataset.catalogReady='true';document.body.classList.add('catalog-enabled');syncFavorites();renderRecent();filter();
 const head=document.querySelector('body > header .head');
-if(head){const brand=head.querySelector('.brand-logo');if(brand){brand.src=asset('integro-box');brand.alt='Integro Box';brand.width=156;brand.height=104;}const home=head.querySelector('#brandHome');if(home)home.setAttribute('aria-label','Integro Box — menu de jogos');
+if(head){const brand=head.querySelector('.brand-logo');if(brand){brand.src='./assets/abertura/integro-box.webp';brand.alt='Integro Box';brand.width=156;brand.height=104;}const home=head.querySelector('#brandHome');if(home)home.setAttribute('aria-label','Integro Box — menu de jogos');
  if(!head.querySelector('.box-player')){const profile=el('div','catalog-local-profile','Meu espaço');profile.append(el('small','','Neste aparelho'));head.append(profile);}
  const account=el('dialog','catalog-dialog catalog-account');account.id='boxAccountDialog';account.setAttribute('aria-labelledby','boxAccountTitle');
  account.innerHTML='<form method="dialog"><button class="catalog-close" aria-label="Fechar conta">×</button></form><small class="catalog-kicker">SEU ESPAÇO</small><h2 id="boxAccountTitle">Conta e informações</h2><div class="catalog-account-profile"></div><div class="catalog-account-links"></div><details class="catalog-privacy"><summary>Privacidade e acompanhamento</summary></details>';

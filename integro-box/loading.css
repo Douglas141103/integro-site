@@ -1,15 +1,104 @@
-/* An indeterminate animation: the messages follow actual loading stages. */
-#boxGate{box-sizing:border-box;min-height:100dvh;padding:32px 22px;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;text-align:center;background:radial-gradient(ellipse at 50% 35%,#173c46 0,transparent 54%),#0c1729;color:#f4f8ff;font-family:Inter,system-ui,sans-serif}
-#boxGate .box-loader-art{position:relative;width:270px;height:210px;margin-bottom:20px;flex:none}
-.box-loader-logo{position:absolute;width:220px;height:150px;object-fit:contain;left:25px;top:32px;filter:drop-shadow(0 12px 18px #0005);animation:box-loader-float 2.6s ease-in-out infinite}
-.box-loader-orbit{position:absolute;inset:3px 32px;border:1px solid #92e2c32b;border-radius:50%;transform:rotate(-20deg)}
-.box-loader-orbit:before{content:'';position:absolute;width:11px;height:11px;top:21px;left:23px;border-radius:50%;background:#baed76;box-shadow:0 0 22px #baed7670}
-.box-loader-world{position:absolute;width:72px;height:48px;object-fit:contain;border:1px solid #b1ecda4a;border-radius:12px;background:#173a45;box-shadow:0 8px 16px #06152260;animation:box-loader-float 3.2s ease-in-out infinite}
-.world-egg{left:2px;bottom:9px;rotate:-12deg;animation-delay:-1s}.world-fruit{right:0;top:0;rotate:12deg;animation-delay:-2s}.box-loader-spark{position:absolute;color:#ffdf89;right:25px;bottom:10px;font-size:26px;animation:box-loader-glow 1.7s ease-in-out infinite}
-#boxGate h1{font-size:clamp(23px,5vw,30px);line-height:1.2;letter-spacing:-.6px;margin:0 0 12px}#boxGateMessage{font-size:14px;color:#c2d6e0;line-height:1.5;max-width:330px;margin:0 0 22px;min-height:21px}
-.box-loader-track{width:170px;height:5px;background:#2b4353;border-radius:6px;overflow:hidden}.box-loader-track i{display:block;width:50%;height:100%;border-radius:6px;background:linear-gradient(90deg,#70d9cb,#d5f08b);animation:box-loader-progress 1.4s ease-in-out infinite}
-#boxGate .box-loader-caption{font-size:11px;line-height:1.5;color:#8ca7ba;margin:13px 0 32px}#boxGate .box-loader-about{font-size:12px;color:#b6d9c4;text-decoration:none;padding:10px}#boxGate #boxRetry{padding:11px 20px;background:#cff29d;border-radius:12px;color:#23463d;font-weight:750;text-decoration:none;margin-bottom:10px}
-#boxGate[data-state=error] .box-loader-track,#boxGate[data-state=error] .box-loader-caption{display:none}#boxGate[data-state=error] *{animation:none!important}
-@keyframes box-loader-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}@keyframes box-loader-glow{0%,100%{opacity:.45;transform:scale(.8)}50%{opacity:1;transform:scale(1.12)}}@keyframes box-loader-progress{0%{transform:translateX(-110%)}100%{transform:translateX(210%)}}
-@media(prefers-reduced-motion:reduce){#boxGate *{animation:none!important}.box-loader-track i{width:100%;background:#82d8bf}}
-@media(max-height:450px) and (orientation:landscape){#boxGate{padding:16px}.box-loader-art{scale:.65;margin:-34px 0 -22px!important}#boxGate .box-loader-caption{margin:10px 0}#boxGate h1{font-size:22px}#boxGateMessage{margin-bottom:12px}}
+/* Integro Box — Ilhas no céu */
+@font-face{font-family:BoxArrival;src:url(./assets/shark/nunito.woff2) format('woff2');font-weight:200 1000;font-display:swap}
+body.box-locked{background:#041545}
+#boxGate[hidden],#boxGate [hidden]{display:none!important}
+#boxGate{
+ --completed:0%;--art:min(85vw,65dvh,565px);--sky:url(./assets/abertura/ilhas-vertical.webp);
+ position:fixed;inset:0;z-index:80000;isolation:isolate;display:flex;flex-direction:column;
+ box-sizing:border-box;min-height:0;height:100vh;height:100dvh;width:100%;margin:0;padding:0;
+ align-items:center;justify-content:center;overflow:hidden;text-align:center;color:white;
+ background:#05174c var(--sky) center center/100% 100% no-repeat;
+ font:800 16px/1.25 BoxArrival,system-ui,sans-serif;
+}
+#boxGate::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse at 50% 47%,#1265b84a 0,transparent 58%)}
+#boxGate .ib-core{position:relative;display:flex;align-items:center;flex-direction:column;justify-content:center;width:100%;transform:translateY(-4dvh)}
+#boxGate .ib-emblem{position:relative;isolation:isolate;width:var(--art);aspect-ratio:1.5;flex:none}
+#boxGate h1{position:relative;width:100%;height:100%;margin:0;font-size:clamp(32px,6vw,60px);line-height:1;animation:ib-reveal .68s cubic-bezier(.21,.95,.26,1.35) both}
+#boxGate .ib-logo{width:100%;height:auto;display:block;filter:drop-shadow(0 11px 12px #000e508f)}
+#boxGate h1::after{content:"";position:absolute;inset:0;pointer-events:none;
+ -webkit-mask:url(./assets/abertura/integro-box.webp) center/contain no-repeat;mask:url(./assets/abertura/integro-box.webp) center/contain no-repeat;
+ background:linear-gradient(110deg,transparent 41%,#fff9 47%,#fff3 49%,transparent 50%,#fff7 51%,transparent 55%) 115% 0/340% 100% no-repeat;
+ mix-blend-mode:screen;animation:ib-sheen 4.8s .5s infinite ease-in-out}
+#boxGate .ib-flight{position:absolute;inset:-1% 0 0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.ib-ship{filter:drop-shadow(0 0 7px #47cbff7a)}
+.ib-fire{transform-origin:-36px 0;animation:ib-burn .23s ease-in-out infinite alternate}
+.ib-beacon{position:absolute;width:114%;aspect-ratio:1;left:-7%;top:-39%;border-radius:50%;
+ background:repeating-conic-gradient(#8bffff20 0deg,transparent 8deg,transparent 19deg),radial-gradient(circle,#126cd3a3,#087abb44 42%,transparent 70%);
+ mask-image:radial-gradient(circle,#000 18%,transparent 70%);animation:ib-turn 44s linear infinite;z-index:-1}
+.ib-sky,.ib-dust{position:absolute;inset:0;pointer-events:none}
+.ib-sky{overflow:hidden}
+.ib-sky i,.ib-dust i{position:absolute;left:var(--x);top:var(--y);width:var(--s,4px);aspect-ratio:1;border-radius:50%;
+ background:#edffff;box-shadow:0 0 8px 2px #68fff7a8;animation:ib-twinkle var(--rate,2.6s) var(--lag,0s) infinite alternate ease-in-out}
+.ib-sky i:nth-child(1){--x:12%;--y:20%;--lag:-1s}
+.ib-sky i:nth-child(2){--x:78%;--y:18%;--rate:1.5s;--s:3px}
+.ib-sky i:nth-child(3){--x:93%;--y:34%;--lag:-1.6s;--s:3px}
+.ib-sky i:nth-child(4){--x:57%;--y:11%;--rate:2.2s;--s:2px}
+.ib-sky i:nth-child(5){--x:8%;--y:55%;--lag:-1.5s}
+.ib-sky i:nth-child(6){--x:86%;--y:55%;--rate:1.8s;--s:3px}
+.ib-sky i:nth-child(7){--x:30%;--y:74%;--lag:-2.2s;--s:3px}
+.ib-sky i:nth-child(8){--x:70%;--y:68%;--rate:3.1s}
+.ib-sky i:nth-child(9){--x:35%;--y:22%;--lag:-.3s;--s:2px}
+.ib-sky i:nth-child(10){--x:53%;--y:76%;--lag:-2s;--s:2px}
+.ib-dust{z-index:2}
+.ib-dust i{background:linear-gradient(#fffbd2,#ffcb3a);clip-path:polygon(50% 0,62% 37%,100% 50%,62% 63%,50% 100%,38% 63%,0 50%,38% 37%);animation-name:ib-glint}
+.ib-dust i:nth-child(1){--s:5.2%;--x:15%;--y:32%;--lag:-1.6s}
+.ib-dust i:nth-child(2){--s:2.5%;--x:21%;--y:26%;--lag:-1.25s}
+.ib-dust i:nth-child(3){--s:4.5%;--x:79%;--y:28%;--rate:1.9s}
+.ib-dust i:nth-child(4){--s:3%;--x:90%;--y:42%;--lag:-2s}
+.ib-dust i:nth-child(5){--s:4%;--x:96%;--y:82%;--lag:-2.5s}
+.ib-dust i:nth-child(6){--s:3.5%;--x:0%;--y:50%;--rate:1.7s}
+#boxGate .ib-status{width:min(76vw,405px);margin-top:clamp(15px,3.25dvh,35px);position:relative;z-index:3}
+#boxGate .ib-meter{position:relative;height:18px;width:100%;border-radius:99px;background:#070f38;box-shadow:0 4px 0 #020e33ab,inset 0 2px 5px #020820,0 0 19px #14e6ff30;border:2px solid #849ef2;padding:3px;box-sizing:border-box}
+.ib-fill{width:100%;height:100%;border-radius:inherit;overflow:hidden}
+.ib-fill span{height:100%;display:block;border-radius:inherit;width:var(--completed);transition:width .15s ease-out;
+ background:linear-gradient(#fff7,transparent 50%),repeating-linear-gradient(-60deg,transparent 0 10px,#fff2 10px 15px),linear-gradient(90deg,#00aaff,#0cfadd 60%,#fff37b);
+ background-size:100% 100%,34px 100%,100% 100%;animation:ib-flow 1.1s linear infinite}
+.ib-token{width:34px;height:34px;position:absolute;left:var(--completed);top:50%;transform:translate(-50%,-50%);transition:left .15s ease-out;filter:drop-shadow(0 0 6px #ffe56290);animation:ib-wiggle 1.65s ease-in-out infinite}
+.ib-label{display:flex;align-items:center;justify-content:space-between;gap:9px;margin-top:15px;text-shadow:0 2px 6px #051244,0 0 10px #00094a}
+#boxGateMessage{margin:0;text-align:left;font-size:clamp(14px,3.7vw,18px);line-height:1.35;letter-spacing:-.2px;color:#edf6ff;text-wrap:balance}
+#boxGate .ib-percent{font-variant-numeric:tabular-nums;color:#ffdc53;letter-spacing:-.4px;font-weight:1000;font-size:clamp(17px,4.1vw,21px);line-height:1.1}
+#boxGate .ib-about,#boxGate #boxRetry{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;min-height:42px;box-sizing:border-box;padding:10px 18px;border-radius:28px;line-height:1.25}
+#boxGate .ib-about{position:absolute;bottom:max(4dvh,calc(10px + env(safe-area-inset-bottom)));gap:8px;font-size:13px;color:#fff;border:1px solid #c5dbff70;background:#0d194bcf;box-shadow:0 4px 18px #06083452}
+#boxGate .ib-about svg{width:12px;height:12px}
+#boxGate .ib-about:hover{background:#183788}
+#boxGate #boxRetry{margin-top:17px;background:linear-gradient(#ffec7a,#ffc127);box-shadow:0 4px #be6415;color:#492710;font-weight:1000;padding-inline:27px}
+#boxGate[data-state="error"] .ib-meter,#boxGate[data-state="error"] .ib-percent,#boxGate[data-state="error"] .ib-flight{display:none}
+#boxGate[data-state="error"] .ib-status{padding:16px 18px 21px;border:1px solid #b5dfff60;border-radius:24px;background:#071948ee;margin-top:4px}
+#boxGate[data-state="error"] .ib-label{margin:0;justify-content:center}
+#boxGate[data-state="error"] #boxGateMessage{text-align:center;max-height:25dvh;overflow:auto;overflow-wrap:anywhere}
+#boxGate[data-state="error"] .ib-emblem{width:min(60vw,38dvh,330px)}
+#boxGate[data-state="error"] *{animation:none!important}
+#boxGate[data-state="ready"]{pointer-events:none;animation:ib-out .4s ease-in forwards}
+#boxGate[data-state="ready"] .ib-about{visibility:hidden}
+#boxGate[data-state="ready"] .ib-token,#boxGate[data-state="ready"] .ib-fill span{transition-duration:.15s}
+@keyframes ib-reveal{0%{opacity:0;transform:translateY(22px) scale(.62)}65%{opacity:1}100%{transform:none}}
+@keyframes ib-sheen{0%{background-position:115% 0}32%,100%{background-position:-15% 0}}
+@keyframes ib-burn{to{transform:scaleX(1.25)}}
+@keyframes ib-turn{to{transform:rotate(360deg)}}
+@keyframes ib-glint{0%,24%{opacity:.18;transform:scale(.4) rotate(-25deg)}75%,100%{opacity:1;transform:scale(1.1) rotate(13deg)}}
+@keyframes ib-twinkle{0%{opacity:.18;transform:translateY(5px) scale(.6)}100%{opacity:1;transform:translateY(-10px) scale(1.25)}}
+@keyframes ib-flow{to{background-position:0 0,34px 0,0 0}}
+@keyframes ib-wiggle{0%,100%{transform:translate(-50%,-50%) rotate(-12deg)}50%{transform:translate(-50%,-50%) rotate(13deg)}}
+@keyframes ib-out{0%,35%{opacity:1}100%{opacity:0}}
+@media(min-aspect-ratio:1/1){
+ #boxGate{--sky:url(./assets/abertura/ilhas.webp);--art:min(49vw,67dvh,585px)}
+ #boxGate .ib-status{width:min(43vw,410px)}
+}
+@media(max-width:375px){#boxGate .ib-status{width:81vw}.ib-label{gap:5px}}
+@media(max-height:510px) and (orientation:landscape){
+ #boxGate{--art:min(41vw,67dvh)}
+ #boxGate .ib-core{transform:translateY(-5dvh)}
+ #boxGate .ib-status{width:min(44vw,334px);margin-top:8px}
+ #boxGateMessage{font-size:14px}
+ #boxGate .ib-about{min-height:34px;padding:7px 13px;bottom:9px;font-size:12px}
+ #boxGate .ib-meter{height:15px;padding:2px}
+ .ib-token{width:27px;height:27px}
+ .ib-label{margin-top:10px}
+ #boxGate[data-state="error"] .ib-emblem{width:30dvh}
+ #boxGate[data-state="error"] .ib-status{width:min(78vw,440px);padding:10px 14px 14px}
+ #boxGate #boxRetry{margin-top:10px}
+}
+@media(prefers-reduced-motion:reduce){
+ #boxGate,#boxGate *,#boxGate *::after{animation:none!important;transition:none!important}
+ #boxGate .ib-flight{display:none}
+}

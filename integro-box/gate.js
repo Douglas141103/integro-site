@@ -23,10 +23,37 @@ try{
 }catch{}
 const message=document.getElementById('boxGateMessage');
 const gate=document.getElementById('boxGate');
-const phase=text=>{message.textContent=text;};
+const meter=gate.querySelector('.ib-meter'),percent=gate.querySelector('.ib-percent');
+const retry=document.getElementById('boxRetry');
+retry.href=location.pathname+location.search;
+let slowTimer;
+function watchConnection(){
+ clearTimeout(slowTimer);
+ retry.hidden=true;
+ slowTimer=setTimeout(()=>{if(!unloaded&&!gate.hidden)retry.hidden=false;},15000);
+}
+function progress(completed,total){
+ const value=Math.floor(100*completed/total);
+ meter.setAttribute('aria-valuenow',String(value));
+ gate.style.setProperty('--completed',value+'%');
+ percent.textContent=value+'%';
+ watchConnection();
+}
+function revealCatalog(){
+ clearTimeout(slowTimer);
+ retry.hidden=true;
+ message.textContent='Mundo pronto';
+ gate.dataset.state='ready';
+ gate.setAttribute('aria-busy','false');
+ document.body.classList.remove('box-locked');
+ gate.inert=true;
+ const hide=()=>{gate.hidden=true;};
+ if(!window.matchMedia||window.matchMedia('(prefers-reduced-motion: reduce)').matches)hide();
+ else setTimeout(hide,425);
+}
 let unloaded=false;
 function lock(){
- if(unloaded)return;unloaded=true;
+ if(unloaded)return;unloaded=true;clearTimeout(slowTimer);
  document.body.classList.add('box-locked');
  window.BoxEggHud?.stop();
  window.BoxIntGem?.stop();
@@ -58,53 +85,80 @@ function lock(){
 }
 function script(src){return new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=src;s.onload=resolve;s.onerror=()=>reject(new Error('Não foi possível carregar os jogos. Recarregue a página.'));document.body.append(s);});}
 try {
+ watchConnection();
  const user=await requireFamily();
  if(window.BoxI18n)await window.BoxI18n.ready;
  if(user){
   window.BoxStorage={getItem:k=>localStorage.getItem('box:'+user.id+':'+k),setItem:(k,v)=>localStorage.setItem('box:'+user.id+':'+k,v),removeItem:k=>localStorage.removeItem('box:'+user.id+':'+k)};
   window.BoxStorage.canPreviewCrystalStages = user.id === '17f975c7-065e-41ca-a959-47d916d77f78';
   supabase.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'||(session&&session.user.id!==user.id)||(!session&&event!=='INITIAL_SESSION'))lock();});
-  phase('Preparando os seus mundos…');
-  const {mountPlayerProfile}=await import('./player-profile.js?v=20261204-i18n');
-  mountPlayerProfile(user);
-  const {startPresence}=await import('./presence.js?v=20261031-catalogbots1');
-  if(!unloaded)startPresence(user);
-  await script('./classic-games.js?v=20261020-i18n1');
-  await script('./robot-core.js?v=20261017-robot1');
-  await script('./robot-game.js?v=20261017-robot1');
-  await script('./craft.js?v=20261105-craft-villages1');
-  if(unloaded)throw new Error('Sessão encerrada. Entre novamente.');
-  phase('Montando as aventuras 3D…');
-  await script('./egg.js?v=20261118-ovo-guardioes16');
-  await script('./fruit.js?v=20261016-fruit-compact1');
-  await script('./worlds.js?v=20261204-i18n');
-  phase('Conectando amigos e salas…');
-  await import('./multiplayer.js?v=20261103-original1');
-  if(!unloaded)await import('./chat.js?v=20261016-intgem1');
-  if(!unloaded)await import('./egg-cloud.js?v=20261116-egypt-music1');
-  if(!unloaded){const {mountEggHud}=await import('./egg-hud.mjs?v=20261114-hud1');window.BoxEggHud=mountEggHud();}
-  if(!unloaded){const {installGoSnake}=await import('./gosnake.js?v=20261013-snake1');installGoSnake();}
-  if(!unloaded){const {installInterDance}=await import('./interdance.js?v=20261119-interdance-sol1');installInterDance();}
-  if(!unloaded)await script('./bounce-core.js?v=20261014-bounce3');
-  if(!unloaded)await script('./bounce-render.js?v=20261016-intgem1');
-  if(!unloaded)await script('./bounce.js?v=20261016-intgem1');
-  if(!unloaded){const {installRush}=await import('./rush.js?v=20261016-eggshop1');installRush();}
-  if(!unloaded){const {installShark}=await import('./shark-loader.js?v=20261219-reef');installShark();}
-  if(!unloaded){const {installTower}=await import('./tower-loader.js?v=20261022-tower2');installTower();}
-  if(!unloaded){const {installDino}=await import('./dino/loader.mjs?v=20261204-i18n');installDino(supabase);}
-  if(!unloaded){const {installEngole}=await import('./engole/loader.mjs?v=20261204-i18n');installEngole(supabase,user);}
-  if(!unloaded){const {startUsage}=await import('./usage.js?v=20261105-engole1');startUsage();}
-  if(!unloaded){const {installDescubra}=await import('./descubra-loader.js?v=20261204-i18n');installDescubra();}
-  if(!unloaded)await script('./xadrez-loader.js?v=20261204-i18n');
-  if(!unloaded)await script('./cristais/loader.js?v=20261204-i18n');
-  if(!unloaded)await script('./damas/v1/loader.js');
-  if(!unloaded)await script('./turbo/v2/loader.js');
-  if(!unloaded)await script('./lume/loader.js?v=20261218-60').catch(()=>console.warn('Lume Dash indisponível'));
-  if(!unloaded)await script('./cruzagrama/loader.js?v=20261219-cross').catch(()=>console.warn('Cruzagrama indisponível'));
-  if(!unloaded)await script('./acertei/loader.js?v=20261219-guess').catch(()=>console.warn('Acertei ou Chutei? indisponível'));
-  phase('Organizando seu catálogo…');
-  if(!unloaded)await script('./catalog.js?v=20261219-guess');
-  if(!unloaded){gate.setAttribute('aria-busy','false');document.body.classList.remove('box-locked');gate.hidden=true;const {startIntGem}=await import('./intgem.js?v=20261118-ovo-loja-artes1');await startIntGem({user});void window.BoxMultiplayer?.resumeDeparture();}
+  // Progress counts resolved startup steps, not elapsed time or downloaded bytes.
+  // Keep the original order: several installers use globals provided by earlier ones.
+  const stages=[
+   ['Preparando os seus mundos…',[
+    async()=>{const {mountPlayerProfile}=await import('./player-profile.js?v=20261204-i18n');if(!unloaded)mountPlayerProfile(user);},
+    async()=>{const {startPresence}=await import('./presence.js?v=20261031-catalogbots1');if(!unloaded)startPresence(user);},
+    async()=>{await script('./classic-games.js?v=20261020-i18n1');},
+    async()=>{await script('./robot-core.js?v=20261017-robot1');},
+    async()=>{await script('./robot-game.js?v=20261017-robot1');},
+    async()=>{await script('./craft.js?v=20261105-craft-villages1');}
+   ]],
+   ['Montando as aventuras 3D…',[
+    async()=>{await script('./egg.js?v=20261118-ovo-guardioes16');},
+    async()=>{await script('./fruit.js?v=20261016-fruit-compact1');},
+    async()=>{await script('./worlds.js?v=20261204-i18n');}
+   ]],
+   ['Conectando amigos e salas…',[
+    async()=>{await import('./multiplayer.js?v=20261103-original1');},
+    async()=>{await import('./chat.js?v=20261016-intgem1');},
+    async()=>{await import('./egg-cloud.js?v=20261116-egypt-music1');},
+    async()=>{const {mountEggHud}=await import('./egg-hud.mjs?v=20261114-hud1');if(!unloaded)window.BoxEggHud=mountEggHud();}
+   ]],
+   ['Carregando Integro Box',[
+    async()=>{const {installGoSnake}=await import('./gosnake.js?v=20261013-snake1');if(!unloaded)installGoSnake();},
+    async()=>{const {installInterDance}=await import('./interdance.js?v=20261119-interdance-sol1');if(!unloaded)installInterDance();},
+    async()=>{await script('./bounce-core.js?v=20261014-bounce3');},
+    async()=>{await script('./bounce-render.js?v=20261016-intgem1');},
+    async()=>{await script('./bounce.js?v=20261016-intgem1');},
+    async()=>{const {installRush}=await import('./rush.js?v=20261016-eggshop1');if(!unloaded)installRush();},
+    async()=>{const {installShark}=await import('./shark-loader.js?v=20261219-reef');if(!unloaded)installShark();},
+    async()=>{const {installTower}=await import('./tower-loader.js?v=20261022-tower2');if(!unloaded)installTower();},
+    async()=>{const {installDino}=await import('./dino/loader.mjs?v=20261204-i18n');if(!unloaded)installDino(supabase);},
+    async()=>{const {installEngole}=await import('./engole/loader.mjs?v=20261204-i18n');if(!unloaded)installEngole(supabase,user);},
+    async()=>{const {startUsage}=await import('./usage.js?v=20261105-engole1');if(!unloaded)startUsage();},
+    async()=>{const {installDescubra}=await import('./descubra-loader.js?v=20261204-i18n');if(!unloaded)installDescubra();},
+    async()=>{await script('./xadrez-loader.js?v=20261204-i18n');},
+    async()=>{await script('./cristais/loader.js?v=20261204-i18n');},
+    async()=>{await script('./damas/v1/loader.js');},
+    async()=>{await script('./turbo/v2/loader.js');},
+    async()=>{await script('./lume/loader.js?v=20261218-60').catch(()=>console.warn('Lume Dash indisponível'));},
+    async()=>{await script('./cruzagrama/loader.js?v=20261219-cross').catch(()=>console.warn('Cruzagrama indisponível'));},
+    async()=>{await script('./acertei/loader.js?v=20261219-guess').catch(()=>console.warn('Acertei ou Chutei? indisponível'));}
+   ]],
+   ['Organizando seu catálogo…',[
+    async()=>{await script('./catalog.js?v=20261219-aurora');}
+   ]],
+  ];
+  let completed=1; // Access, including the language preference.
+  const total=completed+stages.reduce((sum,[,tasks])=>sum+tasks.length,0);
+  progress(completed,total);
+  for(const [label,tasks] of stages){
+   if(unloaded)break;
+   message.textContent=label;
+   for(const task of tasks){
+    if(unloaded)break;
+    await task();
+    if(!unloaded)progress(++completed,total);
+   }
+  }
+  if(!unloaded){
+   revealCatalog();
+   try{
+    const {startIntGem}=await import('./intgem.js?v=20261118-ovo-loja-artes1');
+    if(!unloaded)await startIntGem({user});
+   }catch(error){console.warn('IntGem indisponível',error);}
+   if(!unloaded)void window.BoxMultiplayer?.resumeDeparture();
+  }
   let openLume=lumeLink;
   try{openLume ||= Date.now()-Number(sessionStorage.getItem(lumeKey))<900000;sessionStorage.removeItem(lumeKey)}catch{}
   let openShark=sharkLink;
@@ -129,4 +183,14 @@ try {
   document.getElementById('boxLogout').onclick=async()=>{await window.BoxEggCloud?.flush();await window.BoxUsage?.stop();
  window.BoxMultiplayer?.disconnect();await supabase.auth.signOut();lock();};
  }
-} catch(error){gate.dataset.state='error';gate.setAttribute('aria-busy','false');message.textContent=error.message||'Não foi possível verificar o acesso. Tente novamente.';document.getElementById('boxRetry').hidden=false;}
+} catch(error){
+ clearTimeout(slowTimer);
+ if(gate.dataset.state==='ready')console.error('Integro Box',error);
+ else if(!unloaded){
+  gate.dataset.state='error';
+  gate.setAttribute('aria-busy','false');
+  message.textContent=(error instanceof TypeError||!error?.message)
+    ? 'Não foi possível verificar o acesso. Tente novamente.' : error.message;
+  retry.hidden=false;
+ }
+}
