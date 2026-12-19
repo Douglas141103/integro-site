@@ -79,11 +79,18 @@
     ['/portal/gestao-escolar.html', 'Gestão escolar', 'school'], ['/portal/financeiro.html', 'Financeiro', 'money'],
     ['/portal/cursos.html', 'Cursos e turmas', 'book'], ['/portal/presenca-facial.html', 'Presença facial e NFC', 'scan']);
   if(page==='/portal/integro-box.html')routes.push(['/portal/integro-box.html','Gestão do Integro Box','grid']);
+  const familyLinks = family ? [...main.querySelectorAll('.family-section-buttons a[data-family-tab]')] : [];
+  for (const link of familyLinks) routes.push([link.href, link.querySelector('strong').textContent.trim(), 'arrow']);
   const commands = [];
   routes.forEach(([href, label, glyph]) => {
     const link = create('a', 'portal-nav-link'); link.href = href; link.append(icon(glyph), create('span', '', label));
     if (page === href) link.setAttribute('aria-current', 'page');
-    nav.append(link); commands.push({ label, group: 'Área', href });
+    const area = familyLinks.find(item => item.href === href);
+    if (area) {
+      link.dataset.familyPage = area.dataset.familyTab;
+      link.replaceChild(area.querySelector('.family-nav-icon').cloneNode(true), link.firstChild);
+    }
+    nav.append(link); commands.push({ label, group: 'Área', href, source: area });
   });
   const context = create('div', 'portal-context'); sidebar.append(context);
   const foot = create('div', 'portal-side-footer');
@@ -120,7 +127,7 @@
   mobile.addEventListener('change', () => setSidebar(!mobile.matches && !collapsed));
   setSidebar(!mobile.matches && !collapsed);
 
-  const sourceSelector = '.gestao-buttons [data-gestao-tab], .family-section-buttons [data-family-tab], .action-menu [data-section-target], .tabs [data-tab], .tab-bar [data-tab]';
+  const sourceSelector = '.gestao-buttons [data-gestao-tab], .family-section-buttons button[data-family-tab], .action-menu [data-section-target], .tabs [data-tab], .tab-bar [data-tab]';
   function available(el) {
     if (el.closest('[hidden], .hidden') || el.disabled) return false;
     // Check ancestors too: authorization can hide a whole group.
@@ -136,6 +143,10 @@
   }
   function go(command) {
     if (mobile.matches) setSidebar(false);
+    if (familyLinks.includes(command.source)) {
+      command.source.click();
+      return;
+    }
     if (command.source) {
       if (!available(command.source)) return;
       command.source.click(); command.source.focus({ preventScroll: true });

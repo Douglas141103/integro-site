@@ -131,7 +131,7 @@ async function requireSession() {
   const session = data.session;
 
   if (!session) {
-    window.location.href = './index.html' + window.location.hash;
+    window.location.href = './index.html' + familyPageSuffix();
     return null;
   }
 
@@ -247,44 +247,59 @@ async function createSignedUrl(filePath, options = {}) {
   return data.signedUrl;
 }
 
+function materialStatus(student) {
+  return (message,type) => {
+    if (state.selectedStudent !== student) return;
+    const box = document.getElementById('file-feedback');
+    box.textContent = message;
+    box.className = 'feedback '+(type || '');
+  };
+}
+
 async function openMaterial(filePath) {
+  const student = state.selectedStudent;
+  const fileFeedback = materialStatus(student);
   try {
-    setFeedback('Gerando link seguro do arquivo...', 'success');
+    fileFeedback('Gerando link seguro do arquivo...', 'success');
 
     const signedUrl = await createSignedUrl(filePath);
 
+    if (student !== state.selectedStudent) return;
     window.open(signedUrl, '_blank', 'noopener');
 
-    setFeedback('');
+    fileFeedback('');
   } catch (error) {
-    setFeedback(error.message || 'Não foi possível abrir o material.', 'error');
+    fileFeedback(error.message || 'Não foi possível abrir o material.', 'error');
   }
 }
 
 async function downloadMaterial(filePath, button) {
   if (button.disabled) return;
-  const originalLabel = button.textContent;
+  const originalLabel = button.innerHTML;
   button.disabled = true;
-  button.textContent = 'Preparando...';
+  button.textContent = 'Aguarde';
   button.setAttribute('aria-busy', 'true');
 
+  const student = state.selectedStudent;
+  const fileFeedback = materialStatus(student);
   try {
-    setFeedback('Preparando o download do material...', 'success');
+    fileFeedback('Preparando o download do material...', 'success');
     const fileName = String(filePath).split('/').pop().replace(/^\d{13}-/, '') || 'material';
     // Storage sends Content-Disposition: attachment, including for cross-origin PDFs.
     const signedUrl = await createSignedUrl(filePath, { download: fileName });
+    if (student !== state.selectedStudent) return;
     const link = document.createElement('a');
     link.href = signedUrl;
     link.download = fileName;
     document.body.appendChild(link);
     link.click();
     link.remove();
-    setFeedback('Download solicitado. Confira os downloads do seu navegador.', 'success');
+    fileFeedback('Download solicitado. Confira os downloads do seu navegador.', 'success');
   } catch (error) {
-    setFeedback(error.message || 'Não foi possível baixar o material. Tente novamente.', 'error');
+    fileFeedback(error.message || 'Não foi possível baixar o material. Tente novamente.', 'error');
   } finally {
     button.disabled = false;
-    button.textContent = originalLabel;
+    button.innerHTML = originalLabel;
     button.removeAttribute('aria-busy');
   }
 }
@@ -506,9 +521,7 @@ function renderPlanDescription(description = '') {
 
   if (!sections.length) {
     return `
-      <div class="family-plan-text">
-        ${formatPlanText(description || 'Sem descrição informada.')}
-      </div>
+      <div class="family-plan-text">${formatPlanText(description || 'Sem descrição informada.')}</div>
     `;
   }
 
@@ -524,28 +537,34 @@ function renderPlanDescription(description = '') {
   `;
 }
 
+function icon(name) {
+  const lines = {
+    open:'M14 3h7v7m0-7L10 14m0-9H5q-2 0-2 2v12q0 2 2 2h12q2 0 2-2v-5',
+    save:'M12 3v12m-5-5 5 5 5-5M4 15v4q0 2 2 2h12q2 0 2-2v-4',
+    down:'m6 9 6 6 6-6',date:'M6 5h12q3 0 3 3v10q0 3-3 3H6q-3 0-3-3V8q0-3 3-3M8 3v5m8-5v5M3 11h18',
+    done:'m4 12 5 5L20 6',next:'M4 12h16m-6-6 6 6-6 6',focus:'M12 8v5m0 3v.2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0',
+    file:'M6 2h8l5 5v15H5V2h1m8 0v6h5M9 12h6m-6 4h4'
+  };
+  return `<svg aria-hidden="true" class="fi" viewBox="0 0 24 24"><path d="${lines[name]}"/></svg>`;
+}
+
+function empty(index,title,copy) {
+  return `<div class="quiet"><span aria-hidden="true" class="family-nav-icon icon-${index}"></span><strong>${title}</strong><p>${copy}</p></div>`;
+}
+
+function entry(title,date,body,expanded,tag='') {
+  return `<details class="entry" ${expanded?'open':''}><summary>
+    <span><small>${icon('date')}${escapeHtml(date)}</small><strong>${escapeHtml(title)}</strong></span>
+    ${icon('down')}</summary>
+    <div class="entry-body">${tag}${body}</div></details>`;
+}
 function renderPlans(items) {
-  const list = document.getElementById('plans-list');
-
-  if (!list) {
-    return;
-  }
-
-  list.innerHTML = items.length
-    ? items.map(item => `
-      <article class="item-card family-plan-card">
-        <div class="badge">${escapeHtml(item.week_reference || 'Planejamento')}</div>
-
-        <h4>${escapeHtml(item.title || 'Plano de estudo da semana')}</h4>
-
-        <div class="item-meta">
-          Status: ${escapeHtml(item.status || 'ativo')} • Atualizado em ${formatDate(item.created_at)}
-        </div>
-
-        ${renderPlanDescription(item.description)}
-      </article>
-    `).join('')
-    : '<div class="empty-state">Ainda não há um plano de estudos lançado para este aluno.</div>';
+  document.getElementById('plans-list').innerHTML = items.length ?
+    items.map((item,i)=>entry(item.title || 'Plano de estudo',
+      [item.week_reference,formatDate(item.created_at)].filter(Boolean).join(' · '),
+      renderPlanDescription(item.description),i===0,
+      item.status ? `<span class="badge">${escapeHtml(item.status)}</span>` : '')).join('')
+    : empty(0,'Nenhum plano publicado','O próximo plano aparecerá aqui assim que a equipe enviá-lo.');
 }
 
 function setCount(count, number, label) {
@@ -556,76 +575,55 @@ function setCount(count, number, label) {
 
 function renderMaterials(items) {
   const list = document.getElementById('materials-list');
-  const count = document.getElementById('materials-count');
-
-  if (!list || !count) return;
-
-  setCount(count, items.length, 'arquivo');
-
-  list.innerHTML = items.length
-    ? items.map(item => `
-      <article class="item-card">
-        <div class="badge">${escapeHtml(item.category || 'Arquivo')}</div>
-        <h4>${escapeHtml(item.title)}</h4>
-        <div class="item-meta">Atualizado em ${formatDate(item.created_at)}</div>
-        <p>${escapeHtml(item.description || 'Material disponível para consulta e download.')}</p>
-        <div class="hero-actions">
-          <button class="btn btn-light open-material" type="button" data-file="${escapeHtml(item.file_path)}">
-            Abrir arquivo
-          </button>
-          <button class="btn btn-primary download-material" type="button" data-file="${escapeHtml(item.file_path)}" aria-label="Baixar ${escapeHtml(item.title || 'material')}">
-            Baixar arquivo
-          </button>
-        </div>
-      </article>
-    `).join('')
-    : '<div class="empty-state">Ainda não há materiais individualizados para este aluno.</div>';
-
-  list.querySelectorAll('.open-material').forEach(button => {
-    button.addEventListener('click', () => openMaterial(button.dataset.file));
-  });
-  list.querySelectorAll('.download-material').forEach(button => {
-    button.addEventListener('click', () => downloadMaterial(button.dataset.file, button));
-  });
+  const search = document.getElementById('material-filter');
+  const order = document.getElementById('file-order');
+  const norm = text => String(text).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  document.getElementById('material-tools').hidden = !items.length;
+  setCount(document.getElementById('materials-count'),items.length,'arquivo');
+  function draw() {
+    const query = norm(search.value.trim());
+    const found = items.filter(x=>norm([x.title,x.category,x.description].join(' ')).includes(query));
+    if (order.value==='name') found.sort((a,b)=>String(a.title).localeCompare(String(b.title),'pt-BR',{numeric:true}));
+    if (order.value==='old') found.reverse();
+    document.getElementById('file-total').textContent = found.length+(found.length===1?' arquivo':' arquivos');
+    list.innerHTML = found.map(item=>{
+      const title = escapeHtml(item.title || 'Material');
+      const file = escapeHtml(item.file_path || '');
+      const kind = item.category || file.match(/\.([a-z0-9]+)$/i)?.[1]?.toUpperCase() || 'Arquivo';
+      const pdf = /pdf/i.test(kind) || /\.pdf$/i.test(file);
+      return `<article class="resource">
+        <div class="file-icon ${pdf?'pdf':''}">${icon('file')}</div>
+        <div><h3>${title}</h3><small>${escapeHtml(kind)} · ${escapeHtml(formatDate(item.created_at))}</small>
+        ${item.description?.trim() && item.description.trim() !== 'Material disponível para consulta e download.' ? `<p>${escapeHtml(item.description)}</p>` : ''}</div>
+        <div class="resource-actions">
+          <button type="button" class="open-material" data-file="${file}" aria-label="Abrir ${title}">${icon('open')}Abrir</button>
+          <button type="button" class="download-material" data-file="${file}" aria-label="Baixar ${title}">${icon('save')}Baixar</button>
+        </div></article>`;
+    }).join('') || (items.length ? empty(1,'Nenhum resultado','Tente outro nome ou tipo de arquivo.') : empty(1,'Nenhum material enviado','Os arquivos da equipe estarão disponíveis aqui.'));
+  }
+  search.oninput = order.onchange = draw;
+  list.onclick = event => {
+    const button = event.target.closest('button[data-file]');
+    if (!button) return;
+    if (button.classList.contains('download-material')) downloadMaterial(button.dataset.file,button);
+    else openMaterial(button.dataset.file);
+  };
+  draw();
 }
-
 function renderProgress(items) {
-  const list = document.getElementById('progress-list');
-
-  if (!list) return;
-
-  list.innerHTML = items.length
-    ? items.map(item => `
-      <article class="item-card">
-        <div class="badge">${formatDate(item.created_at)}</div>
-        <h4>Evolução registrada</h4>
-        <p><strong>Resumo:</strong> ${escapeHtml(item.summary || '—')}</p>
-        <p><strong>Pontos fortes:</strong> ${escapeHtml(item.strengths || '—')}</p>
-        <p><strong>Dificuldades:</strong> ${escapeHtml(item.difficulties || '—')}</p>
-        <p><strong>Próximos passos:</strong> ${escapeHtml(item.next_steps || '—')}</p>
-      </article>
-    `).join('')
-    : '<div class="empty-state">Ainda não há registros de evolução para este aluno.</div>';
+  document.getElementById('progress-list').innerHTML = items.map((item,i)=>{
+    const fields = [['done','Pontos fortes',item.strengths],['focus','Dificuldades',item.difficulties],['next','Próximos passos',item.next_steps]];
+    const highlights = fields.filter(field=>field[2]).map(([symbol,title,text])=>
+      `<div class="highlight ${symbol}">${icon(symbol)}<div><h4>${title}</h4><p>${escapeHtml(text)}</p></div></div>`).join('');
+    return entry(i?'Registro de evolução':'Último registro',formatDate(item.created_at),
+      `<p>${escapeHtml(item.summary || (highlights?'':'Sem observações.'))}</p>`+highlights,i===0);
+  }).join('') || empty(4,'Sem registros de evolução','Aqui você verá os avanços e os próximos passos do estudante.');
 }
-
 function renderAnnouncements(items) {
-  const list = document.getElementById('announcements-list');
-  const count = document.getElementById('announcements-count');
-
-  if (!list || !count) return;
-
-  setCount(count, items.length, 'aviso');
-
-  list.innerHTML = items.length
-    ? items.map(item => `
-      <article class="item-card">
-        <div class="badge">Comunicado</div>
-        <h4>${escapeHtml(item.title)}</h4>
-        <div class="item-meta">Publicado em ${formatDate(item.created_at)}</div>
-        <p>${escapeHtml(item.message)}</p>
-      </article>
-    `).join('')
-    : '<div class="empty-state">Nenhum comunicado disponível no momento.</div>';
+  setCount(document.getElementById('announcements-count'),items.length,'aviso');
+  document.getElementById('announcements-list').innerHTML = items.map((item,i)=>
+    entry(item.title || 'Comunicado',formatDate(item.created_at),`<p>${escapeHtml(item.message)}</p>`,i===0)
+  ).join('') || empty(5,'Nenhum comunicado','Os avisos do Instituto aparecerão aqui.');
 }
 
 function renderAttendance(schedule = [], records = []) {
@@ -640,14 +638,17 @@ function renderAttendance(schedule = [], records = []) {
     count.title = 'Registros em '+state.attendanceMonth.toLocaleDateString('pt-BR',{month:'long',year:'numeric'});
     count.setAttribute('aria-label',count.title+' · '+records.length);
   }
+  document.getElementById('month-label').textContent = state.attendanceMonth.toLocaleDateString('pt-BR',{month:'long',year:'numeric'});
   if (monthInput) monthInput.value = monthValue(state.attendanceMonth);
 
+  document.getElementById('attendance-totals').innerHTML = [['presente','Presenças'],['ausente','Faltas'],['justificada','Justificadas']]
+    .map(([key,label])=>`<div class="status-${key}"><b>${records.filter(item=>item.status===key).length}</b>${label}</div>`).join('');
   const scheduledWeekdays = new Set(schedule.map(item => Number(item.weekday)));
 
   if (scheduleEl) {
     scheduleEl.innerHTML = scheduledWeekdays.size
       ? `<strong>Dias de atendimento:</strong> ${[...scheduledWeekdays].sort((a, b) => a - b).map(day => weekdayNames[day]).join(', ')}`
-      : '<div class="empty-state">Ainda não há dias fixos de atendimento cadastrados.</div>';
+      : '';
   }
 
   if (calendarEl) {
@@ -673,7 +674,7 @@ function renderAttendance(schedule = [], records = []) {
       const label = record ? attendanceLabel(record.status) : (scheduled ? 'dia previsto' : '—');
 
       cells.push(`
-        <div class="calendar-day ${scheduled ? 'scheduled' : ''} ${status ? `status-${status}` : ''}">
+        <div class="calendar-day ${scheduled ? 'scheduled' : ''} ${status ? `status-${escapeHtml(status)}` : ''}">
           <strong>${day}</strong>
           <span>${escapeHtml(label)}</span>
           <abbr aria-hidden="true" title="${escapeHtml(label)}">${escapeHtml(({presente:'P',ausente:'F',justificada:'J'})[status] || (scheduled ? '•' : ''))}</abbr>
@@ -687,13 +688,13 @@ function renderAttendance(schedule = [], records = []) {
   if (listEl) {
     listEl.innerHTML = records.length
       ? records.map(item => `
-        <article class="item-card">
-          <div class="badge">${escapeHtml(attendanceLabel(item.status))}</div>
-          <h4>${formatDateBR(item.attendance_date)}</h4>
-          <p>${escapeHtml(item.notes || 'Sem observação.')}</p>
+        <article class="day-record">
+          <strong>${formatDateBR(item.attendance_date)}</strong>
+          <span class="status-${escapeHtml(item.status)}">${escapeHtml(attendanceLabel(item.status))}</span>
+          ${item.notes ? `<p>${escapeHtml(item.notes)}</p>` : ''}
         </article>
       `).join('')
-      : '<div class="empty-state">Ainda não há frequência lançada para este mês.</div>';
+      : '<p class="no-days">Nenhum registro neste mês.</p>';
   }
 }
 
@@ -703,7 +704,7 @@ function renderMessages(items, currentProfileId) {
   if (!list) return;
 
   list.innerHTML = items.length
-    ? items.map(item => {
+    ? items.slice().reverse().map(item => {
         const sent = item.sender_profile_id === currentProfileId;
         const author = sent ? 'Você' : (item.sender?.full_name || 'Equipe INTEGRO');
 
@@ -711,13 +712,13 @@ function renderMessages(items, currentProfileId) {
           <div class="message-row ${sent ? 'sent' : 'received'}">
             <article class="item-card">
               <div class="message-author">${escapeHtml(author)}</div>
-              <div class="item-meta">${formatDate(item.created_at)}</div>
+              <div class="item-meta">${formatDate(item.created_at)} · ${new Date(item.created_at).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}</div>
               <div class="message-body">${escapeHtml(item.message)}</div>
             </article>
           </div>
         `;
       }).join('')
-    : '<div class="empty-state">Ainda não há recados trocados com a equipe.</div>';
+    : empty(6,'Nenhum recado ainda','Envie o primeiro recado à equipe pelo campo acima.');
 }
 
 function renderStudentHeader(student) {
@@ -751,12 +752,20 @@ function renderStudentSelector(students) {
       document.getElementById('message-text').value = drafts.get(next.id) || '';
       document.getElementById('message-feedback').textContent = '';
       state.selectedStudent = next;
+      state.attendanceMonth = new Date();
+      rememberStudent();
+      document.getElementById('material-filter').value = '';
+      document.getElementById('file-order').value = 'new';
       updateClassSummary();
       await refreshStudentView();
     }
   });
 }
 
+// Only the selected id is kept for reloads, scoped to this tab and account.
+function rememberStudent() {
+  try { sessionStorage.setItem('family-student:'+state.profile.id,state.selectedStudent.id); } catch {}
+}
 const drafts = new Map();
 let viewVersion = 0, agendaVersion = 0;
 const defaultClassCopy = 'Confira os horários e entre na sala da turma.';
@@ -801,6 +810,9 @@ async function refreshStudentView() {
   renderStudentHeader(state.selectedStudent);
   state.teacherRecipientId = null;
   submit.disabled = true;
+  document.getElementById('material-tools').hidden = true;
+  document.getElementById('file-feedback').textContent = '';
+  document.getElementById('attendance-totals').replaceChildren();
   const lists = ['plans-list','materials-list','progress-list','announcements-list','messages-list','attendance-list'];
   for (const name of lists) document.getElementById(name).textContent = 'Carregando…';
   for (const name of ['attendance-schedule','attendance-calendar','materials-count','announcements-count','attendance-count'])
@@ -886,12 +898,23 @@ async function sendMessage(event) {
   }
 }
 
+function familyPageSuffix() {
+  const params = new URLSearchParams(location.search);
+  const area = params.get('area');
+  const aba = params.get('aba');
+  const allowed = ['study-plan','materials','progress','attendance','announcements','messages','courses-online'];
+  if (allowed.includes(area)) {
+    const tab = area === 'courses-online' && ['notas','componentes','online'].includes(aba) ? '&aba='+aba : '';
+    return '?area='+area+tab;
+  }
+  return allowed.includes(location.hash.slice(1)) ? location.hash : '';
+}
+
 function familyLoginDestination() {
   const next = new URLSearchParams(location.search).get('next');
   if (next === 'integro-box') return '/integro-box/jogar.html';
   if (next === 'aulas-online') return '/aulas-online/';
-  const section = location.hash;
-  return './dashboard.html' + (/^#(study-plan|materials|progress|attendance|announcements|messages|courses-online)$/.test(section) ? section : '');
+  return './dashboard.html' + familyPageSuffix();
 }
 
 async function handleLoginPage() {
@@ -927,14 +950,24 @@ async function handleDashboardPage() {
   if (!supabase) return;
 
   document.getElementById('logout-button')?.addEventListener('click', async () => {
+    try { sessionStorage.removeItem('family-student:'+state.profile.id); } catch {}
     await supabase.auth.signOut();
     window.location.href = './index.html';
   });
 
   document.getElementById('message-form')?.addEventListener('submit', sendMessage);
 
+  document.querySelectorAll('.month-bar [data-step]').forEach(button=>button.addEventListener('click',()=>{
+    const input = document.getElementById('family-attendance-month');
+    const month = state.attendanceMonth;
+    input.value = monthValue(new Date(month.getFullYear(),month.getMonth()+Number(button.dataset.step),1));
+    input.dispatchEvent(new Event('change',{bubbles:true}));
+  }));
   document.getElementById('family-attendance-month')?.addEventListener('change', async (event) => {
-    if (!event.target.value) return;
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(event.target.value)) {
+      event.target.value = monthValue(state.attendanceMonth);
+      return;
+    }
 
     const [year, month] = event.target.value.split('-').map(Number);
 
@@ -966,9 +999,12 @@ async function handleDashboardPage() {
       throw new Error('Nenhum aluno vinculado a este usuário no momento.');
     }
 
-    state.selectedStudent = state.students[0];
+    let preferred;
+    try { preferred = sessionStorage.getItem('family-student:'+profile.id); } catch {}
+    state.selectedStudent = state.students.find(s=>s.id===preferred) || state.students[0];
 
     renderStudentSelector(state.students);
+    document.getElementById('student-selector').value = state.selectedStudent.id;
     document.dispatchEvent(new Event('family-student-ready'));
     if (profile.role === 'responsavel') {
       updateClassSummary();

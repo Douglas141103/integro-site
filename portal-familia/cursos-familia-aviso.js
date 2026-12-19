@@ -48,248 +48,27 @@
     return supabaseClient;
   }
 
-  function addCss() {
-    if (document.getElementById("familiaCursosAvisoCss")) return;
-
-    const style = document.createElement("style");
-    style.id = "familiaCursosAvisoCss";
-    style.textContent = `
-      #courses-online,
-      #courses-online *,
-      .familia-cursos-aviso,
-      .curso-real-card {
-        box-sizing: border-box;
-        max-width: 100%;
-      }
-
-      #courses-online {
-        overflow: visible;
-      }
-
-      .familia-cursos-aviso {
-        width: 100%;
-        overflow: hidden;
-        border: 1px solid rgba(15, 61, 46, .12);
-        border-radius: 22px;
-        padding: 20px;
-        background: #fff;
-        box-shadow: 0 10px 24px rgba(7, 49, 35, .06);
-      }
-
-      .familia-cursos-aviso h4,
-      .familia-curso-panel h5 {
-        margin: 0 0 8px;
-        color: #0f3d2e;
-      }
-
-      .familia-cursos-aviso p {
-        color: #607084;
-        line-height: 1.55;
-      }
-
-      .familia-cursos-grid {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 12px;
-        margin-top: 14px;
-      }
-
-      .familia-curso-btn {
-        min-width: 0;
-        white-space: normal;
-        background: #f4fbf7;
-        border: 1px solid #d7e9df;
-        border-radius: 16px;
-        padding: 14px;
-        color: #073b31;
-        font-weight: 900;
-        cursor: pointer;
-        text-align: left;
-        font: inherit;
-        transition: .2s;
-      }
-
-      .familia-curso-btn:hover,
-      .familia-curso-btn.active {
-        background: #0f3d2e;
-        color: #fff;
-        transform: translateY(-1px);
-      }
-
-      .familia-curso-panel {
-        display: none;
-        margin-top: 16px;
-        background: #fbfefc;
-        border: 1px solid #dfeee6;
-        border-radius: 18px;
-        padding: 16px;
-        overflow: hidden;
-      }
-
-      .familia-curso-panel.active {
-        display: block;
-      }
-
-      .curso-real-card {
-        overflow: hidden;
-        border: 1px solid #d7e9df;
-        border-radius: 18px;
-        padding: 14px;
-        background: #fff;
-        color: #073b31;
-        margin-bottom: 14px;
-      }
-
-      .curso-real-card > strong {
-        display: block;
-        color: #0f3d2e;
-        font-size: 1.03rem;
-        line-height: 1.25;
-        overflow-wrap: anywhere;
-      }
-
-      .curso-real-card small {
-        display: block;
-        color: #607084;
-        margin-top: 5px;
-        line-height: 1.45;
-        overflow-wrap: anywhere;
-      }
-
-      .curso-stats {
-        display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 10px;
-        margin: 12px 0;
-      }
-
-      .curso-stat {
-        min-width: 0;
-        background: #f4fbf7;
-        border: 1px solid #d7e9df;
-        border-radius: 14px;
-        padding: 10px;
-      }
-
-      .curso-stat span,
-      .curso-info-label {
-        display: block;
-        color: #607084;
-        font-size: .78rem;
-        font-weight: 800;
-      }
-
-      .curso-stat b,
-      .curso-info-value {
-        display: block;
-        color: #0f3d2e;
-        font-weight: 900;
-        overflow-wrap: anywhere;
-      }
-
-      .curso-card-list {
-        display: grid;
-        gap: 10px;
-        margin-top: 10px;
-      }
-
-      .curso-info-card {
-        width: 100%;
-        overflow: hidden;
-        background: #fbfefc;
-        border: 1px solid #d7e9df;
-        border-left: 5px solid #d8a94b;
-        border-radius: 16px;
-        padding: 12px;
-      }
-
-      .curso-info-card-title {
-        display: block;
-        color: #0f3d2e;
-        font-weight: 900;
-        margin-bottom: 8px;
-        overflow-wrap: anywhere;
-      }
-
-      .curso-info-grid {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 8px;
-      }
-
-      .curso-info-box {
-        min-width: 0;
-        background: #fff;
-        border: 1px solid #e0eee7;
-        border-radius: 12px;
-        padding: 9px;
-        overflow-wrap: anywhere;
-      }
-
-      .curso-empty {
-        background: #fff8e6;
-        border: 1px solid rgba(216, 169, 75, .35);
-        border-radius: 14px;
-        padding: 12px;
-        color: #624000;
-        font-weight: 700;
-        margin-top: 10px;
-      }
-
-      @media (max-width: 800px) {
-        .familia-cursos-aviso {
-          padding: 14px;
-          border-radius: 18px;
-        }
-
-        .familia-cursos-grid,
-        .curso-stats,
-        .curso-info-grid {
-          grid-template-columns: 1fr;
-        }
-
-        .familia-curso-panel {
-          padding: 12px;
-        }
-
-        .curso-real-card {
-          padding: 12px;
-        }
-      }
-    `;
-    document.head.appendChild(style);
-  }
-
-  function abrirSubAba(tipo) {
-    document.querySelectorAll("[data-curso-subtab]").forEach((button) => {
-      button.classList.toggle("active", button.dataset.cursoSubtab === tipo);
-    });
-
-    document.querySelectorAll("[data-curso-panel]").forEach((panel) => {
-      panel.classList.toggle("active", panel.dataset.cursoPanel === tipo);
-    });
-
-    renderPainel(tipo);
-  }
-
+  const pages = [
+    ['notas','Notas','Notas e médias','M5 4h14v17H5zM8 2v4m8-4v4M9 13l2 2 5-5'],
+    ['componentes','Matérias','Componentes curriculares','M12 6Q7 2 2 5v14q5-3 10 1 5-4 10-1V5q-5-3-10 1v14'],
+    ['online','Atividades','Atividades online','M2 4h20v13H2zM8 21h8m-4-4v4m-2-14 5 3-5 3z']
+  ];
   function baseBoxHtml() {
-    return `
-
-      <div class="familia-cursos-grid">
-        <button class="familia-curso-btn active" type="button" data-curso-subtab="notas">Notas e médias</button>
-        <button class="familia-curso-btn" type="button" data-curso-subtab="componentes">Componentes curriculares</button>
-        <button class="familia-curso-btn" type="button" data-curso-subtab="online">Atividades online</button>
-      </div>
-      <div class="familia-curso-panel active" data-curso-panel="notas">
-        <div id="cursoNotasDados" class="curso-empty">Carregando notas e médias...</div>
-      </div>
-      <div class="familia-curso-panel" data-curso-panel="componentes">
-        <div id="cursoComponentesDados" class="curso-empty">Carregando componentes curriculares...</div>
-      </div>
-      <div class="familia-curso-panel" data-curso-panel="online">
-        <div id="cursoOnlineDados" class="curso-empty">Carregando atividades online...</div>
-      </div>
-    `;
+    return `<nav aria-label="Páginas do curso" class="course-nav">${pages.map(([key,title,label,path])=>
+      `<a data-curso-subtab="${key}" href="./dashboard.html?area=courses-online&amp;aba=${key}" aria-label="${label}"><svg class="fi" aria-hidden="true" viewBox="0 0 24 24"><path d="${path}"/></svg>${title}</a>`).join('')}</nav>
+      <div data-curso-panel="notas" hidden><div id="cursoNotasDados"></div></div>
+      <div data-curso-panel="componentes" hidden><div id="cursoComponentesDados"></div></div>
+      <div data-curso-panel="online" hidden><div id="cursoOnlineDados"></div></div>`;
+  }
+  function showCourse() {
+    const sub = document.querySelector('.family-single-view').dataset.course || 'notas';
+    box.querySelectorAll('[data-curso-subtab]').forEach(a=>{
+      a.classList.toggle('active',a.dataset.cursoSubtab===sub);
+      if (a.dataset.cursoSubtab===sub) a.setAttribute('aria-current','page');
+      else a.removeAttribute('aria-current');
+    });
+    box.querySelectorAll('[data-curso-panel]').forEach(p=>p.hidden=p.dataset.cursoPanel!==sub);
+    refreshDados();
   }
 
   function selectedStudent() {
@@ -394,145 +173,60 @@
 
     if (!data.enrollments?.length) {
       target.className = "curso-empty";
-      target.innerHTML = "Nenhum curso vinculado a este aluno no momento.";
+      target.innerHTML = '<div class="quiet"><span class="family-nav-icon icon-2" aria-hidden="true"></span><strong>Nenhum curso vinculado</strong><p>Quando a matrícula estiver vinculada, os dados aparecerão aqui.</p></div>';
       return;
     }
 
     target.className = "";
 
-    if (tipo === "componentes") return renderComponentes(target, data);
-    if (tipo === "online") return renderOnline(target, data);
-    return renderNotas(target, data);
+    renderRows(target,data,tipo);
   }
 
-  function moduleName(modules, id) {
-    if (!id) return "Sem módulo/matéria";
-    return modules.get(id)?.name || "Módulo não localizado";
-  }
-
-  function renderNotas(target, data) {
-    const courses = byId(data.courses);
-    const classes = byId(data.classes);
-    const modules = byId(data.modules);
-
-    target.innerHTML = data.enrollments.map((enrollment) => {
-      const course = courses.get(enrollment.course_id) || {};
-      const klass = classes.get(enrollment.class_id) || {};
-      const assessments = data.assessments.filter((item) => item.class_id === enrollment.class_id);
-      const grades = data.grades.filter((item) => item.enrollment_id === enrollment.id);
-      const average = enrollment.final_average ?? avgFor(enrollment, assessments, grades);
-
-      const assessmentCards = assessments.length ? assessments.map((assessment) => {
-        const grade = grades.find((item) => item.assessment_id === assessment.id);
-        const moduleId = assessment.course_module_id || assessment.module_id;
-
-        return `
-          <article class="curso-info-card">
-            <strong class="curso-info-card-title">${safe(assessment.title || "Avaliação")}</strong>
-            <div class="curso-info-grid">
-              <div class="curso-info-box"><span class="curso-info-label">Data</span><span class="curso-info-value">${safe(brDate(assessment.assessment_date))}</span></div>
-              <div class="curso-info-box"><span class="curso-info-label">Módulo/matéria</span><span class="curso-info-value">${safe(moduleName(modules, moduleId))}</span></div>
-              <div class="curso-info-box"><span class="curso-info-label">Tipo</span><span class="curso-info-value">${safe(assessment.assessment_type || "Atividade")}</span></div>
-              <div class="curso-info-box"><span class="curso-info-label">Nota</span><span class="curso-info-value">${safe(grade?.score ?? "—")} / ${safe(assessment.max_score || 10)}</span></div>
-              <div class="curso-info-box"><span class="curso-info-label">Peso</span><span class="curso-info-value">${safe(assessment.weight || 1)}</span></div>
-              <div class="curso-info-box"><span class="curso-info-label">Observação</span><span class="curso-info-value">${safe(grade?.observation || "—")}</span></div>
-            </div>
-          </article>
-        `;
-      }).join("") : '<div class="curso-empty">Nenhuma avaliação/nota lançada para esta turma.</div>';
-
-      return `
-        <article class="curso-real-card">
-          <strong>${safe(course.name || "Curso")}</strong>
-          <small>Turma: ${safe(klass.class_name || "—")} • Status: ${safe(enrollment.final_result || enrollment.status || "Matriculado")}</small>
-          <div class="curso-stats">
-            <div class="curso-stat"><span>Média geral</span><b>${num(average)}</b></div>
-            <div class="curso-stat"><span>Frequência</span><b>${enrollment.attendance_percentage != null ? num(enrollment.attendance_percentage) + "%" : "—"}</b></div>
-            <div class="curso-stat"><span>Avaliações</span><b>${assessments.length}</b></div>
-            <div class="curso-stat"><span>Notas lançadas</span><b>${grades.length}</b></div>
-          </div>
-          <div class="curso-card-list">${assessmentCards}</div>
-        </article>
-      `;
-    }).join("");
-  }
-
-  function renderComponentes(target, data) {
-    const courses = byId(data.courses);
-    const classes = byId(data.classes);
-
-    target.innerHTML = data.enrollments.map((enrollment) => {
-      const course = courses.get(enrollment.course_id) || {};
-      const klass = classes.get(enrollment.class_id) || {};
-      const modules = data.modules.filter((item) => item.course_id === enrollment.course_id);
-
-      const moduleCards = modules.length ? modules.map((module) => {
-        const moduleAssessments = data.assessments.filter((assessment) => {
-          const moduleId = assessment.course_module_id || assessment.module_id;
-          return assessment.class_id === enrollment.class_id && moduleId === module.id;
+  function renderRows(target,data,kind) {
+    const courses = byId(data.courses), classes = byId(data.classes), modules = byId(data.modules);
+    const row = (title,meta,value,content) => {
+      const head = `<span><strong>${safe(title)}</strong><small>${safe(meta)}</small></span><b>${safe(value)}</b>`;
+      return content ? `<details class="grade-row"><summary>${head}<svg class="fi" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><p>${safe(content)}</p></details>` : `<div class="grade-row">${head}</div>`;
+    };
+    target.innerHTML = data.enrollments.map(enrollment=>{
+      const course = courses.get(enrollment.course_id), klass = classes.get(enrollment.class_id);
+      const tests = data.assessments.filter(a=>a.class_id===enrollment.class_id);
+      const grades = data.grades.filter(g=>g.enrollment_id===enrollment.id);
+      const modId = a=>a.course_module_id || a.module_id;
+      const modName = a=>modules.get(modId(a))?.name;
+      let cards, stats='', title;
+      if (kind==='notas') {
+        title = 'Avaliações';
+        const average = enrollment.final_average ?? avgFor(enrollment,tests,grades);
+        const completed = tests.filter(a=>grades.some(g=>g.assessment_id===a.id && g.score!=null && g.score!=='')).length;
+        const attendance = enrollment.attendance_percentage;
+        stats = `<div class="course-stats">
+          <div><b>${num(average)}</b>Média</div>
+          <div><b>${attendance==null?'—':num(attendance)+'%'}</b>Frequência</div>
+          <div><b>${completed}/${tests.length}</b>Notas</div></div>`;
+        cards = tests.map(a=>{
+          const g = grades.find(g=>g.assessment_id===a.id);
+          return row(a.title || 'Avaliação',[brDate(a.assessment_date),modName(a)].filter(Boolean).join(' · '),
+            g?.score==null || g.score==='' ? 'Pendente' : String(g.score).replace('.',',')+' / '+(a.max_score || 10),
+            [a.assessment_type,'Peso '+(a.weight || 1)].filter(Boolean).join(' · ')+(g?.observation?'\n'+g.observation:''));
         });
-        const moduleGrades = data.grades.filter((grade) => {
-          return grade.enrollment_id === enrollment.id && moduleAssessments.some((assessment) => assessment.id === grade.assessment_id);
+      } else if (kind==='componentes') {
+        title = 'Componentes curriculares';
+        cards = data.modules.filter(m=>m.course_id===enrollment.course_id).map(m=>{
+          const group = tests.filter(a=>modId(a)===m.id);
+          return row((m.order_index ? m.order_index+'. ' : '')+m.name,
+            (m.workload_hours?m.workload_hours+' h · ':'')+group.length+(group.length===1?' avaliação':' avaliações'),
+            'Média '+num(avgFor(enrollment,group,grades)),m.description);
         });
-        const moduleAverage = moduleAssessments.length ? avgFor(enrollment, moduleAssessments, moduleGrades) : null;
-
-        return `
-          <article class="curso-info-card">
-            <strong class="curso-info-card-title">${module.order_index ? safe(module.order_index) + ". " : ""}${safe(module.name)}</strong>
-            <div class="curso-info-grid">
-              <div class="curso-info-box"><span class="curso-info-label">Carga horária</span><span class="curso-info-value">${module.workload_hours ? safe(module.workload_hours) + "h" : "—"}</span></div>
-              <div class="curso-info-box"><span class="curso-info-label">Média do módulo</span><span class="curso-info-value">${num(moduleAverage)}</span></div>
-              <div class="curso-info-box"><span class="curso-info-label">Avaliações</span><span class="curso-info-value">${moduleAssessments.length}</span></div>
-              <div class="curso-info-box"><span class="curso-info-label">Descrição</span><span class="curso-info-value">${safe(module.description || "Componente curricular cadastrado.")}</span></div>
-            </div>
-          </article>
-        `;
-      }).join("") : '<div class="curso-empty">Nenhum módulo/matéria cadastrado para este curso.</div>';
-
-      return `
-        <article class="curso-real-card">
-          <strong>${safe(course.name || "Curso")}</strong>
-          <small>Turma: ${safe(klass.class_name || "—")}</small>
-          <div class="curso-card-list">${moduleCards}</div>
-        </article>
-      `;
-    }).join("");
-  }
-
-  function renderOnline(target, data) {
-    const courses = byId(data.courses);
-    const classes = byId(data.classes);
-    const modules = byId(data.modules);
-
-    target.innerHTML = data.enrollments.map((enrollment) => {
-      const course = courses.get(enrollment.course_id) || {};
-      const klass = classes.get(enrollment.class_id) || {};
-      const lessons = data.lessons.filter((item) => item.class_id === enrollment.class_id);
-
-      const lessonCards = lessons.length ? lessons.map((lesson) => {
-        const moduleId = lesson.course_module_id || lesson.module_id;
-        const mod = modules.get(moduleId);
-
-        return `
-          <article class="curso-info-card">
-            <strong class="curso-info-card-title">${safe(lesson.title || "Aula / atividade")}</strong>
-            <div class="curso-info-grid">
-              <div class="curso-info-box"><span class="curso-info-label">Data</span><span class="curso-info-value">${safe(brDate(lesson.lesson_date))}</span></div>
-              <div class="curso-info-box"><span class="curso-info-label">Módulo/matéria</span><span class="curso-info-value">${safe(mod?.name || "Sem módulo/matéria")}</span></div>
-              <div class="curso-info-box"><span class="curso-info-label">Resumo/conteúdo</span><span class="curso-info-value">${safe(lesson.content_summary || "Atividade/aula registrada pela equipe.")}</span></div>
-            </div>
-          </article>
-        `;
-      }).join("") : '<div class="curso-empty">Nenhuma aula ou atividade online lançada para esta turma.</div>';
-
-      return `
-        <article class="curso-real-card">
-          <strong>${safe(course.name || "Curso")}</strong>
-          <small>Turma: ${safe(klass.class_name || "—")}</small>
-          <div class="curso-card-list">${lessonCards}</div>
-        </article>
-      `;
-    }).join("");
+      } else {
+        title = 'Atividades online';
+        cards = data.lessons.filter(l=>l.class_id===enrollment.class_id).map(l=>
+          row(l.title || 'Atividade',[brDate(l.lesson_date),modName(l)].filter(Boolean).join(' · '),'',l.content_summary));
+      }
+      const info=[klass?.class_name && 'Turma '+klass.class_name,enrollment.final_result || enrollment.status].filter(Boolean).join(' · ');
+      return `<article class="course-card"><h3>${safe(course?.name || 'Curso')}</h3><small>${safe(info)}</small>
+        ${stats}<h4>${title}</h4>${cards.join('') || '<p class="no-days">Nenhum registro nesta turma.</p>'}</article>`;
+    }).join('');
   }
 
   let revision = 0;
@@ -576,19 +270,11 @@
 
   const box = document.querySelector("#courses-online .familia-cursos-aviso");
   if (!box) return;
-  addCss();
   box.innerHTML = baseBoxHtml();
-  box.addEventListener('click', event => {
-    const sub = event.target.closest('[data-curso-subtab]');
-    if (sub) {
-      abrirSubAba(sub.dataset.cursoSubtab);
-      if (!lastData) refreshDados();
-    }
-  });
   const refreshIfOpen = () => {
-    if (box.closest('.family-section-panel').classList.contains('active')) refreshDados();
+    if (box.closest('.family-section-panel').classList.contains('active')) showCourse();
   };
-  document.addEventListener('family-courses', refreshDados);
+  document.addEventListener('family-courses', showCourse);
   document.addEventListener('family-student-ready', refreshIfOpen);
   document.getElementById('student-selector').addEventListener('change', () => {
     revision++;

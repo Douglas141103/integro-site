@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
+  <script>if (new URLSearchParams(location.search).has('area') || location.hash) document.documentElement.classList.add('family-starting')</script>
   <title>Portal da Família | INTEGRO</title>
   <meta name="robots" content="noindex,nofollow" />
 
@@ -18,9 +19,9 @@
   <meta name="apple-mobile-web-app-title" content="INTEGRO" />
   <link rel="apple-touch-icon" href="/assets/pwa/icon-192.png" />
   <link rel="stylesheet" href="/assets/portal-ui.css?v=20261008-ui2" />
-  <script defer src="/assets/portal-ui.js?v=20261215"></script>
-  <link rel="stylesheet" href="./familia.css?v=20261219-1">
-  <script defer src="./familia.js?v=20261219-1"></script>
+  <script defer src="/assets/portal-ui.js?v=20261219-sec2"></script>
+  <link rel="stylesheet" href="./familia.css?v=20261219-sec2">
+  <script defer src="./familia.js?v=20261219-sec2"></script>
 </head>
 
 
@@ -64,34 +65,34 @@
     <section id="atalhos" class="family-menu" aria-labelledby="menu-title">
       <h2 id="menu-title">Acesso rápido</h2>
       <div class="family-section-buttons">
-        <button class="family-nav-button" type="button" data-family-tab="study-plan" aria-controls="study-plan" aria-expanded="false">
+        <a class="family-nav-button" data-family-tab="study-plan" href="./dashboard.html?area=study-plan">
           <span aria-hidden="true" class="family-nav-icon icon-0"></span>
           <span class="nav-copy"><strong>Plano de estudo</strong><small>Conteúdos da semana</small></span>
-        </button>
-        <button class="family-nav-button" type="button" data-family-tab="materials" aria-controls="materials" aria-expanded="false">
+        </a>
+        <a class="family-nav-button" data-family-tab="materials" href="./dashboard.html?area=materials">
           <span aria-hidden="true" class="family-nav-icon icon-1"></span>
           <span class="nav-copy"><strong>Materiais</strong><small>Arquivos e fichas</small><span class="family-count" aria-label="Arquivos e fichas" id="materials-count"></span></span>
-        </button>
-        <button class="family-nav-button" type="button" data-family-tab="courses-online" aria-controls="courses-online" aria-expanded="false">
+        </a>
+        <a class="family-nav-button" data-family-tab="courses-online" href="./dashboard.html?area=courses-online">
           <span aria-hidden="true" class="family-nav-icon icon-2"></span>
           <span class="nav-copy"><strong>Cursos e notas</strong><small>Notas e atividades</small></span>
-        </button>
-        <button class="family-nav-button" type="button" data-family-tab="attendance" aria-controls="attendance" aria-expanded="false">
+        </a>
+        <a class="family-nav-button" data-family-tab="attendance" href="./dashboard.html?area=attendance">
           <span aria-hidden="true" class="family-nav-icon icon-3"></span>
           <span class="nav-copy"><strong>Frequência</strong><small>Registros do mês</small><span class="family-count" aria-label="Registros do mês" id="attendance-count"></span></span>
-        </button>
-        <button class="family-nav-button" type="button" data-family-tab="progress" aria-controls="progress" aria-expanded="false">
+        </a>
+        <a class="family-nav-button" data-family-tab="progress" href="./dashboard.html?area=progress">
           <span aria-hidden="true" class="family-nav-icon icon-4"></span>
           <span class="nav-copy"><strong>Evolução</strong><small>Avanços e próximos passos</small></span>
-        </button>
-        <button class="family-nav-button" type="button" data-family-tab="announcements" aria-controls="announcements" aria-expanded="false">
+        </a>
+        <a class="family-nav-button" data-family-tab="announcements" href="./dashboard.html?area=announcements">
           <span aria-hidden="true" class="family-nav-icon icon-5"></span>
           <span class="nav-copy"><strong>Comunicados</strong><small>Avisos do Instituto</small><span class="family-count" aria-label="Avisos do Instituto" id="announcements-count"></span></span>
-        </button>
-        <button class="family-nav-button" type="button" data-family-tab="messages" aria-controls="messages" aria-expanded="false">
+        </a>
+        <a class="family-nav-button" data-family-tab="messages" href="./dashboard.html?area=messages">
           <span aria-hidden="true" class="family-nav-icon icon-6"></span>
           <span class="nav-copy"><strong>Recados</strong><small>Fale com a equipe</small></span>
-        </button>
+        </a>
         <a class="family-nav-button" href="/integro-box/jogar.html">
           <span aria-hidden="true" class="family-nav-icon icon-7"></span>
           <span class="nav-copy"><strong>Integro Box</strong><small>Jogos e aventuras</small></span>
@@ -100,91 +101,62 @@
     </section>
     <div class="family-single-view" hidden>
       <nav class="panel-actions" aria-label="Atalhos da seção">
-        <button type="button" id="back-menu"><svg class="fi fi-back" aria-hidden="true" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Voltar ao menu</button>
+        <a href="./dashboard.html" id="back-menu"><svg class="fi fi-back" aria-hidden="true" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Voltar ao menu</a>
         <a href="/aulas-online/"><svg class="fi fi-camera" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5h10q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V7q0-2 2-2ZM16 10l6-4v12l-6-4"/></svg>Aulas online</a>
       </nav>
-      <p id="panel-student"></p>
-      <section id="study-plan" class="content-card family-section-panel" tabindex="-1">
-        <div class="section-head">
-          <div>
-            <h3>Plano de estudo</h3>
-            <p class="muted">Veja os conteúdos e as atividades da semana.</p>
-          </div>
+      <header class="page-banner">
+        <span aria-hidden="true" id="section-icon" class="family-nav-icon"></span>
+        <div><h2 id="section-title" tabindex="-1"></h2>
+          <div class="section-student"><span id="panel-student"></span><span id="student-slot"></span></div>
         </div>
-
+      </header>
+      <section id="study-plan" class="family-section-panel" aria-labelledby="section-title" tabindex="-1" hidden>
         <div id="plans-list" class="cards-list"></div>
       </section>
 
-      <section id="materials" class="content-card family-section-panel" tabindex="-1">
-        <div class="section-head">
-          <div>
-            <h3>Materiais individualizados</h3>
-            <p class="muted">Acesse os materiais enviados para apoiar o desenvolvimento do aluno.</p>
+      <section id="materials" class="family-section-panel" aria-labelledby="section-title" tabindex="-1" hidden>
+        <div id="material-tools" hidden>
+          <label class="file-search"><svg class="fi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+            <input type="search" id="material-filter" aria-label="Buscar material" placeholder="Buscar material">
+          </label>
+          <div class="file-summary"><span id="file-total" role="status"></span>
+            <label><select aria-label="Ordenar materiais" id="file-order"><option value="new">Mais recentes</option><option value="name">Nome (A–Z)</option><option value="old">Mais antigos</option></select></label>
           </div>
         </div>
-
+        <div id="file-feedback" role="status" class="feedback"></div>
         <div id="materials-list" class="cards-list"></div>
       </section>
 
-      <section id="courses-online" class="content-card family-section-panel" tabindex="-1">
-        <div class="section-head"><div><h3>Cursos e notas</h3></div></div>
+      <section id="courses-online" class="family-section-panel" aria-labelledby="section-title" tabindex="-1" hidden>
         <div class="familia-cursos-aviso"></div>
       </section>
-      <section id="progress" class="content-card family-section-panel" tabindex="-1">
-        <div class="section-head">
-          <div>
-            <h3>Evolução individual</h3>
-            <p class="muted">Veja os registros de evolução lançados pela equipe pedagógica.</p>
-          </div>
-        </div>
-
+      <section id="progress" class="family-section-panel" aria-labelledby="section-title" tabindex="-1" hidden>
         <div id="progress-list" class="cards-list"></div>
       </section>
 
-      <section id="attendance" class="content-card family-section-panel" tabindex="-1">
-        <div class="section-head">
-          <div>
-            <h3>Frequência do aluno</h3>
-            <p class="muted">
-              Veja os dias previstos e os registros de cada mês.
-            </p>
-          </div>
-
-          <label class="month-filter">
-            <span>Mês</span>
-            <input type="month" id="family-attendance-month" />
-          </label>
+      <section id="attendance" class="family-section-panel" aria-labelledby="section-title" tabindex="-1" hidden>
+        <div class="month-bar">
+          <button type="button" data-step="-1" aria-label="Mês anterior"><svg class="fi" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>
+          <label class="month-filter"><span id="month-label" aria-live="polite"></span><input type="month" id="family-attendance-month" aria-label="Mês da frequência"></label>
+          <button type="button" data-step="1" aria-label="Próximo mês"><svg class="fi" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
         </div>
-
+        <div id="attendance-totals"></div>
         <div id="attendance-schedule" class="schedule-list"></div>
         <div id="attendance-calendar" class="family-attendance-calendar"></div>
         <div id="attendance-list" class="cards-list"></div>
       </section>
 
-      <section id="announcements" class="content-card family-section-panel" tabindex="-1">
-        <div class="section-head">
-          <div>
-            <h3>Comunicados</h3>
-            <p class="muted">Confira avisos e informações importantes publicados pelo INTEGRO.</p>
-          </div>
-        </div>
-
+      <section id="announcements" class="family-section-panel" aria-labelledby="section-title" tabindex="-1" hidden>
         <div id="announcements-list" class="cards-list"></div>
       </section>
 
-      <section id="messages" class="content-card family-section-panel" tabindex="-1">
-        <div class="section-head">
-          <div>
-            <h3>Recados</h3>
-            <p class="muted">Envie uma mensagem para a equipe pedagógica.</p>
-          </div>
-        </div>
-
+      <section id="messages" class="family-section-panel" aria-labelledby="section-title" tabindex="-1" hidden>
+        <h3 class="composer-title">Novo recado</h3>
         <form id="message-form" class="message-form">
           <textarea
             id="message-text" aria-label="Escreva um recado"
-            placeholder="Escreva aqui o recado da família..."
-            rows="4"
+            placeholder="Escreva para a equipe…"
+            rows="2"
             required
           ></textarea>
 
@@ -204,8 +176,8 @@
     <div id="home-install-slot"></div>
   </footer>
   <script src="../portal/config.js"></script>
-  <script type="module" src="./app.js?v=20261219-familia1"></script>
-  <script defer id="familyCoursesNoticeScript" src="./cursos-familia-aviso.js?v=20261219-familia1"></script>
+  <script type="module" src="./app.js?v=20261219-sec2"></script>
+  <script defer id="familyCoursesNoticeScript" src="./cursos-familia-aviso.js?v=20261219-sec2"></script>
   <script src="/pwa-install.js?v=20261012-box4"></script>
 </body>
 </html>

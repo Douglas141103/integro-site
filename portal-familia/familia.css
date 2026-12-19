@@ -78,7 +78,7 @@ body.family-theme[data-portal-ui] .family-nav-button{
 body.family-theme .family-section-buttons :is([data-family-tab=materials],[data-family-tab=announcements]){--tint:#fff9eb}
 body.family-theme .family-section-buttons [data-family-tab=courses-online]{--tint:#edf5ff}
 body.family-theme .family-section-buttons [data-family-tab=attendance]{--tint:#fff3f1}
-body.family-theme .family-section-buttons :is([data-family-tab=progress],a){--tint:#f5f1ff}
+body.family-theme .family-section-buttons :is([data-family-tab=progress],a:not([data-family-tab])){--tint:#f5f1ff}
 body.family-theme .family-section-buttons [data-family-tab=messages]{--tint:#ecfbfb}
 body.family-theme[data-portal-ui] .family-nav-icon{width:64px;height:64px;display:block;flex:none;background:url('./icones.webp') var(--x,0%) var(--y,0%) / 400% 200% no-repeat;border-radius:0;filter:drop-shadow(0 4px 3px #24312a10)}
 .icon-1,.icon-5{--x:33.333%}.icon-2,.icon-6{--x:66.667%}.icon-3,.icon-7{--x:100%}
@@ -94,14 +94,6 @@ body.family-theme .family-section-buttons .family-nav-button.active{border-color
  .class-hero:hover .class-link{background:#ffe58c}
  .family-theme a:not(.family-nav-button,.class-link):hover{text-decoration:underline}
 }
-.family-single-view{margin-top:22px;scroll-margin-top:88px;min-height:calc(100svh - 132px)}
-.panel-actions{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
-.panel-actions :is(button,a){display:inline-flex;align-items:center;gap:7px;font-size:15px;font-weight:850;min-height:44px;color:var(--primary)}
-.family-section-panel:not(.active){display:none}
-.family-theme .family-single-view .content-card{border-radius:22px;padding:clamp(16px,2.5vw,28px);background:white;border:1px solid var(--line);overflow-wrap:anywhere;outline:none}
-.section-head{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:12px;margin-bottom:18px}
-.family-section-panel .section-head h3{font-size:23px;color:var(--ink);font-weight:950}
-.family-theme .muted,.family-theme .item-meta{color:var(--sub);font-size:15px;margin-top:3px}
 .cards-list,.family-plan-sections{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
 .item-card,.empty-state,.family-plan-section{background:#f6faf8;border:1px solid #e2ebe6;border-radius:15px;padding:16px;min-width:0}
 .empty-state{color:var(--sub)}
@@ -131,10 +123,6 @@ body.family-theme #message-text,body.family-theme #family-attendance-month{font:
 .feedback:empty{display:none}
 .feedback{border-radius:13px;color:#0b634d;background:#dff7ed;padding:11px 15px;margin:14px 0;font-size:15px}
 .feedback.error,.warning{background:#ffefeb;color:#952d17}
-.family-theme #courses-online .familia-cursos-aviso{padding:0;margin:0;border:none;background:none}
-.family-theme #courses-online .familia-curso-panel{padding:0;border:0;background:none}
-.family-theme #courses-online .familia-curso-btn{font-weight:800;min-height:44px;padding:12px;text-align:center;color:var(--ink);background:#f0f7f4}
-.family-theme #courses-online .familia-curso-btn.active{background:var(--primary);color:white}
 .family-theme .family-footer{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:8px 24px;padding:16px 12px max(25px,env(safe-area-inset-bottom));width:100%}
 .family-footer a,.family-theme #home-install-slot #installAppBtn{position:static;display:inline-flex;align-items:center;gap:6px;color:var(--sub);box-shadow:none;padding:0;background:none;border:0;min-height:44px;font:800 14px Familia,system-ui}
 .family-theme #home-install-slot #installAppBtn svg{width:17px}
@@ -200,7 +188,7 @@ body.family-theme.auth-body #login-form .portal-password-toggle{margin:0 0 2px a
   body.family-theme[data-portal-ui] .family-nav-button{min-height:84px;padding:13px;flex-direction:row;justify-content:flex-start;text-align:left;gap:10px;border-radius:18px}
   body.family-theme[data-portal-ui] .family-nav-icon{width:49px;height:49px}
   .family-count:not(:empty){display:none}
-  body.family-theme .family-section-panel .section-head h3{font-size:21px}
+  body.family-theme .family-section-panel h3{font-size:17px}
   .family-attendance-calendar{gap:4px}
   .calendar-day{min-height:46px;font-size:15px;align-content:center;gap:2px}
   .calendar-day span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
@@ -275,4 +263,142 @@ body.family-theme.auth-body #login-form .portal-password-toggle{margin:0 0 2px a
 @media(max-width:385px){
  .family-theme .class-link{padding-inline:10px}
  .family-theme .class-link .fi-arrow{display:none}
+}
+
+/* Standalone family pages */
+.family-starting .family-dashboard{animation:family-ready 0s 3s backwards}
+@keyframes family-ready{from{visibility:hidden}to{visibility:visible}}
+body.family-theme.inside-family>main.family-dashboard{padding-top:10px;max-width:920px}
+.family-single-view{overflow-wrap:anywhere;min-height:calc(100svh - 199px)}
+.panel-actions,.file-summary,.month-bar,.day-record{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.panel-actions{margin-bottom:10px}
+.panel-actions a{display:inline-flex;align-items:center;gap:7px;min-height:44px;color:var(--primary);font-size:15px;font-weight:900}
+.family-theme .panel-actions a:last-child{padding:0 14px;background:var(--primary);color:#fff;border-radius:14px}
+.panel-actions .fi{width:18px}
+.page-banner{display:flex;gap:16px;align-items:center;position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(111deg,#d6f3ea,#e1f5ec 58%,#cbf0e3);border-radius:22px;padding:20px;margin-bottom:18px}
+.page-banner:after{content:"";position:absolute;z-index:-1;right:-34px;bottom:-66px;width:135px;height:135px;border-radius:50%;border:17px solid #fff4;box-shadow:0 0 0 14px #00745308,0 0 0 33px #fff3}
+body.family-theme[data-portal-ui] #section-icon{height:76px;width:76px;filter:drop-shadow(0 6px 5px #0046341a)}
+.family-theme #section-title{letter-spacing:-.04em;font-size:29px;line-height:1.15;font-weight:975;color:#073f36;outline:none}
+.family-theme .page-banner #panel-student{margin:0;font-size:16px;color:#325f58;line-height:1.25;font-weight:750}
+.section-student{display:flex;align-items:center;gap:6px;position:relative;margin-top:5px}
+#student-slot{display:contents}
+#student-slot #switch-student{position:static;display:flex;align-items:center;flex:none;padding:0;border:none;background:none;min-height:0;justify-content:center}
+#student-slot #switch-student span{display:none}
+#student-slot #switch-student select{height:100%;min-height:44px;top:50%;transform:translateY(-50%)}
+.section-student:has(select:enabled){padding-right:1px}
+.family-single-view :is(.resource,.entry,.course-card,.quiet,.course-nav,.month-bar,.day-record,.message-form,.family-attendance-calendar){background:white;border:1px solid var(--line);border-radius:18px;box-shadow:0 3px 9px #0e433805}
+.quiet{display:flex;flex-direction:column;align-items:center;text-align:center;padding:32px 18px;gap:7px}
+body.family-theme[data-portal-ui] .quiet .family-nav-icon{width:76px;height:76px;margin-bottom:7px}
+.quiet strong{font-size:19px;line-height:1.2;font-weight:950}
+.quiet p,.no-days,.curso-empty,.schedule-list{color:var(--sub);font-size:15px}
+.quiet p{max-width:35ch}
+.file-search{position:relative;display:block}
+.file-search .fi{position:absolute;left:15px;top:15px;color:var(--sub)}
+body.family-theme #material-filter{width:100%;padding:12px 14px 12px 45px;border-radius:15px;border:1px solid #cddfda;min-height:50px;font:650 16px Familia,system-ui}
+.file-summary{color:var(--sub);font-size:14px;font-weight:850;padding:3px 2px}
+body.family-theme #file-order{cursor:pointer;color:var(--primary);font:850 14px Familia,system-ui;background:transparent;border:none;padding:4px;min-height:44px}
+.family-single-view .cards-list{gap:11px}
+.resource{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;padding:16px;align-items:center}
+.file-icon{display:grid;place-items:center;width:46px;height:50px;border-radius:13px;background:#e2f1ff;color:#1960aa}
+.file-icon.pdf{color:#c83b46;background:#ffebed}
+.file-icon .fi{width:26px;height:26px;stroke-width:1.8}
+.family-theme .resource h3,.family-theme .entry strong,.family-theme .course-card h3,.family-theme .composer-title{color:var(--ink);font-size:17px;line-height:1.26;font-weight:925;letter-spacing:-.02em}
+.family-single-view small{display:block;color:var(--sub);margin-top:4px;font-size:13px;font-weight:750}
+.resource p{font-size:14px;margin-top:5px;color:var(--sub);white-space:pre-line}
+.resource-actions,.course-nav,.course-stats,#attendance-totals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.resource-actions button,.course-nav a,.month-bar button{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:12px;font-size:15px;font-weight:900;gap:7px;color:var(--primary);background:var(--soft)}
+.resource-actions button{min-width:100px}
+.resource-actions .fi{width:17px}
+.resource-actions .open-material,.family-theme .course-nav a.active{background:var(--primary);color:white}
+.course-nav,.course-stats,#attendance-totals{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.course-nav{padding:6px;margin-bottom:14px}
+.course-nav a{padding:10px 4px;background:transparent}
+.course-card{padding:20px;margin-bottom:14px}
+.family-theme .course-card h3{font-size:20px}
+.course-card h4{font-size:16px;font-weight:900;margin:18px 0 8px}
+.course-stats,#attendance-totals{margin:14px 0}
+.course-stats div,#attendance-totals div{border-radius:13px;color:#295752;background:#e5f6ef;display:grid;place-items:center;padding:10px 1px;font-size:13px;font-weight:800}
+.course-stats b,#attendance-totals b{font-size:21px;line-height:1.25;font-weight:950}
+.course-stats div:nth-child(2){background:#eaf1ff;color:#255497}
+.course-stats div:nth-child(3){background:#f2ecff;color:#6948a1}
+.grade-row{border-top:1px solid var(--line)}
+.grade-row summary,div.grade-row,.entry summary{display:flex;align-items:center;gap:9px;list-style:none;padding:15px 0}
+.family-single-view summary{cursor:pointer;list-style:none}
+.family-single-view summary::-webkit-details-marker{display:none}
+.family-single-view summary>span,div.grade-row>span{flex:1}
+.family-single-view summary>.fi{color:var(--primary);width:18px;transition:transform .2s}
+.family-single-view details[open]>summary>.fi{transform:rotate(180deg)}
+.grade-row b{font-weight:900;color:#03634c;font-size:14px;max-width:36%}
+.grade-row strong{font-size:16px;font-weight:900}
+.grade-row p,.entry-body p{white-space:pre-line}
+.grade-row p{color:var(--sub);font-size:15px;padding-bottom:14px}
+.entry summary{padding:16px}
+.entry summary small{display:flex;align-items:center;gap:6px;margin:0 0 6px;color:var(--primary)}
+.entry small .fi{width:16px;height:16px}
+.entry-body{border-top:1px solid var(--line);margin:0 16px;padding:14px 0;line-height:1.55}
+.family-plan-sections{gap:14px}
+.family-plan-section{border:none;padding:0 0 0 13px;border-left:3px solid #6bccac;border-radius:0}
+.family-plan-section h5,.highlight h4{font-size:16px;color:#125647;font-weight:900}
+.family-plan-section p{margin-top:4px}
+.highlight{display:flex;gap:10px;margin-top:16px}
+.highlight>.fi{color:#08785e;background:#e1f5ef;border-radius:10px;width:32px;height:32px;padding:6px}
+.highlight.focus>.fi{color:#97540b;background:#fff1d5}
+.highlight.next>.fi{color:#315ca6;background:#e4eeff}
+.month-bar{padding:6px}
+.month-bar button{width:44px;flex:none}
+body.family-theme #family-attendance-month{border:0;padding:4px;text-align:center;background:transparent;font-weight:850;min-width:0;width:100%}
+.month-filter{min-width:0;position:relative;flex:1;min-height:44px;justify-content:center}
+#month-label{font-size:16px;font-weight:900;color:var(--ink);text-align:center}
+#month-label:first-letter{text-transform:uppercase}
+.month-filter:focus-within{outline:2px solid #058967;border-radius:10px}
+body.family-theme #family-attendance-month{position:absolute;inset:0;opacity:0;cursor:pointer;height:100%}
+#family-attendance-month::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
+.family-theme .resource h3{text-wrap:balance}
+.family-plan-text,.family-plan-section p{white-space:normal}
+.family-theme .section-student:focus-within{outline:2px solid #058967;border-radius:8px}
+body.family-theme .portal-sidebar .portal-nav-link[aria-current=page]{background:#e0f5ec;color:#005742}
+.family-single-view .family-attendance-calendar{padding:12px}
+.family-single-view .status-presente,#attendance-totals .status-presente{background:#d7f6e7;color:#00614a}
+.family-single-view .status-ausente,#attendance-totals .status-ausente{background:#ffe8e5;color:#9c3927}
+.family-single-view .status-justificada,#attendance-totals .status-justificada{background:#fff0ce;color:#7a4909}
+.day-record{padding:13px 16px;flex-wrap:wrap;font-size:15px}
+.day-record span{font-size:13px;border-radius:10px;padding:4px 9px;font-weight:850}
+.day-record p{width:100%;white-space:pre-line}
+.no-days{text-align:center}
+.family-single-view .message-form{padding:12px;margin:10px 0 18px}
+body.family-theme #message-text{border:0;padding:6px;display:block;min-height:70px}
+.message-row{display:flex;justify-content:start}
+.sent.message-row{justify-content:end}
+.message-row .item-card{background:white;border-radius:18px 18px 18px 3px;padding:12px 15px;min-width:0;max-width:100%}
+.sent .item-card{background:#d8f6e9;border-color:#c3ecdf;border-radius:18px 18px 3px 18px}
+.message-author{font-size:14px;color:#04634d}
+.message-body{line-height:1.4;margin-top:4px}
+.message-row .item-meta{font-size:12px;margin-top:0}
+@media(max-width:760px){
+ .page-banner{padding:16px 12px;gap:10px;border-radius:18px;margin-bottom:14px}
+ body.family-theme[data-portal-ui] #section-icon{width:56px;height:56px}
+ .family-theme #section-title{font-size:24px}
+ .family-theme .page-banner #panel-student{font-size:14px}
+ .panel-actions a{font-size:14px;gap:5px}
+ .resource{grid-template-columns:auto minmax(0,1fr);padding:13px;gap:12px;align-items:start}
+ .resource-actions{grid-column:1/-1}
+ .resource-actions button{min-width:0}
+ .course-nav a{flex-direction:column;font-size:14px;gap:5px;padding:9px 2px}
+ .course-card{padding:16px 13px}
+ .course-nav{gap:3px}
+ .family-single-view .family-attendance-calendar{padding:9px;gap:3px;margin:12px 0}
+ .calendar-day{min-height:40px}
+ .calendar-key{font-size:12px}
+ .family-single-view .course-stats div,#attendance-totals div{font-size:12px}
+ .family-single-view .course-stats b,#attendance-totals b{font-size:19px}
+}
+@media(max-width:350px){
+ .panel-actions a,.course-nav a{font-size:13px}
+ .family-theme .panel-actions a:last-child{padding:0 9px}
+ .family-theme #section-title{font-size:21px}
+ body.family-theme[data-portal-ui] #section-icon{width:46px;height:46px}
+ .family-single-view .course-stats div,#attendance-totals div{font-size:11px}
+}
+@media(hover:hover){
+ .family-single-view :is(a,button,summary):hover{filter:brightness(.93)}
 }
