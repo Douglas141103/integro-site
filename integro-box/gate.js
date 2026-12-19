@@ -2,6 +2,10 @@ import {supabase,requireFamily} from './access.js?v=20261204-i18n';
 // Old game links must enter through the catalog before any game installer runs.
 const gameAnchors=new Set(['#interdance','#interdace','#gosnake','#interball','#fruitbox','#egggame','#fuitcort','#integrocraft','#blueworld','#blue-world','#shark','#tower','#descubra']);
 if(gameAnchors.has(location.hash))history.replaceState(history.state,'',location.pathname+location.search);
+// Preserve a request to open Lume through the existing sign-in redirect.
+const lumeLink=new URLSearchParams(location.search).get('jogo')==='lume-dash';
+const lumeKey='box-lume-request';
+if(lumeLink){try{sessionStorage.setItem(lumeKey,String(Date.now()))}catch{}}
 const message=document.getElementById('boxGateMessage');
 const gate=document.getElementById('boxGate');
 const phase=text=>{message.textContent=text;};
@@ -23,6 +27,7 @@ function lock(){
  window.BoxXadrez?.stop();
  window.BoxDamas?.stop();
  window.BoxTurbo?.stop();
+ window.BoxLume?.stop();
  window.BoxDescubra?.stop();
  window.BoxBounce?.stop();
  window.BoxInterDance?.stop();
@@ -77,9 +82,16 @@ try {
   if(!unloaded)await script('./cristais/loader.js?v=20261204-i18n');
   if(!unloaded)await script('./damas/v1/loader.js');
   if(!unloaded)await script('./turbo/v2/loader.js');
+  if(!unloaded)await script('./lume/loader.js?v=20261218-1').catch(()=>console.warn('Lume Dash indisponível'));
   phase('Organizando seu catálogo…');
-  if(!unloaded)await script('./catalog.js?v=20261204-i18n');
+  if(!unloaded)await script('./catalog.js?v=20261218-lume1');
   if(!unloaded){gate.setAttribute('aria-busy','false');document.body.classList.remove('box-locked');gate.hidden=true;const {startIntGem}=await import('./intgem.js?v=20261118-ovo-loja-artes1');await startIntGem({user});void window.BoxMultiplayer?.resumeDeparture();}
+  let openLume=lumeLink;
+  try{openLume ||= Date.now()-Number(sessionStorage.getItem(lumeKey))<900000;sessionStorage.removeItem(lumeKey)}catch{}
+  if(!unloaded&&openLume&&window.BoxLume){
+   const url=new URL(location.href);url.searchParams.delete('jogo');history.replaceState(history.state,'',url);
+   document.getElementById('playLume')?.click();
+  }
   document.getElementById('boxLogout').onclick=async()=>{await window.BoxEggCloud?.flush();await window.BoxUsage?.stop();
  window.BoxMultiplayer?.disconnect();await supabase.auth.signOut();lock();};
  }

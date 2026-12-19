@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#031521">
+<title>Lume Dash · Integro Box</title>
+<link rel="stylesheet" href="game.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+<symbol id="volume" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8M19 4q7 8 0 16"/></symbol>
+<symbol id="mute" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 9l6 6m0-6-6 6"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="5"/></symbol>
+<symbol id="grid" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></symbol>
+<symbol id="play" viewBox="0 0 24 24"><path d="M6 4v16l14-8z" fill="currentColor"/></symbol>
+<symbol id="lock" viewBox="0 0 24 24"><path d="M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3"/></symbol>
+<symbol id="gem" viewBox="0 0 24 24"><path d="M2 9l4-5h12l4 5-10 12z" fill="#3ae5c0" stroke="#90fff1"/><path d="M3 9h18M9 5L7 9l5 11 5-11-2-4" stroke="white" stroke-width="1"/></symbol>
+</defs></svg>
+<canvas id="world" aria-label="Lume Dash"></canvas>
+<div id="hud" hidden>
+ <div class="stats"><button class="icon" id="pauseBtn"><svg><use href="#pause"/></svg></button><div class="stage"><span id="phase"></span><b id="clock">0,0 s</b></div>
+ <div id="stars"></div><div class="counter"><svg><use href="#gem"/></svg><b id="collected"></b></div></div>
+ <div class="track"><i id="fill"></i></div>
+ <div id="hint"></div>
+</div>
+<main id="menu">
+ <header><button id="exit"><svg><use href="#back"/></svg>Integro Box</button><button id="sound" class="icon"><svg><use href="#volume"/></svg></button></header>
+ <section id="landing">
+ <img alt="Lume Dash" src="../assets/catalog-v1/lume-dash.webp" fetchpriority="high">
+ <div class="copy">
+ <small id="chapter"></small>
+ <h1 id="zone"></h1>
+ <p id="summary"></p>
+ <button class="primary" id="start"><svg><use href="#play"/></svg><span></span></button>
+ <div class="tools"><button id="select"><svg><use href="#grid"/></svg><span></span></button><button id="mode" aria-pressed="false"></button></div>
+ <div class="record" id="record"></div>
+ </div>
+ </section>
+</main>
+<dialog id="modal"><div id="panel"></div></dialog>
+<script type="module" src="game.mjs"></script>
+</body></html>
