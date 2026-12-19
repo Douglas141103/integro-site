@@ -136,7 +136,7 @@ try {
     async()=>{await script('./acertei/loader.js?v=20261219-guess').catch(()=>console.warn('Acertei ou Chutei? indisponível'));}
    ]],
    ['Organizando seu catálogo…',[
-    async()=>{await script('./catalog.js?v=20261219-aurora');}
+    async()=>{await script('./catalog.js?v=20261219-arcade');}
    ]],
   ];
   let completed=1; // Access, including the language preference.

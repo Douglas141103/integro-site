@@ -41,35 +41,161 @@ let favorites=new Set(read('catalog-favorites-v1')),recent=read('catalog-recent-
 const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const cover=(g,lazy=true)=>{const img=el('img');img.dataset.boxCover=g.id;img.src=asset(g.id);img.alt=g.name;img.width=1536;img.height=1024;img.loading=lazy?'lazy':'eager';img.decoding='async';return img;};
 const launch=g=>g.play.click();
-const dialog=el('dialog','catalog-dialog');dialog.innerHTML='<form method="dialog"><button class="catalog-close" aria-label="Fechar">×</button></form><div class="catalog-dialog-body"></div>';document.body.append(dialog);
-const sheet=dialog.querySelector('.catalog-dialog-body');
-function show(){dialog.showModal();}
-dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();}});
-function details(g){sheet.replaceChildren(cover(g),el('small','catalog-kicker',g.category),el('h2','',g.name),el('p','',g.description||g.short),btn('catalog-play','▶ Jogar agora',()=>{dialog.close();launch(g);}));show();}
+const paths={
+ games:'M8 6h8c3 0 4 2 5 6l1 5c.4 3-3 4-5 1l-2-3H9l-2 3c-2 3-5.4 2-5-1l1-5c1-4 2-6 5-6ZM6 11h4M8 9v4m7-1h.1M18 10h.1',
+ star:'M12 2.5 15 9l7 .7-5.2 4.9 1.5 7-6.3-3.5-6.3 3.5 1.5-7L2 9.7 9 9Z',
+ dice:'M5 3h14q2 0 2 2v14q0 2-2 2H5q-2 0-2-2V5q0-2 2-2ZM8 8h.1M16 8h.1M8 16h.1M16 16h.1M12 12h.1',
+ chat:'M21.5 11.5c0 5-4.1 8.8-9.5 8.8-1.7 0-3.1-.3-4.5-1L2 21l1.7-5a8 8 0 0 1-1.2-4.5C2.5 6.7 6.6 3 12 3s9.5 3.7 9.5 8.5ZM8 12h.1M12 12h.1M16 12h.1',
+ rooms:'M2 20v-2q0-4 5-4h4q5 0 5 4v2M9 3a4 4 0 1 0 .01 8A4 4 0 0 0 9 3Zm7 1a3.5 3.5 0 0 1 0 7m2 3q4 0 4 4v2',
+ profile:'M4 21v-2q0-5 8-5t8 5v2M12 3a4 4 0 1 0 .01 8A4 4 0 0 0 12 3Z',
+ play:'M6 4Q6 2 8 3L21 11Q22 12 21 13L8 21Q6 22 6 20Z',
+ search:'M10.5 3a7.5 7.5 0 1 0 .01 15A7.5 7.5 0 0 0 10.5 3ZM16 16l5 5',
+ filters:'M3 7h3m6 0h9M3 17h9m6 0h3M9 4a3 3 0 1 0 .01 6A3 3 0 0 0 9 4ZM15 14a3 3 0 1 0 .01 6A3 3 0 0 0 15 14Z',
+ recent:'M3 5v6h6M3 11a9 9 0 1 1 2 7m7-11v5l3 2',
+ info:'M12 2.5a9.5 9.5 0 1 0 .01 19A9.5 9.5 0 0 0 12 2.5ZM12 11v5m0-9v.1'
+};
+function icon(key){
+ const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+ svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');svg.setAttribute('class','cat-icon cat-'+key);
+ const p=document.createElementNS(svg.namespaceURI,'path');p.setAttribute('d',paths[key]);svg.append(p);return svg;
+}
+function action(cls,key,label,fn){
+ const b=btn(cls,'',fn);b.append(icon(key),el('span','',label));return b;
+}
+function dialogFor(cls){
+ const d=el('dialog','catalog-dialog '+cls);
+ d.innerHTML='<form method="dialog"><button class="catalog-close" aria-label="Fechar">×</button></form>';
+ d.addEventListener('click',e=>{if(e.target===d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close();}});
+ document.body.append(d);return d;
+}
+const dialog=dialogFor('catalog-game-info'),sheet=el('div','catalog-dialog-body');
+dialog.setAttribute('aria-labelledby','catalog-game-title');dialog.append(sheet);
+function details(g,random=false){
+ const title=el('h2','',g.name);title.id='catalog-game-title';
+ sheet.replaceChildren(cover(g,false),el('small','catalog-kicker',g.category),title,el('p','',g.description||g.short),
+ action('catalog-play','play','Jogar agora',()=>{dialog.close();launch(g);}));
+ if(random&&games.length>1)sheet.append(action('catalog-redraw','dice','Sortear outro',()=>draw(g)));
+ if(!dialog.open)dialog.showModal();
+ else {dialog.scrollTop=0;sheet.querySelector('.catalog-redraw').focus({preventScroll:true});}
+}
+function draw(previous){
+ const pool=games.filter(g=>g!==previous);
+ details(pool[Math.floor(Math.random()*pool.length)],true);
+}
 const grid=el('div','catalog-grid');
 for(const g of games){
  g.description=g.card.querySelector('.card-body p')?.textContent;
  const card=el('article','catalog-card');card.dataset.catalogGame=g.id;
- const art=btn('catalog-cover','',()=>launch(g));art.setAttribute('aria-label','Jogar '+g.name);art.append(cover(g));
- const fav=btn('catalog-favorite','☆',()=>{favorites.has(g.id)?favorites.delete(g.id):favorites.add(g.id);save('catalog-favorites-v1',[...favorites]);syncFavorites();filter();});
- g.favorite=fav;
- const body=el('div','catalog-card-body');body.append(el('small','catalog-category',g.category),el('h3','',g.name));
+ const art=btn('catalog-cover','',()=>launch(g));art.setAttribute('aria-label','Jogar '+g.name);art.append(cover(g,grid.childElementCount>=4));
+ const fav=btn('catalog-favorite','',()=>{
+  favorites.has(g.id)?favorites.delete(g.id):favorites.add(g.id);
+  save('catalog-favorites-v1',[...favorites]);syncFavorites();filter();
+  if(card.hidden)(grid.querySelector('article:not([hidden]) .catalog-favorite')||empty.querySelector('button')).focus();
+ });
+ fav.append(icon('star'));g.favorite=fav;
+ const body=el('div','catalog-card-body'),label=el('h3'),info=btn('catalog-detail','',()=>details(g));
+ info.setAttribute('aria-label','Detalhes · '+g.name);info.setAttribute('aria-haspopup','dialog');
+ info.append(el('span','',g.name),icon('info'));label.append(info);
  const actions=el('div','catalog-card-actions');
- g.play.className='catalog-play';g.play.textContent='▶ Jogar';g.play.setAttribute('aria-label','Jogar '+g.name);
- g.play.addEventListener('click',()=>{recent=[g.id,...recent.filter(id=>id!==g.id)].slice(0,3);save('catalog-recent-v1',recent);renderRecent();},true);
- actions.append(g.play,btn('catalog-detail','Detalhes',()=>details(g)));body.append(actions);card.append(art,fav,body);grid.append(card);g.catalogCard=card;
+ // Preserve the original element and all installed game handlers.
+ g.play.className='catalog-play';g.play.replaceChildren(icon('play'),el('span','','Jogar'));g.play.setAttribute('aria-label','Jogar '+g.name);
+ g.play.addEventListener('click',()=>{
+  recent=[g.id,...recent.filter(id=>id!==g.id)].slice(0,3);
+  save('catalog-recent-v1',recent);renderRecent();closePanels();
+ },true);
+ actions.append(g.play,fav);body.append(el('small','catalog-category',g.category),label,actions);
+ card.append(art,body);grid.append(card);g.catalogCard=card;
 }
-function syncFavorites(){games.forEach(g=>{const on=favorites.has(g.id);g.favorite.textContent=on?'★':'☆';g.favorite.setAttribute('aria-pressed',String(on));g.favorite.setAttribute('aria-label',(on?'Remover dos favoritos: ':'Favoritar: ')+g.name);});}
+function syncFavorites(){
+ games.forEach(g=>{
+  const on=favorites.has(g.id);
+  g.favorite.setAttribute('aria-pressed',String(on));g.favorite.setAttribute('aria-label',(on?'Remover dos favoritos: ':'Favoritar: ')+g.name);
+ });
+}
+const welcome=el('div','catalog-welcome'),hero=el('section','catalog-feature');
+const heading=el('h1','','Vamos jogar?'),surprise=action('catalog-draw','dice','Sortear jogo',()=>draw());
+surprise.setAttribute('aria-haspopup','dialog');hero.append(heading,surprise);
 const recentSection=el('section','catalog-recent');recentSection.setAttribute('aria-label','Continuar jogando');
-function renderRecent(){recentSection.replaceChildren();recentSection.hidden=!recent.length;if(!recent.length)return;recentSection.append(el('h2','','Continuar jogando'));const row=el('div','catalog-recent-row');for(const id of recent){const g=games.find(g=>g.id===id);if(!g)continue;const b=btn('catalog-recent-game','',()=>launch(g));b.append(cover(g),el('span','',g.name),el('b','','▶'));row.append(b);}recentSection.append(row);}
-const intro=el('div','catalog-intro');const heading=el('div');heading.append(el('h1','','Vamos jogar?'));const search=el('input','catalog-search');search.type='search';search.placeholder='Buscar um jogo…';search.setAttribute('aria-label','Buscar um jogo');search.addEventListener('input',()=>{query=norm(search.value.trim());filter();});intro.append(heading,search);
-const hero=el('section','catalog-feature');const featured=games.find(g=>g.id==='integro-rush')||games[0];const heroCopy=el('div');heroCopy.append(el('span','catalog-kicker','JOGO EM DESTAQUE'),el('h2','',featured.name),el('p','',featured.short),btn('catalog-play','▶ Vamos nessa',()=>launch(featured)));const heroArt=btn('catalog-feature-art','',()=>launch(featured));heroArt.setAttribute('aria-label','Jogar '+featured.name);heroArt.append(cover(featured,false));hero.append(heroCopy,heroArt);
-const filters=el('nav','catalog-filters');filters.setAttribute('aria-label','Categorias de jogos');for(const cat of ['Todos','Favoritos','Aventura','Criatividade','Corrida','Música','Ação','Desafios']){const b=btn('catalog-filter',(cat==='Favoritos'?'★ ':'')+cat,()=>{category=cat;filter();});b.dataset.category=cat;filters.append(b);}
-const titleRow=el('div','catalog-section-title');titleRow.append(el('h2','','Explore os jogos'));const count=el('span');count.setAttribute('role','status');titleRow.append(count);
-const empty=el('div','catalog-empty');empty.hidden=true;empty.append(el('h3','','Nenhum jogo por aqui ainda.'),el('p','','Experimente outra busca ou toque na estrela de uma capa para favoritar.'),btn('catalog-detail','Ver todos os jogos',()=>{category='Todos';query='';search.value='';filter();}));
-function filter(){let n=0;for(const g of games){const match=(category==='Todos'||category==='Favoritos'&&favorites.has(g.id)||g.category===category)&&(!query||norm(g.name+' '+g.category+' '+g.short+' '+(window.BoxI18n?.t(g.name)||'')+' '+(window.BoxI18n?.t(g.category)||'')+' '+(window.BoxI18n?.t(g.short)||'')).includes(query));g.catalogCard.hidden=!match;if(match)n++;}count.textContent=`${n} ${n===1?'jogo':'jogos'}`;empty.hidden=n>0;filters.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.category===category)));}
+welcome.append(hero,recentSection);
+function renderRecent(){
+ recentSection.replaceChildren();recentSection.hidden=!recent.length;welcome.classList.toggle('with-recent',!!recent.length);
+ if(!recent.length)return;
+ const title=el('h2','','Continuar jogando');title.prepend(icon('recent'));recentSection.append(title);
+ const row=el('div','catalog-recent-row');
+ for(const id of recent){
+  const g=games.find(g=>g.id===id),b=btn('catalog-recent-game','',()=>launch(g));
+  b.setAttribute('aria-label','Jogar '+g.name);b.append(cover(g,false),el('span','',g.name),icon('play'));row.append(b);
+ }
+ recentSection.append(row);
+}
+const intro=el('div','catalog-intro'),searchBox=el('label','catalog-field'),search=el('input','catalog-search');
+search.type='search';search.placeholder='Buscar um jogo…';search.setAttribute('aria-label','Buscar um jogo');
+search.addEventListener('input',()=>{query=norm(search.value.trim());filter();});searchBox.append(icon('search'),search);
+const titleRow=el('div','catalog-section-title'),title=el('h2'),count=el('span','catalog-count');
+count.setAttribute('role','status');titleRow.append(title,count);
+const chooser=dialogFor('catalog-chooser'),filterTitle=el('h2','','Categorias');
+filterTitle.id='catalog-category-title';chooser.setAttribute('aria-labelledby',filterTitle.id);
+const filters=el('nav','catalog-filters');filters.setAttribute('aria-label','Categorias de jogos');
+for(const cat of ['Todos','Aventura','Criatividade','Corrida','Música','Ação','Desafios']){
+ const n=games.filter(g=>cat==='Todos'||g.category===cat).length;
+ if(!n)continue;
+ const b=btn('catalog-filter','',()=>{category=cat;chooser.close();filter();});
+ b.append(el('span','',cat),el('b','',String(n)));b.dataset.category=cat;filters.append(b);
+}
+chooser.append(filterTitle,filters);
+const choose=action('catalog-choose','filters','Categorias',()=>chooser.showModal());
+choose.setAttribute('aria-haspopup','dialog');intro.append(titleRow,searchBox,choose);
+const empty=el('div','catalog-empty'),emptyTitle=el('h3'),hint=el('p');
+empty.append(emptyTitle,hint,btn('catalog-reset','Ver todos os jogos',()=>selectTab('Todos')));
+const dock=el('nav','catalog-dock');dock.setAttribute('aria-label','Integro Box');
+const all=action('catalog-tab','games','Jogos',()=>selectTab('Todos')),saved=action('catalog-tab','star','Favoritos',()=>selectTab('Favoritos'));
+saved.dataset.category='Favoritos';dock.append(all,saved);
+const panels=[];
+function closePanels(except){for(const {toggle,panel} of panels)if(panel!==except&&!panel.hidden)toggle.click();}
+function connectPanel(id,key,label){
+ const toggle=document.getElementById(id+'Toggle'),panel=document.getElementById(id+'Panel');
+ if(!toggle||!panel)return;
+ const button=action('catalog-tab',key,label,()=>{
+  closePanels(panel);toggle.click();
+  if(!panel.hidden)document.getElementById(id+'Close')?.focus({preventScroll:true});
+ });
+ dock.append(button);panels.push({toggle,panel});
+ button.setAttribute('aria-controls',panel.id);
+ const flag=el('b','catalog-badge');button.append(flag);
+ const sync=()=>{
+  button.setAttribute('aria-expanded',String(!panel.hidden));
+  const unread=document.getElementById('boxChatUnread');
+  const value=key==='rooms'?(toggle.textContent.match(/\d+\s*\/\s*4/)?.[0]||''):(unread&&!unread.hidden?unread.textContent:'');
+  flag.hidden=!value;flag.textContent=value;
+ };
+ new MutationObserver(sync).observe(toggle,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['hidden','aria-expanded']});
+ new MutationObserver(sync).observe(panel,{attributes:true,attributeFilter:['hidden']});sync();
+ panel.addEventListener('keydown',e=>{if(e.key==='Escape')setTimeout(()=>button.focus({preventScroll:true}),0);});
+}
+connectPanel('boxOnline','rooms','Salas');connectPanel('boxChat','chat','Chat');
+function selectTab(tab){
+ closePanels();category=tab;query='';search.value='';filter();
+ document.scrollingElement?.scrollTo?.(0,0);
+}
+function filter(){
+ let n=0;
+ for(const g of games){
+  const match=(category==='Todos'||category==='Favoritos'&&favorites.has(g.id)||g.category===category)&&(!query||norm(g.name+' '+g.category+' '+g.short+' '+(window.BoxI18n?.t(g.name)||'')+' '+(window.BoxI18n?.t(g.category)||'')+' '+(window.BoxI18n?.t(g.short)||'')).includes(query));
+  g.catalogCard.hidden=!match;if(match)n++;
+ }
+ welcome.hidden=!!query||category!=='Todos';
+ title.textContent=category==='Todos'?(query?'Resultados':'Explore os jogos'):category;
+ count.textContent=String(n);count.setAttribute('aria-label',n+' '+(n===1?'jogo':'jogos'));
+ const favorite=category==='Favoritos';
+ saved.setAttribute('aria-pressed',String(favorite));all.setAttribute('aria-pressed',String(!favorite));
+ choose.hidden=favorite;choose.classList.toggle('is-filtered',category!=='Todos');
+ filters.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.category===category)));
+ empty.hidden=!!n;
+ emptyTitle.textContent=favorite&&!query?'Você ainda não tem favoritos.':'Nenhum jogo encontrado.';
+ hint.textContent=favorite&&!query?'Toque na estrela de um jogo para guardá-lo aqui.':'Tente outro nome ou veja todos os jogos.';
+}
 const legacy=el('div','catalog-legacy');legacy.hidden=true;legacy.inert=true;legacy.append(...lobby.childNodes);
-lobby.replaceChildren(intro,recentSection,filters,titleRow,grid,empty,hero,el('p','catalog-note','Escolha uma aventura. Aprenda brincando.'),legacy);
+lobby.replaceChildren(welcome,intro,grid,empty,legacy);
 lobby.dataset.catalogReady='true';document.body.classList.add('catalog-enabled');syncFavorites();renderRecent();filter();
 const head=document.querySelector('body > header .head');
 if(head){const brand=head.querySelector('.brand-logo');if(brand){brand.src='./assets/abertura/integro-box.webp';brand.alt='Integro Box';brand.width=156;brand.height=104;}const home=head.querySelector('#brandHome');if(home)home.setAttribute('aria-label','Integro Box — menu de jogos');
@@ -82,7 +208,7 @@ if(head){const brand=head.querySelector('.brand-logo');if(brand){brand.src='./as
  const notice=document.getElementById('boxUsageNotice');if(notice){notice.removeAttribute('style');account.querySelector('.catalog-privacy').append(notice);}
  const help=document.getElementById('helpBtn');if(help)links.append(btn('catalog-detail','Como jogar',()=>{account.close();help.click();}));
  account.addEventListener('click',e=>{if(e.target===account){const r=account.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)account.close();}});
- document.body.append(account);const accountButton=btn('catalog-settings','Conta',()=>account.showModal());accountButton.setAttribute('aria-label','Conta e informações');accountButton.setAttribute('aria-haspopup','dialog');accountButton.setAttribute('aria-controls',account.id);head.append(accountButton);}
+ document.body.append(account);const accountButton=btn('catalog-settings','Conta',()=>account.showModal());accountButton.setAttribute('aria-label','Conta e informações');accountButton.setAttribute('aria-haspopup','dialog');accountButton.setAttribute('aria-controls',account.id);accountButton.prepend(icon('profile'));head.append(accountButton);head.querySelector('#brandHome')?.after(dock);}
 
 window.addEventListener('box-language-change',filter);
 window.BoxCatalog={games:games.map(g=>g.id)};

@@ -1,0 +1,10 @@
+{
+  "Sortear jogo": ["Surprise me", "Zufallsspiel"],
+  "Sortear outro": ["Pick another game", "Anderes Spiel"],
+  "Resultados": ["Results", "Ergebnisse"],
+  "Você ainda não tem favoritos.": ["No favorites yet.", "Noch keine Favoriten."],
+  "Toque na estrela de um jogo para guardá-lo aqui.": ["Tap the star on a game to save it here.", "Tippe auf den Stern bei einem Spiel, um es hier zu speichern."],
+  "Nenhum jogo encontrado.": ["No games found.", "Keine Spiele gefunden."],
+  "Tente outro nome ou veja todos os jogos.": ["Try another name or browse all games.", "Versuche einen anderen Namen oder sieh dir alle Spiele an."],
+  "Detalhes · {0}": ["Details · {0}", "Details · {0}"]
+}
