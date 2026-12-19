@@ -15,6 +15,12 @@ try{
  if(crossLink){sessionStorage.removeItem(sharkKey);sessionStorage.removeItem(lumeKey);sessionStorage.setItem(crossKey,String(Date.now()))}
  else if(sharkLink||lumeLink)sessionStorage.removeItem(crossKey);
 }catch{}
+const guessLink=new URLSearchParams(location.search).get('jogo')==='acertei';
+const guessKey='box-acertei-request';
+try{
+ if(guessLink){for(const key of [sharkKey,lumeKey,crossKey])sessionStorage.removeItem(key);sessionStorage.setItem(guessKey,String(Date.now()))}
+ else if(sharkLink||lumeLink||crossLink)sessionStorage.removeItem(guessKey);
+}catch{}
 const message=document.getElementById('boxGateMessage');
 const gate=document.getElementById('boxGate');
 const phase=text=>{message.textContent=text;};
@@ -38,6 +44,7 @@ function lock(){
  window.BoxTurbo?.stop();
  window.BoxLume?.stop();
  window.BoxCruzagrama?.stop();
+ window.BoxAcertei?.stop();
  window.BoxDescubra?.stop();
  window.BoxBounce?.stop();
  window.BoxInterDance?.stop();
@@ -94,8 +101,9 @@ try {
   if(!unloaded)await script('./turbo/v2/loader.js');
   if(!unloaded)await script('./lume/loader.js?v=20261218-60').catch(()=>console.warn('Lume Dash indisponível'));
   if(!unloaded)await script('./cruzagrama/loader.js?v=20261219-cross').catch(()=>console.warn('Cruzagrama indisponível'));
+  if(!unloaded)await script('./acertei/loader.js?v=20261219-guess').catch(()=>console.warn('Acertei ou Chutei? indisponível'));
   phase('Organizando seu catálogo…');
-  if(!unloaded)await script('./catalog.js?v=20261219-cross');
+  if(!unloaded)await script('./catalog.js?v=20261219-guess');
   if(!unloaded){gate.setAttribute('aria-busy','false');document.body.classList.remove('box-locked');gate.hidden=true;const {startIntGem}=await import('./intgem.js?v=20261118-ovo-loja-artes1');await startIntGem({user});void window.BoxMultiplayer?.resumeDeparture();}
   let openLume=lumeLink;
   try{openLume ||= Date.now()-Number(sessionStorage.getItem(lumeKey))<900000;sessionStorage.removeItem(lumeKey)}catch{}
@@ -103,7 +111,12 @@ try {
   try{openShark ||= !lumeLink&&Date.now()-Number(sessionStorage.getItem(sharkKey))<900000;sessionStorage.removeItem(sharkKey)}catch{}
   let openCross=crossLink;
   try{openCross ||= !sharkLink&&!lumeLink&&Date.now()-Number(sessionStorage.getItem(crossKey))<900000;sessionStorage.removeItem(crossKey)}catch{}
-  if(!unloaded&&openCross&&window.BoxCruzagrama){
+  let openGuess=guessLink;
+  try{openGuess ||= !sharkLink&&!lumeLink&&!crossLink&&Date.now()-Number(sessionStorage.getItem(guessKey))<900000;sessionStorage.removeItem(guessKey)}catch{}
+  if(!unloaded&&openGuess&&window.BoxAcertei){
+   const url=new URL(location.href);url.searchParams.delete('jogo');history.replaceState(history.state,'',url);
+   document.getElementById('playAcertei')?.click();
+  }else if(!unloaded&&openCross&&window.BoxCruzagrama){
    const url=new URL(location.href);url.searchParams.delete('jogo');history.replaceState(history.state,'',url);
    document.getElementById('playCruzagrama')?.click();
   }else if(!unloaded&&openShark&&window.BoxShark){
