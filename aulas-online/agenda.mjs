@@ -82,7 +82,10 @@ function featured(entry,online,now){
  return `<article class="lesson featured-lesson ${kind==='live'?'is-live':'is-upcoming'}" data-class="${escapeHtml(group.id)}">
   <p class="featured-kicker">${label}</p><h3 class="featured-title">${escapeHtml(lesson.title)}</h3>
   <p class="featured-meta">${classText(group)}</p><p class="featured-meta"><time datetime="${escapeHtml(lesson.starts_at)}">${dateText(lesson)}</time></p>
-  <div class="featured-actions actions">${lessonActions(entry,online)}</div></article>`;
+  <div class="featured-actions actions">${lessonActions(entry,online)}</div>
+  <p class="featured-meta">${group.can_manage
+   ?'Use a mesma conta em até três dispositivos. Mantenha o áudio em apenas um.'
+   :'Cada aluno pode usar até dois dispositivos. Para enviar fotos pelo celular, abra Caderno sem sair da aula no notebook.'}</p></article>`;
 }
 function lessonRow(entry,online){
  const {group,lesson,kind}=entry,start=new Date(lesson.starts_at);

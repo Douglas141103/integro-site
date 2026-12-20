@@ -6,7 +6,7 @@ create table private.online_call_members (
  user_id uuid not null references public.profiles(id),
  student_id uuid references public.students(id),
  identity text not null, name text not null, is_teacher boolean not null,
- client_id uuid not null, seen_at timestamptz not null default now(),
+ client_id uuid not null, login_session uuid, seen_at timestamptz not null default now(),
  joined_at timestamptz not null default clock_timestamp(), protocol integer not null default 1,
  mic_blocked boolean not null default false,
  unique(lesson_id,identity)
@@ -35,6 +35,8 @@ declare
  u uuid:=auth.uid(); lid uuid:=(p_data->>'lesson_id')::uuid;
  client uuid:=(p_data->>'client_id')::uuid; ctx jsonb; member private.online_call_members;
  lesson private.online_lessons; peer uuid; roster jsonb; messages jsonb; coordinator uuid; teacher boolean; seat text;
+ pupil uuid; session_key uuid:=nullif(auth.jwt()->>'session_id','')::uuid;
+ device_limit int; device_count int; slot_no int; muted boolean; other_account boolean; same_browser boolean; extra_device boolean:=false;
 begin
  if u is null or not exists(select 1 from public.profiles where id=u and active is not false) then
   raise exception 'Entre com sua conta do portal.';
@@ -60,7 +62,8 @@ begin
      where g.guardian_profile_id=p.id and g.student_id=m.student_id and s.active is true)))));
  delete from private.online_call_signals where created_at<now()-interval '2 minutes';
  if p_action='leave' then
-  select * into member from private.online_call_members where lesson_id=lid and id=(p_data->>'member_id')::uuid and user_id=u and client_id=client;
+  select * into member from private.online_call_members where lesson_id=lid and id=(p_data->>'member_id')::uuid and user_id=u and client_id=client
+   and (login_session is null or login_session=session_key);
   if found then
    delete from private.online_call_members where id=member.id;
    if member.is_teacher and not exists(select 1 from private.online_call_members where lesson_id=lid and is_teacher) then
@@ -77,35 +80,56 @@ begin
   end if;
   teacher:=(ctx->>'is_teacher')::boolean;
   seat:=ctx->>'identity';
-  if teacher then
-   select * into member from private.online_call_members where lesson_id=lid and is_teacher and user_id=u and client_id=client;
-   seat:=seat||':device:'||client::text;
+  pupil:=case when not teacher then (p_data->>'student_id')::uuid end;
+  device_limit:=case when teacher then 3 else 2 end;
+  -- One seat per signed-in browser for this pupil (or the teacher).
+  -- The lesson row lock above serializes admission, including retries.
+  select * into member from private.online_call_members m
+   where m.lesson_id=lid and m.is_teacher=teacher and m.student_id is not distinct from pupil
+    and m.user_id=u and m.client_id=client and (m.login_session is null or m.login_session=session_key);
+  if found then
+   update private.online_call_members set seen_at=now() where id=member.id;
+   select exists(select 1 from private.online_call_members m where m.lesson_id=lid and m.is_teacher=teacher
+    and m.student_id is not distinct from pupil and (m.joined_at,m.id)<(member.joined_at,member.id)) into extra_device;
   else
-   select * into member from private.online_call_members where lesson_id=lid and identity=seat;
-  end if;
-  if found and (member.user_id<>u or member.client_id<>client) then
-   raise exception 'Este participante já está na chamada. Feche a outra aba ou aguarde 45 segundos.';
-  end if;
-  if not found then
-   if teacher then
-    if (select count(*) from private.online_call_members where lesson_id=lid and is_teacher)>=2 then raise exception 'O professor já está usando dois dispositivos. Saia de um deles ou aguarde 45 segundos.'; end if;
-    if exists(select 1 from private.online_call_members where lesson_id=lid and is_teacher and user_id<>u) then raise exception 'Entre com a mesma conta do professor que abriu esta sala.'; end if;
-    if exists(select 1 from private.online_call_members where lesson_id=lid and is_teacher)
-      and (coalesce((p_data->>'protocol')::integer,1)<2 or exists(select 1 from private.online_call_members where lesson_id=lid and protocol<2)) then
-     raise exception 'Atualize a página nos dispositivos que já estão na sala antes de entrar com o segundo aparelho.';
-    end if;
-   elsif (select count(*) from private.online_call_members where lesson_id=lid and not is_teacher)>=4 then raise exception 'Sala completa: quatro alunos.';
+   select count(*),coalesce(bool_or(m.mic_blocked),false),
+          bool_or(m.user_id<>u),bool_or(m.login_session=session_key or m.client_id=client)
+    into device_count,muted,other_account,same_browser
+    from private.online_call_members m where m.lesson_id=lid and m.is_teacher=teacher
+     and m.student_id is not distinct from pupil;
+   extra_device:=device_count>0;
+   if other_account then
+    if teacher then raise exception 'Entre com a mesma conta do professor que abriu esta sala.'; end if;
+    raise exception 'Este aluno já está na chamada. Use a mesma conta da família nos dois aparelhos.';
    end if;
-   if coalesce((p_data->>'protocol')::integer,1)<2 and (select count(*) from private.online_call_members where lesson_id=lid and is_teacher)>1 then
-    raise exception 'Atualize a página para entrar nesta sala com dois dispositivos do professor.';
+   if same_browser then raise exception 'A aula já está aberta neste navegador. Volte à outra aba ou aguarde até 45 segundos após fechá-la.'; end if;
+   if device_count>=device_limit then
+    if teacher then raise exception 'O professor já está usando três dispositivos. Saia da sala em um deles para entrar aqui.'; end if;
+    raise exception 'O aluno já está usando dois dispositivos. Saia da sala em um deles para entrar aqui.';
    end if;
-   insert into private.online_call_members(lesson_id,user_id,student_id,identity,name,is_teacher,client_id,protocol)
-   values(lid,u,case when (ctx->>'is_teacher')::boolean then null else (p_data->>'student_id')::uuid end,
-    seat,ctx->>'name',teacher,client,coalesce((p_data->>'protocol')::integer,1)) returning * into member;
-  else update private.online_call_members set seen_at=now() where id=member.id; end if;
+   if not teacher and not extra_device and
+     (select count(distinct student_id) from private.online_call_members where lesson_id=lid and not is_teacher)>=4
+     then raise exception 'Sala completa: quatro alunos.'; end if;
+   if extra_device and (coalesce((p_data->>'protocol')::integer,1)<2 or exists(select 1 from private.online_call_members where lesson_id=lid and protocol<2)) then
+    raise exception 'Atualize a página nos dispositivos da sala antes de entrar com outro aparelho.';
+   end if;
+   if coalesce((p_data->>'protocol')::integer,1)<2 and exists(
+      select 1 from private.online_call_members where lesson_id=lid group by is_teacher,student_id having count(*)>1) then
+    raise exception 'Atualize a página para entrar nesta sala com vários dispositivos.';
+   end if;
+   -- Stable labels even when the first device leaves and later returns.
+   select n into slot_no from generate_series(1,device_limit) n where not exists(
+    select 1 from private.online_call_members m where m.lesson_id=lid and m.identity=seat||':device:'||n::text)
+    order by n limit 1;
+   insert into private.online_call_members(lesson_id,user_id,student_id,identity,name,is_teacher,client_id,protocol,login_session,mic_blocked)
+   values(lid,u,pupil,seat||':device:'||slot_no::text,
+    (ctx->>'name')||case when slot_no=1 then '' else ' · aparelho '||slot_no::text end,
+    teacher,client,coalesce((p_data->>'protocol')::integer,1),session_key,muted) returning * into member;
+  end if;
   if member.is_teacher then perform private.online_portal('lesson_status',jsonb_build_object('lesson_id',lid,'status','live')); end if;
  else
-  select * into member from private.online_call_members where lesson_id=lid and id=(p_data->>'member_id')::uuid and user_id=u and client_id=client;
+  select * into member from private.online_call_members where lesson_id=lid and id=(p_data->>'member_id')::uuid and user_id=u and client_id=client
+   and (login_session is null or login_session=session_key);
   if not found then return jsonb_build_object('closed',true,'reason','Você foi desconectado desta chamada. Clique em Entrar na aula para voltar.'); end if;
   if lesson.status<>'live' or now()>lesson.ends_at+interval '30 minutes'
    or not exists(select 1 from private.online_classes where id=lesson.class_id and active)
@@ -150,7 +174,7 @@ begin
  select coalesce(jsonb_agg(jsonb_build_object('id',s.id,'sender',s.sender,'description',s.description) order by s.id),'[]'::jsonb)
  into messages from private.online_call_signals s where s.recipient=member.id and s.id>coalesce((p_data->>'after')::bigint,0);
  select id into coordinator from private.online_call_members where lesson_id=lid and is_teacher order by joined_at,id limit 1;
- return jsonb_build_object('member_id',member.id,'isTeacher',member.is_teacher,'name',member.name,'micBlocked',member.mic_blocked,'peers',roster,'messages',messages,'coordinator_id',coordinator);
+ return jsonb_build_object('member_id',member.id,'isTeacher',member.is_teacher,'name',member.name,'micBlocked',member.mic_blocked,'peers',roster,'messages',messages,'extraDevice',extra_device,'coordinator_id',coordinator);
 end $$;
 create function public.online_call(p_action text,p_data jsonb default '{}'::jsonb) returns jsonb
 language sql security invoker set search_path='' as $$ select private.online_call(p_action,p_data) $$;

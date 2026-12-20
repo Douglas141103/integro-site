@@ -951,7 +951,7 @@ async function handleDashboardPage() {
 
   document.getElementById('logout-button')?.addEventListener('click', async () => {
     try { sessionStorage.removeItem('family-student:'+state.profile.id); } catch {}
-    await supabase.auth.signOut();
+    await supabase.auth.signOut({scope:'local'});
     window.location.href = './index.html';
   });
 

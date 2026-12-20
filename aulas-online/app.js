@@ -10,7 +10,7 @@ import {mountRoomPanels} from './room-panels.mjs?v=20261209-quadro1';
 import {mountLiveActivities} from './live-activities.mjs?v=20261209-aovivo1';
 import {prepareBoardDocument} from './board-document.mjs?v=20261209-quadro1';
 import {decorateRoom,mediaControls,mountParticipants} from './room-hud.mjs?v=20261209-aulas';
-import {renderAgenda,nextAgendaChange} from './agenda.mjs?v=20261209-agenda2';
+import {renderAgenda,nextAgendaChange} from './agenda.mjs?v=20261220-devices';
 
 const $=id=>document.getElementById(id);
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -244,9 +244,9 @@ $('classes').addEventListener('click',event=>{
 });
 async function connectDirect(result,lesson){
  $('videos').replaceChildren();$('audio').replaceChildren();state.roomLesson=lesson;state.teacher=result.isTeacher;
- const secondDevice=result.isTeacher&&result.coordinator_id&&result.coordinator_id!==result.member_id;
+ const extraDevice=result.extraDevice??Boolean(result.isTeacher&&result.coordinator_id&&result.coordinator_id!==result.member_id);
  const room=new DirectRoom({call:callDirect,admission:result,context:{lesson_id:lesson.id,client_id:clientId},view:directView({
-  videos:$('videos'),audio:$('audio'),audioMuted:!!secondDevice,status:text=>{$('connection').textContent=text;if(text.includes('Ativar áudio'))$('classroom').querySelector('.room-settings').open=true;},
+  videos:$('videos'),audio:$('audio'),audioMuted:extraDevice,status:text=>{$('connection').textContent=text;if(text.includes('Ativar áudio'))$('classroom').querySelector('.room-settings').open=true;},
   controls:p=>mediaControls($('classroom'),p,Boolean(room.self.micBlocked)),
   roster:(people,id)=>state.participants?.roster(people,id),
   moderation:blocked=>{updateMedia();roomFeedback(blocked?'Seu microfone foi silenciado pelo professor.':'Microfone liberado. Clique em Ligar microfone quando quiser falar.');},
@@ -259,8 +259,14 @@ async function connectDirect(result,lesson){
   }
  })});
  state.room=room;document.body.classList.add('in-call');roomFeedback('');$('rejoin').hidden=true;state.participants=mountParticipants($('classroom'),{getRoom:()=>state.room,feedback:roomFeedback});$('room-title').textContent=lesson.title;$('classroom').hidden=false;$('screen').hidden=!result.isTeacher;$('end').hidden=!result.isTeacher;
- room.audioMuted=!!secondDevice;$('mute-sound').hidden=false;$('mute-sound').textContent=room.audioMuted?'Ligar som neste aparelho':'Silenciar som neste aparelho';
- $('device-help').hidden=!result.isTeacher;$('device-help').textContent='Você pode usar computador e celular com a mesma conta, em até dois dispositivos. Para evitar eco, use microfone e som em apenas um deles. Sair da sala desconecta só este aparelho; Encerrar aula encerra para todos.'+(secondDevice?' O som deste segundo aparelho começou desligado.':'');
+ room.audioMuted=extraDevice;$('mute-sound').hidden=false;$('mute-sound').textContent=room.audioMuted?'Ligar som neste aparelho':'Silenciar som neste aparelho';
+ $('device-help').hidden=false;
+ $('device-help').textContent=(result.isTeacher
+  ?'Você pode usar até três dispositivos com a mesma conta. Sair desconecta só este aparelho. Encerrar aula encerra para todos.'
+  :'Você pode usar até dois dispositivos para o mesmo aluno. No celular, abra Caderno para enviar fotos sem sair da aula no notebook.')+
+  ' Para evitar eco, use o som e o microfone em apenas um aparelho.'+
+  (extraDevice?' O som deste aparelho começou desligado.':'');
+ if(extraDevice)roomFeedback('Som desligado neste aparelho para evitar eco. Para ativar, abra Áudio e opções da sala.');
  $('screen').disabled=!navigator.mediaDevices.getDisplayMedia;
  $('screen-help').textContent=result.isTeacher?(navigator.mediaDevices.getDisplayMedia?'Compartilhar tela: escolha uma aba, janela ou tela e confirme no navegador.':'Este navegador não permite compartilhar tela. Use um navegador de computador compatível.'):'';
  try{

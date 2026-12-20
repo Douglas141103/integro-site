@@ -111,7 +111,7 @@
       const allowedRoles = ["professor", "integro_admin", "diretor", "coordenacao"];
 
       if (!allowedRoles.includes(profile.role)) {
-        await supabaseClient.auth.signOut();
+        await supabaseClient.auth.signOut({scope:'local'});
         throw new Error("Este usuário não tem acesso ao Portal do Professor.");
       }
 
@@ -189,7 +189,7 @@
         await validateProfessorAccess(data.session.user.id);
         if (!attempted) window.location.href = window.teacherPortal.target();
       } catch (error) {
-        if (!attempted) await supabaseClient.auth.signOut();
+        if (!attempted) await supabaseClient.auth.signOut({scope:'local'});
       }
     }
 

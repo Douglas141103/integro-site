@@ -174,7 +174,7 @@ async function ensureStaffAccess(user) {
   state.profile = profile;
 
   if (!isStaff(profile.role)) {
-    await supabaseClient.auth.signOut();
+    await supabaseClient.auth.signOut({scope:'local'});
     throw new Error('Seu perfil não tem acesso ao portal do professor.');
   }
 
@@ -648,7 +648,7 @@ async function initDashboardPage() {
   setText('welcomeName', profile.full_name || profile.role || 'Professor');
 
   document.getElementById('logoutBtn')?.addEventListener('click', async () => {
-    await supabaseClient.auth.signOut();
+    await supabaseClient.auth.signOut({scope:'local'});
     window.location.href = './index.html';
   });
 

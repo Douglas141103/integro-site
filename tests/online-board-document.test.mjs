@@ -75,14 +75,14 @@ test('closing, leaving the room and replacing a dialog cancel local previews',as
  assert.equal(el('confirm').hidden,true);el('cancel').click();assert.equal(await invalid,null);
 });
 
-async function notebookFixture(t,teacher){
+async function notebookFixture(t,teacher,extraDevice=false){
  const root=new URL('../aulas-online/',import.meta.url);
  const {window}=fixture(t,readFileSync(new URL('index.html',root),'utf8'));
  const doc=window.document,el=selector=>doc.querySelector(selector),papers=[],downloads=[];
  const lessons=['live','ended'].map((status,i)=>({id:'encontro'+i,title:'Encontro '+i,status,
   starts_at:new Date(Date.now()-3600000).toISOString(),ends_at:new Date(Date.now()+3600000).toISOString()}));
  const group={id:'class',title:'Turma',teacher_name:'Docente',can_manage:teacher,active:true,students:[{id:'a',name:'Aluno'}],enrolled_count:1,lessons};
- const admission={member_id:'self',name:teacher?'Docente':'Aluno',isTeacher:teacher,peers:[]};
+ const admission={member_id:'self',name:teacher?'Docente':'Aluno',isTeacher:teacher,extraDevice,peers:[]};
  const storage={
   list:async path=>({data:path.endsWith('/original')?[{id:'one',name:'0'.repeat(36)+'-foto.jpg'}]:[]}),
   download:async path=>{downloads.push(path);return {data:new Blob([Uint8Array.of(255,216,255)],{type:'image/jpeg'})};}
@@ -101,7 +101,7 @@ async function notebookFixture(t,teacher){
   constructor({admission,view}){this.self=admission;this.view=view;this.localParticipant={};}
   async start(){} async disconnect(){this.view.closed('Saiu da sala.');}
  }
- const bindings={mountNotebook,createClient:()=>db,zipSync(){},DirectRoom:Room,directView:view=>view,renderAgenda,nextAgendaChange,
+ const bindings={mountInterpreter:()=>({dispose(){}}),mountNotebook,createClient:()=>db,zipSync(){},DirectRoom:Room,directView:view=>view,renderAgenda,nextAgendaChange,
   decorateRoom,mediaControls,mountParticipants:()=>({dispose(){}}),mountRoomPanels:()=>()=>{},mountLiveActivities:()=>()=>{},
   mountCollaboration:(_el,room)=>{room.collaboration={paper:{replace:paper=>papers.push(paper)}};return ()=>{};},prepareBoardDocument};
  window.INTEGRO_SUPABASE={url:'https://db.test',anonKey:'mock'};
@@ -139,3 +139,16 @@ test('a learner in the matching live lesson gets download controls without a boa
  assert.ok(el('[data-download]'));assert.equal(el('[data-share-paper]'),null);
  assert.equal(downloads.length,0);assert.equal(papers.length,0);
 });
+
+for(const teacher of [false,true]){
+ test('additional '+(teacher?'teacher':'student')+' browser joins muted with access to Caderno',async t=>{
+  const {el,enter,notebook}=await notebookFixture(t,teacher,true);
+  enter();await settle();
+  assert.equal(el('#classroom').hidden,false,el('#notice').textContent);
+  assert.equal(el('#mute-sound').textContent,'Ligar som neste aparelho');
+  assert.match(el('#device-help').textContent,teacher?/três dispositivos/:/dois dispositivos/);
+  notebook();await settle();
+  assert.equal(el('#deliveries').hidden,false);
+  assert.equal(el('#classroom').hidden,false);
+ });
+}

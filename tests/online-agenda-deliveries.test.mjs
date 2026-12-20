@@ -93,6 +93,8 @@ async function setup(t, role = 'responsavel') {
 for (const [role, portal] of [['professor', '/portal-professor/dashboard.html'], ['integro_admin', '/portal/dashboard.html'], ['responsavel', '/portal-familia/dashboard.html']]) {
   test('logo and back link use the portal for ' + role, async t => {
     const {el} = await setup(t, role);
+    const hint=el('.featured-lesson').textContent;
+    assert.match(hint,role==='responsavel'?/dois dispositivos.*Caderno/:/três dispositivos/);
     for (const link of ['.brand', '#back']) assert.equal(el(link).pathname, portal);
   });
 }

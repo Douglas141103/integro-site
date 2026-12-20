@@ -10,6 +10,7 @@ test('direct calls enforce role, family, unique seats, private signaling, expiry
  try{
   await db.exec(`create schema auth;create schema storage;create role anon;create role authenticated;
    create function auth.uid() returns uuid language sql as $$select nullif(current_setting('test.uid',true),'')::uuid$$;
+   create function auth.jwt() returns jsonb language sql as $$select jsonb_build_object('session_id',current_setting('test.session',true))$$;
    grant usage on schema auth to authenticated;
    create table public.profiles(id uuid primary key,full_name text,role text,active boolean default true);
    create table public.students(id uuid primary key,full_name text,active boolean default true);
@@ -25,7 +26,10 @@ test('direct calls enforce role, family, unique seats, private signaling, expiry
   await db.exec(await readFile(new URL('../supabase/online-classrooms.sql',import.meta.url),'utf8'));
   await db.exec(await readFile(new URL('../supabase/online-direct.sql',import.meta.url),'utf8'));
   await db.exec(await readFile(new URL('../supabase/migrations/20261022040914_online_room_moderation.sql',import.meta.url),'utf8'));
-  const call=(n,fn,a,d={})=>db.transaction(async tx=>{await tx.exec('set local role authenticated');await tx.query("select set_config('test.uid',$1,true)",[n?uid(n):'']);return(await tx.query(`select public.${fn}($1,$2) result`,[a,d])).rows[0].result;});
+  const translation=await readFile(new URL('../supabase/migrations/20261213231701_traducao_aulas_gestao.sql',import.meta.url),'utf8');
+  await db.exec('create schema api_medicao;'+translation.split('-- One reservation per source')[0]);
+  await db.exec(await readFile(new URL('../supabase/migrations/20261220202534_aulas_limite_dispositivos.sql',import.meta.url),'utf8'));
+  const call=(n,fn,a,d={},session=d.client_id)=>db.transaction(async tx=>{await tx.query("select set_config('test.session',$1,true)",[session||'']);await tx.exec('set local role authenticated');await tx.query("select set_config('test.uid',$1,true)",[n?uid(n):'']);return(await tx.query(`select public.${fn}($1,$2) result`,[a,d])).rows[0].result;});
   const portal=(n,a,d)=>call(n,'online_portal',a,d);
   const rtc=(n,a,d)=>call(n,'online_call',a,d);
   const c=await portal(1,'class_create',{title:'Direct',teacher_id:uid(1)});
@@ -43,7 +47,30 @@ test('direct calls enforce role, family, unique seats, private signaling, expiry
   assert.equal(phone.peers.length,6);assert.notEqual(phone.member_id,teacher.member_id);
   assert.equal(phone.coordinator_id,teacher.member_id);
   assert.equal((await rtc(1,'start',data(2))).member_id,phone.member_id);
-  await assert.rejects(rtc(1,'start',data(3)),/dois dispositivos/);
+  assert.equal(teacher.extraDevice,false);assert.equal(phone.extraDevice,true);
+  const tablet=await rtc(1,'start',data(3));
+  assert.equal(tablet.extraDevice,true);assert.equal(tablet.coordinator_id,teacher.member_id);
+  assert.equal((await rtc(1,'start',data(3))).member_id,tablet.member_id);
+  await assert.rejects(rtc(1,'start',data(4)),/três dispositivos/);
+  const phones=[];
+  for(let n=10;n<14;n++){
+   const join=data(n+10,{student_id:uid(n)});
+   const studentPhone=await rtc(3,'join',join);
+   phones.push(studentPhone);
+   assert.equal(pupils[n-10].extraDevice,false);assert.equal(studentPhone.extraDevice,true);
+   assert.notEqual(studentPhone.member_id,pupils[n-10].member_id);
+   assert.equal((await rtc(3,'join',join)).member_id,studentPhone.member_id);
+   await assert.rejects(rtc(3,'join',data(n+20,{student_id:uid(n)})),/dois dispositivos/);
+  }
+  assert.equal(phones[3].peers.length,11);
+  assert.equal(new Set(phones[3].peers.map(p=>p.name)).size,11);
+  assert.equal(phones[3].translation,null);
+  assert.ok(phones[3].peers.every(p=>!('login_session' in p)));
+  await assert.rejects(call(3,'online_call','join',data(50,{student_id:uid(10)}),data(10).client_id),/navegador/);
+  for(let n=10;n<14;n++)await rtc(3,'leave',data(n+10,{member_id:phones[n-10].member_id}));
+  await rtc(1,'leave',data(3,{member_id:tablet.member_id}));
+  await assert.rejects(call(3,'online_call','join',data(50,{student_id:uid(10)}),data(10).client_id),/navegador/);
+  await assert.rejects(rtc(3,'join',data(50,{student_id:uid(10),protocol:1})),/Atualize/);
   const phoneContext=data(2,{member_id:phone.member_id});
   await rtc(1,'leave',phoneContext);
   assert.equal((await rtc(3,'poll',data(10,{member_id:pupils[0].member_id}))).peers.length,5);
@@ -60,6 +87,9 @@ test('direct calls enforce role, family, unique seats, private signaling, expiry
   await assert.rejects(rtc(1,'moderate',{...tm,target_id:pupils[0].member_id,operation:'unmute'}),/inválido/);
   await rtc(1,'moderate',{...tm,target_id:pupils[0].member_id,operation:'mute'});
   assert.equal((await rtc(3,'poll',sm)).micBlocked,true);
+  const mutedDevice=await rtc(3,'join',data(29,{student_id:uid(10)}));
+  assert.equal(mutedDevice.micBlocked,true);
+  await rtc(3,'leave',data(29,{member_id:mutedDevice.member_id}));
   assert.equal((await rtc(1,'poll',tm)).peers.find(p=>p.id===pupils[0].member_id).micBlocked,true);
   await rtc(1,'moderate',{...tm,target_id:pupils[0].member_id,operation:'release'});
   assert.equal((await rtc(3,'poll',sm)).micBlocked,false);

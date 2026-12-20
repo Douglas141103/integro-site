@@ -10,11 +10,13 @@ Modo ativo: `window.INTEGRO_ONLINE.mode = 'direct'`. O computador do professor �
 4. Cada pessoa liga câmera/microfone quando desejar. Tela é compartilhada somente pelo professor, em navegadores compatíveis.
 5. Encerrar aula para todos remove as presenças e impede reentrada. Sair da sala como professor interrompe a chamada, mas permite que ele volte ao mesmo encontro.
 
-Use fones e mantenha a aba aberta e o computador acordado. Outra aba do mesmo participante é recusada; após uma queda, aguarde até 45 segundos para liberar a vaga.
+Use fones e mantenha a aba aberta e o computador acordado. Cada aluno pode entrar na mesma aula em até dois dispositivos pela mesma conta da família. O professor pode usar até três com sua conta. Para enviar fotos do celular basta abrir Caderno. Não é preciso entrar no vídeo para isso. O som começa desligado nos aparelhos adicionais.
+
+O sistema distingue aparelhos pela sessão autenticada do navegador. Outra aba da mesma sessão para o mesmo aluno ou professor é recusada. Uma nova tentativa da mesma conexão mantém a vaga. Um navegador diferente com outro login conta como outro aparelho. Sair libera apenas a conexão atual. Após uma queda, a vaga expira em até 45 segundos.
 
 ## Arquitetura e limites
 
-`aulas-online/direct-room.mjs` usa RTCPeerConnection, com conexões entre cada par de participantes. Máximo de cinco pessoas, incluindo professor; vídeo inicial de 640×360, 15 quadros/s. STUN público Cloudflare e Google auxilia a descoberta de conexão; não há TURN, túnel, aplicativo adicional, alteração de roteador ou nova assinatura. No modo convencional, áudio e vídeo ficam entre os navegadores e não são gravados automaticamente.
+`aulas-online/direct-room.mjs` usa RTCPeerConnection, com conexões entre cada par de participantes. Máximo de quatro alunos e um professor, com até onze conexões simultâneas por sala. O uso de rede aumenta com cada aparelho adicional. O vídeo inicial é de 640×360, 15 quadros/s. STUN público Cloudflare e Google auxilia a descoberta de conexão; não há TURN, túnel, aplicativo adicional, alteração de roteador ou nova assinatura. No modo convencional, áudio e vídeo ficam entre os navegadores e não são gravados automaticamente.
 
 Algumas combinações de NAT/CGNAT e redes restritas não permitem comunicação direta. É necessário testar professor + aluno em redes diferentes (por exemplo, aluno em dados móveis), depois quatro alunos, antes de uso regular. Teste local com cinco participantes não comprova conectividade externa nem capacidade de upload. O serviço Supabase existente continua sujeito às cotas de seu plano.
 
