@@ -1,0 +1,22 @@
+User-agent: *
+Disallow: /portal/
+Disallow: /portal-familia/
+Disallow: /portal-professor/
+Disallow: /portal-colaborador/
+Disallow: /portal-acessos.html
+Disallow: /portaria/
+Disallow: /convites/
+Disallow: /pesquisa-satisfacao/
+Disallow: /aulas-online/
+Disallow: /festival-etelvina-2026/
+Disallow: /docs/
+Disallow: /scripts/
+Disallow: /tests/
+Disallow: /tools/
+Disallow: /server-online/
+Disallow: /supabase/
+Disallow: /diagnostico/
+Disallow: /integro-box/entrar.html
+Allow: /
+
+Sitemap: https://www.institutointegro.com.br/sitemap.xml
