@@ -298,6 +298,22 @@ export class DirectRoom {
 
 export function directView({videos,audio,status,controls,closed,roster,moderation,audioMuted=false}){
  let disposeCamera;
+ // Keep streams mounted when screen sharing starts, stops or changes size.
+ const presentations=document.createElement('div'),cameras=document.createElement('div');
+ presentations.className='presentation-stack';cameras.className='camera-strip';
+ cameras.setAttribute('role','group');cameras.setAttribute('aria-label','Câmeras da aula');
+ videos.append(presentations,cameras);
+ function revealScreen(tile,local){
+  if(!videos.contains(tile)||tile.hidden||!window.matchMedia('(min-width: 901px), (min-width: 641px) and (any-pointer: fine)').matches)return;
+  const stage=videos.closest('#room-stage');
+  if(!stage)return;
+  // The presenter may start from the board. Never interrupt a student's work.
+  if(local&&stage.dataset.panel!=='call')stage.closest('#classroom')?.querySelector('[data-room-panel="call"]')?.click();
+  if(stage.dataset.panel==='call'&&videos.getClientRects().length){
+   videos.scrollTop=0;
+   videos.scrollIntoView({block:'start',behavior:'instant'});
+  }
+ }
  const tiles=new Map(),screens=new Map(),names=new Map(),blockedAudio=new Set(),screenDisposers=new Map();
  const removeScreen=id=>{screenDisposers.get(id)?.();screenDisposers.delete(id);screens.get(id)?.remove();screens.delete(id);};
  return {
@@ -305,7 +321,7 @@ export function directView({videos,audio,status,controls,closed,roster,moderatio
    if(tiles.has(id))return;
    const tile=document.createElement('div');tile.className='video-tile';tile.dataset.peer=id;
    const avatar=document.createElement('div');avatar.className='video-avatar';avatar.textContent=name.trim().split(/\s+/).slice(0,2).map(n=>n[0]).join('').toUpperCase();tile.append(avatar);
-   const label=document.createElement('span');label.className='video-name';label.textContent=name+(local?' (você)':'');tile.append(label);videos.append(tile);tiles.set(id,tile);names.set(id,name);
+   const label=document.createElement('span');label.className='video-name';label.textContent=name+(local?' (você)':'');tile.append(label);cameras.append(tile);tiles.set(id,tile);names.set(id,name);
   },
   remove(id){tiles.get(id)?.remove();tiles.delete(id);removeScreen(id);names.delete(id);audio.querySelectorAll('audio').forEach(el=>{if(el.dataset.peer===id)el.remove();});},
   track(id,slot,track,local){
@@ -313,7 +329,7 @@ export function directView({videos,audio,status,controls,closed,roster,moderatio
     removeScreen(id);
     if(track){const tile=document.createElement('div');tile.className='video-tile shared-screen';const label=document.createElement('span');label.textContent=(names.get(id)||'Professor')+' — tela';
      const expand=document.createElement('button');expand.className='expand-screen secondary';screenDisposers.set(id,mountScreenExpansion(tile,expand));
-     tile.append(label,expand);videos.prepend(tile);screens.set(id,tile);}
+     tile.append(label,expand);presentations.prepend(tile);screens.set(id,tile);}
    }
    const container=slot==='audio'?audio:slot==='screen'?screens.get(id):tiles.get(id);if(!container||slot==='audio'&&local)return;
    if(local&&slot==='camera'){disposeCamera?.();disposeCamera=null;}
@@ -324,7 +340,13 @@ export function directView({videos,audio,status,controls,closed,roster,moderatio
    if(local&&slot==='camera')disposeCamera=cameraPanel(videos,el,track);
    if(slot!=='audio'){
     const target=slot==='screen'?container:el;target.hidden=track.muted;
-    track.onmute=()=>{target.hidden=true;};track.onunmute=()=>{target.hidden=false;};
+    let revealed=false;
+    const show=()=>{
+     target.hidden=false;
+     if(slot==='screen'&&!revealed){revealed=true;revealScreen(target,local);}
+    };
+    track.onmute=()=>{target.hidden=true;};track.onunmute=show;
+    if(!track.muted)show();
    }
    el.play().catch(()=>status('Para ouvir a chamada, clique em “Ativar áudio”.'));
   },
