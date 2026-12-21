@@ -439,5 +439,18 @@ export function mountInkApi({panel,canvas,surface,canWrite,color,width,publish,r
   cancel();measuredRevision=-1;checked=-1;confirmed=[];cursive=[];keep=[];hint=null;
   if(strokes.length&&active&&writable){if(current)buildPreview();else schedule();}
  }
- return {update,clear,restyle,invalidateContext,dispose(){disposed=true;cancel();hideLive();wordMemory.clear();life.abort();if(frame!=null){win.cancelAnimationFrame?.(frame);win.clearTimeout(frame);}strokes=[];layer.remove();}};
+ function captureDraft(){
+  if(!strokes.length||!style)return null;
+  const paths=viewOriginal||!preview||current?strokes:preview;
+  const action={type:'tidy-ink',strokes:limitInkPoints(paths).map(normalize),color:style.color,width:style.width};
+  return {strokes,style,preview,current:Boolean(current),manualWords,confirmed,cursive,keep,layout,viewOriginal,action};
+ }
+ function restoreDraft(saved){
+  if(!saved)return;
+  strokes=saved.strokes;style=saved.style;manualWords=saved.manualWords;confirmed=saved.confirmed;
+  cursive=saved.cursive;keep=saved.keep;layout=saved.layout;viewOriginal=saved.viewOriginal;revision++;
+  measuredRevision=-1;state='draft';preview=saved.current?strokes:saved.preview||strokes;
+  if(active&&writable){renderSoon();buttons();sendLive('adjusted');status('Rascunho recuperado. Confira e fixe no quadro.');}
+ }
+ return {update,clear,captureDraft,restoreDraft,restyle,invalidateContext,dispose(){disposed=true;cancel();hideLive();wordMemory.clear();life.abort();if(frame!=null){win.cancelAnimationFrame?.(frame);win.clearTimeout(frame);}strokes=[];layer.remove();}};
 }

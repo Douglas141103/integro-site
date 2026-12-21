@@ -5,7 +5,7 @@ import {DirectRoom,directView} from './direct-room.mjs?v=20261221-cam1';
 import {mountBroadcast} from './transmissao.mjs?v=20261221-cam1';
 import {sceneAudio} from './sons-da-aula.mjs?v=20261221-som1';
 import {mountInterpreter} from './interpreter.mjs?v=20261214-2';
-import {mountCollaboration} from './collaboration.mjs?v=20261221-escala1';
+import {mountCollaboration} from './collaboration.mjs?v=20261221-folhas1';
 import {requestBoardCard} from './board-card.mjs?v=20261209-box1';
 import {recognizeRoomInk} from './ink-service.mjs?v=20261209-letras2';
 import {mountRoomPanels} from './room-panels.mjs?v=20261209-quadro1';
@@ -278,7 +278,7 @@ async function connectDirect(result,lesson){
  $('screen').disabled=!navigator.mediaDevices.getDisplayMedia;
  $('screen-help').textContent=result.isTeacher?(navigator.mediaDevices.getDisplayMedia?'Compartilhar tela: escolha uma aba, janela ou tela e confirme no navegador.':'Este navegador não permite compartilhar tela. Use um navegador de computador compatível.'):'';
  try{
-  state.collabDispose=mountCollaboration($('collaboration'),room,request=>recognizeRoomInk(db,room,request),request=>requestBoardCard(db,room,request));
+  state.collabDispose=mountCollaboration($('collaboration'),room,request=>recognizeRoomInk(db,room,request),request=>requestBoardCard(db,room,request),zipSync);
   state.panelsDispose=mountRoomPanels($('classroom'));
   state.activitiesDispose=mountLiveActivities($('live-activities'),room);
   room.interpreter=mountInterpreter(room,db,$('classroom'),()=>state.delivery?.lesson?.id===lesson.id);

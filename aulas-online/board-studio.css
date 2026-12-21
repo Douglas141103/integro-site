@@ -115,3 +115,25 @@
 #board-panel .box-controls .box-recover { max-width:100%; white-space:normal; overflow-wrap:anywhere; min-height:44px; margin:4px 0; font-size:.8rem; }
 #board-panel .box-placing canvas { cursor:move!important; }
 @container(min-width:650px) { .box-controls { max-width:min(100%,clamp(310px,53svh,620px)); } }
+
+.board-sheets,.sheet-buttons {display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.board-sheets {background:#f1f7f3;border-bottom:1px solid #cadbd0;padding:9px 14px}
+.board-sheets [data-count] {font-weight:700;font-variant-numeric:tabular-nums;margin-right:6px}
+#board-panel .board-sheets :is(button,select) {font:600 .86rem system-ui;min-height:42px;padding:6px 11px;border-radius:8px}
+#board-panel .board-sheets select {color:#13452f;width:auto;min-width:0;border:1px solid #bccdc3;background:#fff}
+#board-panel .board-sheets :is([data-prev],[data-next]) {font-size:1.35rem;line-height:1;min-width:40px}
+#board-panel .board-sheets [data-new] {color:white;background:#17623e}
+.board-sheets button:disabled {opacity:.5}
+.board-sheets small {width:100%;font-size:.79rem;color:#44604e}
+@container (max-width: 640px){
+ .board-sheets {padding:8px;justify-content:space-between}
+ .sheet-buttons {width:100%;order:2;display:grid;grid-template-columns:40px minmax(0,1fr) 40px auto;gap:4px}
+ #board-panel .sheet-buttons :is(button,select) {padding:5px;font-size:.8rem}
+ .board-sheets small {order:3}
+}
+.board-card-editor [data-level],.board-card-editor [data-scope] {display:block;width:100%;min-width:0;min-height:42px;font:inherit;font-size:.9rem;background:#fff;border:1px solid #b0c7ba;border-radius:7px;color:#173b2d;margin:4px 0 10px;padding:6px}
+.board-card-editor [data-review] {font-size:.82rem;color:#664b19;background:#fff5d8;border-radius:6px;padding:8px}
+.board-card-editor [data-review]:empty {display:none}
+.board-card-editor [data-fields] label {display:block;margin-top:8px;font-size:.84rem}
+.board-card-editor [data-fields] textarea {display:block;width:100%;font-size:1rem;resize:vertical}
+.board-card-editor [data-review].alert-check {background:#ffece4;color:#872719;border-left:3px solid #b33619}

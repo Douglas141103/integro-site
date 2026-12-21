@@ -1,4 +1,4 @@
-// One cropped JPEG stays in the room. The teacher coordinator orders replacements.
+// Each sheet can have its own cropped JPEG. The teacher coordinator orders replacements.
 const prefix='data:image/jpeg;base64,';
 const chunkSize=12000;
 const maxLength=262144;
@@ -14,7 +14,7 @@ export class BoardPaper{
   this.model=model;this.changed=changed;this.value=null;this.incoming=new Map();
  }
  transmit(id,paper){
-  const send=payload=>this.model.send(id,{kind:'board-paper',...payload});
+  const send=payload=>this.model.send(id,{kind:'board-paper',sheet:this.model.sheet,epoch:this.model.clearRevision,...payload});
   if(!paper)return send({part:'empty'});
   const data=paper.dataUrl.slice(prefix.length);
   if(!send({part:'start',width:paper.width,height:paper.height,length:data.length}))return false;
