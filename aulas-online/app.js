@@ -1,7 +1,8 @@
 import {mountNotebook} from './notebook-pages.mjs?v=20261209-pag1';
 import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.95.3/+esm';
 import {zipSync} from 'https://cdn.jsdelivr.net/npm/fflate@0.8.2/esm/browser.js';
-import {DirectRoom,directView} from './direct-room.mjs?v=20261214-2';
+import {DirectRoom,directView} from './direct-room.mjs?v=20261221-1';
+import {mountBroadcast} from './transmissao.mjs?v=20261221-1';
 import {mountInterpreter} from './interpreter.mjs?v=20261214-2';
 import {mountCollaboration} from './collaboration.mjs?v=20261209-boxedit1';
 import {requestBoardCard} from './board-card.mjs?v=20261209-box1';
@@ -10,7 +11,7 @@ import {mountRoomPanels} from './room-panels.mjs?v=20261209-quadro1';
 import {mountLiveActivities} from './live-activities.mjs?v=20261209-aovivo1';
 import {prepareBoardDocument} from './board-document.mjs?v=20261209-quadro1';
 import {decorateRoom,mediaControls,mountParticipants} from './room-hud.mjs?v=20261209-aulas';
-import {renderAgenda,nextAgendaChange} from './agenda.mjs?v=20261220-devices';
+import {renderAgenda,nextAgendaChange} from './agenda.mjs?v=20261221-1';
 
 const $=id=>document.getElementById(id);
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -39,7 +40,11 @@ function notice(message,error=false){
  if(state.room&&message)roomFeedback(message,error);
 }
 decorateRoom($('classroom'));
-function updateMedia(){if(state.room)mediaControls($('classroom'),state.room.localParticipant,Boolean(state.room.self?.micBlocked));}
+function updateMedia(){
+ if(!state.room)return;
+ mediaControls($('classroom'),state.room.localParticipant,Boolean(state.room.self?.micBlocked));
+ if(state.room.mediaHeld)$('mic').disabled=true;
+}
 function showReentry(text){document.body.classList.remove('in-call');if(document.fullscreenElement===$('classroom'))document.exitFullscreen?.().catch(()=>{});$('rejoin').hidden=!state.reentry;$('rejoin-reason').textContent=text;}
 
 const date=value=>new Date(value).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
@@ -189,7 +194,7 @@ async function refreshAgenda(quiet){
 async function act(button,fn,isCurrent=()=>true){
  if(button)button.disabled=true;
  try{await fn();}catch(error){if(isCurrent())notice(error.message||'Não foi possível concluir. Tente novamente.',true);}
- finally{if(button?.isConnected&&isCurrent())button.disabled=button.id==='mic'&&Boolean(state.room?.self?.micBlocked);}
+ finally{if(button?.isConnected&&isCurrent())button.disabled=(['mic','camera','screen'].includes(button.id)&&!!state.room?.mediaHeld)||(button.id==='mic'&&Boolean(state.room?.self?.micBlocked));}
 }
 $('class-form').addEventListener('submit',event=>{event.preventDefault();act(event.submitter,async()=>{
  const form=event.currentTarget;await rpc('class_create',Object.fromEntries(new FormData(form)));form.reset();await refresh();notice('Turma criada. Matricule até quatro alunos e agende os encontros.');
@@ -247,7 +252,7 @@ async function connectDirect(result,lesson){
  const extraDevice=result.extraDevice??Boolean(result.isTeacher&&result.coordinator_id&&result.coordinator_id!==result.member_id);
  const room=new DirectRoom({call:callDirect,admission:result,context:{lesson_id:lesson.id,client_id:clientId},view:directView({
   videos:$('videos'),audio:$('audio'),audioMuted:extraDevice,status:text=>{$('connection').textContent=text;if(text.includes('Ativar áudio'))$('classroom').querySelector('.room-settings').open=true;},
-  controls:p=>mediaControls($('classroom'),p,Boolean(room.self.micBlocked)),
+  controls:updateMedia,
   roster:(people,id)=>state.participants?.roster(people,id),
   moderation:blocked=>{updateMedia();roomFeedback(blocked?'Seu microfone foi silenciado pelo professor.':'Microfone liberado. Clique em Ligar microfone quando quiser falar.');},
   closed:text=>{
@@ -274,7 +279,7 @@ async function connectDirect(result,lesson){
   state.panelsDispose=mountRoomPanels($('classroom'));
   state.activitiesDispose=mountLiveActivities($('live-activities'),room);
   room.interpreter=mountInterpreter(room,db,$('classroom'),()=>state.delivery?.lesson?.id===lesson.id);
-  updateMedia();updatePaperButtons();await room.start();
+  updateMedia();updatePaperButtons();room.broadcast=mountBroadcast($('classroom'),room);await room.start();
  }catch(error){await room.disconnect();throw error;}
  if(state.room===room)$('classroom').scrollIntoView({behavior:'smooth',block:'start'});
 }
@@ -470,6 +475,9 @@ try{
  else{
   $('workspace').hidden=false;
   setInterval(()=>{if(!document.hidden)refresh(true).catch(()=>{});},30000);
+  setInterval(()=>{
+   if(!document.hidden&&!state.room&&$('classes').querySelector('.tx-preview[open]'))refresh(true).catch(()=>{});
+  },5000);
   await refresh();
   const {data:profile}=await db.from('profiles').select('full_name').eq('id',user.id).single();$('user').textContent=profile?.full_name||'';
  }

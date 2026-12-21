@@ -1,3 +1,4 @@
+import {waitingArt} from './transmissao.mjs?v=20261221-1';
 const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const fullDate=new Intl.DateTimeFormat('pt-BR',{weekday:'short',day:'numeric',month:'long',year:'numeric'});
 const compactDate=new Intl.DateTimeFormat('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric'});
@@ -28,7 +29,7 @@ export function nextAgendaChange(classes,now=Date.now()){
   if(!group.active)continue;
   for(const lesson of group.lessons){
    if(!['scheduled','live'].includes(lesson.status))continue;
-   for(const time of [Date.parse(lesson.starts_at),Date.parse(lesson.ends_at)+roomGrace+1]){
+   for(const time of [Date.parse(lesson.starts_at)-15*60000,Date.parse(lesson.starts_at),Date.parse(lesson.ends_at)+roomGrace+1]){
     if(time>now&&time<next)next=time;
    }
   }
@@ -82,6 +83,7 @@ function featured(entry,online,now){
  return `<article class="lesson featured-lesson ${kind==='live'?'is-live':'is-upcoming'}" data-class="${escapeHtml(group.id)}">
   <p class="featured-kicker">${label}</p><h3 class="featured-title">${escapeHtml(lesson.title)}</h3>
   <p class="featured-meta">${classText(group)}</p><p class="featured-meta"><time datetime="${escapeHtml(lesson.starts_at)}">${dateText(lesson)}</time></p>
+  ${!group.can_manage&&kind==='scheduled'?`<details class="tx-preview" ${Date.parse(lesson.starts_at)-now<=15*60000?'open':''}><summary>Tela de espera</summary><div class="tx-lobby">${waitingArt()}</div></details>`:''}
   <div class="featured-actions actions">${lessonActions(entry,online)}</div>
   <p class="featured-meta">${group.can_manage
    ?'Use a mesma conta em até três dispositivos. Mantenha o áudio em apenas um.'
