@@ -40,7 +40,7 @@ test('line ranges, fractions and marker bounds are validated before relay', () =
 function recording() {
   const ops = [];
   const ctx = {};
-  for (const name of ['save','restore','scale','translate','beginPath','moveTo','lineTo','stroke','fill','fillText','fillRect','strokeRect','arc']) {
+  for (const name of ['save','restore','scale','translate','rotate','beginPath','moveTo','lineTo','stroke','fill','fillText','fillRect','strokeRect','arc']) {
     ctx[name] = (...args) => ops.push([name, ...args]);
   }
   return {ctx, ops, find:name=>ops.filter(op=>op[0]===name)};
@@ -57,7 +57,7 @@ test('number-line ticks have equal spacing and the marker is interpolated in the
   assert.deepEqual(ops.at(-1),['restore']);
   const thirds = recording();
   drawMathAction(thirds.ctx,{...line,min:0,max:1,divisions:3,marker:null},1200,720);
-  assert.deepEqual(thirds.find('fillText').map(op=>op[1]),['0','1']);
+  assert.deepEqual(thirds.find('fillText').map(op=>op[1]),['0','1/3','2/3','1']);
   assert.equal(thirds.find('arc').length,0);
 });
 
@@ -120,4 +120,70 @@ test('permission, live preview, positional and keyboard insertion, recovery and 
     assert.equal(tool.value,'pen');assert.equal(tool.options.length,1);assert.equal(root.querySelector('.math-board'),null);
     button.click();assert.equal(sent.length,3);
   } finally { dom.window.close(); }
+});
+
+test('−4 a 7 has eleven unit intervals, twelve labels and no implicit marker on the board or preview', () => {
+  const dom = new JSDOM('<section><div class="board-toolbar"><select id="board-tool"><option value="pen">Caneta</option></select><select id="board-color"><option>#183f36</option></select></div></section>');
+  const root=dom.window.document.querySelector('section'), sent=[];
+  const controls=mountMathBoard(root,{submit:a=>sent.push(a)});
+  const field=name=>root.querySelector('[name="'+name+'"]');
+  const set=(name,value)=>{
+    field(name).value=value;
+    field(name).dispatchEvent(new dom.window.Event('input',{bubbles:true}));
+  };
+  const tool=root.querySelector('#board-tool'), insert=root.querySelector('.math-center');
+  const labels=()=>[...root.querySelectorAll('svg text')].map(node=>node.textContent);
+  try {
+    controls.setWritable(true);
+    tool.value='number-line';
+    tool.dispatchEvent(new dom.window.Event('change'));
+    set('min','−4');set('max','7');
+    const expected=Array.from({length:12},(_,i)=>String(i-4));
+    assert.equal(field('divisions').value,'11');
+    assert.deepEqual(labels(),expected);
+    assert.match(root.querySelector('.math-summary').textContent,/Passo de 1 .*11 intervalos .*12 marcas/);
+    insert.click();
+    assert.equal(sent.length,1);
+    assert.deepEqual(sent[0],{...line,min:-4,max:7,divisions:11,marker:null});
+    const board=recording();
+    drawMathAction(board.ctx,sent[0],768,1024);
+    const ticks=board.find('moveTo').slice(1).map(op=>op[1]);
+    assert.equal(ticks.length,12);
+    assert.deepEqual(board.find('fillText').map(op=>op[1]),expected);
+    assert.deepEqual(board.find('fillText').map(op=>op[2]),ticks);
+    for(let i=1;i<ticks.length;i++)assert.ok(Math.abs(ticks[i]-ticks[i-1]-(ticks[1]-ticks[0]))<1e-9);
+    set('marker','-2,5');
+    insert.click();
+    const marked=recording();
+    drawMathAction(marked.ctx,sent[1],768,1024);
+    assert.ok(Math.abs(marked.find('arc')[0][1]-(ticks[1]+ticks[2])/2)<1e-9);
+    set('marker',''); set('divisions','22');
+    assert.equal(labels()[1],'-3,5');
+    set('max','8');assert.equal(labels().length,23);
+    root.querySelector('.math-auto').click();assert.equal(labels().length,13);
+    set('min','-0,5');set('max','0,5');
+    assert.equal(labels()[5],'0');assert.equal(labels()[6],'0,1');
+    set('min','-0,5555');assert.equal(insert.disabled,true);
+    set('min','0');set('max','0');assert.equal(insert.disabled,true);
+    set('max','1');set('marker','2');assert.equal(insert.disabled,true);
+    set('marker','');assert.equal(insert.disabled,false);
+    controls.setWritable(false);insert.click();assert.equal(sent.length,2);
+  } finally { controls.dispose();dom.window.close(); }
+});
+
+test('all 1–40 divisions retain every label, including recurring fractions and dense scales',()=>{
+  for (const [min,max] of [[-20,20],[-9999.999,9999.999],[0,.001],[-4,7]]) {
+    for(let divisions=1;divisions<=40;divisions++) {
+      const r=recording();
+      drawMathAction(r.ctx,{...line,min,max,divisions,marker:null},768,1024);
+      const labels=r.find('fillText').map(op=>op[1]);
+      assert.equal(labels.length,divisions+1);
+      assert.equal(new Set(labels).size,divisions+1);
+      assert.ok(!labels.includes('-0'));
+      labels.forEach((text,i)=>{
+        const [a,b=1]=text.replace(',','.').split('/').map(Number);
+        assert.ok(Math.abs(a/b-(min+(max-min)*i/divisions))<1e-9);
+      });
+    }
+  }
 });

@@ -90,3 +90,16 @@ test('recovering a deleted box leaves subsequent pupil writing in place',()=>{
   assert.deepEqual(main.state.board.map(e=>e.id),[box.id,'note']);
   assert.equal(main.submit(restore),false);assert.equal(main.boardSlots,2);
 });
+
+test('long typed annotations wrap and stay inside the sheet at all four corners',async()=>{
+ const {drawBoardText}=await import('../aulas-online/board-card.mjs');
+ for(const x of [0,1])for(const y of [0,1]) {
+  const rows=[];
+  const ctx={save(){},restore(){},measureText(t){return {width:parseInt(this.font)*.6*t.length};},
+    fillText(t,left,base){rows.push(t);assert.ok(left>=0 && left+this.measureText(t).width<=768);
+      assert.ok(base>=parseInt(this.font) && base+parseInt(this.font)*.2<=1024);}};
+  const text='A'.repeat(160);
+  drawBoardText(ctx,{position:[x,y],width:16,text},768,1024);
+  assert.ok(rows.length>1);assert.equal(rows.join(''),text);
+ }
+});

@@ -1,5 +1,5 @@
 import {mountBoardPalette} from './board-palette.mjs?v=20261209-box1';
-import {validCard,cleanCard,drawCard,cardScales} from './board-card.mjs?v=20261209-boxedit1';
+import {validCard,cleanCard,drawCard,drawBoardText,cardScales} from './board-card.mjs?v=20261221-escala1';
 import {mountCardControls} from './board-card-controls.mjs?v=20261209-boxedit1';
 import {mountCardEditor,showCardText} from './board-card-editor.mjs?v=20261209-box1';
 import {mountBoardZoom} from './board-zoom.mjs?v=20261209-box1';
@@ -7,7 +7,7 @@ import {BoardPaper} from './board-paper.mjs?v=20261209-quadro1';
 import {validTidyInk,normalizeTidyInk,toWireAction,fromWireAction,paintTidyInk,boardPointCount,legacySlots,legacyItems} from './tidy-ink-wire.mjs?v=20261209-box1';
 import {mountInkTools} from './ink-tools.mjs?v=20261209-retrato1';
 import {RoomInkPreview} from './live-ink-preview.mjs?v=20261209-aovivo1';
-import {validMathAction,normalizeMathAction,drawMathAction,mountMathBoard} from './math-board.mjs?v=20261209-retrato1';
+import {validMathAction,normalizeMathAction,drawMathAction,mountMathBoard} from './math-board.mjs?v=20261221-escala1';
 const colors=['#183f36','#111111','#c43f3f','#245edb','#14814d','#e69b16','#873ab8','#ffffff'];
 const point=p=>Array.isArray(p)&&p.length===2&&p.every(n=>Number.isFinite(n)&&n>=0&&n<=1);
 const rounded=p=>p.map(n=>Math.round(n*10000)/10000);
@@ -313,7 +313,7 @@ export function mountCollaboration(root,room,recognize,generateCard){
    if(a.card){const bounds=drawCard(ctx,a,canvas.width,canvas.height);if(cardControls)boxes.push({entry:item,bounds});}
    else if(a.type==='tidy-ink'){paintTidyInk(ctx,a,canvas.width,canvas.height);}
    else if(a.type==='math'){drawMathAction(ctx,a,canvas.width,canvas.height);}
-   else if(a.type==='text'){ctx.font=({2:24,4:32,8:48,16:64}[a.width]||24)+'px system-ui';ctx.fillText(a.text,a.position[0]*canvas.width,a.position[1]*canvas.height,canvas.width-a.position[0]*canvas.width);}
+   else if(a.type==='text'){drawBoardText(ctx,a,canvas.width,canvas.height);}
    else{ctx.lineWidth=a.width;ctx.beginPath();a.points.forEach((p,i)=>ctx[i?'lineTo':'moveTo'](p[0]*canvas.width,p[1]*canvas.height));if(a.points.length===1){ctx.lineTo(a.points[0][0]*canvas.width+.1,a.points[0][1]*canvas.height);}ctx.stroke();}
   }
   ctx.globalCompositeOperation='destination-over';
@@ -418,7 +418,7 @@ export function mountCollaboration(root,room,recognize,generateCard){
   const image=root.ownerDocument.createElement('canvas');image.width=canvas.width;image.height=canvas.height;
   const output=image.getContext('2d');output.drawImage(canvas,0,0);
   for(const layer of canvas.parentElement.querySelectorAll('.ink-preview:not([hidden])'))output.drawImage(layer,0,0);
-  image.toBlob(blob=>{if(!blob)return;const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='quadro-da-aula.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
+  image.toBlob(blob=>{if(!blob){error('Não foi possível salvar a imagem. Tente novamente.');return;}const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='quadro-da-aula.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
  };
  const coordinate=event=>{const box=canvas.getBoundingClientRect();return [Math.max(0,Math.min(1,(event.clientX-box.left)/box.width)),Math.max(0,Math.min(1,(event.clientY-box.top)/box.height))];};
  const flush=()=>{if(!pending.length)return;const points=pending;pending=[];send({type:'draw',stroke,...strokeStyle,points});lastFlush=Date.now();};

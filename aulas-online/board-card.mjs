@@ -81,3 +81,33 @@ export async function requestBoardCard(db,room,{kind,prompt,image,signal}){
   if(!validCard(data)||data.kind!==kind)throw Error('A resposta ficou incompleta. Gere novamente.');
   return cleanCard(data);
 }
+
+// Keep typed annotations legible even when the teacher taps a page corner.
+const textLayouts = new WeakMap();
+export function drawBoardText(ctx, action, w, h) {
+  const pad = 8, available = w - 2*pad;
+  let layout = textLayouts.get(action);
+  ctx.save();
+  if (!layout || layout.w !== w || layout.h !== h) {
+    let size = ({2:24,4:32,8:48,16:64}[action.width] || 24);
+    for (;;) {
+      ctx.font = size+'px system-ui';
+      const lines = wrap(ctx, action.text, available), step = Math.ceil(size*1.25);
+      if (lines.length*step <= h-2*pad || size <= 12) {
+        const width = Math.max(...lines.map(line => ctx.measureText(line).width));
+        layout = {w,h,lines,step,size,width};
+        textLayouts.set(action,layout);
+        break;
+      }
+      size -= 2;
+    }
+  }
+  const {lines,step,size,width} = layout;
+  const x = Math.max(pad,Math.min(action.position[0]*w, w-width-pad));
+  const y = Math.max(pad+size,Math.min(action.position[1]*h,h-pad-lines.length*step+size));
+  ctx.font = size+'px system-ui';
+  ctx.textBaseline = 'alphabetic';
+  ctx.textAlign = 'left';
+  lines.forEach((line,i)=>ctx.fillText(line,x,y+i*step));
+  ctx.restore();
+}

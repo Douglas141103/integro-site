@@ -101,7 +101,7 @@ async function notebookFixture(t,teacher,extraDevice=false){
   constructor({admission,view}){this.self=admission;this.view=view;this.localParticipant={};}
   async start(){} async disconnect(){this.view.closed('Saiu da sala.');}
  }
- const bindings={mountInterpreter:()=>({dispose(){}}),mountNotebook,createClient:()=>db,zipSync(){},DirectRoom:Room,directView:view=>view,renderAgenda,nextAgendaChange,
+ const bindings={sceneAudio:()=>({refresh(){},mute(){}}),mountBroadcast:()=>({dispose(){}}),mountInterpreter:()=>({dispose(){}}),mountNotebook,createClient:()=>db,zipSync(){},DirectRoom:Room,directView:view=>view,renderAgenda,nextAgendaChange,
   decorateRoom,mediaControls,mountParticipants:()=>({dispose(){}}),mountRoomPanels:()=>()=>{},mountLiveActivities:()=>()=>{},
   mountCollaboration:(_el,room)=>{room.collaboration={paper:{replace:paper=>papers.push(paper)}};return ()=>{};},prepareBoardDocument};
  window.INTEGRO_SUPABASE={url:'https://db.test',anonKey:'mock'};

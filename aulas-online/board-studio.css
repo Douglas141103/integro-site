@@ -54,6 +54,7 @@
 @container (max-width:649px) {
   #board-panel .board-toolbar { grid-template-columns:minmax(0,1fr) minmax(96px,.7fr); }
   #board-panel .board-toolbar > label:first-child { grid-column:1; grid-row:1; }
+  #board-panel .board-toolbar:has(.board-choice-group[hidden] .board-weights) > label:first-child { grid-column:1/-1; }
   #board-panel .board-choice-group:has(.board-weights) { grid-column:2; grid-row:1; }
   #board-panel .board-choice-group:has(.board-colors) { grid-column:1/-1; }
   #board-panel .board-choice-group:has(.board-colors) > .board-control-label { position:absolute; clip-path:inset(50%); }
