@@ -2,7 +2,8 @@ import {mountNotebook} from './notebook-pages.mjs?v=20261209-pag1';
 import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.95.3/+esm';
 import {zipSync} from 'https://cdn.jsdelivr.net/npm/fflate@0.8.2/esm/browser.js';
 import {DirectRoom,directView} from './direct-room.mjs?v=20261221-1';
-import {mountBroadcast} from './transmissao.mjs?v=20261221-1';
+import {mountBroadcast} from './transmissao.mjs?v=20261221-som1';
+import {sceneAudio} from './sons-da-aula.mjs?v=20261221-som1';
 import {mountInterpreter} from './interpreter.mjs?v=20261214-2';
 import {mountCollaboration} from './collaboration.mjs?v=20261209-boxedit1';
 import {requestBoardCard} from './board-card.mjs?v=20261209-box1';
@@ -11,7 +12,7 @@ import {mountRoomPanels} from './room-panels.mjs?v=20261209-quadro1';
 import {mountLiveActivities} from './live-activities.mjs?v=20261209-aovivo1';
 import {prepareBoardDocument} from './board-document.mjs?v=20261209-quadro1';
 import {decorateRoom,mediaControls,mountParticipants} from './room-hud.mjs?v=20261209-aulas';
-import {renderAgenda,nextAgendaChange} from './agenda.mjs?v=20261221-1';
+import {renderAgenda,nextAgendaChange} from './agenda.mjs?v=20261221-som1';
 
 const $=id=>document.getElementById(id);
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -21,6 +22,7 @@ const local=['127.0.0.1','localhost'].includes(location.hostname);
 const server=local?'http://127.0.0.1:8787':window.INTEGRO_ONLINE?.serverUrl?.replace(/\/$/,'');
 const direct=window.INTEGRO_ONLINE?.mode==='direct';
 const clientId=crypto.randomUUID();
+const animations=sceneAudio(document);
 let Room,RoomEvent,Track,VideoPresets;
 async function callDirect(action,data={}){const {data:result,error}=await db.rpc('online_call',{p_action:action,p_data:{client_id:clientId,...data,protocol:6}}).abortSignal(AbortSignal.timeout(12000));if(error)throw error;return result;}
 const labels={scheduled:'Agendada',live:'Sala aberta',ended:'Encerrada',cancelled:'Cancelada',received:'Recebida',reviewing:'Em correção',returned:'Devolvida'};
@@ -112,6 +114,7 @@ function render(){
   if(tools.open)expandedClasses.add(id);else expandedClasses.delete(id);
  }
  host.innerHTML=renderAgenda({...state,classes:filteredClasses()});
+ animations.refresh();
  nextClockChange=nextAgendaChange(state.classes);
  for(const tools of host.querySelectorAll('details[data-class-tools]')){
   if(expandedClasses.has(tools.closest('[data-class]').dataset.class))tools.open=true;
@@ -279,7 +282,7 @@ async function connectDirect(result,lesson){
   state.panelsDispose=mountRoomPanels($('classroom'));
   state.activitiesDispose=mountLiveActivities($('live-activities'),room);
   room.interpreter=mountInterpreter(room,db,$('classroom'),()=>state.delivery?.lesson?.id===lesson.id);
-  updateMedia();updatePaperButtons();room.broadcast=mountBroadcast($('classroom'),room);await room.start();
+  updateMedia();updatePaperButtons();room.broadcast=mountBroadcast($('classroom'),room,animations);await room.start();
  }catch(error){await room.disconnect();throw error;}
  if(state.room===room)$('classroom').scrollIntoView({behavior:'smooth',block:'start'});
 }
@@ -318,8 +321,8 @@ $('leave').onclick=()=>state.room?.disconnect();
 $('mic').onclick=event=>act(event.currentTarget,async()=>{if(!state.room)return;const p=state.room.localParticipant;await p.setMicrophoneEnabled(!p.isMicrophoneEnabled);updateMedia();});
 $('camera').onclick=event=>act(event.currentTarget,async()=>{if(!state.room)return;const p=state.room.localParticipant;await p.setCameraEnabled(!p.isCameraEnabled);updateMedia();});
 $('screen').onclick=event=>act(event.currentTarget,async()=>{if(!state.room||!state.teacher)return;const p=state.room.localParticipant;await p.setScreenShareEnabled(!p.isScreenShareEnabled);updateMedia();});
-$('sound').onclick=event=>act(event.currentTarget,async()=>{if(state.room?.setAudioMuted){await state.room.setAudioMuted(false);$('mute-sound').textContent='Silenciar som neste aparelho';}await state.room?.startAudio();notice('Áudio da sala ativado.');});
-$('mute-sound').onclick=event=>act(event.currentTarget,async()=>{if(!state.room?.setAudioMuted)return;await state.room.setAudioMuted(!state.room.audioMuted);$('mute-sound').textContent=state.room.audioMuted?'Ligar som neste aparelho':'Silenciar som neste aparelho';});
+$('sound').onclick=event=>act(event.currentTarget,async()=>{if(state.room?.setAudioMuted){await state.room.setAudioMuted(false);animations.mute(false);$('mute-sound').textContent='Silenciar som neste aparelho';}await state.room?.startAudio();notice('Áudio da sala ativado.');});
+$('mute-sound').onclick=event=>act(event.currentTarget,async()=>{if(!state.room?.setAudioMuted)return;await state.room.setAudioMuted(!state.room.audioMuted);animations.mute(state.room.audioMuted);$('mute-sound').textContent=state.room.audioMuted?'Ligar som neste aparelho':'Silenciar som neste aparelho';});
 $('end').onclick=event=>act(event.currentTarget,async()=>{if(!state.roomLesson||!confirm('Encerrar esta aula para todos? Para retirar somente um aluno, use Pessoas.'))return;state.reentry=null;await api('end',{lesson_id:state.roomLesson.id});await state.room?.disconnect();await refresh();notice('Aula encerrada para todos os participantes.');});
 
 document.addEventListener('fullscreenchange',()=>{const button=$('fullscreen'),active=document.fullscreenElement===$('classroom');button.querySelector('span').textContent=active?'Reduzir':'Expandir';button.setAttribute('aria-label',active?'Reduzir sala':'Expandir sala');button.setAttribute('aria-expanded',String(active));});

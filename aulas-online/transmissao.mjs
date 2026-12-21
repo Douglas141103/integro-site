@@ -1,5 +1,6 @@
 // Only the current teacher coordinator may publish a scene. Media never travels
 // through this channel. Each browser draws the same scene using local assets.
+import {timeLabel,soundButton} from './sons-da-aula.mjs?v=20261221-som1';
 const kind='integro-scene-v1';
 const logo='<img src="/assets/integro-logo-oficial.png" width="277" height="116" alt="Instituto Integro">';
 const preference='integro:espera:v1';
@@ -20,9 +21,9 @@ const coffee=`<svg class="tx-cup" viewBox="0 0 200 160" aria-hidden="true">
  <path d="M67 44C77 31 55 28 66 13"/><path d="M95 41C107 25 80 20 94 5"/><path d="M121 44C134 30 107 27 120 13"/>
  </g></svg>`;
 export function waitingArt(){
- return `<div class="tx-wait"><div class="tx-flip">${logo}</div><div class="tx-copy"><strong>Em breve começaremos.</strong><span>Fique atento!</span></div></div>`;
+ return `${timeLabel()}<div class="tx-wait"><div class="tx-flip">${logo}</div><div class="tx-copy"><strong>Em breve começaremos.</strong><span>Fique atento!</span></div></div>`;
 }
-export function mountBroadcast(root,room){
+export function mountBroadcast(root,room,animations){
  const doc=root.ownerDocument,me=room.self.member_id,teacher=!!room.self.isTeacher;
  const $=s=>root.querySelector(s);
  const controls=doc.createElement('div'),banner=doc.createElement('div');
@@ -34,7 +35,7 @@ export function mountBroadcast(root,room){
  <button type="button" data-tx="live" class="secondary">Voltar sem vídeo</button></div>
  <div class="tx-help"><label><input type="checkbox"> Espera automática ao abrir a sala</label><span role="status"></span></div>`;
  banner.className='tx-scene';banner.hidden=true;
- banner.innerHTML=`${waitingArt()}<div class="tx-break">${coffee}<strong>Estamos em pausa.</strong><span>Voltamos em breve!</span></div>
+ banner.innerHTML=`${waitingArt()}${soundButton()}<div class="tx-break">${coffee}<strong>Estamos em pausa.</strong><span>Voltamos em breve!</span></div>
  <div class="tx-count"><div class="tx-clock"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="54" pathLength="10"/></svg><b role="timer">10</b></div><strong>A aula vai começar!</strong></div>
  <div class="tx-dots" aria-hidden="true"><i></i><i></i><i></i></div>`;
  $('#room-shortcuts').before(controls);$('#room-stage').prepend(banner);
@@ -73,7 +74,7 @@ export function mountBroadcast(root,room){
    room.holdMedia(mode!=='live');
    if(mode!=='live'&&$('#room-stage').dataset.panel!=='call')$('[data-room-panel="call"]').click();
   }
-  render();broadcast();
+  render();animations?.scene(mode,left,room.audioMuted);broadcast();
  }
  function cancel(){
   version++;clearTimeout(clock);pending=false;
@@ -157,7 +158,7 @@ export function mountBroadcast(root,room){
  doc.addEventListener('visibilitychange',hide);
  return {coordinator,dispose(){
   disposed=true;cancel();clearTimeout(legacyTimer);off();doc.removeEventListener('visibilitychange',hide);
-  controls.remove();banner.remove();delete root.dataset.broadcast;
+  controls.remove();banner.remove();animations?.scene(null,10,false);delete root.dataset.broadcast;
   for(const id of ['mic','camera','screen'])$('#'+id).disabled=false;
  }};
 }
