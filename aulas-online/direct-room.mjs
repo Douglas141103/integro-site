@@ -1,3 +1,4 @@
+import {openCamera,cameraPanel} from './camera-view.mjs?v=20261221-cam1';
 import {mountScreenExpansion} from './room-viewport.mjs?v=20261022-layout4';
 // Direct media stays peer to peer. Optional interpretation uses a separate audio slot.
 const slots=['audio','camera','screen'];
@@ -226,7 +227,9 @@ export class DirectRoom {
   if(enabled&&!track){
    let stream;
    try{
-    stream=slot==='screen'?await this.mediaDevices.getDisplayMedia({video:{frameRate:10},audio:false}):await this.mediaDevices.getUserMedia(slot==='audio'?{audio:{echoCancellation:true,noiseSuppression:true,channelCount:{ideal:1},latency:{ideal:0.01}},video:false}:{audio:false,video:{width:{ideal:640},height:{ideal:360},frameRate:{ideal:15,max:15}}});
+    if(slot==='screen')stream=await this.mediaDevices.getDisplayMedia({video:{frameRate:10},audio:false});
+    else if(slot==='camera')stream=await openCamera(this.mediaDevices);
+    else stream=await this.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,channelCount:{ideal:1},latency:{ideal:0.01}},video:false});
    }catch(error){throw Error(error.name==='NotAllowedError'?'A permissão foi recusada ou cancelada. Permita o acesso no navegador e tente novamente.':'Não foi possível acessar o dispositivo. Confira se está conectado e livre para uso.');}
    track=stream.getTracks()[0];
    if(this.closed||this.mediaRevision[slot]!==revision||(slot==='audio'&&this.self.micBlocked)){stream.getTracks().forEach(t=>t.stop());return;}
@@ -294,6 +297,7 @@ export class DirectRoom {
 }
 
 export function directView({videos,audio,status,controls,closed,roster,moderation,audioMuted=false}){
+ let disposeCamera;
  const tiles=new Map(),screens=new Map(),names=new Map(),blockedAudio=new Set(),screenDisposers=new Map();
  const removeScreen=id=>{screenDisposers.get(id)?.();screenDisposers.delete(id);screens.get(id)?.remove();screens.delete(id);};
  return {
@@ -312,17 +316,19 @@ export function directView({videos,audio,status,controls,closed,roster,moderatio
      tile.append(label,expand);videos.prepend(tile);screens.set(id,tile);}
    }
    const container=slot==='audio'?audio:slot==='screen'?screens.get(id):tiles.get(id);if(!container||slot==='audio'&&local)return;
+   if(local&&slot==='camera'){disposeCamera?.();disposeCamera=null;}
    const existing=[...container.querySelectorAll('video,audio')].find(el=>el.dataset.slot===slot&&el.dataset.peer===id);existing?.remove();
    if(!track)return;
    const el=document.createElement((slot==='audio'||slot==='interpreted')?'audio':'video');el.dataset.peer=id;el.dataset.slot=slot;
    el.autoplay=true;el.playsInline=true;el.muted=local||slot!=='audio'||audioMuted||blockedAudio.has(id);el.srcObject=new MediaStream([track]);container.append(el);
+   if(local&&slot==='camera')disposeCamera=cameraPanel(videos,el,track);
    if(slot!=='audio'){
     const target=slot==='screen'?container:el;target.hidden=track.muted;
     track.onmute=()=>{target.hidden=true;};track.onunmute=()=>{target.hidden=false;};
    }
    el.play().catch(()=>status('Para ouvir a chamada, clique em “Ativar áudio”.'));
   },
-  status,controls,closed(reason){for(const id of [...screens.keys()])removeScreen(id);closed(reason);},roster,moderation,
+  status,controls,closed(reason){disposeCamera?.();for(const id of [...screens.keys()])removeScreen(id);closed(reason);},roster,moderation,
   blockAudio(id,blocked){
    if(blocked)blockedAudio.add(id);else blockedAudio.delete(id);
    tiles.get(id)?.classList.toggle('teacher-muted',blocked);

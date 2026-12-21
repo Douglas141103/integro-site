@@ -1,6 +1,7 @@
 // Only the current teacher coordinator may publish a scene. Media never travels
 // through this channel. Each browser draws the same scene using local assets.
 import {timeLabel,soundButton} from './sons-da-aula.mjs?v=20261221-som1';
+import {openCamera} from './camera-view.mjs?v=20261221-cam1';
 const kind='integro-scene-v1';
 const logo='<img src="/assets/integro-logo-oficial.png" width="277" height="116" alt="Instituto Integro">';
 const preference='integro:espera:v1';
@@ -87,7 +88,7 @@ export function mountBroadcast(root,room,animations){
   const current=()=>!disposed&&!room.closed&&main()&&version===token;
   try{
    // This stream is private until the coordinator releases it at zero.
-   const local=await room.mediaDevices.getUserMedia({audio:false,video:{width:{ideal:640},height:{ideal:360},frameRate:{ideal:15,max:15}}});
+   const local=await openCamera(room.mediaDevices);
    if(!current()){local.getTracks().forEach(t=>t.stop());return;}
    stream=local;const camera=stream.getVideoTracks()[0];
    if(!camera||camera.readyState!=='live')throw Error();

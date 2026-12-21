@@ -1,4 +1,4 @@
-import {waitingArt} from './transmissao.mjs?v=20261221-som1';
+import {waitingArt} from './transmissao.mjs?v=20261221-cam1';
 import {soundButton} from './sons-da-aula.mjs?v=20261221-som1';
 const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const fullDate=new Intl.DateTimeFormat('pt-BR',{weekday:'short',day:'numeric',month:'long',year:'numeric'});

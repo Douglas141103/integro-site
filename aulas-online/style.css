@@ -417,3 +417,20 @@ body:not(.in-call):has(#workspace:not([hidden])) #notice {
  .room-stage[data-panel="activities"] { display: flex; flex-direction: column; }
  .room-stage[data-panel="activities"] #activities-panel { order: -1; }
 }
+
+/* Self-preview sizing is local. All camera tiles preserve the incoming frame. */
+.room-stage[data-panel="call"] #videos .video-tile:not(.shared-screen){width:100%;max-width:100%;min-width:0}
+#videos .video-tile.camera-self .video-avatar{visibility:hidden}
+#videos .video-tile.camera-self video[data-slot="camera"]{
+  inset:0;margin:auto;width:var(--self-size,85%);height:var(--self-size,85%);object-fit:contain
+}
+.camera-framing{margin:8px 0 0;border:1px solid #d7e5dc;background:#f4f8f4;border-radius:12px;color:#174b3a}
+.camera-framing summary{padding:12px 15px;font-weight:700;font-size:14px;cursor:pointer}
+.framing-controls{display:flex;gap:14px;flex-wrap:wrap;padding:0 15px 12px}
+.framing-controls>div{flex:1 1 300px;min-width:0}
+.framing-controls label{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:14px}
+.framing-controls input[type=range]{flex:1;min-width:72px;width:100px;height:38px;accent-color:#006b4e;padding:0;margin:0;cursor:pointer}
+.framing-controls output{min-width:42px;text-align:right;font-variant-numeric:tabular-nums}
+.camera-framing p{font-size:13px;margin:0;color:#425e51}
+.camera-framing .framing-status:not(:empty){padding:0 15px 12px}
+.chat-composing .camera-framing{display:none}
