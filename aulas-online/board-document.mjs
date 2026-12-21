@@ -71,13 +71,22 @@ const markup=`
  <section data-confirm hidden><p>Esta é a imagem que a turma verá no quadro.</p><img data-output alt="Trecho selecionado para o quadro">
   <div class="board-doc-actions"><button type="button" data-back class="secondary">Ajustar recorte</button><button type="button" data-share>Compartilhar no quadro</button></div></section>`;
 
-export function prepareBoardDocument(blob,{signal,host=document.fullscreenElement||document.body}={}){
+export function prepareBoardDocument(blob,{signal,purpose='board',host=document.fullscreenElement||document.body}={}){
  if(signal?.aborted)return Promise.resolve(null);
  const doc=host.ownerDocument;
  activeDialogs.get(doc)?.();
  const focusBefore=doc.activeElement,dialog=doc.createElement('dialog');
  dialog.className='board-doc-dialog';dialog.setAttribute('aria-label','Levar atividade ao quadro');dialog.innerHTML=markup;
  const el=key=>dialog.querySelector('[data-'+key+']');
+ if(purpose==='ai'){
+  dialog.setAttribute('aria-label','Recortar imagem para a IA');
+  el('title').textContent='Recortar imagem para a IA';
+  dialog.querySelector('.board-doc-note').textContent='Selecione apenas o exercício. Deixe nomes e dados pessoais fora do recorte.';
+  el('reset').textContent='Usar imagem inteira';
+  el('confirm').querySelector('p').textContent='Este trecho ficará na prévia do professor. Confira se os números e os sinais estão legíveis.';
+  el('output').alt='Recorte para a IA';
+  el('share').textContent='Usar recorte';
+ }
  let finish,closed=false,loadingTask,renderTask,photoUrl,photo,pdf,pageNo=1,sequence=0;
  let source,crop=full(),pointer=null,result;
  const completed=new Promise(resolve=>{finish=resolve;});

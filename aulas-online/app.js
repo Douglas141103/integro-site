@@ -5,12 +5,12 @@ import {DirectRoom,directView} from './direct-room.mjs?v=20261221-cam1';
 import {mountBroadcast} from './transmissao.mjs?v=20261221-cam1';
 import {sceneAudio} from './sons-da-aula.mjs?v=20261221-som1';
 import {mountInterpreter} from './interpreter.mjs?v=20261214-2';
-import {mountCollaboration} from './collaboration.mjs?v=20261221-folhas1';
+import {mountCollaboration} from './collaboration.mjs?v=20261221-print1';
 import {requestBoardCard} from './board-card.mjs?v=20261209-box1';
 import {recognizeRoomInk} from './ink-service.mjs?v=20261209-letras2';
 import {mountRoomPanels} from './room-panels.mjs?v=20261209-quadro1';
 import {mountLiveActivities} from './live-activities.mjs?v=20261209-aovivo1';
-import {prepareBoardDocument} from './board-document.mjs?v=20261209-quadro1';
+import {prepareBoardDocument} from './board-document.mjs?v=20261221-print1';
 import {decorateRoom,mediaControls,mountParticipants} from './room-hud.mjs?v=20261209-aulas';
 import {renderAgenda,nextAgendaChange} from './agenda.mjs?v=20261221-som1';
 
