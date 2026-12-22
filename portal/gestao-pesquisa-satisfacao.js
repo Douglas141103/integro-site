@@ -1,9 +1,6 @@
-import {
-  SURVEY_SLUG,
-  computeSurveyMetrics
-} from '../pesquisa-satisfacao/core.mjs';
+import {areas} from '../pesquisa-satisfacao/2026/base.js';
 
-const PUBLIC_SURVEY_URL = 'https://www.institutointegro.com.br/pesquisa-satisfacao/';
+const PUBLIC_SURVEY_URL = 'https://www.institutointegro.com.br/pesquisa-satisfacao/2026/';
 const cfg = window.INTEGRO_SUPABASE || {};
 const supabaseGlobal = window.supabase;
 const client = cfg.url && cfg.anonKey && supabaseGlobal?.createClient
@@ -91,16 +88,18 @@ function renderDomains(metrics) {
 }
 
 function render(payload) {
-  const metrics = computeSurveyMetrics(payload);
-  const active = payload.survey?.status === 'active';
-  const archived = payload.survey?.status === 'archived';
-  $('surveyCompactResponses').textContent = String(metrics.totalResponses);
-  $('surveyCompactIndex').textContent = metrics.overallIndex === null ? '—' : `${Math.round(metrics.overallIndex)}/100`;
-  $('surveyCompactPositive').textContent = formatPercent(metrics.positiveRate);
-  $('surveyCompactPriority').textContent = metrics.topPriority?.label || 'Sem dados';
-  $('surveyCompactStatus').textContent = active
-    ? 'Pesquisa aberta'
-    : (archived ? 'Encerrada e anonimizada' : 'Pesquisa encerrada');
+  const active = payload.active;
+  const rate = (key) => {
+    const entries = Object.entries(payload.stats).filter(([id]) => key.includes(id[0]));
+    const n = entries.reduce((sum, [,v]) => sum + v.reduce((a,b) => a+b,0),0);
+    return n ? entries.reduce((sum,[,v])=>sum+v[2]+v[3],0) * 100 / n : null;
+  };
+  const metrics = {domainMetrics:Object.entries(areas).filter(([k])=>k!=='c').map(([k,label])=>({label,index:rate(k)})).filter(d=>d.index!==null)};
+  $('surveyCompactResponses').textContent = String(payload.total);
+  $('surveyCompactIndex').textContent = formatPercent(rate('gpmls'));
+  $('surveyCompactPositive').textContent = String(payload.comments);
+  $('surveyCompactPriority').textContent = String(payload.grades[8] || 0);
+  $('surveyCompactStatus').textContent = active ? 'Pesquisa aberta' : 'Pesquisa fechada';
   $('surveyCompactStatus').classList.toggle('closed', !active);
   $('surveyCompactUpdated').textContent = `Atualizado em ${new Date().toLocaleString('pt-BR', { timeZone: 'America/Manaus' })}`;
   renderDomains(metrics);
@@ -127,9 +126,9 @@ async function load() {
       return;
     }
     setModuleVisibility(true);
-    const { data, error } = await client.rpc('get_school_satisfaction_summary', { p_slug: SURVEY_SLUG });
+    const { data, error } = await client.rpc('epb26_gestao', { p: {} });
     if (error) throw error;
-    if (!data?.survey) throw new Error('A edição da pesquisa não foi encontrada.');
+    if (!data?.stats) throw new Error('A edição da pesquisa não foi encontrada.');
     render(data);
   } catch (error) {
     console.error('Erro no resumo da pesquisa:', error);

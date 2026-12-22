@@ -38,6 +38,7 @@ function safePostLoginTarget() {
   const requested = new URLSearchParams(window.location.search).get('next');
   const allowed = new Set([
     '/pesquisa-satisfacao/resultados.html',
+    '/pesquisa-satisfacao/2026/gestao.html',
     '/portal/dashboard.html',
     '/portal/intelligence.html',
     '/portal/gestao-escolar.html',
