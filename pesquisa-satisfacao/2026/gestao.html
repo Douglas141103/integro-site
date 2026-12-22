@@ -1,13 +1,50 @@
-<!doctype html><html lang="pt-BR"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow">
-<title>Gestão · Pesquisa das Famílias 2026</title>
-<link rel="stylesheet" href="estilo.css"><link rel="stylesheet" href="gestao.css?v=2">
-<script src="/portal/config.js"></script><script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script type="module" src="gestao.js?v=3"></script></head>
-<body><header><div class="bar"><img src="Etelvina-Horizontal.png" alt="Escola Municipal Etelvina Pereira Braga"><strong>GESTÃO</strong></div></header>
-<main><div class="row top"><div><small>ENCERRAMENTO DO ANO LETIVO</small><h1>Pesquisa das famílias · 2026</h1></div>
-<div id="tools" hidden><a class="link" href="./" target="_blank" rel="noopener">Ver formulário ↗</a> <button id="print">Imprimir / PDF</button> <button id="exit">Sair</button></div></div>
-<div id="msg" role="status">Verificando seu acesso…</div>
-<div id="controls" hidden><nav><button data-page="overview">Visão geral</button><button data-page="questions">Perguntas</button><button data-page="phones">Celulares</button><button data-page="notes">Sugestões</button><button data-page="manage">Participação</button></nav>
-<div class="filters"><label>Ano<select id="grade"><option value="">Todos</option></select></label>
-<label>Turno<select id="shift"><option value="">Todos</option></select></label><button id="clear">Limpar filtros</button><button id="refresh">Atualizar ↻</button></div>
-<p id="meta" class="sub"></p></div><div id="panel"></div></main><footer>by <b>Instituto Integro</b></footer></body></html>
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#ffffff">
+  <title>Gestão · Pesquisa das famílias 2026</title>
+  <link rel="stylesheet" href="gestao.css?v=20261222-4">
+  <script src="/portal/config.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script type="module" src="gestao.js?v=20261222-4"></script>
+</head>
+<body>
+<header><div class="bar">
+  <img src="Etelvina-Horizontal.png" alt="Escola Municipal Etelvina Pereira Braga">
+  <div id="tools" hidden>
+    <button id="refresh" class="circle" aria-label="Atualizar resultados" title="Atualizar resultados" data-icon="refresh"></button>
+    <details id="actions"><summary class="circle" title="Mais opções" aria-label="Mais opções" data-icon="more"></summary>
+      <div class="menu">
+        <a href="./" target="_blank" rel="noopener" data-icon="external">Ver formulário</a>
+        <button id="print" data-icon="print">Imprimir / PDF</button>
+        <button id="exit" data-icon="logout">Sair da conta</button>
+      </div>
+    </details>
+  </div>
+</div></header>
+<main>
+  <div class="title"><div><div class="eyebrow">GESTÃO ESCOLAR <span> / </span> 2026</div><h1>Pesquisa das famílias</h1></div><div id="status" hidden></div></div>
+  <div id="msg" role="status">Verificando seu acesso…</div>
+  <div id="controls" hidden>
+    <nav aria-label="Navegação da pesquisa">
+      <button data-page="overview" data-icon="grid" aria-label="Resumo da pesquisa"><span>Resumo</span></button>
+      <button data-page="questions" data-icon="list" aria-label="Perguntas"><span>Questões</span></button>
+      <button data-page="phones" data-icon="phone" aria-label="Uso de celulares"><span>Celular</span></button>
+      <button data-page="notes" data-icon="chat" aria-label="Sugestões e críticas"><span>Opiniões</span></button>
+      <button data-page="manage" data-icon="settings" aria-label="Gestão da participação"><span>Gestão</span></button>
+    </nav>
+    <div class="toolbar"><div id="meta"></div><button id="filter" aria-controls="filters" aria-expanded="false" data-icon="sliders">Filtros</button></div>
+    <div id="filters" hidden>
+      <label>Ano escolar<select id="grade"><option value="">Todos</option></select></label>
+      <label>Turno<select id="shift"><option value="">Todos</option></select></label>
+      <button id="clear">Limpar</button><button id="apply" class="primary">Aplicar</button>
+    </div>
+  </div>
+  <div id="panel"></div>
+</main>
+<footer>by <b>Instituto Integro</b></footer>
+</body>
+</html>
