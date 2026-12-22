@@ -75,9 +75,9 @@ function qualitative(){
 function manage(){
  return `<section><h2>Participação das famílias</h2><p>Pesquisa ${data.active?'aberta':'fechada'} · ${data.all} participações contabilizadas.</p>
  <div class="row wrap"><img width="142" src="qr.svg" alt="Código QR para as famílias"><div><a href="./" target="_blank">Abrir pesquisa</a> <button id="copy">Copiar link</button> <a href="qr.svg" download="Etelvina-2026.svg">Baixar QR</a></div></div>
- <h3>Controle de repetições</h3><p>Nome completo, telefone e navegador são conferidos no envio. ${data.networks} redes com mais de uma participação identificadas nos últimos 30 dias. O compartilhamento de uma rede não é prova de repetição.</p>
+ <h3>Controle de repetições</h3><p>A pesquisa bloqueia novas participações quando o telefone ou o navegador já foi usado. Famílias na mesma rede podem responder normalmente.</p>
  <p>${data.exceptions} registros liberados com código nesta edição.</p>
- ${data.role==='coordenacao'?'':'<div class="private"><p>Se confirmar um caso de homônimo, telefone ou aparelho compartilhado, entregue o código apenas ao responsável. Ele libera uma nova participação por 30 minutos e só funciona uma vez.</p><button id="ticket">Gerar código de uso único</button><output id="code"></output><hr><button id="toggle" class="primary">'+(data.active?'Fechar pesquisa':'Abrir pesquisa')+'</button></div>'}
+ ${data.role==='coordenacao'?'':'<div class="private"><p>Se confirmar que pessoas diferentes usam o mesmo telefone ou navegador, entregue o código apenas ao responsável. Ele libera uma nova participação por 30 minutos e só funciona uma vez.</p><button id="ticket">Gerar código de uso único</button><output id="code"></output><hr><button id="toggle" class="primary">'+(data.active?'Fechar pesquisa':'Abrir pesquisa')+'</button></div>'}
  </section>`
 }
 function render(){

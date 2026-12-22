@@ -23,7 +23,6 @@ function home(){
 function identify(){
  const field=(key,label,opts)=>`<fieldset id="${key}"><legend>${label}</legend><div class="picks">${opts.map(x=>`<label><input type="radio" name="${key}" value="${x}" required><span>${x}${key==='grade'?'º':''}</span></label>`).join('')}</div></fieldset>`;
  page(`<small>ANTES DE COMEÇAR</small><h1>Sobre sua família</h1><form id="identity">
- <label>Nome completo do responsável<input required name="name" autocomplete="name" maxlength="120" placeholder="Nome e sobrenome"></label>
  <label>Telefone com DDD<input required name="phone" autocomplete="tel-national" inputmode="tel" type="tel" maxlength="19" placeholder="(92) 99999-9999"></label>
  ${field('relation','Vínculo com o estudante',['Mãe','Pai','Avó ou avô','Outro responsável'])}
  ${field('grade','Ano escolar',['6','7','8','9'])}
@@ -32,24 +31,23 @@ function identify(){
  ${field('support','O estudante precisa de apoio educacional específico para participar das atividades escolares?',['Sim','Não','Prefiro não informar'])}
  <p class="sub">Essa escolha define as perguntas de inclusão. Não pedimos diagnóstico.</p>
  <details id="unlock"><summary>Recebi um código da direção</summary><label>Código de uso único<input name="ticket" maxlength="12" autocomplete="off"></label></details>
- <details><summary>Privacidade e uso das informações</summary><p>A Escola Municipal Etelvina Pereira Braga e o Instituto Integro usam as respostas para avaliar 2026 e planejar melhorias. A gestão autorizada vê indicadores e comentários, sem nome ou telefone no painel. Os comentários são classificados por tema no próprio sistema.</p><p>Para limitar repetições, o sistema utiliza códigos protegidos do nome e do telefone e identificadores aleatórios neste navegador para retomar a pesquisa. O código da rede, quando disponível, sinaliza acessos da mesma rede por até 30 dias. Os demais códigos e comentários são eliminados do banco após 180 dias. As avaliações permanecem para estatísticas. Procure a direção para dúvidas ou para compartilhar o aparelho.</p></details>
+ <details><summary>Privacidade e uso das informações</summary><p>A Escola Municipal Etelvina Pereira Braga e o Instituto Integro usam as respostas para avaliar 2026 e planejar melhorias. A gestão autorizada vê indicadores e comentários, sem nome ou telefone no painel. Os comentários são classificados por tema no próprio sistema.</p><p>Para evitar respostas repetidas, a pesquisa verifica o telefone com DDD e um identificador aleatório deste navegador. O banco da pesquisa guarda códigos protegidos, sem o número em texto aberto. Os códigos e comentários são eliminados após 180 dias. As avaliações permanecem para estatísticas. Procure a direção para dúvidas ou para compartilhar o aparelho.</p></details>
  <p class="sub">Ao participar, você aceita o aviso de privacidade. A escola registra o início e salva cada resposta. Se você parar, só as respostas salvas serão contadas no encerramento. O comentário só será enviado ao finalizar.</p>
  <button class="primary" id="begin">Aceito participar e começar →</button></form>`);
  const f=$('identity'),el=f.elements;
  $('grade').onchange=()=>{let full=el.grade.value==='8';$('shift').disabled=$('shift').hidden=full;$('integral').hidden=!full};
- for(let k of ['name','phone'])el[k].oninput=()=>el[k].setCustomValidity('');
+ el.phone.oninput=()=>el.phone.setCustomValidity('');
  f.onsubmit=async e=>{
   e.preventDefault();if(busy)return;
   let v=Object.fromEntries(new FormData(f));if(v.grade==='8')v.shift='Integral';
-  v.name=v.name.trim().replace(/\s+/g,' ');v.phone=v.phone.replace(/\D/g,'').replace(/^55(?=\d{10,11}$)/,'');
-  if(!/^[a-z]{2,} .*[a-z]{2,}$/.test(v.name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z]+/g,' ').trim())){el.name.setCustomValidity('Informe nome e sobrenome.');el.name.reportValidity();return}
+  v.phone=v.phone.replace(/\D/g,'').replace(/^55(?=\d{10,11}$)/,'');
   if(!/^[1-9]\d[2-9]\d{7,8}$/.test(v.phone)){el.phone.setCustomValidity('Confira o telefone e o DDD.');el.phone.reportValidity();return}
   busy=true;$('warning').textContent='';$('begin').disabled=true;$('begin').textContent='Abrindo a pesquisa…';
   if(!otherFamily)remember();
   try{
-   let r=await api({...v,device,request,action:'start',notice:'epb26-v2'});
+   let r=await api({...v,device,request,action:'start',notice:'epb26-v3'});
    if(r.status==='duplicate'){
-    $('unlock').open=true;$('warning').textContent='Já existe uma participação com estes dados ou navegador. Se este aparelho ou telefone é compartilhado, solicite um código à direção.';forget()
+    $('unlock').open=true;$('warning').textContent='Já existe uma participação com este telefone ou navegador. Se este aparelho ou telefone é compartilhado, solicite um código à direção.';forget()
    }else if(r.status==='ready'){remember();enter(r)}
    else if(r.status==='closed')closed();
    else if(r.status==='done')success();
@@ -133,7 +131,7 @@ function finish(){
  $('back').onclick=()=>{if(!protectedTap()){at--;show()}};$('send').onclick=send
 }
 function success(){
- clearTimeout(timer);clearTimeout(again);pending=null;forget();try{localStorage.setItem('epb26-done','1')}catch{}
+ clearTimeout(timer);clearTimeout(again);pending=null;forget();
  answers={};note='';page('<div class="success">✓</div><h1>Obrigado por participar!</h1><p>Sua avaliação foi recebida. Sua opinião ajuda a Etelvina a planejar o próximo ano.</p>','Concluído',100)
 }
 async function send(){
@@ -152,7 +150,7 @@ function closed(){
 }
 async function start(){
  try{
-  let session,done;try{session=JSON.parse(localStorage.getItem(storeKey));done=localStorage.getItem('epb26-done')}catch{}
+  let session;try{session=JSON.parse(localStorage.getItem(storeKey));localStorage.removeItem('epb26-done')}catch{}
   if(session?.until>Date.now()){
    request=session.request;
    let r=await api({action:'resume',device,request});
@@ -164,8 +162,8 @@ async function start(){
    }
    forget();request=crypto.randomUUID()
   }
-  let r=await api({action:'status'});if(r.status!=='open')return closed();
-  if(done){page('<h1>Este navegador já participou.</h1><p>Se outro responsável precisa utilizar este aparelho, solicite à direção um código de uso único.</p>'+btn('other','Sou outro responsável'));$('other').onclick=identify}else home()
+  let r=await api({action:'status',device});if(r.status!=='open')return closed();
+  if(r.participated){page('<h1>Este navegador já participou.</h1><p>Se outro responsável precisa utilizar este aparelho, solicite à direção um código de uso único.</p>'+btn('other','Sou outro responsável'));$('other').onclick=identify}else home()
  }catch{page('<h1>Não foi possível abrir a pesquisa</h1><p>Verifique a conexão e tente novamente.</p>'+btn('retry','Tentar novamente'));$('retry').onclick=start}
 }
 start()
