@@ -8,7 +8,8 @@
 <link rel="stylesheet" href="./live-activities.css?v=20261209-quadro1">
 <link rel="stylesheet" href="./board-studio.css?v=20261221-print1">
 <link rel="stylesheet" href="./interpreter.css?v=20261214-2">
-<link rel="stylesheet" href="./transmissao.css?v=20261221-som1"></head>
+<link rel="stylesheet" href="./transmissao.css?v=20261221-som1">
+<link rel="stylesheet" href="./camera-quadro.css?v=20261223-papel1"></head>
 <body>
 <a class="skip-link" href="#main-content">Ir para o conteúdo</a>
 <header><a class="brand" href="/portal-familia/dashboard.html"><img src="/logo-whatsapp.png" alt=""><span>INTEGRO<small>Aulas online</small></span></a><nav aria-label="Portal"><a id="back" href="/portal-familia/dashboard.html">Voltar ao portal</a><span id="user"></span></nav></header>
@@ -48,14 +49,52 @@
  <div id="room-shortcuts" class="room-shortcuts" role="group" aria-label="Ferramentas da aula" hidden>
   <button type="button" data-icon="camera" data-room-panel="call" aria-controls="videos" aria-pressed="true">Chamada</button>
   <button type="button" data-icon="board" data-room-panel="board" aria-controls="board-panel" aria-pressed="false">Quadro</button>
+  <button type="button" data-icon="paper" data-room-panel="paper" aria-controls="paper-panel" aria-pressed="false">Câmera Quadro</button>
   <button type="button" data-icon="file" data-room-panel="activities" aria-controls="activities-panel" aria-pressed="false">Atividades</button>
   <button type="button" data-icon="chat" data-room-panel="chat" aria-controls="chat-panel" aria-pressed="false">Chat</button>
   <button type="button" data-icon="people" data-room-panel="people" aria-controls="participants-panel" aria-pressed="false">Pessoas</button>
  </div>
+ <div id="paper-reminder" hidden><span>Câmera Quadro ligada neste aparelho</span><button type="button" class="danger">Parar</button></div>
  <p id="room-feedback" class="room-feedback" role="status" aria-live="polite" hidden></p>
  <div id="activity-alert" hidden><span role="status"></span> <button type="button" class="secondary">Abrir atividade</button></div>
  <div id="room-stage" class="room-stage" data-panel="call">
   <div id="videos" class="videos"></div><div id="audio" hidden></div>
+  <section id="paper-panel" hidden aria-labelledby="paper-title">
+   <div class="paper-bar">
+    <h3 id="paper-title">Câmera Quadro</h3>
+    <span class="paper-live" hidden>Ao vivo</span>
+    <button type="button" class="danger" data-paper="stop" hidden>Parar</button>
+   </div>
+   <div class="paper-view">
+    <div class="paper-scroll" hidden tabindex="0" role="region" aria-label="Papel ao vivo">
+     <div class="paper-sheet"><video autoplay muted playsinline disablepictureinpicture aria-label="Folha do professor ao vivo"></video></div>
+    </div>
+    <div class="paper-empty">
+     <svg viewBox="0 0 100 84" width="100" height="84" fill="none" aria-hidden="true">
+      <path d="M12 23V12h12m52 0h12v11m0 38v11H76m-52 0H12V61" stroke="#b8ea83" stroke-width="3.5" stroke-linecap="round"/>
+      <g transform="rotate(-7 50 42)">
+       <rect x="27" y="8" width="46" height="66" rx="5" fill="#f9fcf3"/>
+       <path d="M34 26h32M34 36h32M34 46h32M34 56h32M34 66h32" stroke="#c4dbce"/>
+       <path d="M36 32l8 10m0-10-8 10m13-9c1-6 9-3 1 4h5m-3 13h10m-10 5h10" stroke="#194f41" stroke-linecap="round" stroke-width="2"/>
+      </g>
+      <path d="m53 61 3-11 24-24q3-3 6 0l3 3q3 3 0 6L65 59Z" fill="#b8ea83" stroke="#164c3e" stroke-width="2"/>
+      <path d="m76 30 9 9m-29 11 9 9" stroke="#164c3e" stroke-width="2"/>
+     </svg>
+     <strong></strong>
+     <p></p>
+     <button type="button" data-paper="start" hidden>Ativar câmera traseira</button>
+    </div>
+   </div>
+   <div class="paper-tools" role="group" aria-label="Visualização do papel" hidden>
+    <button type="button" data-paper="minus" aria-label="Reduzir zoom">−</button>
+    <output aria-label="Zoom da folha">100%</output>
+    <button type="button" data-paper="plus" aria-label="Ampliar zoom">+</button>
+    <button type="button" data-paper="fit">Ajustar</button>
+    <button type="button" data-paper="rotate" title="Girar a imagem para toda a turma" hidden>Girar</button>
+    <button type="button" data-paper="expand" aria-expanded="false">Ampliar</button>
+   </div>
+   <p class="paper-note" role="status" hidden></p>
+  </section>
   <section id="activities-panel" hidden aria-labelledby="activities-title"><h3 id="activities-title">Atividades ao vivo</h3><div id="live-activities"></div></section>
   <section id="participants-panel" class="participants-panel" hidden aria-labelledby="participants-title"><div class="panel-heading"><h3 id="participants-title">Na sala</h3><span id="participant-count" class="badge">0</span></div><p class="muted">Controles do professor ficam ao lado de cada aluno. Retirar da chamada permite entrar novamente.</p><div id="participants-list"></div></section>
 <section id="collaboration" hidden>
@@ -113,4 +152,4 @@
 <details id="page-guide" class="notebook-reference" hidden><summary>Enunciados e critérios de correção</summary><label>Referência desta aula<textarea id="page-guide-text" maxlength="8000" rows="5" placeholder="Inclua as questões, o gabarito e os critérios que a IA deve considerar."></textarea></label><button type="button" id="page-guide-save">Salvar referência</button></details>
 <section class="notebook-results" aria-labelledby="page-results-title"><div class="section-title"><h3 id="page-results-title">Correções das páginas</h3><button id="page-refresh" type="button" class="secondary">Atualizar</button></div><p id="page-notice" role="status"></p><div id="page-results"></div></section>
 <details class="notebook-archive" id="notebook-archive"><summary>Arquivos e devolutivas do professor</summary><div id="submissions"></div></details></section>
-</main><footer>Instituto Integro · Acompanhamento próximo, mesmo a distância.</footer><script src="/portal/config.js"></script><script src="./config.js?v=20261022-layout4"></script><script type="module" src="./app.js?v=20261221-tela1"></script></body></html>
+</main><footer>Instituto Integro · Acompanhamento próximo, mesmo a distância.</footer><script src="/portal/config.js"></script><script src="./config.js?v=20261022-layout4"></script><script type="module" src="./app.js?v=20261223-papel1"></script></body></html>

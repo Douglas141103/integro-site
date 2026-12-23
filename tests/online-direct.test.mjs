@@ -147,6 +147,10 @@ test('second device audio starts muted, can be enabled, and new tracks respect m
  }finally{globalThis.document=oldDocument;globalThis.MediaStream=oldStream;dom.window.close();}
 });
 
+function fakeCameraStream(track){
+ return {getVideoTracks:()=>[track],getTracks:()=>[track]};
+}
+
 test('camera requested only on click, stopped on exit, and late permission cannot leak a track',async()=>{
  let requested=0,stopped=0,release;
  const fakeTrack={stop(){stopped++;}};
@@ -154,7 +158,7 @@ test('camera requested only on click, stopped on exit, and late permission canno
  const room=new DirectRoom({call:async()=>({ok:true}),admission:{member_id:uid(1),name:'Teacher',isTeacher:true,peers:[]},context:{},view,mediaDevices:{getUserMedia(){requested++;return new Promise(resolve=>{release=resolve;});}}});
  await room.start();assert.equal(requested,0);
  const media=room.setMedia('camera',true);assert.equal(requested,1);
- await room.disconnect();release({getTracks:()=>[fakeTrack]});await media;assert.equal(stopped,1);assert.equal(room.localParticipant.isCameraEnabled,false);
+ await room.disconnect();release(fakeCameraStream(fakeTrack));await media;assert.equal(stopped,1);assert.equal(room.localParticipant.isCameraEnabled,false);
 });
 
 test('answerer uses offered transceivers rather than creating unused sending slots',async()=>{
@@ -253,7 +257,7 @@ test('room exit during setup or a pending camera switch cannot resurrect control
  const published=[];let stopped=0;
  const room=new DirectRoom({admission:{member_id:'self',peers:[]},context:{},call:async()=>({}),
   view:{participant(){},track(){published.push('track');},controls(){published.push('controls');},closed(){}},
-  mediaDevices:{getUserMedia:async()=>({getTracks:()=>[{stop(){stopped++;}}]})}});
+  mediaDevices:{getUserMedia:async()=>fakeCameraStream({stop(){stopped++;}})}});
  room.sync=()=>new Promise(resolve=>{finishSetup=resolve;});
  const setup=room.start();
  room.peers.set('other',{pc:{close(){}},senders:[null,{replaceTrack(){startedTrack();return new Promise(resolve=>{finishTrack=resolve;});}}]});

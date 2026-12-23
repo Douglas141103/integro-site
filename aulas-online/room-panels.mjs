@@ -5,6 +5,7 @@ export function mountRoomPanels(roomElement){
  const videos=roomElement.querySelector('#videos'),stage=roomElement.querySelector('#room-stage'),people=roomElement.querySelector('#participants-panel');
  const board=tools.querySelector('.board-panel'),chat=tools.querySelector('.chat-panel');
  const activities=roomElement.querySelector('#activities-panel'),alert=roomElement.querySelector('#activity-alert');
+ const paper=roomElement.querySelector('#paper-panel');
  const buttons=[...nav.querySelectorAll('[data-room-panel]')];
  const chatButton=nav.querySelector('[data-room-panel="chat"]');
  const badge=roomElement.ownerDocument.createElement('span');
@@ -30,15 +31,20 @@ export function mountRoomPanels(roomElement){
   if(stage.dataset.panel==='chat'&&!roomElement.ownerDocument.hidden)clearUnread();
  }
  function show(panel,focus=false){
-  if(!['call','board','chat','people','activities'].includes(panel))return;
+  if(!['call','board','chat','people','activities','paper'].includes(panel))return;
   activities.hidden=panel!=='activities';
   if(panel==='activities')alert.hidden=true;
   tools.hidden=!['board','chat'].includes(panel);videos.hidden=false;people.hidden=panel!=='people';
   board.hidden=panel!=='board';chat.hidden=panel!=='chat';stage.dataset.panel=panel;
+  const paperOpen=panel==='paper';
+  if(paper.hidden===paperOpen){
+   paper.hidden=!paperOpen;
+   paper.dispatchEvent(new roomElement.ownerDocument.defaultView.Event('paper-visibility'));
+  }
   if(panel==='chat')clearUnread();
   tools.classList.add('single-tool');
   buttons.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.roomPanel===panel)));
-  if(focus){const target=roomElement.querySelector({call:'#room-title',people:'#participants-title',board:'#board-title',chat:'#chat-title',activities:'#activities-title'}[panel]);target.setAttribute('tabindex','-1');target.focus({preventScroll:true});}
+  if(focus){const target=roomElement.querySelector({call:'#room-title',paper:'#paper-title',people:'#participants-title',board:'#board-title',chat:'#chat-title',activities:'#activities-title'}[panel]);target.setAttribute('tabindex','-1');target.focus({preventScroll:true});}
  }
  const onClick=event=>{const button=event.target.closest('[data-room-panel]');if(button&&nav.contains(button))show(button.dataset.roomPanel,true);};
  const disposeViewport=mountRoomViewport(roomElement);
@@ -56,7 +62,7 @@ export function mountRoomPanels(roomElement){
  return ()=>{
   disposeViewport();nav.removeEventListener('click',onClick);
   activities.removeEventListener('class-activity-started',onActivity);alert.querySelector('button').removeEventListener('click',openActivity);
-  activities.hidden=true;alert.hidden=true;
+  activities.hidden=true;alert.hidden=true;paper.hidden=true;
   tools.removeEventListener('room-chat-received',onIncomingChat);
   roomElement.ownerDocument.removeEventListener('visibilitychange',onVisibility);
   clearUnread();badge.remove();announcement.remove();

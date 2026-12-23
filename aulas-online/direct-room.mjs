@@ -2,6 +2,17 @@ import {openCamera,cameraPanel} from './camera-view.mjs?v=20261221-cam1';
 import {mountScreenExpansion} from './room-viewport.mjs?v=20261022-layout4';
 // Direct media stays peer to peer. Optional interpretation uses a separate audio slot.
 const slots=['audio','camera','screen'];
+// The optional document camera always follows the existing media slots.
+// Older clients keep the original offer, including translation at index 3.
+function mediaDirection(slot,self,other){
+ if(slot!=='paper'||(self.isTeacher&&other.isTeacher))return 'sendrecv';
+ return self.isTeacher?'sendonly':'recvonly';
+}
+function encoding(slot){
+ if(slot==='audio'||slot==='interpreted')return {maxBitrate:40000};
+ if(slot==='paper')return {maxBitrate:1350000,maxFramerate:15};
+ return slot==='screen'?{maxBitrate:600000,maxFramerate:10}:{maxBitrate:350000,maxFramerate:15};
+}
 export class DirectRoom {
  constructor({call,admission,context,view,rtcFactory=config=>new RTCPeerConnection(config),mediaDevices=navigator.mediaDevices}){
   this.call=call;this.self=admission;this.context={...context,member_id:admission.member_id};
@@ -85,6 +96,7 @@ export class DirectRoom {
   const pc=this.rtcFactory({iceServers:[{urls:'stun:stun.cloudflare.com:3478'},{urls:'stun:stun.l.google.com:19302'}],bundlePolicy:'max-bundle'});
   const peer={pc,person,queue:Promise.resolve(),senders:[],failed:false,retries:0};
   peer.slots=this.interpreter&&person.protocol>=4&&Boolean(person.isTeacher)!==Boolean(this.self.isTeacher)?[...slots,"interpreted"]:slots;
+  if(this.paperCamera&&person.protocol>=7&&(this.self.isTeacher||person.isTeacher))peer.slots=[...peer.slots,'paper'];
   this.peers.set(person.id,peer);this.view.participant(person.id,person.name,false);
   // Negotiated, ordered channel uses the same authenticated DTLS peer connection.
   peer.channel=pc.createDataChannel('integro-classroom-v1',{negotiated:true,id:0,ordered:true});peer.outbox=[];peer.queuedBytes=0;
@@ -103,7 +115,7 @@ export class DirectRoom {
    try{const message=JSON.parse(event.data);for(const listener of this.dataListeners)listener.message?.(person,message);}catch{/* Ignore malformed data, not media. */}
   };
   // Keep translation status and captions independent of large board transfers.
-  if(peer.slots.length===4&&person.protocol>=6){
+  if(peer.slots.includes('interpreted')&&person.protocol>=6){
    try{
     const fast=pc.createDataChannel('integro-translation-v1',{negotiated:true,id:2,ordered:true});
     peer.translationChannel=fast;
@@ -118,14 +130,18 @@ export class DirectRoom {
   }
   // Fixed media slots permit camera/mic/share switches without renegotiation.
   for(const slot of this.self.member_id<person.id?peer.slots:[]){
-   const transceiver=pc.addTransceiver((slot==='audio'||slot==='interpreted')?'audio':'video',{direction:'sendrecv',sendEncodings:[(slot==='audio'||slot==='interpreted')?{maxBitrate:40000}:{maxBitrate:slot==='screen'?600000:350000,maxFramerate:slot==='screen'?10:15}]});
+   const transceiver=pc.addTransceiver((slot==='audio'||slot==='interpreted')?'audio':'video',{direction:mediaDirection(slot,this.self,person),sendEncodings:[encoding(slot)]});
    peer.senders.push(transceiver.sender);
    if(this.tracks[slot])this.enqueue(peer,()=>transceiver.sender.replaceTrack(this.tracks[slot]));
   }
   pc.ontrack=event=>{
    if(this.closed||this.peers.get(person.id)!==peer)return;
    const index=pc.getTransceivers().indexOf(event.transceiver);
-   if(index===3&&peer.slots.length===4&&event.track.kind==='audio'){
+   if(peer.slots[index]==='paper'){
+    if(person.isTeacher&&event.track.kind==='video')this.paperCamera?.receive(person,event.track);
+    return;
+   }
+   if(peer.slots[index]==='interpreted'&&event.track.kind==='audio'){
     this.interpreter?.receive(peer,event.track,event.receiver);return;
    }
    if(index<0||index>=3)return;
@@ -185,14 +201,17 @@ export class DirectRoom {
    const transceivers=peer.pc.getTransceivers();
    peer.senders=transceivers.slice(0,peer.slots.length).map(t=>t.sender);
    for(let i=0;i<peer.senders.length;i++){
-    transceivers[i].direction='sendrecv';
+    transceivers[i].direction=mediaDirection(peer.slots[i],this.self,peer.person);
     if(i<3)await peer.senders[i].replaceTrack(this.tracks[slots[i]]||null);
    }
    await this.describe(peer,await peer.pc.createAnswer());
    peer.lastAnsweredOffer=description.sdp;
    for(let i=0;i<peer.senders.length;i++){
     const sender=peer.senders[i],params=sender.getParameters();
-    if(params.encodings?.length){params.encodings[0].maxBitrate=i===0||i===3?40000:i===2?600000:350000;await sender.setParameters(params);}
+    if(params.encodings?.length&&transceivers[i].direction!=='recvonly'){
+     Object.assign(params.encodings[0],encoding(peer.slots[i]));
+     await sender.setParameters(params);
+    }
    }
   }else if(description.type==='answer'&&peer.pc.signalingState==='have-local-offer'){
    await peer.pc.setRemoteDescription(description);
@@ -210,6 +229,7 @@ export class DirectRoom {
  holdMedia(held){
   if(this.mediaHeld===held)return;
   this.mediaHeld=held;
+  this.paperCamera?.hold(held);
   if(!held)return;
   // Invalidate permission requests too. A late camera grant cannot bypass pause.
   for(const slot of slots){
@@ -219,9 +239,13 @@ export class DirectRoom {
  }
  async setMedia(slot,enabled,preparedCamera=null){
   if(this.closed){preparedCamera?.stop();return;}
+  if(slot==='camera'&&enabled&&this.paperCamera?.capturing){
+   preparedCamera?.stop();throw Error('Pare a Câmera Quadro neste aparelho antes de ligar a câmera da chamada.');
+  }
   if(enabled&&this.mediaHeld){preparedCamera?.stop();throw Error('Aguarde o professor iniciar ou retomar a aula.');}
   if(slot==='audio'&&enabled&&this.self.micBlocked)throw Error('Seu microfone foi silenciado pelo professor. Aguarde a liberação.');
   const revision=(this.mediaRevision[slot]||0)+1;this.mediaRevision[slot]=revision;
+  if(!slots.includes(slot))throw Error('Controle de mídia inválido.');
   if(slot==='screen'&&!this.self.isTeacher)throw Error('Somente o professor pode compartilhar a tela.');
   let track=preparedCamera;
   if(enabled&&!track){
@@ -232,7 +256,7 @@ export class DirectRoom {
     else stream=await this.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,channelCount:{ideal:1},latency:{ideal:0.01}},video:false});
    }catch(error){throw Error(error.name==='NotAllowedError'?'A permissão foi recusada ou cancelada. Permita o acesso no navegador e tente novamente.':'Não foi possível acessar o dispositivo. Confira se está conectado e livre para uso.');}
    track=stream.getTracks()[0];
-   if(this.closed||this.mediaRevision[slot]!==revision||(slot==='audio'&&this.self.micBlocked)){stream.getTracks().forEach(t=>t.stop());return;}
+   if(this.closed||this.mediaRevision[slot]!==revision||(slot==='audio'&&this.self.micBlocked)||(slot==='camera'&&this.paperCamera?.capturing)){stream.getTracks().forEach(t=>t.stop());return;}
   }
   const previous=this.tracks[slot];this.tracks[slot]=track;
   previous?.stop();
@@ -287,7 +311,7 @@ export class DirectRoom {
   peer.outbox.push(text);peer.queuedBytes+=text.length;peer.flush();return true;
  }
  async disconnect(reason='Você saiu da sala. As atividades continuam disponíveis.'){
-  if(this.closed)return;this.closed=true;this.broadcast?.dispose();clearTimeout(this.timer);this.interpreter?.dispose();
+  if(this.closed)return;this.closed=true;this.paperCamera?.dispose();this.broadcast?.dispose();clearTimeout(this.timer);this.interpreter?.dispose();
   for(const p of this.peers.values()){clearTimeout(p.timeout);p.pc.close();}
   this.peers.clear();this.dataListeners.clear();Object.values(this.tracks).forEach(t=>t?.stop());this.tracks={};
   Object.assign(this.localParticipant,{isMicrophoneEnabled:false,isCameraEnabled:false,isScreenShareEnabled:false});

@@ -14,6 +14,18 @@ Use fones e mantenha a aba aberta e o computador acordado. Cada aluno pode entra
 
 O sistema distingue aparelhos pela sessão autenticada do navegador. Outra aba da mesma sessão para o mesmo aluno ou professor é recusada. Uma nova tentativa da mesma conexão mantém a vaga. Um navegador diferente com outro login conta como outro aparelho. Sair libera apenas a conexão atual. Após uma queda, a vaga expira em até 45 segundos.
 
+## Câmera Quadro
+
+1. Abra a sala no computador. Se a sala estiver em espera, desative a espera para liberar as câmeras.
+2. No celular, entre na mesma aula com a conta do professor. Deixe o microfone e o som do celular desligados.
+3. Aponte o telefone para o papel, abra **Câmera Quadro** e toque em **Ativar câmera traseira**. Autorize a câmera no navegador. A transmissão começa assim que o acesso é permitido. Use **Girar** para corrigir a orientação para toda a turma.
+4. Cada aluno abre **Câmera Quadro** para ver a folha com as miniaturas da chamada à direita. A aba sinaliza quando a câmera está ao vivo. O aluno pode ampliar a área, usar o zoom e arrastar a imagem sem mudar a visão dos colegas.
+5. O professor pode mudar de aba e continuar mostrando o papel. Para encerrar apenas essa imagem, toque em **Parar** no aparelho que filma a folha. A espera, a pausa e a saída desse aparelho também desligam a captura.
+
+A câmera da chamada e a traseira do quadro são exclusivas entre si no mesmo aparelho. A câmera, o microfone e a tela do computador continuam independentes. Se o navegador não identificar uma câmera traseira, a transmissão não inicia. Mantenha a página do celular aberta e a tela desbloqueada.
+
+O protocolo 7 acrescenta uma faixa de vídeo entre aparelhos do professor e entre professor e aluno. Mantém a ordem das faixas anteriores, inclusive a de interpretação. O canal de dados comunica disponibilidade, orientação e pedidos de visualização. A origem é validada pelo papel do participante na sala. O vídeo é enviado apenas a quem abre a aba, sem gravar ou enviar fotos ao caderno. Clientes anteriores mantêm a chamada normal e precisam atualizar a página para acessar o recurso.
+
 ## Arquitetura e limites
 
 `aulas-online/direct-room.mjs` usa RTCPeerConnection, com conexões entre cada par de participantes. Máximo de quatro alunos e um professor, com até onze conexões simultâneas por sala. O uso de rede aumenta com cada aparelho adicional. O vídeo inicial é de 640×360, 15 quadros/s. STUN público Cloudflare e Google auxilia a descoberta de conexão; não há TURN, túnel, aplicativo adicional, alteração de roteador ou nova assinatura. No modo convencional, áudio e vídeo ficam entre os navegadores e não são gravados automaticamente.
