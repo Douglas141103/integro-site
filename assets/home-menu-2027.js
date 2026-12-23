@@ -4,7 +4,7 @@
   const menu = document.getElementById('menu-integro');
   if (!panels.length || !menu) return;
   const tiles = [...document.querySelectorAll('[data-explore-link]')];
-  const names = { apoio: 'Atendimentos', metodo: 'Como aprendemos', resultados: 'Resultados 2026', box: 'Integro Box', portais: 'Portais', duvidas: 'Dúvidas', reserva: 'Pré-matrícula 2027' };
+  const names = { apoio: 'Atendimentos', online: 'Aulas online', especializado: 'TDAH e TEA', preparatorios: 'Preparatórios', metodo: 'Metodologia', resultados: 'Resultados 2026', box: 'Integro Box', portais: 'Portais', duvidas: 'Dúvidas', reserva: 'Pré-matrícula 2027' };
   const dialog = document.getElementById('explore-dialog');
   const dialogContent = document.getElementById('explore-dialog-content');
   const close = document.getElementById('explore-close');
@@ -38,6 +38,11 @@
       });
       document.body.classList.add('explore-modal-open');
       if (!dialog.open) dialog.showModal();
+      const activeTab = dialog.querySelector('.explore-dialog-nav [aria-current]');
+      if (activeTab) {
+        const nav = activeTab.parentElement;
+        nav.scrollLeft = activeTab.offsetLeft - (nav.clientWidth - activeTab.offsetWidth) / 2;
+      }
       dialogContent.scrollTop = 0;
       if (moveFocus) {
         target.setAttribute('tabindex', '-1');
@@ -48,7 +53,11 @@
       if (dialog.open) dialog.close();
       document.body.classList.remove('explore-modal-open');
       if (target && moveFocus) {
-        const focusTarget = target === menu && returnFocus?.isConnected ? returnFocus : target;
+        let focusTarget = target;
+        if (target === menu && returnFocus?.isConnected) {
+          focusTarget = returnFocus.closest('#home-navigation') && document.body.classList.contains('home-ready') &&
+            matchMedia('(max-width: 900px)').matches ? document.querySelector('.home-menu-toggle') : returnFocus;
+        }
         if (!focusTarget.matches('a,button,input,select')) focusTarget.setAttribute('tabindex', '-1');
         focusTarget.focus({ preventScroll: true });
         focusTarget.scrollIntoView({ behavior: 'instant', block: 'nearest' });
@@ -73,7 +82,7 @@
     const target = document.getElementById(link.hash.slice(1));
     if (!target) return;
     event.preventDefault();
-    if (!dialog.contains(link) && target.closest('[data-explore-panel]')) returnFocus = link;
+    if (!dialog.contains(link) && target.closest('[data-explore-panel]')) returnFocus = link.closest('#poster') ? document.getElementById('show-poster') : link;
     if (location.hash !== link.hash) history.pushState(null, '', link.hash);
     renderRoute(true);
   });
@@ -101,6 +110,7 @@
       `Responsável: ${parent.value}`,
       `Estudante (primeiro nome): ${student.value}`,
       `Ano escolar em 2027: ${document.getElementById('enroll-grade').value}`,
+      `Modalidade: ${document.getElementById('enroll-mode').value}`,
       `Preferência de turno: ${document.getElementById('enroll-shift').value}`,
       '',
       'Tenho interesse na campanha de 10% de desconto em todas as mensalidades de 2027.',
