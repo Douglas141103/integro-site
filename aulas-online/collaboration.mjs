@@ -6,7 +6,7 @@ import {mountCardEditor,showCardText} from './board-card-editor.mjs?v=20261221-p
 import {mountBoardZoom} from './board-zoom.mjs?v=20261209-box1';
 import {BoardPaper} from './board-paper.mjs?v=20261221-folhas1';
 import {validTidyInk,normalizeTidyInk,toWireAction,fromWireAction,paintTidyInk,boardPointCount,legacySlots,legacyItems} from './tidy-ink-wire.mjs?v=20261209-box1';
-import {mountInkTools} from './ink-tools.mjs?v=20261221-folhas1';
+import {mountInkTools} from './ink-tools.mjs?v=20261223-traco1';
 import {RoomInkPreview} from './live-ink-preview.mjs?v=20261209-aovivo1';
 import {validMathAction,normalizeMathAction,drawMathAction,mountMathBoard} from './math-board.mjs?v=20261221-escala1';
 const colors=['#183f36','#111111','#c43f3f','#245edb','#14814d','#e69b16','#873ab8','#ffffff'];
@@ -517,7 +517,7 @@ export function mountCollaboration(root,room,recognize,generateCard,zipSync){
   for(const layer of canvas.parentElement.querySelectorAll('.ink-preview:not([hidden])'))output.drawImage(layer,0,0);
   image.toBlob(blob=>{if(!blob){error('Não foi possível salvar a imagem. Tente novamente.');return;}const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=fileName;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
  };
- const coordinate=event=>{const box=canvas.getBoundingClientRect();return [Math.max(0,Math.min(1,(event.clientX-box.left)/box.width)),Math.max(0,Math.min(1,(event.clientY-box.top)/box.height))];};
+ const coordinate=(event,box=canvas.getBoundingClientRect())=>{return [Math.max(0,Math.min(1,(event.clientX-box.left)/box.width)),Math.max(0,Math.min(1,(event.clientY-box.top)/box.height))];};
  const flush=()=>{if(!pending.length)return;const points=pending;pending=[];send({type:'draw',stroke,...strokeStyle,points});lastFlush=Date.now();};
  canvas.onpointerdown=event=>{
   if(event.button!==0||event.isPrimary===false||drawing||!model.ready||!self.isTeacher&&!model.state.allowed)return;
@@ -530,9 +530,27 @@ export function mountCollaboration(root,room,recognize,generateCard,zipSync){
   strokeStyle={color:tool.value==='eraser'?'#ffffff':$('board-color').value,width:Number($('board-width').value)};
   stroke=crypto.randomUUID();pending=[p];lastPoint=p;lastFlush=Date.now();
  };
- canvas.onpointermove=event=>{if(!drawing||pointerId!==event.pointerId)return;const p=coordinate(event);pending.push(p);
-  ctx.strokeStyle=strokeStyle.color;ctx.lineWidth=strokeStyle.width;ctx.beginPath();ctx.moveTo(lastPoint[0]*canvas.width,lastPoint[1]*canvas.height);ctx.lineTo(p[0]*canvas.width,p[1]*canvas.height);ctx.stroke();lastPoint=p;
-  if(pending.length>=60||Date.now()-lastFlush>100){flush();pending=[p];}
+ canvas.onpointermove=event=>{
+  if(!drawing||pointerId!==event.pointerId)return;
+  const box=canvas.getBoundingClientRect(),samples=event.getCoalescedEvents?.();
+  if(!box.width||!box.height)return;
+  // A short, speed-dependent filter keeps the pen near the pointer. The
+  // eraser still follows the actual pointer and the last point is always kept.
+  ctx.strokeStyle=strokeStyle.color;ctx.lineWidth=strokeStyle.width;ctx.beginPath();
+  ctx.moveTo(lastPoint[0]*canvas.width,lastPoint[1]*canvas.height);
+  for(const sample of samples?.length?samples:[event]){
+   let p=coordinate(sample,box);
+   const dx=p[0]-lastPoint[0],dy=p[1]-lastPoint[1],d=Math.hypot(dx*box.width,dy*box.height);
+   if(d<.35)continue;
+   if(strokeStyle.color!=='#ffffff'){
+    const gain=Math.max(.32,1-1.35/d);
+    p=[lastPoint[0]+dx*gain,lastPoint[1]+dy*gain];
+   }
+   pending.push(p);ctx.lineTo(p[0]*canvas.width,p[1]*canvas.height);lastPoint=p;
+   if(pending.length>=60){ctx.stroke();flush();pending=[p];ctx.beginPath();ctx.moveTo(p[0]*canvas.width,p[1]*canvas.height);}
+  }
+  ctx.stroke();
+  if(pending.length>1&&Date.now()-lastFlush>100){flush();pending=[lastPoint];}
  };
  const finish=event=>{
   if(!drawing||pointerId!==event.pointerId)return;

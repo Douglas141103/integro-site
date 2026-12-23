@@ -39,7 +39,12 @@ function smallSeparateMark(mark,rows){
  const crossbar=larger.some(r=>mark.w>=.18*r.h&&mark.h<.12*r.h&&r.w<.20*r.h&&
   Math.min(Math.abs(mark.left-r.cx),Math.abs(mark.right-r.cx))<.09*r.h&&
   mark.cy>=r.top-.04*r.h&&mark.cy<=r.bottom+.04*r.h);
- if(attached||crossbar)return false;
+ // The middle bar of a capital A or crossed 7 is inside its main stroke.
+ // Nearby tall letters must not turn that bar into isolated punctuation.
+ const inside=larger.some(r=>mark.w>=.21*r.h&&mark.h<.12*r.h&&
+  mark.left>=r.left-.09*r.h&&mark.right<=r.right+.09*r.h&&
+  mark.left<r.cx&&mark.right>r.cx&&mark.cy>r.top+.24*r.h&&mark.cy<r.top+.77*r.h);
+ if(attached||crossbar||inside)return false;
  return size===0||larger.some(r=>(size<=.11*r.h||mark.chord>=.81*mark.length)&&
   mark.cy>=r.top+.42*r.h&&mark.cy<=r.bottom+.45*r.h&&
   (mark.cx<r.left||mark.cx>r.right));

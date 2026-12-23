@@ -1,6 +1,6 @@
-import {renderHandwriting} from './ink-calligraphy.mjs?v=20261209-cursiva1';
+import {renderHandwriting} from './ink-calligraphy.mjs?v=20261223-traco1';
 import {fitVisualInk} from './ink-visual-fit.mjs?v=20261209-resultado1';
-import {groupFitsLayout} from './ink-layout-guards.mjs?v=20261209-letras2';
+import {groupFitsLayout} from './ink-layout-guards.mjs?v=20261223-traco1';
 
 function extent(paths){
  let left=Infinity,right=-Infinity,top=Infinity,bottom=-Infinity;
@@ -22,17 +22,17 @@ export function unaffectedReadings(groups, strokes, added){
  });
 }
 
-export function applyLettering(geometry, original, layout, {remote,local,cursive,keep,appliedWords},cache) {
+export function applyLettering(geometry, original, layout, {remote,local,cursive,keep,appliedWords,printed=[]},cache) {
  const occupied=new Set(), blocked=new Set([...layout.protectedIndices,...keep]);
  const replacements = new Map();
  let count = geometry.length;
- function fit(group,connected,localMatch){
+ function fit(group,connected,localMatch,model=null){
   const {strokeIndices}=group,text=connected?(group.reading||null):group.text;
   if(strokeIndices.some(i=>occupied.has(i)||!original[i]||(!connected&&blocked.has(i))))return;
   if(!groupFitsLayout(connected?{kind:'cursive',strokeIndices,reading:group.reading}:group,layout))return;
   const source=strokeIndices.map(i=>original[i]);
   const key=(connected?'cursive/'+(text||''):text)+'/'+localMatch+'/'+strokeIndices.join(',');
-  let ink=cache?.get(key);
+  let ink=model||cache?.get(key);
   if(ink===undefined){
    const template=text?renderHandwriting(text,source):null;
    const members=new Set(strokeIndices);
@@ -62,6 +62,7 @@ export function applyLettering(geometry, original, layout, {remote,local,cursive
    g.strokeIndices.every((v,i)=>v===group.strokeIndices[i]));
   fit(group,false,agrees);
  }
+ for(const group of printed)fit(group,false,true,group.model);
  for(const group of local)fit(group,false,true);
  return geometry.flatMap((path,i) => replacements.get(i) ?? [path]);
 }

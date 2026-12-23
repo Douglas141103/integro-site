@@ -440,3 +440,42 @@ test('uma palavra inventada pelo serviço não muda o desenho ou a leitura mostr
   assertShared(invented,displayed);
  }finally{clean.close();invented.close();}
 });
+
+test('o automático ajeita um A em duas partes e permite trocar de modo sem perder o original',()=>{
+ const f=board({live:true});
+ const mode=f.field('strength');
+ const change=value=>{mode.value=value;mode.dispatchEvent(new mode.ownerDocument.defaultView.Event('change'));};
+ try{
+  assert.equal(mode.value,'smart');
+  const original=[[[0,55],[10,26],[19,2],[23,1],[31,24],[40,53]],[[10,32],[21,34],[34,32]]];
+  for(const p of original)f.trace(p);
+  const adjusted=f.read();assert.equal(adjusted.length,2);
+  assert.equal(adjusted[1][0][1],adjusted[1].at(-1)[1]);
+  assert.notDeepEqual(adjusted,original);assert.equal(f.timers.size,0);
+  const shared=f.updates.at(-1).action;
+  for(const value of ['soft','drawing']){
+   change(value);assert.notDeepEqual(f.read(),adjusted);assert.equal(f.timers.size,0);
+   assert(f.field('finish').hidden);assert.equal(f.mounted.captureDraft().mode,value);
+  }
+  change('smart');assert.deepEqual(f.read(),adjusted);
+  assert.deepEqual(f.updates.at(-1).action,shared);
+  f.field('compare').click();assert.deepEqual(f.read(),original);
+  f.field('compare').click();f.field('apply').click();
+  assert.deepEqual(f.actions,[shared]);assert.equal(f.calls.length,0);
+ }finally{f.close();}
+});
+
+test('desenho livre descarta uma revisão em andamento e preserva o desenho ao restaurar a folha',async()=>{
+ const f=board({live:true});
+ try{
+  f.trace(cursiveWord);const call=f.reviewNow(),mode=f.field('strength');
+  mode.value='drawing';mode.dispatchEvent(new mode.ownerDocument.defaultView.Event('change'));
+  assert(call.request.signal.aborted);const drawn=f.read();
+  call.resolve(cursiveReading(0));await settle();
+  assert.deepEqual(f.read(),drawn);assert.equal(f.timers.size,0);
+  const draft=f.mounted.captureDraft();f.mounted.clear();
+  mode.value='smart';f.mounted.restoreDraft(draft);
+  assert.equal(mode.value,'drawing');assert.deepEqual(f.read(),drawn);
+  assert.deepEqual(f.updates.at(-1).action,draft.action);
+ }finally{f.close();}
+});

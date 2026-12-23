@@ -27,3 +27,15 @@
  .ink-tools .ink-ai-status { min-height: 3em; }
  .ink-ai-options select { font-size: 1rem; }
 }
+#board-panel .ink-mode {
+ display:grid; gap:4px; margin:.55rem 0 .65rem; font-size:.82rem; font-weight:600; color:#254833;
+}
+#board-panel .ink-mode select {
+ display:block; width:100%; min-width:0; min-height:44px; font:inherit; font-weight:500;
+ padding:.4rem .5rem; border-radius:8px; background:#fff; border:1px solid #abc8b4; color:#163922;
+}
+#board-panel .ink-mode select:focus-visible { outline:2px solid #28744a; outline-offset:2px; }
+#board-panel .ink-ai-actions button { flex:1 1 7rem; padding-inline:.45rem; }
+@media (max-width:580px) {
+ #board-panel .ink-mode select { font-size:1rem; }
+}

@@ -1,4 +1,6 @@
-import {mountInkApi} from './ink-api.mjs?v=20261221-folhas1';
+import {mountInkApi,limitInkPoints} from './ink-api.mjs?v=20261223-traco1';
+import {fitFigure} from './ink-figures.mjs?v=20261223-traco1';
+import {regularizeStroke} from './ink-curves.mjs?v=20261223-traco1';
 import {paintTidyInk} from './tidy-ink-wire.mjs?v=20261209-escrita1';
 
 // Local geometric recognition uses distances in board pixels to preserve aspect ratio.
@@ -8,53 +10,10 @@ function strokeBounds(points){
  for(const [x,y] of points){left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);}
  return {left,top,right,bottom,width:right-left,height:bottom-top};
 }
-function outlineSamples(points,count){
- const positions=[0];
- for(let i=1;i<points.length;i++)positions.push(positions[i-1]+inkPointDistance(points[i-1],points[i]));
- const length=positions.at(-1),samples=[];
- let segment=1;
- for(let n=0;n<count;n++){
-  const target=length*n/(count-1);
-  while(segment<positions.length-1&&positions[segment]<target)segment++;
-  const a=points[segment-1],b=points[segment],t=(target-positions[segment-1])/(positions[segment]-positions[segment-1]||1);
-  samples.push([a[0]+t*(b[0]-a[0]),a[1]+t*(b[1]-a[1])]);
- }
- return {length,samples};
+export function recognizeShape(points,{lines=false}={}){
+ return fitFigure(points,{loose:true,lines});
 }
-function fitInkOutline(samples,kind,angle){
- const cos=Math.cos(angle),sin=Math.sin(angle);
- const rotated=samples.map(([x,y])=>[x*cos+y*sin,y*cos-x*sin]);
- const box=strokeBounds(rotated),cx=(box.left+box.right)/2,cy=(box.top+box.bottom)/2;
- const radii=rotated.map(([x,y])=>kind==='circle'?Math.hypot(x-cx,y-cy):Math.max(Math.abs(x-cx),Math.abs(y-cy)));
- const r=radii.reduce((s,v)=>s+v,0)/radii.length;
- const error=Math.sqrt(radii.reduce((s,v)=>s+(v-r)**2,0)/radii.length)/r;
- return {kind,angle,r,error,cx:cx*cos-cy*sin,cy:cx*sin+cy*cos};
-}
-export function recognizeShape(points){
- if(!Array.isArray(points)||points.length<4||points.some(p=>!Array.isArray(p)||p.length!==2||!p.every(Number.isFinite)))return null;
- const box=strokeBounds(points),size=Math.max(box.width,box.height);
- if(size<6||Math.min(box.width,box.height)/size<.65||inkPointDistance(points[0],points.at(-1))>size*.34)return null;
- const {length,samples}=outlineSamples(points,72);
- let best=fitInkOutline(samples,'circle',0);
- for(let i=0;i<45;i++){
-  const square=fitInkOutline(samples,'square',i*Math.PI/90);
-  if(square.error<best.error)best=square;
- }
- const {kind,angle,r,cx,cy,error}=best;
- const perimeter=kind==='square'?8*r:2*Math.PI*r;
- if(error>.105||length/perimeter<.77||length/perimeter>1.35)return null;
- const sectors=new Set(samples.map(([x,y])=>Math.floor((Math.atan2(y-cy,x-cx)+Math.PI)*12/(2*Math.PI))%12));
- if(sectors.size<10)return null;
- const snapped=[];
- if(kind==='circle'){
-  for(let i=0;i<=48;i++){const a=i*Math.PI/24;snapped.push([cx+r*Math.cos(a),cy+r*Math.sin(a)]);}
- }else{
-  const a=Math.min(angle,Math.PI/2-angle)<Math.PI/24?0:angle,cos=Math.cos(a),sin=Math.sin(a);
-  for(const [dx,dy] of [[-r,-r],[r,-r],[r,r],[-r,r],[-r,-r]])snapped.push([cx+dx*cos-dy*sin,cy+dx*sin+dy*cos]);
- }
- snapped[snapped.length-1]=snapped[0].slice();
- return {kind,points:snapped};
-}
+const names={line:'Reta',circle:'Círculo',ellipse:'Elipse',square:'Quadrado',rectangle:'Retângulo',triangle:'Triângulo'};
 function fitToBoard(points,w,h){
  const b=strokeBounds(points),scale=Math.min(1,w/b.width,h/b.height);
  const x=Math.max(0,Math.min(b.left,w-b.width*scale)),y=Math.max(0,Math.min(b.top,h-b.height*scale));
@@ -64,7 +23,7 @@ export function mountInkTools({host,canvas,tool,canWrite,color,width,publish,rec
  const doc=canvas.ownerDocument,win=doc.defaultView;
  host.classList.add('ink-tools');host.replaceChildren();
  const panel=doc.createElement('section');panel.className='ink-ai-panel';panel.setAttribute('aria-label','Ajeitar escrita');panel.hidden=true;
- const shapeHelp=doc.createElement('p');shapeHelp.textContent='Feche o contorno do círculo ou quadrado em um só traço. Ao soltar, a forma será alinhada no quadro.';shapeHelp.hidden=true;
+ const shapeHelp=doc.createElement('p');shapeHelp.textContent='Desenhe uma reta, um círculo, uma elipse, um quadrado, um retângulo ou um triângulo em um só traço. Solte para ajustar.';shapeHelp.hidden=true;
  const status=doc.createElement('p');status.className='ink-status';status.setAttribute('role','status');host.append(panel,shapeHelp,status);
  const wrap=doc.createElement('div'),overlay=doc.createElement('canvas');
  wrap.className='ink-board-surface';overlay.className='ink-preview';overlay.setAttribute('aria-hidden','true');overlay.hidden=true;
@@ -103,7 +62,7 @@ export function mountInkTools({host,canvas,tool,canWrite,color,width,publish,rec
  }
  function down(e){
   if(tool.value!=='shape'||!canWrite()||shape||e.button!==0||e.isPrimary===false)return;
-  e.preventDefault();const box=canvas.getBoundingClientRect();
+  e.preventDefault();const box=canvas.getBoundingClientRect();if(!box.width||!box.height)return;
   shape={id:e.pointerId,box,points:[point(e,box)],width:Number(width()),color:color()};status.textContent='';canvas.setPointerCapture?.(e.pointerId);preview();
  }
  function move(e){
@@ -114,10 +73,11 @@ export function mountInkTools({host,canvas,tool,canWrite,color,width,publish,rec
   if(!shape||shape.id!==e.pointerId)return;
   if(e.type==='pointerup')laterPoint(e);
   const entry=shape;shape=null;preview();if(e.type!=='pointerup'||!canWrite())return;
-  const result=recognizeShape(entry.points);
-  if(!result){status.textContent='Forma indefinida. Feche um círculo ou quadrado e tente novamente.';return;}
-  const ok=publish({type:'draw',stroke:crypto.randomUUID(),color:entry.color,width:entry.width,points:fitToBoard(result.points,canvas.width,canvas.height)});
-  status.textContent=ok===false?'Não foi possível enviar a forma.':result.kind==='circle'?'Círculo inserido no quadro.':'Quadrado inserido no quadro.';
+  const result=recognizeShape(entry.points,{lines:true});
+  const path=result?.points||regularizeStroke(entry.points,{adaptive:true});
+  const points=fitToBoard(limitInkPoints([path],64)[0],canvas.width,canvas.height);
+  const ok=publish({type:'draw',stroke:crypto.randomUUID(),color:entry.color,width:entry.width,points});
+  status.textContent=ok===false?'Não foi possível enviar a forma.':result?names[result.kind]+' no quadro.':'Traço suavizado. Desenho mantido.';
  }
  for(const [name,fn] of [['pointerdown',down],['pointermove',move],['pointerup',end],['pointercancel',end],['lostpointercapture',end]])canvas.addEventListener(name,fn,events);
  function update(){

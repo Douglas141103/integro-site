@@ -101,7 +101,7 @@ function flattenCubic(out,p,a,b,q,level=0) {
  flattenCubic(out,p,pa,left,split,level+1);
  flattenCubic(out,split,right,bq,q,level+1);
 }
-function pathsFor(model){
+export function pathsFor(model){
  if(pathCache.has(model))return pathCache.get(model);
  const tokens=model.match(/[MLQC]|-?(?:\d*\.\d+|\d+)/g);
  const paths=[];let path,i=0;

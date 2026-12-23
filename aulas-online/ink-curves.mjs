@@ -16,9 +16,9 @@ function fitBox(points,target){
 const vector=(a,b)=>{const d=dist(a,b)||1;return [(b[0]-a[0])/d,(b[1]-a[1])/d];};
 const dot=(a,b)=>a[0]*b[0]+a[1]*b[1];
 const cross=(a,b)=>a[0]*b[1]-a[1]*b[0];
-function uniform(points,diag){
+function uniform(points,diag,ceiling=224){
  const arc=[0];for(let i=1;i<points.length;i++)arc.push(arc[i-1]+dist(points[i],points[i-1]));
- const length=arc.at(-1),count=clamp(Math.ceil(length/Math.max(.6,diag/62)),12,224);
+ const length=arc.at(-1),count=clamp(Math.ceil(length/Math.max(.6,diag/62)),12,ceiling);
  let j=1;const p=[];
  for(let i=0;i<=count;i++){
   const at=length*i/count;
@@ -221,11 +221,21 @@ function fitCubic(p,lo,hi,enter,leave,arc,tolerance,resolution,out,depth=0){
  const count=clamp(Math.ceil(length/resolution),2,36);
  for(let i=1;i<=count;i++)out.push(cubicPoint(a,b,c,d,i/count));
 }
-function roundPath(p,corners,crossings,closed,box,diag,step,firm,original){
+function roundPath(p,corners,crossings,closed,box,diag,step,firm,original,adaptive){
  const n=p.length-1,sigma=clamp((firm?.045:.027)*diag/step,.85,8);
  const clean=blur(p,sigma,closed),sharp=blur(p,clamp(diag*.012/step,.48,2.6),closed);
  const knots=new Set([0,n]);
- for(const i of corners){clean[i]=sharp[i];knots.add(i);}
+ for(const i of corners){
+  // Blend into an intentional corner instead of leaving a one-sample spike.
+  if(adaptive){
+   const radius=Math.max(2,Math.ceil(2*sigma));
+   for(let j=Math.max(1,i-radius);j<Math.min(n,i+radius);j++){
+    const t=1-Math.abs(i-j)/radius;
+    clean[j]=mix(clean[j],sharp[j],t*t*(3-2*t));
+   }
+  }
+  clean[i]=sharp[i];knots.add(i);
+ }
  for(const {first,second,point} of crossings){clean[first]=[...point];clean[second]=[...point];knots.add(first);knots.add(second);}
  if(closed)clean[n]=[...clean[0]];else{clean[0]=[...original[0]];clean[n]=[...original.at(-1)];}
  const ids=[...knots].sort((a,b)=>a-b),arc=[0];for(let i=1;i<=n;i++)arc.push(arc[i-1]+dist(clean[i-1],clean[i]));
@@ -240,7 +250,7 @@ function roundPath(p,corners,crossings,closed,box,diag,step,firm,original){
  else fitted[fitted.length-1]=[...fitted[0]];
  return fitted;
 }
-export function regularizeStroke(stroke,{firm=true,shape=null}={}){
+export function regularizeStroke(stroke,{firm=true,shape=null,adaptive=false}={}){
  if(!Array.isArray(stroke)||!stroke.length)return [];
  const raw=[];
  for(const p of stroke){if(!Array.isArray(p)||!Number.isFinite(p[0])||!Number.isFinite(p[1]))continue;if(!raw.length||dist(raw.at(-1),p)>.001)raw.push([p[0],p[1]]);}
@@ -266,10 +276,15 @@ export function regularizeStroke(stroke,{firm=true,shape=null}={}){
  }
  // Tremor inflates accumulated distance and would otherwise turn tiny zigzags
  // into apparent sharp corners. Remove it before finding letter landmarks.
- const initial=blur(p,clamp(1+diag*(firm?.034:.019)/step,1.3,5.5),closed);
- const fine=uniform(initial,diag);
- const landmarks=blur(fine.p,clamp(diag*.022/fine.step,.8,4),closed);
- const sharp=cornerIndices(landmarks,fine.step,diag,closed,true);
- const junctions=crossKnots(landmarks,fine.step,diag,closed);
- return roundPath(fine.p,sharp,junctions,closed,box,diag,fine.step,firm,raw);
+ // A long connected word can be many times wider than each letter.
+ // Scale the kernel to pen features, not to the width of the entire word.
+ const scale=adaptive?Math.min(diag,Math.max(9,box.h*1.12,diag*.16),Math.max(diag*.2,diag*diag*3/model.length)):diag;
+ const dense=scale<.85*diag?uniform(raw,scale,512):model;
+ if(closed)dense.p[dense.p.length-1]=dense.p[0].slice();
+ const initial=blur(dense.p,clamp(1+scale*(firm?.034:.019)/dense.step,1.3,5.5),closed);
+ const fine=uniform(initial,scale,adaptive?512:224);
+ const landmarks=blur(fine.p,clamp(scale*.022/fine.step,.8,4),closed);
+ const sharp=cornerIndices(landmarks,fine.step,scale,closed,true);
+ const junctions=crossKnots(landmarks,fine.step,scale,closed);
+ return roundPath(fine.p,sharp,junctions,closed,box,scale,fine.step,firm,raw,adaptive);
 }
