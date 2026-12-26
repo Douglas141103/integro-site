@@ -125,7 +125,7 @@ try {
     async()=>{await script('./craft.js?v=20261105-craft-villages1');}
    ]],
    ['Montando as aventuras 3D…',[
-    async()=>{await script('./egg.js?v=20261226-arte27');},
+    async()=>{await script('./egg.js?v=20261226-laterais');},
     async()=>{await script('./fruit.js?v=20261016-fruit-compact1');},
     async()=>{await script('./worlds.js?v=20261204-i18n');}
    ]],

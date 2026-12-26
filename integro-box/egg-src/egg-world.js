@@ -1,3 +1,4 @@
+import {createTrackSides} from './egg-sides.js';
 import {tileFloor} from './egg-art.js';
 import {installGuardianArtwork,currentDoorGuardian} from './egg-guardian-art.js';
 import {createEggTrapVisuals} from './egg-trap-models.js';
@@ -135,19 +136,19 @@ export function createEggWorld(scene){
    if(i===1){if(j%3===0){ball(g,2.4,0xe6b575,x,-.15,zz,1,.78,1.35);ball(g,1.4,0xf1c68a,x-side*.8,-.18,zz+1.8,1.4,.45,1.1)}else{cyl(g,.22,.26,2.2,0x6ba76c,x,1.05,zz,7);rod(g,[x,.8,zz],[x+side*.65,.8,zz],.15,0x6ba76c);cyl(g,.15,.15,.85,0x6ba76c,x+side*.65,1.2,zz,7)}}
    if(i===2){tree(g,x,zz,2,1.0);const mushroom=group(g,x-side*1.0,0,zz+1.4);cyl(mushroom,.16,.21,.85,0xebcfb6,0,.4,0);ball(mushroom,.68,j%2?0x9c80db:0xe990a9,0,1,0,1,.47,1);for(const dx of[-.2,.2])ball(mushroom,.10,0xffecd0,dx,1.28,.18,1,.3,1)}
    if(i===3){tree(g,x,zz,3,1);if(j%2)crystal(g,x-side,zz+1.7,0x88d6ea,1.6);ball(g,.75,0xf7faf0,x+side, .3,zz-1,1,.5,1.3)}
-   if(i===4){const volcano=mesh(g,geo('volcano-slope',()=>new THREE.LatheGeometry([new THREE.Vector2(2.2,0),new THREE.Vector2(1.75,.3),new THREE.Vector2(1.22,1.0),new THREE.Vector2(.82,2.15),new THREE.Vector2(.56,3.1),new THREE.Vector2(.38,3.1),new THREE.Vector2(.32,2.85)],24)),0x473e53,x,0,zz);cyl(g,.40,.56,.12,0xffac57,x,3.10,zz,8);box(g,1.3,.02,3.2,0xf27b43,x-side,.01,zz+1);crystal(g,x-side*1.5,zz-1,0xbd6261,.8)}
+
    if(i===5){crystal(g,x,zz,j%2?0xaf95ee:0x72cfe1,2.4+(j%3)*.5);if(j%3===0){const arch=mesh(g,geo('crystalArch',()=>new THREE.TorusGeometry(3.1,.36,8,32,Math.PI)),0x5b608e,0,0,zz);arch.scale.set(2.3*TRACK_SCALE,1.8,1)}}
-   if(i===6){crystal(g,x,zz,0x8a8dcb,1.2);const orb=ball(g,.42,j%2?0xe8b9ef:0x8ecbdc,x,3+(j%3),zz);animated.push({mesh:orb,y:orb.position.y,phase:j});if(j%3===0){const planet=ball(g,1.1,0x9c8be0,x+side*2,5.5,zz);torus(g,1.6,.055,0xf3d189,x+side*2,5.5,zz).rotation.x=1.0;animated.push({mesh:planet,y:5.5,phase:j})}}
+   if(i===6)crystal(g,x,zz,0x8a8dcb,1.2);
    if(i===7){box(g,5,.04,3,0x68d4d7,x,-.005,zz);for(let k=0;k<3;k++){const h=.8+k*.5;rod(g,[x+k*.32,0,zz],[x+k*.32,h,zz],.12,k%2?0xffad88:0xf598c2);rod(g,[x+k*.32,h*.6,zz],[x+k*.32+.4,h*.9,zz+.1],.09,0xf598c2)}const pearl=ball(g,.22,0xfff7e7,x-side*.8,.3,zz+.9);if(j%2===0){torus(g,1.05,.13,0xf2b1c9,x,1.1,zz).rotation.y=.4;}}
-   if(i===8){cyl(g,.09,.09,2.6,0xfff6e1,x,1.3,zz);const candy=ball(g,.65,j%2?0xf07aad:0x83dbce,x,2.6,zz,1,1,.4);torus(g,.42,.08,0xffedc6,x,2.6,zz-.28);if(j%3===0){box(g,1.9,1.4,1.6,0xc38764,x+side*1.2,.7,zz+1.4);box(g,2.1,.28,1.8,0xffdfeb,x+side*1.2,1.55,zz+1.4)}}
-   if(i===9){for(let k=0;k<3;k++){const xx=x+(k-1)*.5,h=3.4+(j%3)*.5;cyl(g,.1,.15,h,0x7acd79,xx,h/2,zz+k*.25,7);for(let h2=.6;h2<h;h2+=.7){torus(g,.12,.025,0xd5eeb3,xx,h2,zz+k*.25).rotation.x=Math.PI/2;ball(g,.35,0x2b855f,xx+side*.22,h2+.2,zz+k*.25,.9,.18,.6)}}if(j%3===0){box(g,1.8,.32,1.8,0x687d70,x,.16,zz+1.5);cyl(g,0,1.0,.6,0xc04d55,x,1.6,zz+1.5,4);box(g,.5,1.1,.5,0xffe6a5,x,.8,zz+1.5)}}
-   if(i===10){const h=2+(j%3)*1.5;box(g,2,h,2,0x46688c,x,h/2,zz);for(let k=0;k<3;k++)box(g,.28,.28,.03,0x8bf7df,x+(k-1)*.5,h*.65,zz-1.02);const gear=group(g,x,2.1,zz+1.6);torus(gear,.65,.16,0xf2c66b);for(let k=0;k<8;k++){const a=k*Math.PI/4,t=box(gear,.24,.35,.2,0xf2c66b,Math.sin(a)*.83,Math.cos(a)*.83,0);t.rotation.z=-a}animated.push({mesh:gear,y:gear.position.y,phase:j,spin:true})}
-   if(i===11){for(let k=0;k<3;k++)ball(g,1.3,0xf4f5ff,x+(k-1)*.7,.5,zz,1,.45,1);cyl(g,.3,.4,3.4,0xfff2d8,x,1.7,zz,10);box(g,1.1,.23,1.1,0xe7ba69,x,3.5,zz);if(j%2===0){torus(g,1.1,.10,0xd6acff,x,4.4,zz);const star=ball(g,.22,0xffd271,x,4.4,zz);animated.push({mesh:star,y:4.4,phase:j})}}
+   if(i===8&&j%3===0){box(g,1.9,1.4,1.6,0xc38764,x+side*1.2,.7,zz+1.4);box(g,2.1,.28,1.8,0xffdfeb,x+side*1.2,1.55,zz+1.4)}
+   if(i===9&&j%3===0){box(g,1.8,.32,1.8,0x687d70,x,.16,zz+1.5);cyl(g,0,1.0,.6,0xc04d55,x,1.6,zz+1.5,4);box(g,.5,1.1,.5,0xffe6a5,x,.8,zz+1.5)}
+
+   if(i===11){for(let k=0;k<3;k++)ball(g,1.3,0xf4f5ff,x+(k-1)*.7,.5,zz,1,.45,1);}
   }
-  if(i===12){for(const side of[-1,1]){const x=trackSideX(side*7);for(let j=0;j<4;j++){const zz=z-18+j*12;cyl(g,.55,.75,3.8,0x7777a8,x,1.9,zz,10);torus(g,.65,.10,0xa5eaf4,x,3.8,zz).rotation.x=Math.PI/2;const orb=ball(g,.32,0xffdf8a,x,4.3,zz);animated.push({mesh:orb,y:4.3,phase:j+side});rod(g,[x,4.6,zz],[x-side*.45,5.3,zz],.075,0xa8edff);rod(g,[x-side*.45,5.3,zz],[x+side*.2,5.3,zz],.075,0xa8edff);rod(g,[x+side*.2,5.3,zz],[x-side*.4,6.1,zz],.075,0xa8edff);for(let k=0;k<3;k++)ball(g,.9,0x8596bd,x+side*(1+k*.5),4.6,zz+k*.3,1,.5,1);}}}
-  if(i===13){for(const side of[-1,1])for(let j=0;j<5;j++){const x=trackSideX(side*(7+j%2*2)),zz=z-19+j*9;const monument=group(g,x,0,zz);if(j%2===0){cyl(monument,.7,.9,2.9,0x527e81,0,1.45,0,12);torus(monument,1.05,.12,0xf2ce81,0,3.4,0);ball(monument,.94,0xffedc8,0,3.4,0,1,1,.13);for(let k=0;k<12;k++){const a=k*Math.PI/6;softBox(monument,.07,.16,.04,0x527e81,Math.sin(a)*.81,3.4+Math.cos(a)*.81,-.15);}const hands=group(monument,0,3.4,-.2);rod(hands,[0,0,0],[0,.7,0],.045,0x527e81);rod(hands,[0,0,0],[.5,0,0],.035,0xdca655);animated.push({mesh:hands,y:3.4,phase:j,spin:true});}else{for(const y of[.3,3.5])cyl(monument,.9,.9,.18,0xe5bf75,0,y,0);for(const xx of[-.75,.75])rod(monument,[xx,.3,0],[xx,3.5,0],.09,0x527e81);cyl(monument,.7,.08,1.4,0xa5e4dd,0,2.65,0,16);cyl(monument,.08,.7,1.4,0xa5e4dd,0,1.15,0,16);cyl(monument,0,.5,.6,0xe5bf75,0,.7,-.15,12);}for(let k=0;k<3;k++)ball(g,.45,0x78baa6,x+side*(1+k*.3),.4,zz+1,1,.45,1);}const arch=torus(g,5.8,.18,0xe5bf75,0,3,z);arch.scale.set(TRACK_SCALE,1.2,1);}
+
+  if(i===13){const arch=torus(g,5.8,.18,0xe5bf75,0,3,z);arch.scale.set(TRACK_SCALE,1.2,1);}
   harbor.add(g,i,z);station.add(g,i,z);galaxy.add(g,i);popcorn.add(g,i);aurora.add(g,i);neon.add(g,i);
-  if(i>=14&&i<18)expansionScenery(g,i,z,{ball,cyl,torus,rod,softBox,box,group,label,animated});
+  if(i===17)expansionScenery(g,i,z,{ball,cyl,torus,rod,softBox,box,group,label,animated});
   }const n=NESTS[i],nest=group(g,n.x,n.y||0,n.z);cyl(nest,1.55,1.7,.2,0x9a7752,0,.1,0);for(let j=0;j<3;j++)torus(nest,1.45-j*.12,.065,0xe3c27b,0,.22+j*.035,0).rotation.x=Math.PI/2;const eggs=Array.from({length:nestSize(i)},(_,slot)=>{const e=egg(nest,w.color,.8,nestRarity(i,slot)),pos=nestPosition(i,slot);e.position.set(pos.x,.2,pos.z);return e});const plaque=trainingPlaque(nest);nests.push({g:nest,eggs,plaque});const guard=creature(g,w.kind,w.color,w.kind==='stoneGiant'?3.2:1.65);guard.g.position.set(n.x,0,n.z-2.5);if(i!==VIRADA.world)label(guard.g,i===EGYPT.world?'MÚMIA DO FARAÓ':i===SUBSOIL.world?'GUARDIÃO DE MAGMA':i===HEAVEN.world?'GUARDIÃO CELESTIAL':i===22?'GRANDE PEDREGULHO':i===WINTER.world?'FÊNIX GELADA':'DONO DO OVO',0,2.9,0,2.6);installGuardianArtwork(guard,i);guardians.push(guard);
  }
  for(const o of OBSTACLES){const g=zoneGroups[o.world];if(o.edge){flame.pebble(g,o);}else if(o.world===0||o.world===2){const log=cyl(g,.40,.40,1.55,0x9c7452,o.x,.37,o.z,8);log.rotation.z=Math.PI/2;
@@ -186,5 +187,6 @@ export function createEggWorld(scene){
  const house=createHouseWorld({base,helpers:{group,box,cyl,rod,ball,label}});
  const virada=createVirada({root,base,zones:zoneGroups,animated,helpers:{group,box,cyl,torus,ball,mesh,geo,rod,label},guardians,nests});
  const trainingAreas=base.children.filter(o=>o.name.startsWith('Treadmill-'));
- return{trainingAreas,gates,pen,presentGuardianArtwork,createTrapVisuals:()=>createEggTrapVisuals(root,actorArt),egypt,virada,playerFrame,house,progression,harbor,aurora,neon,galaxy,popcorn,station,rock,flame,updateSeason,winter,hero,disposeActors,mutate,decorate,updateHazards,equipAccessories,setTrainingPlaque,shieldBubble,abilityAura,gearEffects,root,base,zoneGroups,nests,guardians,player,penContent,egg,shopItem,creature,animateCreature,animate,burst,label,mat,group};
+ const sides=createTrackSides(zoneGroups,WORLDS,{group,mesh,geo,box,cyl,ball,torus,rod});
+ return{sides,trainingAreas,gates,pen,presentGuardianArtwork,createTrapVisuals:()=>createEggTrapVisuals(root,actorArt),egypt,virada,playerFrame,house,progression,harbor,aurora,neon,galaxy,popcorn,station,rock,flame,updateSeason,winter,hero,disposeActors,mutate,decorate,updateHazards,equipAccessories,setTrainingPlaque,shieldBubble,abilityAura,gearEffects,root,base,zoneGroups,nests,guardians,player,penContent,egg,shopItem,creature,animateCreature,animate,burst,label,mat,group};
 }

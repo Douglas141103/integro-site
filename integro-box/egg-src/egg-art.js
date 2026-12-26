@@ -89,11 +89,11 @@ export function surfaces(base,zones){
 }
 export function countryside(base,zones){
  const sets=[[base,0,-13,17,10],[base,1,12,13,8],[base,2,11,23,10],[base,1,-11,28,10],[base,1,12,40,10],[base,1,-12,44,10],
- [zones[0],1,12,-14,8],[zones[0],2,-15,-22,13],[zones[0],0,16,-34,12],[zones[0],1,-17,-44,10]];
+ [zones[0],1,22,-6,7],[zones[0],0,23,-43,10],[zones[0],1,-17,-44,10]];
  for(const side of [-1,1]){
   for(let j=0;j<5;j++)sets.push([zones[0],3,side*14.9,-6-9*j,5.6]);
   for(let j=0;j<4;j++)sets.push([base,3,side*10.7,5+6*j,5]);
-  for(const zone of [2,9,14])for(let j=0;j<3;j++)sets.push([zones[zone],1,side*17,-48*zone-6-j*17,8+j*1.7]);
+  for(const zone of [2,9,14])for(let j=0;j<3;j++)sets.push([zones[zone],1,side*23,-48*zone-3-j*16,6.7+j*.7]);
  }
  load('farm',img=>{
   const mats=[0,1,2,3].map(i=>{
