@@ -3,6 +3,7 @@
 const lobby=document.getElementById('lobby');
 if(!lobby||lobby.dataset.catalogReady)return;
 const games=[
+ ['o-cubo','O Cubo','#playCubo','Desafios','Cruze as seis faces de um cubo 3D, pegue os cristais e encontre o portal. São 60 fases, um desafio diário e uma corrida contra o tempo.'],
  ['acertei','Acertei ou Chutei?','#playAcertei','Desafios','Gire a caixa em 3D e dê seu palpite em 80 rodadas. Quantas peças há lá dentro?'],
  ['cruzagrama','Cruzagrama','#playCruzagrama','Desafios','Arraste blocos de letras e cruze palavras em 60 fases de conhecimentos gerais, história e geografia.'],
  ['lume-dash','Lume Dash','#playLume','Aventura','Deslize por 60 labirintos, colete cristais e escape da serpente de rubi.'],

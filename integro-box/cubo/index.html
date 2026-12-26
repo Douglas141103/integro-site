@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"
+    />
+    <meta name="theme-color" content="#060623" />
+    <title>O Cubo · Integro Box</title>
+    <link rel="preload" href="capa.webp" as="image" />
+    <link rel="stylesheet" href="./cubo.css?v=1" />
+  </head>
+  <body>
+    <div id="sky"></div>
+    <div class="dust"></div>
+    <div id="connecting" role="status">
+      <i></i><b>O Cubo</b><a href="../jogar.html" target="_top">Voltar ao catálogo</a>
+    </div>
+    <main id="home" hidden>
+      <header>
+        <button data-do="back" data-icon="back" id="back"></button>
+        <span class="stars" id="stars"></span>
+        <button class="square" data-do="sound"></button>
+      </header>
+      <div class="landing">
+        <div class="poster"><img alt="O Cubo" src="./capa.webp" width="1200" height="800" /></div>
+        <section class="choose">
+          <button class="big start" data-do="play"></button>
+          <div class="modes"><button data-do="sprint"></button><button data-do="daily"></button></div>
+          <nav>
+            <button data-do="levels"></button><button data-do="skins"></button
+            ><button data-do="help"></button>
+          </nav>
+        </section>
+      </div>
+    </main>
+    <main id="arena" hidden>
+      <header>
+        <button class="square" data-do="pause"></button>
+        <div class="world">
+          <span id="sector"></span>
+          <h1 id="title"></h1>
+        </div>
+        <button class="square" data-do="map"></button>
+      </header>
+      <div id="score"></div>
+      <div id="stage"><canvas id="world" tabindex="0"></canvas></div>
+      <div id="console">
+        <div id="status" role="status"></div>
+        <div id="controls">
+          <button data-do="undo" class="tool"></button>
+          <div class="dpad">
+            <button data-dir="3"></button><button data-dir="2"></button> <button data-dir="4"></button
+            ><button data-dir="0"></button><button data-dir="1"></button>
+          </div>
+          <button data-do="hint" class="tool"></button>
+        </div>
+      </div>
+    </main>
+    <dialog id="dialog" aria-labelledby="heading"></dialog>
+    <script type="module" src="./game.mjs?v=1"></script>
+  </body>
+</html>
