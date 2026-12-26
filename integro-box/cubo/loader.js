@@ -55,10 +55,10 @@
       document.body.classList.add('cubo-playing');
       frame = document.createElement('iframe');
       frame.title = 'O Cubo';
-      frame.allow = 'fullscreen';
+      frame.allow = 'fullscreen; autoplay';
       frame.allowFullscreen = true;
       frame.style.cssText = 'width:100%;height:100%;border:0;display:block';
-      frame.src = './cubo/index.html?v=20261226-cubo4';
+      frame.src = './cubo/index.html?v=20261226-cubo5';
       app.replaceChildren(frame);
     } catch {
       exit();

@@ -20,7 +20,7 @@ import {
   arrows,
 } from './core.mjs?v=4';
 import { scene, atlas, bot, skins } from './scene.mjs?v=4';
-import { icon, music } from './design.mjs?v=3';
+import { icon, music } from './design.mjs?v=5';
 
 let storage,
   lang = 'pt';
@@ -155,8 +155,12 @@ function updateSound() {
 function fx(k, v) {
   if (!stats.muted) audio.fx(k, v);
 }
+const themes = ['orbita', 'plasma', 'tuneis', 'estrela', 'gelo', 'singularidade'];
 function track() {
-  audio.track(mode !== 'home' && !stats.muted && !dialog.open && !finished, mode === 'race');
+  if (stats.muted || document.hidden || finished) return audio.track(null);
+  if (mode === 'home') return audio.track('menu');
+  if (dialog.open) return audio.track(null);
+  return audio.track(mode === 'race' ? 'corrida' : mode === 'daily' ? 'diario' : themes[Math.floor((l.number - 1) / 10)]);
 }
 function cancel() {
   held = pointer = press = null;
@@ -166,7 +170,7 @@ function cancel() {
 function stop() {
   cancelAnimationFrame(raf);
   cancel();
-  audio.track(false);
+  audio.track(null);
   previous = 0;
 }
 function close() {
@@ -184,11 +188,12 @@ function openPanel(title, body, canClose = true, cls = '') {
   if (canClose) dialog.querySelector('.x').setAttribute('aria-label', labels.close);
   if (!dialog.open) dialog.showModal();
   dialog.scrollTop = 0;
+  if (mode === 'home') track();
 }
 function resume() {
   close();
   cancel();
-  if (mode === 'home') return;
+  if (mode === 'home') return track();
   if (anim) anim.start = performance.now() - anim.fraction * anim.duration;
   field.focus({ preventScroll: true });
   previous = performance.now();
@@ -249,6 +254,7 @@ function home() {
   ])
     act(k).innerHTML = icon(i) + labels[k];
   updateSound();
+  track();
 }
 // The field guide uses the same sprites as the live board. Opening it from
 // pause keeps both the turn clock and the Pulse timer stopped.
@@ -1019,7 +1025,6 @@ function finish() {
   if (finished) return;
   finished = true;
   stop();
-  fx('win');
   const race = mode === 'race',
     quest = mode === 'campaign',
     num = l.number;
@@ -1091,6 +1096,8 @@ function finish() {
     false,
     'result',
   );
+  const milestone = race ? record : gained > 0 || (quest && num === 60);
+  if (!stats.muted) audio.track(milestone ? 'conquista' : race ? 'tempo' : 'vitoria');
 }
 function attempt(d) {
   if (dialog.open || mode === 'home' || finished || d < 0 || d > 4 || (d === 4 && !l.canWait)) return;
@@ -1442,9 +1449,19 @@ dialog.addEventListener('cancel', (e) => {
 });
 window.addEventListener('blur', pause);
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) pause();
+  if (document.hidden) {
+    pause();
+    audio.track(null);
+  } else if (!finished) track();
 });
+// Some browsers need a gesture inside the game frame before sound can start.
+function unlockSound() {
+  if (!stats.muted) audio.init();
+}
+document.addEventListener('pointerdown', unlockSound, {capture:true, passive:true});
+document.addEventListener('keydown', unlockSound, true);
 window.addEventListener('pagehide', stop);
+window.addEventListener('pageshow', e => { if (e.persisted && !finished && !dialog.open) resume(); });
 new ResizeObserver(() => {
   if (mode !== 'home') {
     view.resize();

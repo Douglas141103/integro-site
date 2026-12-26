@@ -40,21 +40,96 @@ export function icon(k, fallback = k) {
       '"/>',
   );
 }
+// Beyond the Rim. Loop lengths exclude the 200 ms of matching audio on each
+// side, keeping the repeat points away from MP3 encoder delay and padding.
+const frames = {
+  "menu": 672000,
+  "orbita": 634284,
+  "plasma": 672000,
+  "tuneis": 672000,
+  "estrela": 672000,
+  "gelo": 754294,
+  "singularidade": 1008000,
+  "diario": 672000,
+  "corrida": 898026
+};
 export function music() {
-  let ctx,
-    bus,
-    timer,
-    phrase = 0;
+  let ctx, bus, active, requested, bookmark, serial = 0, muted = false;
+  const cache = new Map();
   function init() {
+    if (muted || document.hidden) return;
     try {
       if (!ctx) {
         ctx = new AudioContext();
         bus = ctx.createGain();
-        bus.gain.value = 0.27;
+        bus.gain.value = .27;
         bus.connect(ctx.destination);
       }
-      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+      if (ctx.state !== 'running') ctx.resume().catch(() => {});
     } catch {}
+  }
+  function load(name) {
+    if (!cache.has(name)) {
+      // Keep only the last two decoded themes and the short result cues.
+      const themes = [...cache.keys()].filter(k => frames[k]);
+      if (frames[name] && themes.length >= 2) cache.delete(themes[0]);
+      const url = new URL('./musica/' + name + '.mp3', import.meta.url);
+      const item = fetch(url).then(r => {
+        if (!r.ok) throw new Error('Audio ' + r.status);
+        return r.arrayBuffer();
+      }).then(data => ctx.decodeAudioData(data)).catch(() => {
+        if (cache.get(name) === item) cache.delete(name);
+        return null;
+      });
+      cache.set(name, item);
+    }
+    return cache.get(name);
+  }
+  function release() {
+    if (!active) return;
+    const {source, level, name, start, offset} = active;
+    const now = ctx.currentTime;
+    if (source.loop) bookmark = {name, offset: (offset + now - start) % (frames[name] / 44100)};
+    level.gain.cancelScheduledValues(now);
+    level.gain.setTargetAtTime(0, now, .024);
+    source.stop(now + .13);
+    active = null;
+  }
+  async function track(name) {
+    name = muted || document.hidden ? null : name;
+    if (name === requested) return;
+    requested = name;
+    const token = ++serial;
+    release();
+    if (!name) return;
+    init();
+    if (!ctx) { requested = null; return; }
+    const buffer = await load(name);
+    if (token !== serial || document.hidden) return;
+    if (!buffer) { requested = null; return; }
+    const source = ctx.createBufferSource(), level = ctx.createGain(), start = ctx.currentTime;
+    source.buffer = buffer;
+    source.loop = !!frames[name];
+    const offset = source.loop && bookmark?.name === name ? bookmark.offset : 0;
+    bookmark = null;
+    if (source.loop) {
+      source.loopStart = .2;
+      source.loopEnd = .2 + frames[name] / 44100;
+    }
+    level.gain.setValueAtTime(0, start);
+    level.gain.linearRampToValueAtTime(.83, start + (source.loop ? .16 : .012));
+    source.connect(level).connect(bus);
+    active = {source, level, name, start, offset};
+    source.onended = () => {
+      source.disconnect();
+      level.disconnect();
+      if (active?.source === source) { active = null; requested = null; }
+    };
+    source.start(start, source.loopStart + offset);
+    if (source.loop && name !== 'menu') {
+      load(name === 'corrida' ? 'tempo' : 'vitoria');
+      load('conquista');
+    }
   }
   function note(hz, at = 0, length = 0.15, amp = 0.22, type = 'sine', to = hz) {
     if (!ctx || ctx.state !== 'running') return;
@@ -70,25 +145,6 @@ export function music() {
     osc.connect(vol).connect(bus);
     osc.start(now);
     osc.stop(now + length + 0.02);
-  }
-  const tune = [
-    0, 7, 14, 19, 12, 7, 16, 14, -3, 4, 12, 16, 9, 4, 12, 7, -5, 2, 9, 14, 7, 14, 19, 21, -1, 4, 11, 14,
-    19, 16, 11, 4,
-  ];
-  function track(play, fast) {
-    clearInterval(timer);
-    if (!ctx || !play) return;
-    timer = setInterval(
-      () => {
-        if (document.hidden) return;
-        const i = phrase++ % tune.length,
-          f = 146.83 * Math.pow(2, tune[i] / 12);
-        if (!(i % 4)) note(f / 2, 0, 1.45, 0.13, 'triangle');
-        note(f, 0, 0.73, 0.065);
-        if (i % 8 === 6) note(f * 2, 0.09, 0.53, 0.04);
-      },
-      fast ? 192 : 325,
-    );
   }
   function fx(k, v = 0) {
     if (k === 'blast') {
@@ -121,6 +177,8 @@ export function music() {
     if (k === 'click') note(554, 0, 0.16, 0.21, 'sine', 740);
   }
   function mute(value) {
+    muted = value;
+    if (value) track(null);
     if (ctx) bus.gain.setTargetAtTime(value ? 0 : 0.27, ctx.currentTime, 0.01);
   }
   return { init, fx, track, mute };
