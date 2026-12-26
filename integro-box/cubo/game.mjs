@@ -1,3 +1,6 @@
+import { decorate, locations } from './worlds.mjs?v=2';
+import { phaseOf, travel, untilQuake } from './cycle.mjs?v=2';
+import { layouts } from './layouts.mjs?v=2';
 import {
   campaign,
   daily,
@@ -14,10 +17,9 @@ import {
   compass,
   chase,
   arrows,
-  tile,
-} from './core.mjs?v=1';
-import { scene, atlas, bot, palettes, skins } from './scene.mjs?v=1';
-import { icon, music } from './design.mjs?v=1';
+} from './core.mjs?v=2';
+import { scene, atlas, bot, skins } from './scene.mjs?v=2';
+import { icon, music } from './design.mjs?v=2';
 
 let storage,
   lang = 'pt';
@@ -97,7 +99,7 @@ const labels = {
   gems: tr('Cristais', 'Crystals', 'Kristalle'),
 };
 const number = (x) => String(x).padStart(2, '0');
-const rating = (i) => (stats.best[i - 1] ? stars(stats.best[i - 1], campaign(i).par) : 0);
+const rating = (i) => (stats.best[i - 1] ? stars(stats.best[i - 1], layouts[i - 1][0]) : 0);
 let earned = 0,
   levelNo = 1;
 function totals() {
@@ -118,7 +120,7 @@ let l,
   expiry = 0,
   now = 0,
   press = null,
-  queued = -1,
+  queued = [],
   pointer = null,
   held = null,
   nextRepeat = 0;
@@ -155,7 +157,7 @@ function track() {
 }
 function cancel() {
   held = pointer = press = null;
-  queued = -1;
+  queued.length = 0;
   for (const b of $$('.pressed')) b.classList.remove('pressed');
 }
 function stop() {
@@ -199,7 +201,7 @@ function home() {
   l = s = anim = null;
   $('#home').hidden = false;
   $('#arena').hidden = true;
-  document.body.style.removeProperty('--accent');
+  decorate(null);
   totals();
   $('#stars').innerHTML = icon('star') + ' ' + earned + '<small> / 180</small>';
   $('#back').innerHTML = icon('back') + tr('Catálogo', 'Catalog', 'Katalog');
@@ -248,11 +250,11 @@ function info() {
   openPanel(
     labels.help,
     `<div class="guide">
- <p>${tr('Deslize, toque nas setas ou use WASD. Cada movimento vale um passo. Ao cruzar uma borda, o cubo gira com você.', 'Swipe, tap the arrows or use WASD. Each move takes one step. Cross an edge to turn the cube.', 'Wische oder nutze die Pfeile oder WASD. Jeder Zug kostet einen Schritt. An den Kanten dreht sich der Würfel.')}</p>
+ <p>${tr('Deslize ou toque nas setas para rolar. Segure para continuar e mova o dedo para mudar de direção. No teclado, use as setas ou WASD. Setas vermelhas indicam perigo. Cada movimento vale um passo. Ao cruzar uma borda, o cubo gira com você.', 'Swipe, use the arrows or WASD. Hold to keep rolling. Red arrows mean danger. Each move takes one step. Cross an edge to turn the cube.', 'Wische oder nutze die Pfeile oder WASD. Halte gedrückt zum Rollen. Rote Pfeile warnen vor Gefahr. Jeder Zug kostet einen Schritt. An den Kanten dreht sich der Würfel.')}</p>
  <p>${tr('Pegue todos os cristais e entre no portal roxo. A seta amarela aponta para um objetivo em outra face. Abra o mapa para planejar o caminho.', 'Collect all crystals and reach the purple portal. A yellow arrow guides you to another face. Open the map to plan your route.', 'Sammle alle Kristalle und erreiche das lila Portal. Der gelbe Pfeil führt dich zu einer anderen Seite. Plane mit der Karte.')}</p>
  <p>${tr('A meta é o menor número de passos. Ganhe três estrelas ao igualá-la, duas se gastar até 50% a mais ou uma ao concluir. Use as dicas e desfaça passos à vontade.', 'Match the optimal route for three stars. Up to 50% extra earns two. Any finish earns one. Hints and undo are free.', 'Der kürzeste Weg bringt drei Sterne. Bis zu 50 % mehr Züge bringen zwei. Jedes Ziel bringt einen. Tipps und Rückgängig sind kostenlos.')}</p>
  <p>${tr('Em Pulso, pegue o máximo de cristais em 60 segundos. Cada cinco cristais rendem mais quatro segundos. O relógio começa no primeiro movimento.', 'In Pulse, collect as many crystals as possible in 60 seconds. Every five add four seconds. The timer starts on your first move.', 'Sammle im Puls-Modus in 60 Sekunden Kristalle. Je fünf bringen vier Sekunden extra. Die Uhr startet beim ersten Zug.')}</p>
- ${legend(5)}
+ ${hazards()}${legend(5)}
  </div>${btn('close', 'check', tr('Entendi', 'Got it', 'Verstanden'), 'big')}`,
   );
 }
@@ -375,7 +377,117 @@ function clearHint() {
   hint = null;
   for (const b of $$('[data-dir]')) b.classList.remove('guided');
 }
+function hazards(level) {
+  const rows = [
+    [
+      'water',
+      level?.pools.length,
+      tr(
+        'A água atrasa a rolagem. Ela apaga o fogo e depois escoa pelo ralo.',
+        'Water slows your roll. Wait for it to drain. A flooded square puts fire out.',
+        'Wasser bremst dich und löscht Feuer. Warte, bis es abfließt.',
+      ),
+    ],
+    [
+      'guard',
+      level?.guards.length,
+      tr(
+        'Os vigias patrulham três casas. O círculo com ! indica o próximo ataque. Evite o vigia e a marca.',
+        'Sentries patrol three squares. Avoid the sentry and its next target marked !.',
+        'Wächter patrouillieren über drei Felder. Meide sie und das Ziel mit dem !.',
+      ),
+    ],
+    [
+      'fire',
+      level?.guns.length,
+      tr(
+        'O canhão atira na mira vermelha. A chama encolhe e apaga em dois turnos. Uma mira azul indica água.',
+        'Cannons shoot at red targets. Flames shrink and expire after two turns. Blue targets will be flooded.',
+        'Kanonen schießen auf rote Ziele. Flammen erlöschen nach zwei Zügen. Blau bedeutet Wasser.',
+      ),
+    ],
+    [
+      'quake',
+      level?.quake >= 0,
+      tr(
+        'O tremor interrompe o movimento contínuo e atordoa os vigias por um turno. Aproveite a passagem.',
+        'Quakes stop auto-roll and stun guards for one turn. Cross while they are dazed.',
+        'Beben stoppen das Rollen und betäuben die Wächter für einen Zug.',
+      ),
+    ],
+  ];
+  const lines = rows
+    .filter(([, active]) => !level || active)
+    .map(([ic, , line]) => '<p class="legend rule">' + icon(ic) + line + '</p>');
+  if (!lines.length) return '';
+  if (!level || level.canWait)
+    lines.unshift(
+      '<p>' +
+        tr(
+          'Os perigos avançam a cada jogada. Toque no relógio central ou pressione a barra de espaço para esperar em segurança. Fogo e vigias custam dois passos.',
+          'Hazards advance each turn. Tap the clock to wait safely. Fire and sentries cost two moves.',
+          'Die Gefahren ändern sich pro Zug. Die Uhr lässt dich sicher warten. Feuer und Wächter kosten zwei Züge.',
+        ) +
+        '</p>',
+    );
+  return lines.join('');
+}
+function conditions() {
+  const box = $('#weather'),
+    beat = l.beats[s.turn],
+    face = l.cells[s.id].face;
+  const parts = [];
+  function tag(ic, title) {
+    parts.push('<span>' + icon(ic) + title + '</span>');
+  }
+  const pool = l.pools.find((p) => l.cells[p.id].face === face);
+  if (pool) {
+    const stage = (s.turn + pool.offset) % 6;
+    tag(
+      'water',
+      stage === 0
+        ? tr('Seco', 'Dry', 'Trocken')
+        : stage >= 4
+          ? tr('Escoando', 'Draining', 'Abfluss')
+          : tr('Alagado', 'Flooded', 'Wasser'),
+    );
+  }
+  const guard = l.guards.find((p) => l.cells[p[0]].face === face);
+  if (guard)
+    tag('guard', beat.quake ? tr('Atordoado', 'Stunned', 'Betäubt') : tr('Vigia', 'Sentry', 'Wache'));
+  const gun = l.guns.find((g) => l.cells[g[0]].face === face);
+  if (gun) {
+    const age = phaseOf(gun, s.turn);
+    tag(
+      'fire',
+      beat.fire[gun[1]]
+        ? tr('Fogo', 'Fire', 'Feuer')
+        : age === 0
+          ? tr('Disparo', 'Firing', 'Schuss')
+          : tr('Tiro', 'Shot', 'Schuss') + ' · ' + (6 - age),
+    );
+  }
+  if (l.quake >= 0)
+    tag(
+      'quake',
+      beat.quake
+        ? tr('Tremor!', 'Quake!', 'Beben!')
+        : tr('Tremor', 'Quake', 'Beben') + ' · ' + untilQuake(l, s.turn),
+    );
+  box.hidden = !parts.length;
+  box.innerHTML = parts.join('');
+  for (const b of $$('[data-dir]')) {
+    const d = +b.dataset.dir;
+    if (d === 4) continue;
+    const next = move(l, s, d);
+    b.classList.toggle('unsafe', !!next.hit);
+    b.classList.toggle('blocked', !!next.block);
+    b.classList.toggle('damp', !!next.land && !!beat.water[next.land.id]);
+  }
+}
+
 function guide() {
+  conditions();
   clearHint();
   trail = mode === 'race' ? chase(l, s) : compass(l, s);
 }
@@ -402,7 +514,7 @@ function getHint() {
 function map() {
   openPanel(
     labels.map,
-    `<p>${tr('Você está no quadro com borda turquesa.', 'You are in the turquoise frame.', 'Du bist im türkisfarbenen Rahmen.')}</p><canvas id="atlas"></canvas><div class="guide">${legend(mode === 'race' ? 0 : l.theme)}</div>${btn('close', 'play', labels.resume, 'big')}`,
+    `<p>${tr('Você está no quadro com borda turquesa.', 'You are in the turquoise frame.', 'Du bist im türkisfarbenen Rahmen.')}</p><canvas id="atlas"></canvas><div class="guide">${hazards(l)}${legend(mode === 'race' ? 0 : l.theme)}</div>${btn('close', 'play', labels.resume, 'big')}`,
     true,
     'map',
   );
@@ -431,7 +543,10 @@ function hud() {
   text('#gems', race ? count : gems + ' / ' + l.gems.length);
   text('#steps', race ? Math.floor(left / 60) + ':' + number(left % 60) : s.steps);
   $('#steps').parentElement.classList.toggle('warn', race ? left <= 10 : s.steps > l.par);
-  if (!race) act('undo').disabled = !stack.length;
+  if (!race) {
+    const button = act('undo');
+    if (button.disabled !== !stack.length) button.disabled = !stack.length;
+  }
   const here = l.tiles[s.id];
   let line = tr(
     'Pegue os cristais dourados',
@@ -444,7 +559,7 @@ function hud() {
       : tr('A cada 5 cristais, +4 s', 'Every 5 crystals adds 4s', 'Je 5 Kristalle +4 s');
   else if (!s.steps && l.number === 1)
     line = tr(
-      'Deslize até os cristais ou use as setas',
+      'Deslize ou segure uma seta para rolar',
       'Swipe to the crystals or use arrows',
       'Wische zum Kristall oder nutze Pfeile',
     );
@@ -466,6 +581,16 @@ function hud() {
       'Follow the arrow to the next face',
       'Folge dem Pfeil zur nächsten Seite',
     );
+  if (untilQuake(l, s.turn) === 1)
+    line = tr('Tremor na próxima jogada', 'Quake on the next move', 'Beben beim nächsten Zug');
+  else if (l.beats[s.turn].water[s.id] && !race)
+    line = tr(
+      'Na água, o cubo rola mais devagar',
+      'Rolls are slower in water',
+      'Im Wasser rollst du langsamer',
+    );
+  else if (trail === 4)
+    line = tr('Toque no relógio para esperar', 'Tap the clock to wait', 'Tippe zum Warten auf die Uhr');
   if (performance.now() < expiry) line = message;
   text('#status', line);
 }
@@ -510,7 +635,7 @@ function start(type, n) {
   }
   $('#home').hidden = true;
   $('#arena').hidden = false;
-  document.body.style.setProperty('--accent', palettes[l.theme][0]);
+  decorate(l);
   text(
     '#title',
     mode === 'race'
@@ -519,7 +644,10 @@ function start(type, n) {
         ? labels.daily
         : labels.level + ' ' + number(l.number),
   );
-  text('#sector', chapter[l.theme]);
+  text(
+    '#sector',
+    mode === 'campaign' ? tr(locations[n - 1], chapter[l.theme], chapter[l.theme]) : chapter[l.theme],
+  );
   const tools = [
     ['undo', 'undo', labels.undo],
     ['hint', 'hint', labels.hint],
@@ -532,13 +660,28 @@ function start(type, n) {
   act('hint').removeAttribute('aria-pressed');
   for (const [id, ic, label] of tools) act(id).innerHTML = icon(ic) + '<small>' + label + '</small>';
   if (mode === 'race') raceSound();
-  $('[data-dir="4"]').disabled = !l.pulses;
-  $('[data-dir="4"]').innerHTML = icon(l.pulses ? 'wait' : 'bot');
+  $('[data-dir="4"]').disabled = !l.canWait;
+  $('[data-dir="4"]').innerHTML = icon(l.canWait ? 'wait' : 'bot');
   scoreBar();
   guide();
   hud();
   view.resize();
   resume();
+  if (type === 'campaign' && n >= 4 && n <= 7 && !stats.best[n - 1]) {
+    const tutorial = [
+      tr('Tremores', 'Quakes', 'Beben'),
+      tr('Água e ralos', 'Water and drains', 'Wasser und Abflüsse'),
+      tr('Vigias', 'Sentries', 'Wächter'),
+      tr('Canhões', 'Cannons', 'Kanonen'),
+    ];
+    openPanel(
+      tutorial[n - 4],
+      '<div class="guide">' +
+        hazards(l) +
+        '</div>' +
+        btn('close', 'play', tr('Vamos lá', 'Go', 'Los'), 'big'),
+    );
+  }
   if (type === 'campaign' && n % 10 === 1 && n > 1 && !stats.best[n - 1]) {
     const intro = [
       '',
@@ -660,9 +803,10 @@ function finish() {
   );
 }
 function attempt(d) {
-  if (dialog.open || mode === 'home' || finished || d < 0 || d > 4 || (d === 4 && !l.pulses)) return;
+  if (dialog.open || mode === 'home' || finished || d < 0 || d > 4 || (d === 4 && !l.canWait)) return;
   if (anim) {
-    queued = d;
+    if (queued.length < 2) queued.push(d);
+    else queued[1] = d;
     return;
   }
   started = true;
@@ -671,11 +815,11 @@ function attempt(d) {
   if (!action.block && mode !== 'race') stack.push(from);
   s = action.state;
   expiry = 0;
-  let duration = 155;
+  const { duration, shot, shake, depth } = travel(l, from, action);
   if (action.block || action.hit) {
     cancel();
     fx('hit');
-    duration = 190;
+
     if (action.block)
       status(
         action.block === 'wall'
@@ -685,16 +829,22 @@ function attempt(d) {
     else {
       if (mode === 'race') seconds = Math.max(0, seconds - 2);
       status(
-        mode === 'race' ? '−2 s' : tr('Espinhos! +2 passos', 'Spikes! +2 moves', 'Spitzen! +2 Züge'),
+        mode === 'race'
+          ? '−2 s'
+          : action.risk === 'guard'
+            ? tr('Vigia! +2 passos', 'Sentry! +2 moves', 'Wache! +2 Züge')
+            : action.risk
+              ? tr('Fogo! +2 passos', 'Fire! +2 moves', 'Feuer! +2 Züge')
+              : tr('Espinhos! +2 passos', 'Spikes! +2 moves', 'Spitzen! +2 Züge'),
         950,
       );
     }
   } else if (action.wait) {
     fx('click');
-    status(tr('O piso mudou', 'Tiles switched', 'Felder gewechselt'), 700);
+    status(tr('Você esperou um turno', 'Waited one turn', 'Einen Zug gewartet'), 700);
   } else {
     const cross = l.cells[from.id].face !== l.cells[action.land.id].face;
-    duration = action.warp ? 465 : cross ? 342 : action.jump ? 239 : 152;
+
     if (action.warp) {
       fx('warp');
       status(tr('Transporte', 'Warp', 'Teleport'), 850);
@@ -718,7 +868,27 @@ function attempt(d) {
       place(l, s, rng, count);
     }
   }
-  anim = { from, action, d, start: performance.now(), duration: reduced ? 62 : duration, fraction: 0 };
+  if (shot) fx('blast');
+  if (depth) fx('water');
+  if (shake) {
+    fx('quake');
+    cancel();
+    status(
+      l.guards.length
+        ? tr('Vigias atordoados por um turno!', 'Sentries stunned for a turn!', 'Wächter betäubt!')
+        : tr('Tremor! Volte a rolar', 'Quake! Roll again', 'Beben! Rolle weiter'),
+      1000,
+    );
+  }
+  anim = {
+    from,
+    action,
+    d,
+    shake,
+    start: performance.now(),
+    duration: reduced ? Math.ceil(duration * (mode === 'race' ? 1 : 0.58)) : duration,
+    fraction: 0,
+  };
   guide();
   hud();
 }
@@ -760,13 +930,21 @@ function frame(time) {
       }
     }
   }
-  if (!anim && queued >= 0) {
-    const d = queued;
-    queued = -1;
-    attempt(d);
+  if (!anim && queued.length) {
+    attempt(queued.shift());
   } else if (!anim && held !== null && time >= nextRepeat) {
-    nextRepeat = time + 175;
-    attempt(held);
+    const next = move(l, s, held);
+    if (next.hit || next.block) {
+      cancel();
+      if (next.hit)
+        status(
+          tr('Perigo! Escolha outra direção', 'Danger! Change direction', 'Gefahr! Richtung wechseln'),
+          1300,
+        );
+    } else {
+      nextRepeat = time + 162;
+      attempt(held);
+    }
   }
   now = time;
   view.draw(l, s, anim, time, stats.skin, hint, trail);
@@ -858,23 +1036,21 @@ document.addEventListener('click', (e) => {
     fx('gem', stats.skin);
   } else if (b.dataset.dir != null && !e.detail) attempt(+b.dataset.dir);
 });
-function begin(d, key) {
-  if (held !== null || dialog.open || mode === 'home') return;
-  if (d !== 4) {
-    held = d;
-    press = key;
-    nextRepeat = performance.now() + 320;
-  } else {
-    press = key;
-  }
-  $('[data-dir="' + d + '"]').classList.add('pressed');
-  attempt(d);
-}
 function end(key) {
   if (press !== key) return;
   held = press = null;
   for (const b of $$('.pressed')) b.classList.remove('pressed');
 }
+function begin(d, key) {
+  if (dialog.open || mode === 'home' || finished || d < 0 || d > 4) return;
+  if (press !== null) end(press);
+  held = d === 4 ? null : d;
+  press = key;
+  nextRepeat = performance.now() + 365;
+  $('[data-dir="' + d + '"]').classList.add('pressed');
+  attempt(d);
+}
+const direction = (dx, dy) => (Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 0 : 2) : dy > 0 ? 1 : 3);
 for (const b of $$('[data-dir]')) {
   const d = +b.dataset.dir;
   badge(
@@ -889,41 +1065,62 @@ for (const b of $$('[data-dir]')) {
     ][d],
   );
   b.addEventListener('pointerdown', (e) => {
-    if (e.button || b.disabled) return;
+    if (e.button || b.disabled || pointer) return;
     e.preventDefault();
     b.setPointerCapture(e.pointerId);
     begin(d, e.pointerId);
   });
+  // Slide one thumb from one key to another without letting go.
+  b.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== press || d === 4) return;
+    const over = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-dir]');
+    if (over && +over.dataset.dir < 4) {
+      const next = +over.dataset.dir;
+      if (next !== held) begin(next, e.pointerId);
+    } else if (held !== null) {
+      held = null;
+      for (const node of $$('.pressed')) node.classList.remove('pressed');
+    }
+  });
   for (const k of ['pointerup', 'pointercancel', 'lostpointercapture'])
-    b.addEventListener(k, (e) => {
-      end(e.pointerId);
-      b.classList.remove('pressed');
-    });
+    b.addEventListener(k, (e) => end(e.pointerId));
 }
 field.addEventListener('pointerdown', (e) => {
-  if (pointer || e.button !== 0) return;
+  if (pointer || e.button !== 0 || !e.isPrimary) return;
   field.setPointerCapture(e.pointerId);
-  pointer = { id: e.pointerId, x: e.clientX, y: e.clientY };
+  pointer = { id: e.pointerId, x: e.clientX, y: e.clientY, dir: -1 };
 });
-field.addEventListener('pointerup', (e) => {
+field.addEventListener('pointermove', (e) => {
   if (!pointer || pointer.id !== e.pointerId) return;
   const dx = e.clientX - pointer.x,
     dy = e.clientY - pointer.y;
-  const r = field.getBoundingClientRect();
-  pointer = null;
-  const d =
-    Math.hypot(dx, dy) < 17
-      ? view.tap(e.clientX - r.left, e.clientY - r.top)
-      : Math.abs(dx) > Math.abs(dy)
-        ? dx > 0
-          ? 0
-          : 2
-        : dy > 0
-          ? 1
-          : 3;
-  attempt(d);
+  if (Math.hypot(dx, dy) < (pointer.dir < 0 ? 16 : 28)) return;
+  const dir = direction(dx, dy);
+  pointer.x = e.clientX;
+  pointer.y = e.clientY;
+  if (dir !== pointer.dir) {
+    pointer.dir = dir;
+    begin(dir, e.pointerId);
+  }
 });
-field.addEventListener('lostpointercapture', () => (pointer = null));
+field.addEventListener('pointerup', (e) => {
+  if (!pointer || pointer.id !== e.pointerId) return;
+  const { dir, x, y } = pointer;
+  pointer = null;
+  end(e.pointerId);
+  if (dir !== -1) return;
+  const r = field.getBoundingClientRect(),
+    dx = e.clientX - x,
+    dy = e.clientY - y;
+  attempt(Math.hypot(dx, dy) < 16 ? view.tap(e.clientX - r.left, e.clientY - r.top) : direction(dx, dy));
+});
+for (const k of ['lostpointercapture', 'pointercancel'])
+  field.addEventListener(k, (e) => {
+    if (pointer?.id === e.pointerId) {
+      pointer = null;
+      end(e.pointerId);
+    }
+  });
 const keys = { arrowright: 0, d: 0, arrowdown: 1, s: 1, arrowleft: 2, a: 2, arrowup: 3, w: 3 };
 document.addEventListener('keydown', (e) => {
   if (e.repeat || e.ctrlKey || e.altKey || e.metaKey || dialog.open || mode === 'home') return;
@@ -933,7 +1130,7 @@ document.addEventListener('keydown', (e) => {
     begin(keys[k], k);
     return;
   }
-  if (k === ' ' && l.pulses && e.target.tagName !== 'BUTTON') {
+  if ((k === ' ' || k === 'e') && l.canWait && (k === 'e' || e.target.tagName !== 'BUTTON')) {
     e.preventDefault();
     attempt(4);
   }

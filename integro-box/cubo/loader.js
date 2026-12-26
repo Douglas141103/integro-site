@@ -58,7 +58,7 @@
       frame.allow = 'fullscreen';
       frame.allowFullscreen = true;
       frame.style.cssText = 'width:100%;height:100%;border:0;display:block';
-      frame.src = './cubo/index.html?v=20261226-cubo1';
+      frame.src = './cubo/index.html?v=20261226-cubo2';
       app.replaceChildren(frame);
     } catch {
       exit();

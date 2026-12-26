@@ -1,4 +1,8 @@
 const paths = {
+  quake: 'M2 12h3l3-7 4 15 4-17 3 9h3',
+  water: 'M2 7q3-4 7 0t7 0q3-4 6 0M2 13q3-4 7 0t7 0q3-4 6 0M2 19q3-4 7 0t7 0q3-4 6 0',
+  guard: 'M5 8 3 3l6 3h6l6-3-2 5q3 2 3 6 0 6-10 6T2 14q0-4 3-6Zm2 4 2 2m8-2-2 2',
+  fire: 'M12 2q6 6 5 10l3-4q5 12-8 14Q0 21 4 9l3 3q0-6 5-10Z',
   back: 'M21 12H3m8-8-8 8 8 8',
   next: 'M3 12h18m-8-8 8 8-8 8',
   play: 'M5 3Q5 1 7 2L22 11Q23 12 22 13L7 22Q5 23 5 21Z',
@@ -86,6 +90,17 @@ export function music() {
     );
   }
   function fx(k, v = 0) {
+    if (k === 'blast') {
+      note(176, 0, 0.24, 0.28, 'triangle', 34);
+      note(730, 0.04, 0.32, 0.065, 'sine', 79);
+    }
+    if (k === 'water') {
+      note(445, 0, 0.1, 0.09, 'sine', 878);
+      note(677, 0.08, 0.095, 0.053, 'sine', 1122);
+    }
+    if (k === 'quake') {
+      for (let i = 0; i < 4; i++) note(92 + i * 9, i * 0.08, 0.26, 0.23, 'triangle', 36);
+    }
     if (k === 'step') note(290 + v * 23, 0, 0.09, 0.19, 'sine', 123);
     if (k === 'hit') {
       note(144, 0, 0.26, 0.34, 'triangle', 40);

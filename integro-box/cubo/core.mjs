@@ -1,3 +1,5 @@
+import { install, danger } from './cycle.mjs?v=2';
+import { layouts } from './layouts.mjs?v=2';
 // Canonical world coordinates. R, D and N are right, down and outward on each face.
 export const X = [1, 0, 0],
   Y = [0, 1, 0],
@@ -72,7 +74,15 @@ export function local(cell, n, rot) {
     [l - y, x],
   ][rot];
 }
-export const spawn = (level) => ({ id: level.start, rot: 0, bits: 0, tick: 0, steps: 0, faults: 0 });
+export const spawn = (level) => ({
+  id: level.start,
+  rot: 0,
+  bits: 0,
+  tick: 0,
+  turn: 0,
+  steps: 0,
+  faults: 0,
+});
 export const collected = (s) => {
   let v = s.bits & 31,
     sum = 0;
@@ -94,17 +104,33 @@ export function tile(l, id, s) {
 // Shared movement rules for the game, hint engine and level validator.
 export function move(l, s, d) {
   const here = l.cells[s.id];
-  if (d === 4) return { state: { ...s, tick: 1 - s.tick, steps: s.steps + 1 }, wait: true };
+  const turn = (s.turn + 1) % l.period;
+  if (d === 4 && !l.canWait) return { state: s, block: 'wait' };
+  if (d === 4) return { state: { ...s, turn, tick: 1 - s.tick, steps: s.steps + 1 }, wait: true };
   const mid = oriented(here, s.rot, d);
   const jump = l.tiles[s.id] === 'spring';
   const land = jump ? oriented(l.cells[mid.id], mid.rot, d) : mid;
   const kind = tile(l, land.id, s);
   if (kind === 'gate' || kind === 'wall') return { state: s, block: kind };
+  const risk = danger(l, land.id, s);
+  if (risk)
+    return {
+      state: { ...s, turn, tick: 1 - s.tick, steps: s.steps + 2, faults: s.faults + 1 },
+      hit: true,
+      risk,
+    };
   if (kind === 'spike' || kind === 'hot')
     return { state: { ...s, steps: s.steps + 2, faults: s.faults + 1 }, hit: true };
   const warp = kind === 'warp';
   const to = warp ? { id: l.warps[land.id], rot: land.rot } : land;
-  const state = { ...s, ...to, bits: s.bits | l.items[land.id], tick: 1 - s.tick, steps: s.steps + 1 };
+  const state = {
+    ...s,
+    ...to,
+    turn,
+    bits: s.bits | l.items[land.id],
+    tick: 1 - s.tick,
+    steps: s.steps + 1,
+  };
   return { state, land, mid, jump, warp, kind };
 }
 // All four headings are available from any orientation, so orientation changes the
@@ -112,15 +138,15 @@ export function move(l, s, d) {
 export function solve(l, initial = spawn(l)) {
   if (won(l, initial)) return [];
   const n = l.cells.length,
-    seen = new Uint8Array(n * 128),
+    seen = new Uint8Array(n * 64 * l.period),
     queue = [initial],
     prev = [-1],
     action = [-1];
-  const code = (s) => (s.bits * 2 + (l.pulses ? s.tick : 0)) * n + s.id;
+  const code = (s) => (s.bits * l.period + s.turn) * n + s.id;
   seen[code(initial)] = 1;
   for (let k = 0; k < queue.length; k++) {
     const s = queue[k];
-    for (let d = 0; d < (l.pulses ? 5 : 4); d++) {
+    for (let d = 0; d < (l.canWait ? 5 : 4); d++) {
       const result = move(l, s, d);
       if (result.block || result.hit) continue;
       const v = result.state,
@@ -160,7 +186,7 @@ function board(n, start, exit, gems, obstacles = {}, theme = 0) {
       warps[ids[1]] = ids[0];
     }
   }
-  return {
+  return install({
     ...graph,
     items,
     tiles,
@@ -171,7 +197,7 @@ function board(n, start, exit, gems, obstacles = {}, theme = 0) {
     gems,
     all: (1 << gems.length) - 1,
     pulses: tiles.includes('pulse0') || tiles.includes('pulse1'),
-  };
+  });
 }
 export function generate(index, seed) {
   const tier = Math.floor((index - 1) / 10),
@@ -217,7 +243,9 @@ export function generate(index, seed) {
 export function campaign(index) {
   const l = generate(index, SEEDS[index - 1]);
   l.number = index;
-  l.par = PAR[index - 1];
+  const [par, ...data] = layouts[index - 1];
+  l.par = par;
+  install(l, data);
   return l;
 }
 // A spring or a warp may make a route one-way. Check the reverse graph from spawn.
@@ -227,8 +255,8 @@ export function recoverable(l, bits = 0) {
   const rev = l.cells.map(() => []);
   for (const cell of l.cells)
     for (let d = 0; d < 4; d++) {
-      for (let t = 0; t < (l.pulses ? 2 : 1); t++) {
-        const a = move(l, { ...m, bits, id: cell.id, tick: t }, d);
+      for (let t = 0; t < l.period; t++) {
+        const a = move(l, { ...m, bits, id: cell.id, turn: t, tick: t % 2 }, d);
         if (!a.hit && !a.block) rev[a.state.id].push(cell.id);
       }
     }
@@ -249,15 +277,36 @@ export function recoverable(l, bits = 0) {
 export function daily(day) {
   const seed = Number(day.replaceAll('-', ''));
   for (let k = 0; k < 48; k++) {
-    const l = generate(25 + (seed % 10), seed + Math.imul(k, 7919)),
-      route = solve(l);
+    const l = generate(25 + (seed % 10), seed + Math.imul(k, 7919));
+    // Give the daily puzzle a deterministic weather system on its starting face
+    // and a guard or cannon elsewhere, retaining the original board generator.
+    const open = (c) => c.id !== l.start && !l.tiles[c.id];
+    const freeNeighbors = (c) =>
+      c.edges.map((e) => l.cells[e.id]).filter((o) => o.face === c.face && open(o));
+    const drain = l.cells.find((c) => !c.face && open(c) && freeNeighbors(c).length >= 2);
+    const wall = l.cells.find(
+      (c) => c.face === 1 && l.tiles[c.id] === 'wall' && freeNeighbors(c).length,
+    );
+    const mid = l.cells.find((c) => c.face === 4 && open(c) && freeNeighbors(c).length >= 2);
+    const ends = mid && freeNeighbors(mid);
+    install(l, [
+      drain ? [[drain.id, seed % 6]] : [],
+      wall ? [[wall.id, freeNeighbors(wall)[0].id, 0]] : [],
+      mid ? [[ends[0].id, mid.id, ends[1].id, seed % 6]] : [],
+      seed % 2 ? 3 : -1,
+    ]);
+    const route = solve(l);
     if (route?.length && recoverable(l)) {
       l.par = route.length;
       l.day = day;
+      delete l.number;
       return l;
     }
   }
-  return { ...campaign(24), day };
+  const l = campaign(24);
+  delete l.number;
+  l.day = day;
+  return l;
 }
 export const stars = (steps, par) => (steps <= par ? 3 : steps <= Math.floor(par * 1.5) ? 2 : 1);
 export function sprint() {
@@ -270,6 +319,15 @@ export function sprint() {
     1,
   );
   l.race = true;
+  install(l, [
+    [
+      [5, 0],
+      [21, 3],
+      [43, 1],
+      [66, 4],
+      [89, 2],
+    ],
+  ]);
   return l;
 }
 // Select the next crystal within a known, safe number of turns. A short path
@@ -315,20 +373,15 @@ export function chase(l, s) {
   return -1;
 }
 const SEEDS = [
-    97755313, 195510626, 293265939, 391021252, 490323627, 588078940, 687381315, 782816035, 880571348,
-    977553130, 1077629036, 1176931411, 1271592600, 1370894975, 1469423819, 1567179132, 1664160914,
-    1761142696, 1859671540, 1958973915, 2055182166, 2151390417, 2256881040, 2347674574, 2444656356,
-    2545505793, 2647128761, 2737922295, 2835677608, 2938847638, 3033508827, 3128170016, 3231340046,
-    3325227704, 3426077141, 3520738330, 3623134829, 3715475425, 3814777800, 3912533113, 4009514895,
-    4122740828, 4233646168, 22510627, 104021789, 221888908, 303400070, 399608321, 503551882, 626833718,
-    690553667, 804553131, 921646719, 986140199, 1086216105, 1202536162, 1281726731, 1391858540,
-    1475690295, 1577313263,
-  ],
-  PAR = [
-    4, 6, 5, 11, 12, 13, 15, 15, 15, 18, 14, 11, 15, 15, 16, 18, 20, 20, 20, 21, 18, 14, 16, 16, 19, 20,
-    21, 20, 21, 24, 17, 20, 19, 23, 22, 25, 23, 26, 27, 27, 26, 30, 28, 28, 29, 29, 30, 32, 25, 29, 32,
-    33, 29, 34, 32, 31, 30, 32, 33, 32,
-  ];
+  97755313, 195510626, 293265939, 391021252, 490323627, 588078940, 687381315, 782816035, 880571348,
+  977553130, 1077629036, 1176931411, 1271592600, 1370894975, 1469423819, 1567179132, 1664160914,
+  1761142696, 1859671540, 1958973915, 2055182166, 2151390417, 2256881040, 2347674574, 2444656356,
+  2545505793, 2647128761, 2737922295, 2835677608, 2938847638, 3033508827, 3128170016, 3231340046,
+  3325227704, 3426077141, 3520738330, 3623134829, 3715475425, 3814777800, 3912533113, 4009514895,
+  4122740828, 4233646168, 22510627, 104021789, 221888908, 303400070, 399608321, 503551882, 626833718,
+  690553667, 804553131, 921646719, 986140199, 1086216105, 1202536162, 1281726731, 1391858540, 1475690295,
+  1577313263,
+];
 
 // Short guidance to the closest collectible or exit off the current face.
 export function compass(l, s) {
@@ -342,11 +395,11 @@ export function compass(l, s) {
     seen = new Set(),
     first = [-1];
   for (let i = 0; i < q.length; i++)
-    for (let d = 0; d < (l.pulses ? 5 : 4); d++) {
+    for (let d = 0; d < (l.canWait ? 5 : 4); d++) {
       const x = move(l, q[i], d);
       if (x.hit || x.block) continue;
       const v = x.state,
-        code = v.id * 2 + v.tick;
+        code = v.id * l.period + v.turn;
       if (seen.has(code)) continue;
       const path = i === 0 ? d : first[i];
       if (goal(v.id)) return path;

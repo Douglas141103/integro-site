@@ -50,7 +50,7 @@ function replay(l) {
   let s = spawn(l);
   for (const d of route) {
     assert(!won(l, s));
-    assert(d !== 4 || l.pulses);
+    assert(d !== 4 || l.canWait);
     const a = move(l, s, d);
     assert(!a.hit && !a.block);
     if (a.jump) seen.add('jump');
@@ -206,4 +206,131 @@ test('An explicit O Cubo link survives sign-in, opens once, records its catalog 
   change('SIGNED_OUT', null);
   assert(!getFrame());
   assert.equal(d.body.style.overflow, '');
+});
+
+import { travel, phaseOf, patrolCell, untilQuake } from '../integro-box/cubo/cycle.mjs';
+import { worldFor, locations } from '../integro-box/cubo/worlds.mjs';
+import { rollPose } from '../integro-box/cubo/roll.mjs';
+import { dot } from '../integro-box/cubo/core.mjs';
+test('Quarter turns have orthonormal faces, rise onto an edge and roll in the selected direction', () => {
+  const almost = (a, b) => assert(Math.abs(a - b) < 1e-7, a + ' vs ' + b);
+  for (const d of DIRS) {
+    const initial = rollPose(d, 0),
+      mid = rollPose(d, 0.5),
+      end = rollPose(d, 1);
+    almost(initial.along, 0);
+    almost(mid.along, 0.5);
+    almost(end.along, 1);
+    almost(mid.lift, Math.SQRT1_2);
+    almost(end.lift, 0.5);
+    almost(end.normal[0], [1, 0, -1, 0][d]);
+    almost(end.normal[1], [0, 1, 0, -1][d]);
+    for (let n = 0; n <= 20; n++) {
+      const { right, down, normal } = rollPose(d, n / 20);
+      for (let v of [right, down, normal]) almost(dot(v, v), 1);
+      almost(dot(right, down), 0);
+      almost(dot(right, normal), 0);
+      almost(dot(normal, down), 0);
+    }
+    almost(rollPose(d, 0.5, true).along, 0.5);
+    almost(rollPose(d, 0.25, true).lift, Math.SQRT1_2);
+  }
+});
+test('Unique stage colors, alternating landscapes and staggered introduction of hazards', () => {
+  const levels = Array.from({ length: 60 }, (_, i) => campaign(i + 1)),
+    worlds = levels.map(worldFor);
+  assert.equal(new Set(worlds.map((w) => w.colors.join())).size, 60);
+  assert.equal(new Set(locations).size, 60);
+  assert.equal(new Set(worlds.map((w) => w.scene)).size, 6);
+  for (let i = 1; i < 60; i++) assert.notEqual(worlds[i].scene, worlds[i - 1].scene);
+  assert.equal(levels.find((l) => l.quake !== -1).number, 4);
+  assert.equal(levels.find((l) => l.pools.length).number, 5);
+  assert.equal(levels.find((l) => l.guards.length).number, 6);
+  assert.equal(levels.find((l) => l.guns.length).number, 7);
+  const last = levels.at(-1);
+  assert(last.guns.length >= 2 && last.guards.length >= 2 && last.pools.length >= 2 && last.quake >= 0);
+});
+test('Shots launch toward a marked tile, burn down over two turns and go out. Flooding prevents reignition.', () => {
+  const l = campaign(7),
+    g = l.guns[0],
+    target = g[1];
+  assert.equal(l.tiles[g[0]], 'wall');
+  assert.equal(l.beats[0].danger[target], 'aim');
+  const s = spawn(l),
+    wait = move(l, s, 4);
+  assert(travel(l, s, wait).shot);
+  assert.equal(l.beats[1].fire[target], 1);
+  assert(l.beats[2].fire[target] > 0 && l.beats[2].fire[target] < 1);
+  assert.equal(l.beats[3].fire[target], 0);
+  assert.equal(l.beats[3].danger[target], '');
+  const next = move(l, s, 0),
+    hit = move(l, next.state, 1);
+  assert.equal(hit.risk, 'fire');
+  assert.equal(hit.state.id, next.state.id);
+  assert.equal(hit.state.steps, 3);
+  assert.equal(hit.state.faults, 1);
+  assert.equal(hit.state.turn, 2);
+  assert.deepEqual(move(l, s, 0).state, next.state);
+  let steam = 0,
+    extinguished = 0;
+  for (let i = 7; i <= 60; i++) {
+    const a = campaign(i);
+    for (const gun of a.guns) {
+      const id = gun[1];
+      assert.equal(a.cells[gun[0]].face, a.cells[id].face);
+      for (let t = 0; t < 6; t++) {
+        const b = a.beats[t],
+          after = a.beats[(t + 1) % 6];
+        if (phaseOf(gun, t) === 0 && after.water[id] > 0) {
+          steam++;
+          assert.equal(b.danger[id], '');
+          assert.equal(after.fire[id], 0);
+          assert.equal(a.beats[(t + 2) % 6].fire[id], 0);
+        }
+        if (b.fire[id] && after.water[id]) {
+          extinguished++;
+          assert.equal(after.fire[id], 0);
+        }
+      }
+    }
+  }
+  assert(steam > 0 && extinguished > 0);
+});
+test('Walking through a flooded square takes longer than after draining, without charging extra steps', () => {
+  const l = campaign(5),
+    s = spawn(l),
+    wet = move(l, s, 2),
+    id = wet.state.id;
+  assert.equal(id, l.pools[0].id);
+  assert.equal(l.beats[0].water[id], 1);
+  assert(l.beats[1].water[id] > l.beats[2].water[id]);
+  assert.equal(l.beats[3].water[id], 0);
+  const wait = move(l, move(l, move(l, s, 4).state, 4).state, 4).state;
+  const dry = move(l, wait, 2);
+  assert.equal(dry.state.id, id);
+  assert.equal(wet.state.steps, 1);
+  assert.equal(travel(l, wait, dry).depth, 0);
+  assert(travel(l, s, wet).duration > travel(l, wait, dry).duration * 1.7);
+});
+test('Guard collisions, safe waiting and quake stun use the same clock as the route planner', () => {
+  const l = campaign(6),
+    s = spawn(l),
+    hit = move(l, s, 0);
+  assert.equal(hit.risk, 'guard');
+  assert.equal(hit.state.steps, 2);
+  let v = s;
+  for (let i = 0; i < 6; i++) v = move(l, v, 4).state;
+  assert.equal(v.id, s.id);
+  assert.equal(v.faults, 0);
+  assert.equal(v.turn, 0);
+  const q = campaign(10),
+    p = q.guards[0];
+  let w = spawn(q);
+  while (untilQuake(q, w.turn) > 1) w = move(q, w, 4).state;
+  const a = move(q, w, 4);
+  assert(travel(q, w, a).shake);
+  assert(q.beats[a.state.turn].quake);
+  assert.equal(q.beats[q.quake].danger[patrolCell(p, q.quake)], '');
+  assert.equal(q.beats[(q.quake + 1) % 6].danger[patrolCell(p, q.quake + 1)], 'guard');
+  assert.equal(move(q, a.state, 4).state.faults, 0);
 });

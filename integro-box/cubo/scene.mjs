@@ -1,4 +1,7 @@
-import { faces, mul, add, dot, tile, oriented } from './core.mjs?v=1';
+import { rollPose, roller } from './roll.mjs?v=2';
+import { floorFX, overhead, marker } from './effects.mjs?v=2';
+import { fill, grad, poly, halo, circle, spark, frame } from './brush.mjs?v=2';
+import { faces, mul, add, dot, tile, oriented } from './core.mjs?v=2';
 
 const TAU = 2 * Math.PI,
   mix = (a, b, t) => a + (b - a) * t,
@@ -20,74 +23,13 @@ export const skins = [
   ['#7894ec', '#241567', '#a1eaff', '#e665f6'],
   ['#efffff', '#85d3ef', '#ffffff', '#ffbd1a'],
 ];
-function fill(c, x, y, w, h, r, color) {
-  c.fillStyle = color;
-  c.beginPath();
-  c.roundRect(x, y, w, h, r);
-  c.fill();
-}
-function grad(c, x, y, w, h, ...stops) {
-  const g = c.createLinearGradient(x, y, w, h);
-  stops.forEach((color, i) => g.addColorStop(i / (stops.length - 1), color));
-  return g;
-}
-function poly(c, p, color, edge, width = 1) {
-  c.beginPath();
-  c.moveTo(p[0][0], p[0][1]);
-  for (let i = 1; i < p.length; i++) c.lineTo(p[i][0], p[i][1]);
-  c.closePath();
-  c.fillStyle = color;
-  c.fill();
-  if (edge) {
-    c.strokeStyle = edge;
-    c.lineWidth = width;
-    c.stroke();
-  }
-}
-function halo(c, x, y, r, color, alpha = 1) {
-  const g = c.createRadialGradient(x, y, 0, x, y, r);
-  g.addColorStop(0, color);
-  g.addColorStop(1, color.slice(0, 7) + '00');
-  c.save();
-  c.globalAlpha *= alpha;
-  c.fillStyle = g;
-  c.fillRect(x - r, y - r, r * 2, r * 2);
-  c.restore();
-}
-function circle(c, x, y, r, color, line = 0, a = 0, b = TAU) {
-  c.beginPath();
-  c.arc(x, y, r, a, b);
-  if (line) {
-    c.lineWidth = line;
-    c.strokeStyle = color;
-    c.stroke();
-  } else {
-    c.fillStyle = color;
-    c.fill();
-  }
-}
-function spark(c, x, y, r, color) {
-  c.save();
-  c.translate(x, y);
-  c.scale(r, r);
-  c.beginPath();
-  c.moveTo(0, -1);
-  for (let i = 0; i < 4; i++) {
-    c.quadraticCurveTo(0.08, -0.1, 0.72, 0);
-    c.rotate(Math.PI / 2);
-    c.lineTo(0, -0.72);
-  }
-  c.fillStyle = color;
-  c.fill();
-  c.restore();
-}
 function surface(l, face) {
   const size = 128,
     n = l.n,
     art = document.createElement('canvas');
   art.width = art.height = n * size;
   const c = art.getContext('2d'),
-    [accent, trim, light, dark, deep] = palettes[l.theme];
+    [accent, trim, light, dark, deep] = l.colors ?? palettes[l.theme];
   c.fillStyle = deep;
   c.fillRect(0, 0, n * size, n * size);
   for (let y = 0; y < n; y++)
@@ -296,9 +238,6 @@ function spikes(c, cam, cell) {
     p.forEach((v, i) => poly(c, v, ['#ac0c40', '#ff365e', '#ff7c70', '#ffded1'][i]));
   }
 }
-function frame(c, a, b, o) {
-  c.transform(a[0], a[1], b[0], b[1], o[0], o[1]);
-}
 export function bot(c, x, y, size, t, skin = 0, bounce = 0, angle = 0) {
   const [top, base, eyes, trim] = skins[skin],
     a = 0.37 + Math.sin(t * 1.8) * 0.09 + angle * 0.8,
@@ -429,8 +368,11 @@ export function scene(canvas) {
       spin = reduce ? 0 : Math.sin(turn * Math.PI);
     const tilt = 0.318 + (!reduce ? 0.023 * Math.sin(t * 0.71) : 0);
     const zoom = (Math.min(w * 0.657, h * 0.619) / l.n) * (1 - spin * 0.142);
-    const cx = w * 0.5,
-      cy = h * 0.493 + (reduce ? 0 : Math.sin(t * 1.3) * 1.92);
+    const shaking = !!anim?.shake && !reduce;
+    const motion = { from: from.turn, to: s.turn, p: raw, shaking };
+    const shake = shaking ? Math.sin(f * Math.PI) * Math.min(7, zoom * 0.088) : 0;
+    const cx = w * 0.5 + shake * Math.sin(f * TAU * 5),
+      cy = h * 0.493 + shake * Math.cos(f * TAU * 4) + (reduce ? 0 : Math.sin(t * 1.3) * 1.92);
     const cam = camera(l, arrived ? s : from, d, arrived ? 0 : turn, zoom, cx, cy, tilt);
     c.clearRect(0, 0, w, h);
     c.save();
@@ -450,14 +392,15 @@ export function scene(canvas) {
       }
       return tile(l, id, display);
     };
-    const accent = palettes[l.theme][0],
+    const accent = (l.colors ?? palettes[l.theme])[0],
       open = (display.bits & l.all) === l.all;
-    halo(c, cx, cy, zoom * l.n * 0.82, palettes[l.theme][1], 0.43);
+    halo(c, cx, cy, zoom * l.n * 0.82, (l.colors ?? palettes[l.theme])[1], 0.43);
     for (const { face, z } of visible) {
       c.save();
       surfaceSpace(c, cam, face, mul(face.n, l.n / 2));
       const u = l.n / 2;
       c.drawImage(art[face.id], -u, -u, l.n, l.n);
+      floorFX(c, l, face.id, t, motion);
       c.fillStyle = 'rgba(2,3,31,' + Math.max(0, 0.61 - z * 0.67) + ')';
       c.fillRect(-u, -u, l.n, l.n);
       c.lineWidth = 0.025;
@@ -494,37 +437,40 @@ export function scene(canvas) {
         if (type === 'gem' || type === 'key') jewel(c, cam, o, t, type);
         if (type === 'spike' || (type === 'hot' && i !== display.id)) spikes(c, cam, o);
       }
+      overhead(c, cam, l, face, t, motion, display.id);
       c.restore();
     }
     const va = faces[start.face].n,
       vb = faces[end.face].n;
     const off = a?.hit || a?.block;
     const rise = Math.sin(progress * Math.PI);
-    const bob = reduce ? 0 : 0.025 * Math.sin(t * 3);
-    const vz = lerp(va, vb, progress);
-    let ground = lerp(start.p, end.p, progress);
-    if (off && d < 4) ground = add(ground, mul(faces[start.face].axes[(from.rot + d) % 4], rise * 0.2));
-    if (arrived) {
-      ground = l.cells[s.id].p;
-    }
-    let normal = arrived ? faces[active].n : mul(vz, 1 / Math.hypot(...vz));
-    let lift = 0.34 + bob + rise * (a?.jump ? 0.76 : crossing ? 0.58 : 0.23);
-    const o = cam.point(add(ground, mul(normal, lift))),
-      base = cam.point(ground);
-    let size =
-      zoom *
-      0.565 *
-      (1 +
-        (a?.kind === 'gem' && progress > 0.64
-          ? 0.1 * Math.sin((Math.PI * (progress - 0.64)) / 0.36)
-          : 0)) *
-      (arrived ? (raw - 0.62) / 0.38 : fade);
-    if (off) o[0] += Math.sin(f * TAU * 2) * 4;
+
+    const rolling = !!a?.land && !arrived;
+    const pose = rollPose(rolling ? d : 4, rolling ? progress : 0, a?.jump);
+    const q = rolling ? pose.along : 0;
+    const vz = lerp(va, vb, q);
+    let ground = lerp(start.p, end.p, q);
+    if (off && d < 4) ground = add(ground, mul(faces[start.face].axes[(from.rot + d) % 4], rise * 0.18));
+    if (arrived) ground = l.cells[s.id].p;
+    const normal = arrived ? faces[active].n : mul(vz, 1 / Math.hypot(...vz));
+    const depth = mix(l.beats[from.turn].water[from.id], l.beats[s.turn].water[s.id], raw);
+    const side = 0.706;
+    const lift =
+      side * pose.lift + rise * (a?.jump ? 0.75 : crossing ? 0.47 : 0) + depth * 0.018 * Math.sin(t * 4);
+    const o = cam.point(add(ground, mul(normal, lift)));
+    const size = zoom * side * (arrived ? (raw - 0.62) / 0.38 : fade);
+    if (off && !reduce) o[0] += Math.sin(f * TAU * 2) * 4;
     if (!crossing && !arrived) {
       c.save();
       surfaceSpace(c, cam, faces[start.face], ground);
       circle(c, 0, 0, 0.426, off ? '#ff4264' : '#40ffff', 0.034);
-      circle(c, 0, 0, 0.327, '#02041a9e');
+      circle(c, 0, 0, 0.37, '#02041a8c');
+      if (depth > 0.02) {
+        for (let j = 0; j < 3; j++) {
+          const v = (t * 1.4 + j / 3) % 1;
+          circle(c, 0, 0, 0.29 + 0.25 * v, 'rgba(190,255,255,' + 0.7 * (1 - v) + ')', 0.027);
+        }
+      }
       c.restore();
     }
     if (!anim) {
@@ -532,7 +478,7 @@ export function scene(canvas) {
       if (guide >= 0 && guide < 4) {
         const F = faces[active],
           dv = cam.vector(F.axes[(s.rot + guide) % 4]);
-        const dist = (0.53 + 0.043 * Math.sin(t * 5)) * zoom;
+        const dist = (0.635 + 0.043 * Math.sin(t * 5)) * zoom;
         c.save();
         c.translate(o[0], o[1]);
         c.rotate(Math.atan2(dv[1], dv[0]));
@@ -553,7 +499,20 @@ export function scene(canvas) {
         c.restore();
       }
     }
-    bot(c, o[0], o[1], size, t, skin, rise, ([1, 0, -1, 0, 0][d] || 0) * rise * 0.28);
+    roller(c, o[0], o[1], size, tilt, t, skins[skin], pose, a?.wait);
+    if (depth > 0.12 && rolling) {
+      for (let i = 0; i < 9; i++) {
+        const v = (progress + i / 9) % 1,
+          dir = i % 2 ? 1 : -1;
+        circle(
+          c,
+          o[0] + size * dir * (0.4 + 0.34 * v),
+          o[1] + size * (0.49 - 0.39 * Math.sin(v * Math.PI)),
+          size * 0.042 * (1 - v),
+          '#b9f8ff',
+        );
+      }
+    }
     hero = { x: o[0], y: o[1], u: zoom };
     c.restore();
     particles = particles.filter((p) => current - p.t < 490);
@@ -620,6 +579,7 @@ export function atlas(el, l, s, skin) {
       ctx.scale(cell, cell);
       const a = tile(l, o.id, s);
       fill(ctx, -0.49, -0.49, 0.98, 0.98, 0.06, a === 'wall' ? '#04041a' : '#1b2a5c');
+      if (o.id !== s.id) marker(ctx, l, s, o.id);
       if (o.id === s.id) bot(ctx, 0, 0, 0.67, 1, skin);
       else if (a === 'gem')
         poly(
