@@ -12,3 +12,11 @@ Jogo original de cidade com câmera superior, controles por arrasto, WASD e seta
 Aplicar `supabase/migrations/20261105205152_engole_engole_rooms.sql` antes da publicação do frontend. Nenhuma chave secreta é entregue ao navegador. As regras não alteram outros canais ou a configuração pública do Realtime.
 
 Verificação: `node --test tests/engole*.test.mjs tests/dino-interface.test.mjs` cobre determinismo, consumo exclusivo, oito clientes, sincronização, descarte de canais, limite de vagas, autorização, eventos privados e registro de uso. A interface foi conferida em navegador em desktop e largura de 390 px; não foi feita uma sessão de oito contas reais em produção.
+
+## Edição Cidade Turbo
+
+Use `/integro-box/jogar.html?jogo=engole-engole` para solicitar a abertura depois da autenticação. No solo, o jogador escolhe entre Baía do Sol, Cidade Neon e Vila Nevada. Nas salas, o cenário deriva da semente compartilhada. Todos os clientes devem carregar a mesma versão antes de entrar.
+
+O turbo funciona pelo raio ou pela barra de espaço. A sequência de objetos concede pontos extras, o ímã aumenta o alcance e o escudo protege dos rivais. Itens pequenos reaparecem longe dos jogadores, com ondas de reposição a cada 30 segundos. Após um duelo, o jogador retorna protegido em outro ponto, com 90% dos pontos e parte do tamanho anterior. O recorde solo, a cidade e a preferência de áudio ficam no armazenamento local da conta.
+
+Testes de regressão: `node --test tests/engole*.test.mjs`, com as dependências de desenvolvimento do projeto. A fonte Nunito está distribuída sob a licença SIL Open Font License, incluída em OFL.txt.

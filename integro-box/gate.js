@@ -21,6 +21,12 @@ try{
  if(guessLink){for(const key of [sharkKey,lumeKey,crossKey])sessionStorage.removeItem(key);sessionStorage.setItem(guessKey,String(Date.now()))}
  else if(sharkLink||lumeLink||crossLink)sessionStorage.removeItem(guessKey);
 }catch{}
+const engoleLink=new URLSearchParams(location.search).get('jogo')==='engole-engole';
+const engoleKey='box-engole-request';
+try{
+ if(engoleLink){for(const key of [sharkKey,lumeKey,crossKey,guessKey])sessionStorage.removeItem(key);sessionStorage.setItem(engoleKey,String(Date.now()))}
+ else if(sharkLink||lumeLink||crossLink||guessLink)sessionStorage.removeItem(engoleKey);
+}catch{}
 const message=document.getElementById('boxGateMessage');
 const gate=document.getElementById('boxGate');
 const meter=gate.querySelector('.ib-meter'),percent=gate.querySelector('.ib-percent');
@@ -124,7 +130,7 @@ try {
     async()=>{const {installShark}=await import('./shark-loader.js?v=20261219-reef');if(!unloaded)installShark();},
     async()=>{const {installTower}=await import('./tower-loader.js?v=20261022-tower2');if(!unloaded)installTower();},
     async()=>{const {installDino}=await import('./dino/loader.mjs?v=20261204-i18n');if(!unloaded)installDino(supabase);},
-    async()=>{const {installEngole}=await import('./engole/loader.mjs?v=20261204-i18n');if(!unloaded)installEngole(supabase,user);},
+    async()=>{const {installEngole}=await import('./engole/loader.mjs?v=20261226-v2');if(!unloaded)installEngole(supabase,user);},
     async()=>{const {startUsage}=await import('./usage.js?v=20261105-engole1');if(!unloaded)startUsage();},
     async()=>{const {installDescubra}=await import('./descubra-loader.js?v=20261204-i18n');if(!unloaded)installDescubra();},
     async()=>{await script('./xadrez-loader.js?v=20261204-i18n');},
@@ -167,7 +173,12 @@ try {
   try{openCross ||= !sharkLink&&!lumeLink&&Date.now()-Number(sessionStorage.getItem(crossKey))<900000;sessionStorage.removeItem(crossKey)}catch{}
   let openGuess=guessLink;
   try{openGuess ||= !sharkLink&&!lumeLink&&!crossLink&&Date.now()-Number(sessionStorage.getItem(guessKey))<900000;sessionStorage.removeItem(guessKey)}catch{}
-  if(!unloaded&&openGuess&&window.BoxAcertei){
+  let openEngole=engoleLink;
+  try{openEngole ||= !sharkLink&&!lumeLink&&!crossLink&&!guessLink&&Date.now()-Number(sessionStorage.getItem(engoleKey))<900000;sessionStorage.removeItem(engoleKey)}catch{}
+  if(!unloaded&&openEngole&&window.BoxEngole){
+   const url=new URL(location.href);url.searchParams.delete('jogo');history.replaceState(history.state,'',url);
+   document.getElementById('playEngole')?.click();
+  }else if(!unloaded&&openGuess&&window.BoxAcertei){
    const url=new URL(location.href);url.searchParams.delete('jogo');history.replaceState(history.state,'',url);
    document.getElementById('playAcertei')?.click();
   }else if(!unloaded&&openCross&&window.BoxCruzagrama){

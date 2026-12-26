@@ -1,93 +1,667 @@
-import {growthGuide} from './guide.mjs?v=20261112-update1';
-import {Match,COLORS,DURATION,applySnapshot} from './core.mjs';
-import {renderer} from './render.mjs?v=20261112-update1';
-import {Rooms,message} from './network.mjs';
-export function createGame(app,{client,user,exit,storage}){
- app.innerHTML=`<header class="eg-top"><button data-action="exit">← Catálogo</button><span class="eg-game-title">ENGOLE ENGOLE</span><span class="eg-brand">INTEGRO BOX</span><button data-action="pause" hidden>Pausar</button><button data-action="leave" hidden>Sair da sala</button></header>
- <div class="eg-message" role="status" aria-live="polite"></div>
- <main class="eg-menu"><img class="eg-art" src="./engole/capa-v1.webp" alt="Engole Engole: um buraco divertido engolindo uma cidade"><div><span class="eg-kicker">UMA CIDADE. UMA FOME ENORME.</span><h1>Pequeno no início.<br>Gigante no final.</h1><p>Comece pelos cones e lixeiras. Cresça para engolir carros, prédios e até os outros jogadores!</p><span class="eg-badge">2 minutos por partida</span> <span class="eg-badge">Até 8 pessoas</span><div class="eg-actions"><button class="eg-primary" data-action="solo">Jogar solo</button><button data-action="create">Criar sala</button></div><form class="eg-join-form"><label for="eg-code-input">Tem um convite? Digite o código da sala</label><div class="eg-join"><input id="eg-code-input" name="code" maxlength="16" autocomplete="off" placeholder="Código de 12 letras/números" required aria-label="Código da sala"><button type="submit">Entrar</button></div></form><p class="eg-help"><span class="eg-desktop">Use WASD, as setas ou arraste na cidade.</span><span class="eg-mobile">Arraste o dedo para movimentar o buraco.</span> Solo tem 5 adversários controlados pelo jogo. Nas salas, todos são pessoas convidadas.</p></div></main>
- <section class="eg-room" hidden><span class="eg-kicker">SALA POR CONVITE</span><h2>Chame sua turma</h2><p>Compartilhe este código com quem tem acesso ao Integro Box.</p><div class="eg-code"></div><div class="eg-actions"><button data-action="copy">Copiar código</button><button class="eg-primary" data-action="start">Iniciar partida</button></div><p class="eg-room-status" role="status"></p><ul class="eg-roster"></ul><p class="eg-help">De 2 a 8 jogadores. O anfitrião inicia a rodada e mantém esta tela aberta. Ao sair, a sala é encerrada. Convites expiram em 30 minutos.</p></section>
- <section class="eg-stage" hidden><canvas tabindex="0" aria-label="Cidade do Engole Engole. Mova com as setas, WASD ou arraste."></canvas><div class="eg-hud"><div class="eg-pill eg-clock">2:00</div><div class="eg-pill">PONTOS <strong class="eg-score">0</strong><br><small class="eg-size">Tamanho 18</small></div></div><div class="eg-rank" aria-label="Placar da partida"></div><div class="eg-stick"><span></span></div><div class="eg-growth"><strong class="eg-growth-label"></strong><progress max="100" value="0" aria-label="Crescimento até o próximo tipo de objeto"></progress><small class="eg-growth-next"></small></div><div class="eg-alert" role="status" aria-live="polite"></div><div class="eg-gain" aria-hidden="true"></div><div class="eg-tip">Siga o alvo amarelo · arraste ou use WASD</div><div class="eg-overlay" hidden><div class="eg-modal"></div></div></section>`;
- const $=s=>app.querySelector(s),menu=$('.eg-menu'),roomPanel=$('.eg-room'),stage=$('.eg-stage'),canvas=$('canvas'),overlay=$('.eg-overlay'),modal=$('.eg-modal');
- const draw=renderer(canvas),keys=new Set();let mode='menu',world=null,online=false,visible=false,raf=0,timer=0,last=0,clock=0,lastSend=0,lastState=0,ending=false,busy=false,pointer=null,stick={x:0,y:0},epoch=0,activeRoom=null,previousScore=0,gainUntil=0;
- const rooms=new Rooms(client,user,{room:roomChanged,state:receive,input:(id,v)=>{if(online&&rooms.isHost&&world&&mode==='play')world.input(id,v);},error:fail});
- function say(s=''){$('.eg-message').textContent=s;}
- function name(p){return p.id===user.id?'Você':p.bot?'Bot '+p.slot:'Jogador '+(p.slot+1);}
- function notify(){window.dispatchEvent(new Event('box-room-change'));}
- function state(m){mode=m;menu.hidden=m!=='menu';roomPanel.hidden=m!=='room';stage.hidden=!['play','countdown','pause','result'].includes(m);$('[data-action="pause"]').hidden=online||!['play','pause'].includes(m);$('[data-action="leave"]').hidden=!online;notify();}
- function resetInput(){keys.clear();pointer=null;stick={x:0,y:0};$('.eg-stick span').style.transform='';}
- function vector(){let x=0,y=0;if(keys.size){x=Number(keys.has('arrowright')||keys.has('d'))-Number(keys.has('arrowleft')||keys.has('a'));y=Number(keys.has('arrowdown')||keys.has('s'))-Number(keys.has('arrowup')||keys.has('w'));}else({x,y}=stick);const n=Math.max(1,Math.hypot(x,y));return{x:x/n,y:y/n};}
- function stopLoop(){cancelAnimationFrame(raf);clearInterval(timer);resetInput();}
- const t=source=>window.BoxI18n?.t(source)??source;
- function hud(selector,source){
-  const el=$(selector),value=t(String(source));
-  if(!el.hasAttribute('translate'))el.setAttribute('translate','no');
-  if(el.textContent!==value)el.textContent=value;
- }
- let lastRanking='';
- function scoreboard(){
-  const sorted=[...world.players].sort((a,b)=>b.score-a.score||a.slot-b.slot);
-  const signature=JSON.stringify(sorted.map(p=>[p.id,p.score,name(p)]));
-  if(signature!==lastRanking){
-   lastRanking=signature;
-   $('.eg-rank').replaceChildren(...sorted.map((p,i)=>{
-    const row=document.createElement('div'),player=document.createElement('span'),score=document.createElement('b');
-    player.textContent=(i+1)+'. '+t(name(p));player.setAttribute('translate','no');player.style.color=COLORS[p.slot];score.textContent=p.score;
-    row.append(player,score);return row;
-   }));
+import { Match, COLORS, MAPS, DURATION, applySnapshot } from './core.mjs?v=20261226-v2';
+import { renderer } from './render.mjs?v=20261226-v2';
+import { Rooms, message } from './network.mjs?v=20261226-v2';
+import { ui, icon, help, invitation, audio } from './ui.mjs?v=20261226-v2';
+export function createGame(app, { client, user, exit, storage }) {
+  app.innerHTML = ui;
+  const $ = (s) => app.querySelector(s),
+    menu = $('.eg-menu'),
+    roomPanel = $('.eg-room'),
+    stage = $('.eg-stage'),
+    canvas = $('.eg-field'),
+    overlay = $('.eg-overlay'),
+    modal = $('.eg-modal'),
+    pad = $('.eg-stick'),
+    rank = $('.eg-rank'),
+    boost = $('[data-action=boost]');
+  const draw = renderer(canvas),
+    sfx = audio(),
+    keys = new Set();
+  const read = (k) => {
+    try {
+      return Number(storage?.getItem('engole-' + k)) || 0;
+    } catch {
+      return 0;
+    }
+  };
+  const save = (k, v) => {
+    try {
+      storage?.setItem('engole-' + k, String(v));
+    } catch {}
+  };
+  let mode = 'menu',
+    world = null,
+    online = false,
+    visible = false,
+    raf = 0,
+    timer = 0,
+    last = 0,
+    clock = 0,
+    lastSend = 0,
+    lastState = 0,
+    ending = false,
+    busy = false,
+    pointer = null,
+    stick = { x: 0, y: 0 },
+    epoch = 0,
+    activeRoom = null,
+    previousScore = 0,
+    gainUntil = 0;
+  let zone = read('zone') | 0,
+    muted = !!read('mute'),
+    queued = 0,
+    notice = '',
+    until = 0,
+    lastHud = 0,
+    lastWave = 0,
+    tip = false,
+    previousKO = 0,
+    previousLevel = '',
+    returnFocus = null;
+  const rooms = new Rooms(client, user, {
+    room: roomChanged,
+    state: receive,
+    input: (id, v) => {
+      if (online && rooms.isHost && world && mode === 'play') world.input(id, v);
+    },
+    error: fail,
+  });
+  let toast;
+  function say(s = '') {
+    clearTimeout(toast);
+    $('.eg-message').textContent = s;
+    if (s && !busy) toast = setTimeout(() => say(), 4100);
   }
-  const me=world.players.find(p=>p.id===user.id);
-  hud('.eg-score',me?.score||0);
-  hud('.eg-size',me?.respawn>0?'Voltando à cidade…':'Tamanho '+Math.round(me?.r||18));
-  const remaining=Math.max(0,Math.ceil(DURATION-world.time));
-  hud('.eg-clock',Math.floor(remaining/60)+':'+String(remaining%60).padStart(2,'0'));
-  const guide=growthGuide(world,me);
-  if(guide){
-   hud('.eg-growth-label','Já pode engolir '+guide.available);
-   $('.eg-growth progress').value=Math.round(guide.progress*100);
-   hud('.eg-growth-next',guide.next?'Próximo tamanho: '+guide.next:'Tamanho para todos os objetos!');
-   hud('.eg-alert',me.respawn>0?'Voltando em '+Math.ceil(me.respawn)+'…':me.immune>0?'Proteção · '+Math.ceil(me.immune)+' s':guide.danger?'Cuidado: um buraco maior está perto!':'');
-   if(me.score>previousScore){hud('.eg-gain','+'+(me.score-previousScore)+' pontos');gainUntil=world.time+1.2;}
-   $('.eg-gain').hidden=world.time>gainUntil;previousScore=me.score;
+  function name(p) {
+    return p.id === user.id ? 'Você' : p.bot ? 'Bot ' + p.slot : 'Jogador ' + (p.slot + 1);
   }
-  $('.eg-clock').classList.toggle('urgent',remaining<=15);
- }
- function frame(t){if(!visible||!world)return;const dt=Math.min(.05,(t-last)/1000||.016);last=t;if(mode==='play'){if(!online){world.input(user.id,vector());world.step(dt);if(world.done)finish();}else if(!rooms.isHost&&t-lastSend>100){rooms.send('input',vector());lastSend=t;}if(online&&!rooms.isHost&&Date.now()-lastState>12000){fail(Error('connection_lost'));return;}}draw.paint(world,user.id,dt);scoreboard();raf=requestAnimationFrame(frame);}
- function loop(){draw.resize();cancelAnimationFrame(raf);last=performance.now();raf=requestAnimationFrame(frame);canvas.focus({preventScroll:true});}
- function solo(){previousScore=0;gainUntil=0;void rooms.leave();online=false;activeRoom=null;ending=false;world=new Match(Math.floor(Math.random()*2147483646),[{id:user.id,slot:0},...Array.from({length:5},(_,i)=>({id:'bot-'+i,slot:i+1,bot:true}))]);overlay.hidden=true;say();state('play');loop();}
- function roomChanged(r){
-  if(!visible)return;activeRoom=r;if(world&&rooms.isHost)world.players=world.players.filter(p=>r.players.some(q=>q.id===p.id));
-  $('.eg-code').textContent=r.code.match(/.{1,4}/g).join(' ');const start=$('[data-action="start"]');start.hidden=!rooms.isHost;start.disabled=r.players.length<2;
-  $('.eg-room-status').textContent=r.players.length+'/8 jogadores • '+(rooms.isHost?'Você é o anfitrião.':'Aguardando o anfitrião iniciar.');
-  $('.eg-roster').replaceChildren(...Array.from({length:8},(_,i)=>{const p=r.players.find(p=>p.slot===i),li=document.createElement('li');li.style.setProperty('--player',COLORS[i]);li.textContent=p?name(p)+(p.id===r.owner?' • Anfitrião':''):'Vaga disponível';return li;}));
-  if(r.phase==='playing'&&!world)beginRoom(r);
-  if(r.phase==='ended'&&world&&mode!=='result')finish();notify();
- }
- function beginRoom(r){
-  previousScore=0;gainUntil=0;
-  ending=false;world=new Match(r.seed,r.players);clock=Date.parse(r.startedAt)-rooms.offset;lastState=Date.now();overlay.hidden=false;state('countdown');loop();
-  timer=setInterval(()=>{
-   if(!visible||!world)return;const now=Date.now(),remaining=Math.ceil((clock-now)/1000);
-   if(remaining>0){modal.replaceChildren();const p=document.createElement('p'),num=document.createElement('div');p.textContent='A cidade está servida!';num.className='eg-big';num.textContent=remaining;modal.append(p,num);return;}
-   if(mode==='countdown'){overlay.hidden=true;state('play');last=performance.now();}
-   if(rooms.isHost&&mode==='play'){
-    const elapsed=Math.min(DURATION,(now-clock)/1000),delta=Math.min(.25,elapsed-world.time);world.input(user.id,vector());for(let d=0;d<delta;d+=.025)world.step(Math.min(.025,delta-d));world.time=Math.max(world.time,elapsed);if(world.time>=DURATION)world.done=true;
-    rooms.send('state',world.snapshot());if(world.done)finish();
-   }else if(rooms.isHost&&mode==='result')rooms.send('state',world.snapshot());
-  },125);
- }
- function receive(s){if(!world||rooms.isHost||!online||!activeRoom)return;const roster=new Map(activeRoom.players.map(p=>[p.id,p.slot]));if(!Array.isArray(s?.players)||s.players.some(p=>roster.get(p.id)!==p.slot))return;if(applySnapshot(world,s)){lastState=Date.now();if(world.done&&mode!=='result')finish();}}
- function finish(){if(ending)return;ending=true;state('result');overlay.hidden=false;modal.replaceChildren();const sorted=[...world.players].sort((a,b)=>b.score-a.score||a.slot-b.slot),me=sorted.find(p=>p.id===user.id),h=document.createElement('h2'),p=document.createElement('p'),list=document.createElement('ol'),again=document.createElement('button');h.textContent=sorted[0]?.id===user.id?'Você engoliu a vitória!':'Cidade devorada!';p.textContent=(sorted.findIndex(p=>p.id===user.id)+1)+'º lugar • '+(me?.score||0)+' pontos';for(const player of sorted){const li=document.createElement('li');li.textContent=name(player)+' — '+player.score+' pontos';list.append(li);}again.className='eg-primary';again.textContent=online?'Voltar e criar outra sala':'Jogar novamente';again.onclick=()=>online?leave():solo();modal.append(h,p,list,again);if(!online){try{const best=Number(storage?.getItem('engole-best')||0);storage?.setItem('engole-best',String(Math.max(best,me?.score||0)));}catch{}}else if(rooms.isHost){rooms.send('state',world.snapshot());void rooms.rpc('end').catch(()=>{});}}
- async function leave(){epoch++;stopLoop();world=null;activeRoom=null;online=false;overlay.hidden=true;state('menu');say();await rooms.leave();}
- async function fail(e){if(!visible)return;const text=message(e);await leave();say(text);}
- async function enter(action,code){if(busy)return;busy=true;const token=++epoch;online=true;world=null;stopLoop();say('Conectando à sala…');for(const b of menu.querySelectorAll('button'))b.disabled=true;try{await rooms.enter(action,code);if(!visible||token!==epoch){await rooms.leave();return;}say();if(!world)state('room');roomChanged(rooms.room);}catch(e){if(visible&&token===epoch){online=false;state('menu');say(message(e));}}finally{busy=false;for(const b of menu.querySelectorAll('button'))b.disabled=false;}}
- function pause(){if(online||!world)return;if(mode==='pause'){overlay.hidden=true;state('play');return;}if(mode!=='play')return;resetInput();state('pause');overlay.hidden=false;modal.innerHTML='<h2>Pausa para respirar</h2><p>A cidade espera por você.</p><button class="eg-primary">Continuar</button>';modal.querySelector('button').onclick=pause;}
- app.addEventListener('click',async e=>{const action=e.target.closest('[data-action]')?.dataset.action;if(action==='exit')exit();if(action==='solo')solo();if(action==='create')void enter('create');if(action==='leave')void leave();if(action==='pause')pause();if(action==='copy'){try{await navigator.clipboard.writeText(activeRoom.code);say('Código copiado!');}catch{say('Selecione o código acima e copie para compartilhar.');}}if(action==='start'){const b=e.target;b.disabled=true;try{await rooms.start();}catch(e){say(message(e));}finally{b.disabled=false;}}});
- $('.eg-join-form').onsubmit=e=>{e.preventDefault();const code=$('#eg-code-input').value.replace(/[^a-zA-Z0-9]/g,'').toUpperCase();if(code.length!==12){say('Digite os 12 caracteres do convite.');return;}void enter('join',code);};
- document.addEventListener('keydown',e=>{if(!visible||e.target.matches('input,textarea'))return;const k=e.key.toLowerCase();if(k==='escape'){pause();return;}if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k)&&mode==='play'){e.preventDefault();keys.add(k);}});
- document.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));window.addEventListener('blur',()=>{resetInput();if(!online&&mode==='play')pause();});document.addEventListener('visibilitychange',()=>{if(document.hidden){resetInput();if(!online&&mode==='play')pause();}});
- canvas.addEventListener('pointerdown',e=>{if(mode!=='play')return;pointer={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);canvas.focus({preventScroll:true});});canvas.addEventListener('pointermove',e=>{if(pointer?.id!==e.pointerId)return;const x=(e.clientX-pointer.x)/45,y=(e.clientY-pointer.y)/45,n=Math.max(1,Math.hypot(x,y));stick={x:x/n,y:y/n};$('.eg-stick span').style.transform=`translate(${stick.x*27}px,${stick.y*27}px)`;});for(const event of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(event,resetInput);
- window.addEventListener('resize',()=>{if(visible&&!stage.hidden)draw.resize();});
- window.addEventListener('pagehide',()=>void rooms.leave());
- return{open(){visible=true;state('menu');say();},hide(){visible=false;epoch++;stopLoop();world=null;activeRoom=null;online=false;mode='menu';void rooms.leave();},get mode(){return mode;},get room(){return activeRoom;}};
+  function notify() {
+    window.dispatchEvent(new Event('box-room-change'));
+  }
+  function sound(...notes) {
+    if (!muted) sfx.play(notes);
+  }
+  function soundIcon() {
+    for (const b of app.querySelectorAll('[data-action=sound]')) {
+      b.innerHTML = icon(muted ? 'mute' : 'sound');
+      b.setAttribute('aria-pressed', String(!muted));
+    }
+  }
+  function choose(i) {
+    zone = ((i % 3) + 3) % 3;
+    save('zone', zone);
+    $('.eg-sky').dataset.zone = zone;
+    $('.eg-sky strong').textContent = MAPS[zone];
+    $('.eg-dots').innerHTML = MAPS.map((_, i) => (i === zone ? '<b></b>' : '<i></i>')).join('');
+  }
+  function state(m) {
+    mode = m;
+    menu.hidden = m !== 'menu';
+    roomPanel.hidden = m !== 'room';
+    stage.hidden = !['play', 'countdown', 'pause', 'result'].includes(m);
+    $('.eg-shell').hidden = $('.eg-bar').hidden = !stage.hidden;
+    app.classList.toggle('eg-playing', !stage.hidden);
+    $('[data-action=pause]').hidden = online;
+    $('[data-action=confirm]').hidden = !online;
+    if (m === 'menu') {
+      $('.eg-best b').textContent = read('best');
+      choose(zone);
+    }
+    if (m !== 'play') toggleRank(false);
+    notify();
+  }
+  function resetInput() {
+    keys.clear();
+    pointer = null;
+    stick = { x: 0, y: 0 };
+    pad.hidden = true;
+    queued = 0;
+  }
+  function vector() {
+    let x = 0,
+      y = 0;
+    if (keys.size) {
+      x =
+        Number(keys.has('arrowright') || keys.has('d')) - Number(keys.has('arrowleft') || keys.has('a'));
+      y = Number(keys.has('arrowdown') || keys.has('s')) - Number(keys.has('arrowup') || keys.has('w'));
+    } else ({ x, y } = stick);
+    const n = Math.max(1, Math.hypot(x, y));
+    return { x: x / n, y: y / n, boost: performance.now() < queued };
+  }
+  function stopLoop() {
+    cancelAnimationFrame(raf);
+    clearInterval(timer);
+    resetInput();
+  }
+  function dialog(content) {
+    resetInput();
+    if (overlay.hidden) returnFocus = document.activeElement;
+    modal.innerHTML = content;
+    overlay.hidden = false;
+    $('.eg-shell').inert = stage.inert = $('.eg-bar').inert = true;
+    modal.scrollTop = 0;
+    (modal.querySelector('input') || modal).focus({ preventScroll: true });
+  }
+  function close() {
+    overlay.hidden = true;
+    $('.eg-shell').inert = stage.inert = $('.eg-bar').inert = false;
+    if (visible && !stage.hidden) canvas.focus({ preventScroll: true });
+    else if (visible && app.contains(returnFocus)) returnFocus.focus({ preventScroll: true });
+    returnFocus = null;
+    say();
+  }
+  const t = (s) => window.BoxI18n?.t(String(s)) ?? String(s);
+  function hud(selector, source) {
+    const el = $(selector),
+      value = t(source);
+    if (!el.hasAttribute('translate')) el.setAttribute('translate', 'no');
+    if (el.textContent !== value) el.textContent = value;
+  }
+  function toggleRank(show) {
+    rank.hidden = !show;
+    $('[data-action=rank]').setAttribute('aria-expanded', String(show));
+  }
+  const sorted = () => [...world.players].sort((a, b) => b.score - a.score || a.slot - b.slot);
+  function rows(list) {
+    return list.map((p, i) => {
+      const row = document.createElement('li'),
+        player = document.createElement('span'),
+        score = document.createElement('b');
+      player.textContent = i + 1 + '. ' + t(name(p));
+      player.setAttribute('translate', 'no');
+      player.style.color = COLORS[p.slot];
+      score.textContent = p.score;
+      row.append(player, score);
+      return row;
+    });
+  }
+  function flash(s, d = 1.45) {
+    notice = s;
+    until = world.time + d;
+  }
+  function scoreboard(guide) {
+    const list = sorted(),
+      me = list.find((p) => p.id === user.id);
+    if (!me || !guide) return;
+    hud('[data-action=rank] b', list.indexOf(me) + 1 + 'º');
+    if (!rank.hidden) rank.replaceChildren(...rows(list));
+    hud('.eg-score', me.score);
+    const left = Math.max(0, Math.ceil(DURATION - world.time));
+    hud('.eg-clock', Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0'));
+    $('.eg-clock').classList.toggle('urgent', left <= 15);
+    hud('.eg-growth strong', guide.next ? 'Até ' + guide.available : 'Até torres');
+    $('.eg-growth progress').value = Math.round(guide.progress * 100);
+    hud('.eg-growth small', guide.next ? 'Depois: ' + guide.next : 'Engula tudo!');
+    if (previousLevel && previousLevel !== guide.available && !me.respawn && me.score > previousScore) {
+      flash('Liberou ' + guide.available + '!');
+      sound(440, 660, 880);
+    }
+    previousLevel = guide.available;
+    if (world.wave !== lastWave) {
+      flash('A cidade se renovou!');
+      lastWave = world.wave;
+    }
+    if (me.kos > previousKO) {
+      flash('Rival engolido!');
+      sound(540, 720, 960);
+    }
+    previousKO = me.kos;
+    const effects = [
+      me.immune ? 'Escudo ' + Math.ceil(me.immune) + 's' : '',
+      me.magnet ? 'Ímã ' + Math.ceil(me.magnet) + 's' : '',
+    ]
+      .filter(Boolean)
+      .join(' · ');
+    const move = tip && !keys.size && !pointer && world.time < 5;
+    hud(
+      '.eg-alert',
+      me.respawn
+        ? 'Voltando em ' + Math.ceil(me.respawn) + '…'
+        : guide.danger && !me.immune
+          ? 'Fuja do rival maior!'
+          : world.time < until
+            ? notice
+            : move
+              ? 'Arraste ou use as setas'
+              : effects,
+    );
+    hud('.eg-combo', me.combo >= 4 ? 'Combo ×' + me.combo : '');
+    hud('[data-action=boost] b', me.boost ? 'VAI!' : me.cool ? Math.ceil(me.cool) + 's' : 'Turbo');
+    boost.classList.toggle('eg-charging', !!me.cool && !me.boost);
+    boost.style.setProperty('--charge', Math.round(360 * (1 - me.cool / 5)) + 'deg');
+    if (me.score > previousScore) {
+      hud('.eg-gain', '+' + (me.score - previousScore));
+      gainUntil = world.time + 0.68;
+      sound(245 + Math.min(18, me.combo) * 24);
+    }
+    $('.eg-gain').hidden = world.time >= gainUntil || me.respawn > 0;
+    previousScore = me.score;
+    draw.radar($('.eg-radar'), world, user.id);
+  }
+  function frame(now) {
+    if (!visible || !world || mode === 'pause' || mode === 'result') return;
+    const dt = Math.max(0, Math.min(0.25, (now - last) / 1000));
+    last = now;
+    if (mode === 'play') {
+      if (!online) {
+        world.input(user.id, vector());
+        for (let d = 0; d < dt; d += 0.025) world.step(Math.min(0.025, dt - d));
+      } else if (!rooms.isHost) {
+        if (now - lastSend > 65) {
+          rooms.send('input', vector());
+          lastSend = now;
+        }
+        if (Date.now() - lastState > 12000) {
+          void fail(Error('connection_lost'));
+          return;
+        }
+      }
+    }
+    const guide = draw.paint(world, user.id, dt);
+    if (now - lastHud >= 70 || world.done) {
+      scoreboard(guide);
+      lastHud = now;
+    }
+    if (world.done) {
+      finish();
+      return;
+    }
+    raf = requestAnimationFrame(frame);
+  }
+  function loop() {
+    app.scrollTop = 0;
+    previousScore = previousKO = gainUntil = until = lastHud = lastWave = queued = 0;
+    previousLevel = '';
+    tip = true;
+    draw.resize();
+    cancelAnimationFrame(raf);
+    last = performance.now();
+    raf = requestAnimationFrame(frame);
+    if (overlay.hidden) canvas.focus({ preventScroll: true });
+  }
+  function solo() {
+    stopLoop();
+    void rooms.leave();
+    online = false;
+    activeRoom = null;
+    ending = false;
+    world = new Match(
+      Math.floor(Math.random() * 2147483646),
+      [
+        { id: user.id, slot: 0 },
+        ...Array.from({ length: 5 }, (_, i) => ({ id: 'bot-' + i, slot: i + 1, bot: true })),
+      ],
+      zone,
+    );
+    close();
+    state('play');
+    loop();
+    sound(330, 495, 660);
+  }
+  function roomChanged(r) {
+    if (!visible || !online || ending) return;
+    activeRoom = r;
+    if (world && rooms.isHost)
+      world.players = world.players.filter((p) => r.players.some((q) => q.id === p.id));
+    $('.eg-code').textContent = r.code.match(/.{1,4}/g).join(' ');
+    const start = $('[data-action="start"]');
+    start.hidden = !rooms.isHost;
+    start.disabled = r.players.length < 2;
+    $('.eg-room-status').textContent =
+      r.players.length +
+      '/8 jogadores • ' +
+      (rooms.isHost ? 'Você é o anfitrião.' : 'Aguardando o anfitrião iniciar.');
+    $('.eg-roster').replaceChildren(
+      ...Array.from({ length: 8 }, (_, i) => {
+        const p = r.players.find((p) => p.slot === i),
+          li = document.createElement('li');
+        li.style.setProperty('--player', COLORS[i]);
+        li.textContent = p ? name(p) + (p.id === r.owner ? ' • Anfitrião' : '') : 'Vaga disponível';
+        return li;
+      }),
+    );
+    if (r.phase === 'playing' && !world) beginRoom(r);
+    if (r.phase === 'ended' && world && world.done) finish();
+    notify();
+  }
+  function beginRoom(r) {
+    ending = false;
+    world = new Match(r.seed, r.players);
+    clock = Date.parse(r.startedAt) - rooms.offset;
+    lastState = Date.now();
+    state('countdown');
+    dialog('<h2>' + MAPS[world.zone] + '</h2><div class="eg-num"></div>');
+    loop();
+    let sent = 0;
+    timer = setInterval(() => {
+      if (!visible || !world) return;
+      const now = Date.now(),
+        remaining = Math.ceil((clock - now) / 1000);
+      if (remaining > 0) {
+        hud('.eg-num', remaining);
+        return;
+      }
+      if (mode === 'countdown') {
+        close();
+        state('play');
+        last = performance.now();
+      }
+      if (rooms.isHost && mode === 'play') {
+        const elapsed = Math.min(DURATION, (now - clock) / 1000),
+          delta = Math.min(0.25, elapsed - world.time);
+        world.input(user.id, vector());
+        for (let d = 0; d < delta; d += 0.025) world.step(Math.min(0.025, delta - d));
+        world.time = Math.max(world.time, elapsed);
+        if (world.time >= DURATION) world.done = true;
+        if (now - sent >= 100) {
+          rooms.send('state', world.snapshot());
+          sent = now;
+        }
+        if (world.done) finish();
+      }
+    }, 32);
+  }
+  function receive(s) {
+    if (!world || rooms.isHost || !online || !activeRoom || ending) return;
+    const roster = new Map(activeRoom.players.map((p) => [p.id, p.slot]));
+    if (!Array.isArray(s?.players) || s.players.some((p) => !p || roster.get(p.id) !== p.slot)) return;
+    if (applySnapshot(world, s)) {
+      lastState = Date.now();
+      if (world.done) finish();
+    }
+  }
+  function finish() {
+    if (ending) return;
+    ending = true;
+    stopLoop();
+    state('result');
+    const list = sorted(),
+      me = list.find((p) => p.id === user.id);
+    if (!me) {
+      void leave();
+      return;
+    }
+    const place = list.indexOf(me) + 1,
+      record = !online && me.score > read('best');
+    if (record) save('best', me.score);
+    sound(...(place === 1 ? [440, 550, 660, 880, 1100] : [330, 392, 494]));
+    dialog(`<b class="eg-eyebrow">${record ? 'NOVO RECORDE SOLO' : MAPS[world.zone]}</b>
+  <h2>${place === 1 ? 'Você venceu!' : place + 'º lugar'}</h2>
+  <div class="eg-summary"><strong>${me.score}<small>Pontos</small></strong><strong>${me.eaten}<small>Itens</small></strong><strong>${me.maxCombo}<small>Combo</small></strong><strong>${me.kos}<small>Rivais</small></strong></div>
+  <ol></ol><button data-action="${online ? 'leave' : 'solo'}" class="eg-main">${online ? 'Voltar ao menu' : 'Jogar novamente'}</button>
+  ${online ? '' : '<button class="eg-link" data-action="leave">Trocar de cidade</button>'}`);
+    $('.eg-modal ol').replaceChildren(...rows(list));
+    if (online && rooms.isHost) {
+      rooms.send('state', world.snapshot());
+      let attempts = 0;
+      timer = setInterval(() => {
+        if (++attempts >= 4) clearInterval(timer);
+        rooms.send('state', world.snapshot());
+      }, 420);
+      void rooms.rpc('end').catch(() => {});
+    }
+  }
+  async function leave() {
+    epoch++;
+    stopLoop();
+    world = null;
+    activeRoom = null;
+    online = ending = false;
+    state('menu');
+    close();
+    await rooms.leave();
+  }
+  async function fail(e) {
+    if (!visible || ending || !online) return;
+    const text = message(e);
+    void leave();
+    say(text);
+  }
+  async function enter(action, code) {
+    if (busy) return;
+    busy = true;
+    const token = ++epoch;
+    ending = false;
+    online = true;
+    world = null;
+    stopLoop();
+    close();
+    say('Conectando à sala…');
+    menu.inert = true;
+    try {
+      await rooms.enter(action, code);
+      if (!visible || token !== epoch) return;
+      say();
+      if (!world) state('room');
+      roomChanged(rooms.room);
+    } catch (e) {
+      if (visible && token === epoch) {
+        busy = false;
+        online = false;
+        state('menu');
+        say(message(e));
+      }
+    } finally {
+      busy = false;
+      menu.inert = false;
+    }
+  }
+  function pause() {
+    if (online || !world) return;
+    if (mode === 'pause') {
+      close();
+      state('play');
+      last = performance.now();
+      raf = requestAnimationFrame(frame);
+      return;
+    }
+    if (mode !== 'play') return;
+    cancelAnimationFrame(raf);
+    state('pause');
+    dialog(
+      '<b class="eg-eyebrow">' +
+        MAPS[zone] +
+        '</b><h2>Jogo pausado</h2><button class="eg-main" data-action="resume">' +
+        icon('play') +
+        ' Continuar</button><button data-action="solo">Reiniciar</button><button class="eg-link" data-action="leave">Voltar ao menu</button>',
+    );
+  }
+  function turbo() {
+    if (mode !== 'play' || !overlay.hidden) return;
+    const me = world.players.find((p) => p.id === user.id);
+    if (!me || me.cool || me.respawn) return;
+    queued = performance.now() + 320;
+    sound(150, 300, 600);
+  }
+  boost.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    turbo();
+  });
+  app.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-action]'),
+      a = b?.dataset.action;
+    if (!a) return;
+    if (!muted || a === 'sound') sfx.unlock();
+    if (mode === 'play' && overlay.hidden) canvas.focus({ preventScroll: true });
+    say();
+    switch (a) {
+      case 'exit':
+        exit();
+        break;
+      case 'sound':
+        muted = !muted;
+        save('mute', +muted);
+        soundIcon();
+        sound(494);
+        break;
+      case 'prev':
+      case 'next':
+        choose(zone + (a === 'next' ? 1 : -1));
+        sound(392);
+        break;
+      case 'help':
+        dialog(help);
+        break;
+      case 'invite':
+        dialog(invitation);
+        break;
+      case 'close':
+        close();
+        break;
+      case 'solo':
+        solo();
+        break;
+      case 'create':
+        void enter('create');
+        break;
+      case 'leave':
+        void leave();
+        break;
+      case 'confirm':
+        dialog(
+          '<h2>Sair da sala?</h2><p>' +
+            (rooms.isHost ? 'Todos serão desconectados.' : 'Você vai deixar esta partida.') +
+            '</p><button data-action="close" class="eg-main">Continuar</button><button data-action="leave">Sair da sala</button>',
+        );
+        break;
+      case 'resume':
+      case 'pause':
+        pause();
+        break;
+      case 'rank':
+        toggleRank(rank.hidden);
+        break;
+      case 'boost':
+        if (!e.detail) turbo();
+        break;
+      case 'copy':
+        try {
+          await navigator.clipboard.writeText(activeRoom.code);
+          say('Código copiado!');
+        } catch {
+          say('Selecione o código e copie para compartilhar.');
+        }
+        break;
+      case 'start':
+        b.disabled = true;
+        try {
+          await rooms.start();
+        } catch (err) {
+          if (online) say(message(err));
+        } finally {
+          b.disabled = false;
+        }
+        break;
+    }
+  });
+  app.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const code = $('#eg-code-input')
+      .value.replace(/[^a-zA-Z0-9]/g, '')
+      .toUpperCase();
+    if (code.length !== 12) {
+      say('Digite os 12 caracteres do convite.');
+      return;
+    }
+    void enter('join', code);
+  });
+  document.addEventListener('keydown', (e) => {
+    if (!visible) return;
+    const k = e.key.toLowerCase();
+    if (k === 'escape' && !e.repeat) {
+      if (!overlay.hidden && $('.eg-modal [data-action=close]')) close();
+      else if (!rank.hidden) toggleRank(false);
+      else pause();
+      return;
+    }
+    if (mode !== 'play' || !overlay.hidden || e.target.matches('input,textarea')) return;
+    if (k === ' ' && !e.target.matches('button')) {
+      e.preventDefault();
+      if (!e.repeat) turbo();
+    }
+    if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) {
+      e.preventDefault();
+      keys.add(k);
+      tip = false;
+    }
+  });
+  document.addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
+  function blur() {
+    resetInput();
+    if (!online && mode === 'play') pause();
+  }
+  window.addEventListener('blur', blur);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) blur();
+  });
+  function anchor() {
+    pad.style.left = pointer.x + 'px';
+    pad.style.top = pointer.y + 'px';
+  }
+  canvas.addEventListener('pointerdown', (e) => {
+    if (mode !== 'play' || pointer || e.button !== 0) return;
+    pointer = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    canvas.setPointerCapture(e.pointerId);
+    canvas.focus({ preventScroll: true });
+    anchor();
+    pad.hidden = false;
+    pad.firstElementChild.style.transform = '';
+    toggleRank(false);
+    tip = false;
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (pointer?.id !== e.pointerId) return;
+    const x = e.clientX - pointer.x,
+      y = e.clientY - pointer.y,
+      d = Math.hypot(x, y);
+    if (d > 49) {
+      pointer.x = e.clientX - (49 * x) / d;
+      pointer.y = e.clientY - (49 * y) / d;
+      anchor();
+    }
+    const strength = Math.max(0, Math.min(1, (d - 4) / 29)) / (d || 1);
+    stick = { x: x * strength, y: y * strength };
+    pad.firstElementChild.style.transform = 'translate(' + stick.x * 26 + 'px,' + stick.y * 26 + 'px)';
+  });
+  for (const event of ['pointerup', 'pointercancel', 'lostpointercapture'])
+    canvas.addEventListener(event, (e) => {
+      if (pointer?.id === e.pointerId) {
+        pointer = null;
+        pad.hidden = true;
+        stick = { x: 0, y: 0 };
+      }
+    });
+  function fit() {
+    if (visible && !stage.hidden) {
+      draw.resize();
+      if (mode === 'pause' || mode === 'result') draw.paint(world, user.id);
+    }
+  }
+  window.addEventListener('resize', fit);
+  new ResizeObserver(fit).observe(canvas);
+  window.addEventListener('pagehide', () => void rooms.leave());
+  return {
+    open() {
+      visible = true;
+      state('menu');
+      soundIcon();
+      close();
+    },
+    hide() {
+      visible = false;
+      epoch++;
+      stopLoop();
+      world = null;
+      activeRoom = null;
+      online = false;
+      mode = 'menu';
+      void rooms.leave();
+    },
+    get mode() {
+      return mode;
+    },
+    get room() {
+      return activeRoom;
+    },
+  };
 }
