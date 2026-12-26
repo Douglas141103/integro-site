@@ -1,3 +1,4 @@
+import {panorama,tileFloor,surfaces,countryside,marquee} from './egg-art.js';
 import * as T from 'three';
 import {VIRADA,STARS} from './egg-virada.js';
 
@@ -78,6 +79,10 @@ export function batchProps(root,items){
  }
 }
 function fireworkField(parent){
+ const disk=document.createElement('canvas');disk.width=disk.height=32;
+ const ctx=disk.getContext('2d'),a=ctx.createRadialGradient(16,16,0,16,16,16);
+ if(a?.addColorStop){a.addColorStop(0,'white');a.addColorStop(.32,'#ffffffe0');a.addColorStop(1,'#ffffff00');ctx.fillStyle=a;ctx.fillRect(0,0,32,32);}
+ const halo=new T.CanvasTexture(disk);
  const sets=[];
  for(let i=0;i<6;i++){
    const n=112,pos=new Float32Array(n*3),colors=new Float32Array(n*3);
@@ -89,7 +94,7 @@ function fireworkField(parent){
    }
    geom.setAttribute('position',new T.BufferAttribute(pos,3));
    geom.setAttribute('color',new T.BufferAttribute(colors,3));
-   const dots=new T.Points(geom,new T.PointsMaterial({vertexColors:true,size:.28,transparent:true,depthWrite:false,toneMapped:false,fog:false,blending:T.AdditiveBlending}));
+   const dots=new T.Points(geom,new T.PointsMaterial({map:halo,vertexColors:true,size:.43,transparent:true,depthWrite:false,toneMapped:false,fog:false,blending:T.AdditiveBlending}));
    parent.add(dots);sets.push(dots);
  }
  return (p,t,quiet)=>{
@@ -111,8 +116,9 @@ function eveningSky(root){
    #include <colorspace_fragment>
    }`
  }));
- root.add(sphere);
- return (camera,color,night)=>{
+ sphere.renderOrder=-110;root.add(sphere);
+ return (camera,color,night,show)=>{
+   sphere.visible=show;if(!show)return;
    sphere.position.copy(camera.position);
    const u=sphere.material.uniforms;
    u.horizon.value.copy(color);u.zenith.value.copy(color).multiplyScalar(.43);
@@ -122,7 +128,7 @@ function eveningSky(root){
 export function createVirada({root,base,zones,animated,helpers,guardians,nests}){
  const {box,cyl,ball,mesh,geo,torus,label,group,rod}=helpers;
  const stage=zones[VIRADA.world], avenue=group(stage),street=group(avenue),entrance=group(zones[0],VIRADA.gate.x,0,VIRADA.gate.z);
- const sky=eveningSky(root),sparks=group(root),fireworks=fireworkField(sparks);
+ const sky=eveningSky(root),paint=panorama(root),sparks=group(root),fireworks=fireworkField(sparks);
  const star=(p,x,y,z,r,c=gold)=>{const s=mesh(p,geo('star27',sparkleGeometry),c,x,y,z,true);s.scale.setScalar(r);return s;};
  function festivalGate(parent,width,title){
    const h=width>5?5.7:3.35;
@@ -137,17 +143,26 @@ export function createVirada({root,base,zones,animated,helpers,guardians,nests})
    for(const a of [-.23,.23])box(parent,width+.8,.07,.52,gold,0,h+a,0);
    label(parent,title,0,h+.7,0,width>5?5.7:4.32,'#ffe18b','#053259');
  }
- festivalGate(entrance,3.85,'FELIZ 2027');
- torus(entrance,1.42,.1,gold,0,1.54,0);
- torus(entrance,1.29,.056,mint,0,1.54,0);
- const emblem=star(entrance,0,1.58,0,.8);
- for(let i=0;i<14;i++)ball(entrance,.07,0xfff7c4,1.42*Math.cos(tau*i/14),1.54+1.42*Math.sin(tau*i/14),.088);
- const ret=group(street,0,0,VIRADA.exit.z);festivalGate(ret,12.5,'SAÍDA  •  CURRAL');
- const last=group(street,0,0,VIRADA.nest.z-6.5);festivalGate(last,12.5,'FELIZ 2027');
+ const simple=group(entrance);
+ festivalGate(simple,3.85,'FELIZ 2027');
+ torus(simple,1.42,.1,gold,0,1.54,0);
+ torus(simple,1.29,.056,mint,0,1.54,0);
+ const emblem=star(simple,0,1.58,0,.8);
+ for(let i=0;i<14;i++)ball(simple,.07,0xfff7c4,1.42*Math.cos(tau*i/14),1.54+1.42*Math.sin(tau*i/14),.088);
+ const totem=marquee(entrance,5.41,5.95,helpers);
+ const portal=group(entrance);portal.scale.setScalar(.75);
+ torus(portal,1.36,.06,mint,0,1.52,0);
+ torus(portal,1.44,.065,gold,0,1.52,0);
+ const glass=new T.Mesh(new T.CircleGeometry(1.34,48),new T.MeshBasicMaterial({color:0x032958,side:T.DoubleSide,transparent:true,opacity:.78,depthWrite:false}));glass.position.set(0,1.52,-.05);portal.add(glass);
+ const badge=star(portal,0,1.54,0,.79);
+ for(let j=0;j<12;j++)ball(portal,.055,0xffefab,1.386*Math.cos(tau*j/12),1.52+1.386*Math.sin(tau*j/12),.07);
+ const ret=group(avenue,0,0,VIRADA.exit.z);festivalGate(ret,12.5,'SAÍDA  •  CURRAL');
+ const last=group(avenue,0,0,VIRADA.nest.z-10);const fallback=group(last);festivalGate(fallback,12.5,'FELIZ 2027');const crown=marquee(last,11.7,9.2,helpers);
  const center=-1964;
  box(street,90,.5,150,0x0e2856,0,-.49,center);
- box(street,12.7,.36,116,0x204977,0,-.185,center);
- for(let j=0;j<36;j++)box(street,12.4,.01,1.52,0x235181,0,.002,-1910-j*3.04);
+ const avenueFloor=box(street,12.7,.36,116,0x204977,0,-.185,center);
+ tileFloor(avenueFloor,2,7.5,true);
+ 
  for(const side of [-1,1]){
    for(const [x,w,c] of [[6,.21,gold],[5.72,.05,mint],[4.45,.08,teal]])box(street,w,.03,116,c,x*side,.013,center);
    box(street,.24,.36,116,ink,6.34*side,.16,center);
@@ -156,8 +171,11 @@ export function createVirada({root,base,zones,animated,helpers,guardians,nests})
      const z=-1910-j*6.6,x=6.6*side;
      cyl(street,.095,.165,3.64,ink,x,1.82,z,8);
      cyl(street,.32,.34,.38,gold,x,.24,z,8);
-     cyl(street,.45,.45,.96,0xffb73d,x,3.95,z,8);
-     for(const a of [-1,1])cyl(street,.42,.5,.15,0xf7724d,x,3.95+a*.45,z,8);
+     cyl(street,.37,.37,.86,0xffcb50,x,3.95,z,8);
+     cyl(street,0,.54,.36,0x0a6375,x,4.56,z,8);
+     cyl(street,.055,.088,.29,gold,x,4.81,z,8);
+     for(const sideZ of [-1,1])cyl(street,.034,.034,.87,ink,x-side*.24,3.95,z+.29*sideZ,6);
+     for(const a of [-1,1])cyl(street,.42,.5,.15,gold,x,3.95+a*.45,z,8);
      ball(street,.29,0xffeb95,x-side*.281,3.95,z,.71,1.14,1);
      const h=3+(j*7%11),bx=side*(12+Math.cos(j*13)*1.8);
      const b=box(street,5,1,5,j%2?0x182558:0x212e73,bx,h*.5,z);b.scale.y=h;
@@ -166,8 +184,8 @@ export function createVirada({root,base,zones,animated,helpers,guardians,nests})
        box(street,.07,.74,.64,(j+k)%3?0xffc276:0x5de2ed,bx-side*2.51,k+1.4,z+o);
        box(street,.64,.74,.07,(j+k)%3?0xffc276:0x5de2ed,bx+o,k+1.4,z+2.51);
      }
-     if(side>0&&j%3===0){
-       for(let k=-7;k<=7;k++)ball(street,.105,k%2?0xffdb6e:mint,k*.89,5.2+.019*k*k,z);
+     if(side>0&&j%3===0&&j<10){
+       for(let k=-7;k<=7;k++)if(Math.abs(k)>=4)ball(street,.096,k%2?0xffdb6e:mint,k*.89,5.55+.019*k*k,z);
      }
    }
  }
@@ -247,22 +265,26 @@ export function createVirada({root,base,zones,animated,helpers,guardians,nests})
  }
  for(const z of zones.slice(0,23))z.traverse(o=>{if(o.name==='TrackSurface')pave(o);});
  base.children.filter(o=>o.isMesh&&o.geometry.parameters.width===28.5&&o.geometry.parameters.depth===30).forEach(pave);
- const fixed=[];street.traverse(m=>{if(m.isMesh)fixed.push(m);});batchProps(street,fixed);
+ surfaces(base,zones);countryside(base,zones);
+ const fixed=[];street.traverse(m=>{if(m.isMesh&&m!==avenueFloor)fixed.push(m);});batchProps(street,fixed);
  const moving=new Set(animated.map(a=>a.mesh));
  for(const z of [base,...zones.slice(0,23)]){
    batchProps(z,z.children.filter(m=>m.isMesh&&!moving.has(m)&&!m.name&&!m.material.emissive?.getHex()&&m.geometry.type!=='LatheGeometry'));
  }
  return {update(game,camera,scene,reduced){
    const p=game.player,inside=game.inVirada(),t=reduced?0:game.time;
-   entrance.visible=!game.raceMode && !inside && p.z>-45 && p.z<10;
+   entrance.visible=!game.raceMode && !inside && p.z>-45 && p.z<42;
    emblem.rotation.y=Math.sin(t*1.9)*.63;emblem.position.y=1.59+.12*Math.sin(t*2.5);
-   sky(camera,scene.background,inside);
+   simple.visible=!totem.visible;fallback.visible=!crown.visible;portal.visible=totem.visible;
+   badge.rotation.y=.45*Math.sin(t*1.6);badge.position.y=1.52+.10*Math.sin(t*2);
+   paint(camera,scene.background,game.zone(),reduced);sky(camera,scene.background,inside,!paint.ready());
    floorShadow.visible=p.y<2.4&&!game.falling&&!game.jetFlight&&!game.inEgypt()&&!game.inHeaven()&&game.mode!=='train';
    floorShadow.position.set(p.x,.055,p.z);floorShadow.scale.setScalar(1-Math.min(.52,Math.max(0,p.y)*.21));
    sparks.visible=inside||(p.z>-24&&p.z<22&&!game.raceMode);
    if(sparks.visible)fireworks(p,t,reduced);
    if(!inside)return;
-   ret.visible=p.z<-1921||game.carrying!==null||camera.position.z<p.z;
+   last.scale.setScalar(camera.aspect>1.05?.92:1);
+   ret.visible=camera.position.z<VIRADA.exit.z-1.8;
    for(const [i,c] of collectibles.entries()){
      c.set.visible=!(game.starMask&(1<<i));
      c.coin.rotation.y=.57*Math.sin(2.4*t+i);

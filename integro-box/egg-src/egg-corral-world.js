@@ -1,3 +1,4 @@
+import {tileFloor} from './egg-art.js';
 import {CORRAL_DESIGNS,CORRAL_ELEVATOR,FLOOR_HEIGHT,corralFloors} from './egg-corral.js';
 import {addThemeCrown} from './egg-corral-finials.js';
 import {addOrnaments,releaseOrnaments} from './egg-base-ornaments.js';
@@ -28,7 +29,7 @@ export function createCorralWorld({pen,roof,penContent,penDecor,helpers}){
   if(key===signature)return;signature=key;clear();roof.position.y=3.2+(n-1)*FLOOR_HEIGHT;
   for(let floor=1;floor<=n;floor++){
    const y=(floor-1)*FLOOR_HEIGHT,g=group(upper);g.name='CorralFloor-'+floor;g.userData.floor=floor;levels.push(g);
-   if(floor>1){const deck=box(g,7.1,.18,7.8,d.color,0,y-.09,0);deck.name='WalkableCorralDeck';deck.userData.surfaceY=y;
+   if(floor>1){const deck=box(g,7.1,.18,7.8,d.color,0,y-.09,0);deck.name='WalkableCorralDeck';tileFloor(deck,6,4);deck.userData.surfaceY=y;
     for(const x of[-3.4,3.4])for(const z of[-3.55,3.55])box(g,.17,FLOOR_HEIGHT,.17,d.trim,x,y-FLOOR_HEIGHT/2,z);
     for(const x of[-3.45,3.45]){for(const h of[.45,.85]){if(x>0){for(const z of[-2.5,2.5])box(g,.1,.1,2.4,d.rail,x,y+h,z);}else box(g,.1,.1,7.5,d.rail,x,y+h,0);}for(const z of[-2.5,2.5])box(g,.1,.9,.1,d.trim,x,y+.45,z);}
     for(const z of[-3.78,3.78]){for(const h of[.45,.85])box(g,6.9,.1,.1,d.rail,0,y+h,z);for(const x of[-3.4,0,3.4])box(g,.1,.9,.1,d.trim,x,y+.45,z);}

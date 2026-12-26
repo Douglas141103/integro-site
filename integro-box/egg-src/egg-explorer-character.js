@@ -1,3 +1,4 @@
+import {packBadge} from './egg-art.js';
 import * as THREE from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {RunnerCharacter} from '../rush-src/character.js';
@@ -5,7 +6,7 @@ import {smooth} from '../rush-src/motion.js';
 import {profileGeometry} from '../rush-src/art.js';
 
 const INK=0x202946, SOLE=0xffe9b5, TEAL=0x20a9aa, GOLD=0xf7a433;
-const HAIR=0x392620, SKIN=0xedab78, IRIS=0x69442b, CAP=0x7847b7;
+const HAIR=0x392620, SKIN=0xedab78, IRIS=0x69442b, CAP=0x5534ad;
 const sides=[['L',-1],['R',1]];
 const tint=(color,brightness)=>new THREE.Color(color).multiplyScalar(brightness).getHex();
 
@@ -57,13 +58,14 @@ function addCap(art,head){
   seam(art,cap,'cap-band'+sign,[[sign*.365,.050,0],[sign*.31,.050,-.172],[sign*.19,.050,-.282],[0,.050,-.331]],0xf3dca9,.0045);
  }
  art.mesh(cap,'ball',0x683f9d,0,.389,0,.029,.014,.029);
- art.mesh(cap,'round',0x673c9c,0,.028,.328,.197,.036,.025);
+ art.mesh(cap,'round',0xf6b745,0,.028,.328,.197,.036,.025);
 }
 
 function addPack(art,bone){
  const pack=new THREE.Group();
  pack.position.set(0,-.09,.25);bone.add(pack);
  const part=(kind,c,x,y,z,sx,sy,sz)=>art.mesh(pack,kind,c,x,y,z,sx,sy,sz,'cloth');
+ packBadge(pack);
  const bag=part('round',GOLD,0,0,.057,.53,.54,.25);
  const pocket=part('round',0xffae34,0,-.084,.193,.424,.246,.117);
  // Softer corners than the small hardware pieces, but still flat canvas panels.

@@ -570,3 +570,49 @@ body:has(#eggApp:not([hidden]) #eggSheet:not([hidden]) #eggRankingContent) :is(#
  #eggApp #eggStage .egg-toast{bottom:10px;max-width:46%}
  #eggApp #eggStage .egg-chase{top:7px;max-width:42%}
 }
+
+/* Pegue o Ovo • acabamento do painel e instrumentos */
+#eggApp #eggStage .egg-navigation{width:fit-content;isolation:isolate;position:relative}
+#eggApp #eggStage .egg-navigation:before,#eggApp #eggStage .egg-money:before,#eggApp #eggStage .egg-run-metrics:before{
+ content:"";position:absolute;inset:-3px -7px;z-index:-1;border-radius:15px;background:linear-gradient(150deg,#13345de6,#081939d9);box-shadow:0 2px 6px #06133142,inset 0 0 0 1px #adeafa77;pointer-events:none}
+#eggApp #eggStage .egg-navigation{margin:4px 0 0 5px}
+#eggApp #eggStage .egg-navigation:before{inset:-5px -9px}
+#eggApp #eggStage .egg-money,#eggApp #eggStage .egg-run-metrics{isolation:isolate}
+#eggApp #eggStage .egg-run-metrics{position:relative;width:max-content;margin-left:5px}
+#eggApp #eggStage .egg-money:before{inset:-2px -5px;border-radius:12px}
+#eggApp #eggStage .egg-money>svg{color:transparent;background:url(./assets/egg-art27/menu.webp) 100% 50%/400% 300% no-repeat;border-radius:25%}
+#eggApp #eggStage .egg-money>svg>*{opacity:0}
+#eggApp #eggStage .egg-icon-button,#eggApp #eggStage .egg-quick-toggle{
+ background:linear-gradient(#1c5676,#103357 75%);border:1px solid #a6ebf1;box-shadow:inset 0 2px 1px #ffffff35,0 3px 0 #06233caa}
+#eggApp #eggStage #eggSettings{background:url(./assets/egg-art27/menu.webp) 33.333% 100%/400% 300% no-repeat,radial-gradient(circle,#20446d,#07172d);background-origin:content-box,border-box;background-clip:content-box,border-box;padding:6px}
+#eggApp #eggStage #eggSettings>svg{opacity:0}
+#eggApp #eggStage .egg-round,#eggApp #eggStage .egg-interact{background:linear-gradient(#e3fff8,#7cecdf 62%,#57d7cc);border:2px solid #d4ffff;box-shadow:inset 0 -3px #126d9140,0 3px 0 #07486a,0 6px 8px #0b214842;font-weight:900}
+#eggApp #eggStage .egg-round.sprint,#eggApp #eggStage .egg-join-virada{background:linear-gradient(#fff4af,#ffca4c 56%,#ffab26);border-color:#fff3b4;box-shadow:inset 0 -3px #d98c3a77,0 3px 0 #884427,0 6px 8px #0b214842;color:#472611}
+#eggApp #eggStage .egg-joystick{background:radial-gradient(circle,#103d6388 48%,#04193499 50%,#164970bb 68%,#9efcfa99);border-color:#e5fefe}
+#eggApp #eggStage .egg-stick{background:radial-gradient(circle at 40% 25%,white 5%,#b6fffa 40%,#40bbbf 85%);box-shadow:0 3px 0 #0c6678,0 6px 8px #081f4399}
+#eggApp #eggStage #eggEnergyMeter{background:#102042bd;box-shadow:0 0 0 2px #1020428a}
+#eggApp #eggStage #eggEnergyMeter:not(.low) #eggEnergyFill{background:linear-gradient(#eaffc8,#61f9a8)}
+#eggApp #eggStage .egg-sheet{background:#05173099}
+#eggApp #eggStage .egg-sheet-card{background:linear-gradient(#edf9fa,#fff8e9);border-color:#eab968;box-shadow:0 5px 0 #925734,0 15px 46px #00173460,inset 0 0 0 2px white;color:#17355b}
+#eggApp #eggStage .egg-sheet-head{background:#edf9fa;border-color:#bad9e0}
+#eggApp #eggStage #eggSheetTitle{color:#082d50;letter-spacing:-.6px}
+#eggApp #eggStage #eggSheetTag{color:#11665f}
+#eggApp #eggStage #eggCloseSheet{background:#10395a;color:white;border:1px solid #fff;box-shadow:0 2px 0 #1d617e}
+#eggApp #eggStage .egg-menu-grid button,#eggApp #eggStage .egg-upgrade,#eggApp #eggStage .egg-pet-card{background:linear-gradient(160deg,#fff,#f5fbff);border:1px solid #b4d4e3;box-shadow:0 3px 0 #c1dbe3;color:#14375a}
+#eggApp #eggStage .egg-menu-grid button:hover{border-color:#e9b348;background:#fff4d8}
+#eggApp #eggStage .egg-menu-grid small{color:#395869}
+#eggApp .egg-art-icon{display:block;width:42px;height:42px;flex:none;background:url(./assets/egg-art27/menu.webp) no-repeat;background-size:400% 300%;filter:drop-shadow(0 2px 1px #27476930)}
+#eggApp #eggStage .egg-track-card{border-top:4px solid var(--track-color)}
+#eggApp #eggStage .egg-pet-card img[src*="egg-art27"]{object-fit:cover;width:min(82px,100%);height:auto;aspect-ratio:1;border-radius:20%;margin:5px auto;box-shadow:0 2px 5px #0f224530}
+#eggApp #eggStage .egg-pet-card img[src*="/shell"]{object-fit:contain;box-shadow:none}
+#eggApp #eggStage .egg-festival-help{background:linear-gradient(120deg,#091934,#153764 65%,#03656d);border:1px solid #e6ba61}
+#eggApp #eggStage .egg-primary:not(:disabled){background:linear-gradient(#168677,#00615e);color:#fff;box-shadow:0 2px #013a47}
+@media(max-height:480px){#eggApp .egg-art-icon{width:32px;height:32px}}
+
+#eggApp #eggStage .egg-money span{line-height:1.1;display:grid;gap:1px}
+#eggApp #eggStage.egg-compact-hud .egg-money{min-height:24px;align-items:center;padding-top:0}
+#eggApp .egg-art-duo{display:flex;justify-content:center;align-items:center;width:54px;height:42px}
+#eggApp .egg-art-duo:before,#eggApp .egg-art-duo:after{content:"";width:31px;height:31px;border-radius:50%;border:2px solid white;flex:none;box-shadow:0 1px 4px #0b27494d;background:center/cover url(./assets/egg-art27/pet0.webp)}
+#eggApp .egg-art-duo:after{background-image:url(./assets/egg-art27/pet6.webp);margin-left:-12px;margin-top:7px}
+#eggApp #eggStage .egg-nest-grid .egg-pet-card{border-top:4px solid var(--rarity,#e6bb69)}
+@media(max-height:480px){#eggApp .egg-art-duo{height:32px}}
