@@ -1,9 +1,9 @@
 import { loadArt } from './art.mjs?v=3';
 import { decorate, locations } from './worlds.mjs?v=3';
 import { phaseOf, travel, untilQuake } from './cycle.mjs?v=2';
-import { layouts } from './layouts.mjs?v=2';
 import {
   campaign,
+  campaignGoals,
   daily,
   dateCode,
   sprint,
@@ -18,8 +18,8 @@ import {
   compass,
   chase,
   arrows,
-} from './core.mjs?v=2';
-import { scene, atlas, bot, skins } from './scene.mjs?v=3';
+} from './core.mjs?v=4';
+import { scene, atlas, bot, skins } from './scene.mjs?v=4';
 import { icon, music } from './design.mjs?v=3';
 
 let storage,
@@ -96,12 +96,12 @@ const labels = {
   hint: tr('Dica', 'Hint', 'Tipp'),
   wait: tr('Esperar', 'Wait', 'Warten'),
   record: tr('Recorde', 'Best', 'Rekord'),
-  goal: tr('Meta', 'Goal', 'Ziel'),
+  goal: tr('Meta 3★', 'Goal 3★', 'Ziel 3★'),
   pause: tr('Pausar', 'Pause', 'Pause'),
   gems: tr('Cristais', 'Crystals', 'Kristalle'),
 };
 const number = (x) => String(x).padStart(2, '0');
-const rating = (i) => (stats.best[i - 1] ? stars(stats.best[i - 1], layouts[i - 1][0]) : 0);
+const rating = (i) => (stats.best[i - 1] ? stars(stats.best[i - 1], campaignGoals[i - 1]) : 0);
 let earned = 0,
   levelNo = 1;
 function totals() {
@@ -329,9 +329,9 @@ function book(tab) {
           'star',
           tr('Estrelas', 'Stars', 'Sterne'),
           tr(
-            'Alcance a meta de passos para ganhar três estrelas. Com 180, você libera o robô Prisma.',
-            'Match the move goal for three stars. All 180 unlock Prisma.',
-            'Das Zugziel bringt drei Sterne. Alle 180 schalten Prisma frei.',
+            'Termine dentro da meta para ganhar três estrelas. Com 180, você libera o robô Prisma.',
+            'Finish within the move goal for three stars. All 180 unlock Prisma.',
+            'Bleibe für drei Sterne im Zuglimit. Alle 180 schalten Prisma frei.',
           ),
         ],
         [
@@ -447,7 +447,7 @@ function info() {
     `<div class="guide">
  <p>${tr('Deslize ou toque nas setas para rolar. Segure para continuar e mova o dedo para mudar de direção. No teclado, use as setas ou WASD. Setas vermelhas indicam perigo. Cada movimento vale um passo. Ao cruzar uma borda, o cubo gira com você.', 'Swipe, use the arrows or WASD. Hold to keep rolling. Red arrows mean danger. Each move takes one step. Cross an edge to turn the cube.', 'Wische oder nutze die Pfeile oder WASD. Halte gedrückt zum Rollen. Rote Pfeile warnen vor Gefahr. Jeder Zug kostet einen Schritt. An den Kanten dreht sich der Würfel.')}</p>
  <p>${tr('Pegue todos os cristais e entre no portal roxo. A seta amarela aponta para um objetivo em outra face. Abra o mapa para planejar o caminho.', 'Collect all crystals and reach the purple portal. A yellow arrow guides you to another face. Open the map to plan your route.', 'Sammle alle Kristalle und erreiche das lila Portal. Der gelbe Pfeil führt dich zu einer anderen Seite. Plane mit der Karte.')}</p>
- <p>${tr('A meta é o menor número de passos. Ganhe três estrelas ao igualá-la, duas se gastar até 50% a mais ou uma ao concluir. Use as dicas e desfaça passos à vontade.', 'Match the optimal route for three stars. Up to 50% extra earns two. Any finish earns one. Hints and undo are free.', 'Der kürzeste Weg bringt drei Sterne. Bis zu 50 % mehr Züge bringen zwei. Jedes Ziel bringt einen. Tipps und Rückgängig sind kostenlos.')}</p>
+ <p>${tr('Termine com o número de passos da meta ou menos para ganhar três estrelas. Veja na pausa até onde pode ir para ganhar duas. Concluir a fase sempre vale pelo menos uma estrela e libera a próxima. Dicas e desfazer são grátis.', 'Finish at or below the target for three stars. Pause to see the two-star limit. Any finish earns at least one star and unlocks the next level. Hints and undo are free.', 'Erreiche das Ziel in höchstens so vielen Zügen wie angegeben für drei Sterne. Das Limit für zwei Sterne steht im Pausenmenü. Jeder Abschluss bringt mindestens einen Stern und schaltet das nächste Level frei. Tipps und Rückgängig sind kostenlos.')}</p>
  <p>${tr('Em Pulso, pegue o máximo de cristais em 60 segundos. Cada cinco cristais rendem mais quatro segundos. O relógio começa no primeiro movimento.', 'In Pulse, collect as many crystals as possible in 60 seconds. Every five add four seconds. The timer starts on your first move.', 'Sammle im Puls-Modus in 60 Sekunden Kristalle. Je fünf bringen vier Sekunden extra. Die Uhr startet beim ersten Zug.')}</p>
  ${hazards()}${legend(5)}
  </div>${btn('close', 'check', tr('Entendi', 'Got it', 'Verstanden'), 'big')}`,
@@ -491,7 +491,10 @@ function legend(tier) {
 }
 function starsUI(n) {
   return (
-    '<span class="rating">' +
+    '<span class="rating" role="img" aria-label="' +
+    n +
+    tr(' de 3 estrelas', ' of 3 stars', ' von 3 Sternen') +
+    '">' +
     [1, 2, 3].map((i) => '<i class="' + (i <= n ? 'lit' : '') + '">' + icon('star') + '</i>').join('') +
     '</span>'
   );
@@ -746,11 +749,55 @@ function map() {
   );
   atlas($('#atlas'), l, s, stats.skin);
 }
+function targetPanel(level, steps) {
+  const { three, two } = level.goals;
+  const row = (n, limit) =>
+    '<div><b>' +
+    '★'.repeat(n) +
+    '</b><span>' +
+    tr('Até ' + limit + ' passos', 'Up to ' + limit + ' moves', 'Bis zu ' + limit + ' Züge') +
+    '</span></div>';
+  let detail;
+  if (steps === undefined)
+    detail = tr(
+      'Uma estrela ao concluir a fase.',
+      'One star for finishing.',
+      'Ein Stern für den Abschluss.',
+    );
+  else if (steps === level.par) detail = tr('Rota perfeita!', 'Perfect route!', 'Perfekter Weg!');
+  else if (steps <= three)
+    detail = tr(
+      'Tente a rota perfeita em ' + level.par + ' passos.',
+      'Try the perfect route in ' + level.par + ' moves.',
+      'Schaffe den perfekten Weg in ' + level.par + ' Zügen.',
+    );
+  else {
+    const shortBy = steps - (steps > two ? two : three),
+      reward = steps > two ? '★★' : '★★★';
+    detail =
+      tr(
+        shortBy + (shortBy === 1 ? ' passo' : ' passos') + ' a menos para ',
+        'Save ' + shortBy + (shortBy === 1 ? ' move' : ' moves') + ' for ',
+        shortBy + (shortBy === 1 ? ' Zug' : ' Züge') + ' weniger für ',
+      ) + reward;
+  }
+  return (
+    '<section class="targets">' +
+    row(3, three) +
+    row(2, two) +
+    '<p class="' +
+    (steps === level.par ? 'perfect' : '') +
+    '">' +
+    detail +
+    '</p></section>'
+  );
+}
 function pause() {
   if (mode === 'home' || finished || dialog.open) return;
   openPanel(
     tr('Pausa', 'Paused', 'Pause'),
-    btn('close', 'play', labels.resume, 'big') +
+    (mode === 'race' ? '' : targetPanel(l)) +
+      btn('close', 'play', labels.resume, 'big') +
       btn('retry', 'retry', labels.retry) +
       btn('home', 'home', labels.menu) +
       '<div class="row">' +
@@ -769,7 +816,9 @@ function hud() {
     gems = collected(s);
   text('#gems', race ? count : gems + ' / ' + l.gems.length);
   text('#steps', race ? Math.floor(left / 60) + ':' + number(left % 60) : s.steps);
-  $('#steps').parentElement.classList.toggle('warn', race ? left <= 10 : s.steps > l.par);
+  $('#steps')
+    .closest('#score > div')
+    .classList.toggle('warn', race ? left <= 10 : s.steps > l.goals.three);
   if (!race) {
     const button = act('undo');
     if (button.disabled !== !stack.length) button.disabled = !stack.length;
@@ -851,7 +900,7 @@ function scoreBar() {
       race ? 'bolt' : 'star',
       'goal',
       race ? labels.record : labels.goal,
-      race ? stats.record : l.par,
+      race ? stats.record : l.goals.three,
     );
 }
 function start(type, n) {
@@ -1007,16 +1056,13 @@ function finish() {
       ' · ' +
       stats.record +
       '</p>'
-    : starsUI(stars(s.steps, l.par)) +
+    : starsUI(stars(s.steps, l.goals)) +
       '<p>' +
       labels.steps +
       ' · ' +
       s.steps +
-      ' &nbsp; ' +
-      labels.goal +
-      ' · ' +
-      l.par +
-      '</p>';
+      '</p>' +
+      targetPanel(l, s.steps);
   const improvement =
     !race && prior && s.steps < prior
       ? '<p class="unlock">' +

@@ -1,8 +1,8 @@
 import { paint, hasArt } from './art.mjs?v=3';
 import { rollPose, roller } from './roll.mjs?v=3';
-import { floorFX, overhead, marker } from './effects.mjs?v=3';
+import { floorFX, overhead, marker } from './effects.mjs?v=4';
 import { fill, grad, poly, halo, circle, spark } from './brush.mjs?v=2';
-import { faces, mul, add, dot, tile, oriented } from './core.mjs?v=2';
+import { faces, mul, add, dot, tile, oriented } from './core.mjs?v=4';
 
 const TAU = 2 * Math.PI,
   mix = (a, b, t) => a + (b - a) * t,

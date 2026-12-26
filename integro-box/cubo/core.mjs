@@ -240,11 +240,45 @@ export function generate(index, seed) {
   features.spike = take(Math.floor(cells.length * (0.07 + tier * 0.005)));
   return board(n, start, exit, gems, features, tier);
 }
+// Extra steps for three stars. Each row is a ten-level chapter.
+// Tuned against safe detours, wait turns and alternate crystal orders.
+// Keep these out of the shortest-path solver so hints still find the best route.
+const allowance = [
+  [2, 2, 2, 2, 2, 3, 3, 3, 3, 4],
+  [4, 2, 3, 3, 3, 4, 6, 5, 4, 4],
+  [5, 3, 3, 4, 4, 4, 4, 5, 4, 5],
+  [5, 4, 4, 5, 5, 5, 5, 5, 7, 5],
+  [5, 5, 5, 5, 10, 5, 5, 6, 5, 6],
+  [7, 6, 5, 6, 6, 6, 6, 7, 6, 7],
+].flat();
+
+// A few boards have very long but natural detours when the player follows
+// the nearest pickup. Give those routes a chance to earn a second star.
+const longDetours = { 11: 9, 17: 14, 21: 12, 34: 14, 39: 20, 45: 24, 51: 19, 55: 19, 57: 21, 58: 19 };
+function goals(minimum, extra, detour = 0) {
+  const three = minimum + extra;
+  const two = Math.max(
+    Math.floor(minimum * 1.5),
+    three + Math.max(2, Math.round(minimum * 0.3)),
+    minimum + detour,
+  );
+  return Object.freeze({ three, two });
+}
+export const campaignGoals = Object.freeze(
+  layouts.map(([minimum], i) => goals(minimum, allowance[i], longDetours[i + 1])),
+);
+function dailyGoals(minimum) {
+  return goals(minimum, Math.max(2, Math.round(minimum * 0.2)));
+}
+export function stars(steps, limits) {
+  return steps <= limits.three ? 3 : steps <= limits.two ? 2 : 1;
+}
 export function campaign(index) {
   const l = generate(index, SEEDS[index - 1]);
   l.number = index;
   const [par, ...data] = layouts[index - 1];
   l.par = par;
+  l.goals = campaignGoals[index - 1];
   install(l, data);
   return l;
 }
@@ -298,17 +332,18 @@ export function daily(day) {
     const route = solve(l);
     if (route?.length && recoverable(l)) {
       l.par = route.length;
+      l.goals = dailyGoals(l.par);
       l.day = day;
       delete l.number;
       return l;
     }
   }
   const l = campaign(24);
+  l.goals = dailyGoals(l.par);
   delete l.number;
   l.day = day;
   return l;
 }
-export const stars = (steps, par) => (steps <= par ? 3 : steps <= Math.floor(par * 1.5) ? 2 : 1);
 export function sprint() {
   const l = board(
     4,

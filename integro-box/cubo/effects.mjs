@@ -1,7 +1,7 @@
 import { paint, hasArt } from './art.mjs?v=3';
 import { TAU, fill, circle, halo, grad, poly, spark } from './brush.mjs?v=2';
 import { patrolCell, phaseOf, untilQuake } from './cycle.mjs?v=2';
-import { faces, mul, add } from './core.mjs?v=2';
+import { faces, mul, add } from './core.mjs?v=4';
 const mix = (a, b, f) => a + (b - a) * f;
 const blend = (a, b, f) => a.map((x, i) => mix(x, b[i], f));
 function line(c, x1, y1, x2, y2, color, width) {

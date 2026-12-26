@@ -13,6 +13,7 @@ import {
   solve,
   recoverable,
   campaign,
+  campaignGoals,
   daily,
   dateCode,
   sprint,
@@ -65,10 +66,17 @@ function replay(l) {
   assert(won(l, s));
   assert.equal(collected(s), l.gems.length);
   assert.equal(s.steps, l.par);
-  assert.equal(stars(s.steps, l.par), 3);
+  assert.equal(stars(s.steps, l.goals), 3);
+  const { three, two } = l.goals;
+  assert(three >= l.par + 2 && three <= l.par + Math.max(2, Math.ceil(l.par * 0.35)));
+  assert(two >= three + 2 && two >= Math.floor(l.par * 1.5));
+  assert.equal(stars(three, l.goals), 3);
+  assert.equal(stars(three + 1, l.goals), 2);
+  assert.equal(stars(two, l.goals), 2);
+  assert.equal(stars(two + 1, l.goals), 1);
   return seen;
 }
-test('All sixty puzzles are solvable at the advertised goal and detours cannot trap the player', () => {
+test('All sixty puzzles retain their optimal route with reachable three- and two-star targets', () => {
   assert.equal(LEVELS, 60);
   const layouts = new Set();
   for (let i = 1; i <= LEVELS; i++) {
@@ -84,8 +92,35 @@ test('All sixty puzzles are solvable at the advertised goal and detours cannot t
     if (i > 50) assert(used.has('warp') || used.has('jump'));
   }
   assert.equal(layouts.size, LEVELS);
-  assert.equal(stars(6, 4), 2);
-  assert.equal(stars(7, 4), 1);
+  assert.equal(campaignGoals.length, LEVELS);
+  assert.deepEqual(campaignGoals[0], { three: 6, two: 8 });
+  assert.deepEqual(campaignGoals[44], { three: 41, two: 55 });
+  assert.deepEqual(campaignGoals[59], { three: 45, two: 57 });
+});
+test('A detour can still earn three stars and saved results never lose stars', () => {
+  for (let i = 1; i <= LEVELS; i++) {
+    const l = campaign(i);
+    assert.equal(l.goals, campaignGoals[i - 1]);
+    for (let score = 1; score <= l.goals.two + 5; score++) {
+      const old = score <= l.par ? 3 : score <= Math.floor(l.par * 1.5) ? 2 : 1;
+      assert(stars(score, campaignGoals[i - 1]) >= old);
+    }
+  }
+  const l = campaign(1);
+  for (const [extra, expected] of [
+    [0, 3],
+    [1, 3],
+    [2, 2],
+    [3, 1],
+  ]) {
+    let s = spawn(l);
+    for (let k = 0; k < extra; k++) for (const d of [3, 1]) s = move(l, s, d).state;
+    for (const d of solve(l, s)) s = move(l, s, d).state;
+    assert(won(l, s));
+    assert.equal(s.steps, l.par + 2 * extra);
+    assert.equal(stars(s.steps, l.goals), expected);
+  }
+  assert.equal(sprint().goals, undefined);
 });
 test('Spikes cost two moves, walls keep the turn and gems count only once', () => {
   const l = campaign(3);
