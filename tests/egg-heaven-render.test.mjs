@@ -2,7 +2,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import {createRequire} from 'node:module';import vm from 'node:vm';import {JSDOM} from 'jsdom';
 import {buildSync} from '../integro-box/egg-src/node_modules/esbuild/lib/main.js';
 const require=createRequire(new URL('../integro-box/egg-src/entry.js',import.meta.url)),T=require('three');
-test('portal HUD, inverted player and guardian, ceiling jumps, screen-relative controls, remote peers and egg exit integrate in the mounted game',()=>{
+test('retired heaven portal is absent in the scene, help and routes; the event replaces it',()=>{
  const dom=new JSDOM(readFileSync(new URL('../integro-box/jogar.html',import.meta.url),'utf8'),{url:'https://example.test/integro-box/jogar.html',pretendToBeVisual:true}),w=dom.window;
  w.HTMLCanvasElement.prototype.getContext=()=>new Proxy({},{get:(o,k)=>o[k]||(()=>{})});w.HTMLCanvasElement.prototype.toDataURL=()=> 'data:image/png;base64,AA';w.scrollTo=()=>{};
  let frame,clock=0,adapter,renderCamera;
@@ -16,19 +16,26 @@ test('portal HUD, inverted player and guardian, ceiling jumps, screen-relative c
  const key=(k,up=false)=>w.document.getElementById('eggCanvas').dispatchEvent(new w.KeyboardEvent(up?'keyup':'keydown',{key:k,bubbles:true,cancelable:true})),tick=(n=1)=>{for(let i=0;i<n;i++){clock+=1000/60;frame(clock);}},state=()=>w.IntegroOvo.getState();
  try{
   api.show();tick();state();game.save.training=100;Object.assign(game.player,{x:0,y:0,z:-1098,vy:0});tick(10);
-  const button=w.document.getElementById('eggInteract');assert.match(button.textContent,/Entrar na Porta do Céu/);button.click();tick(50);assert.equal(state().heaven,true);
-  const scene=adapter.scene(),frameNode=scene.getObjectByName('ExplorerGravityFrame'),track=scene.getObjectByName('HeavenInvertedTrack');assert.equal(frameNode.rotation.z,Math.PI);assert.equal(track.rotation.z,Math.PI);
-  const floor=scene.getObjectByName('HeavenCeilingSurface');assert.equal(floor.geometry.parameters.depth,288);assert.equal(floor.geometry.parameters.width,28.5);
-  const bounds=new T.Box3().setFromObject(floor);assert(Math.abs(bounds.min.y-12)<1e-5);assert(renderCamera.position.y<10,'camera remains below the ceiling');
-  const actor=frameNode.children.find(n=>n.userData.actor)?.userData.actor;assert(actor);const head=actor.model.bones.head.getWorldPosition(new T.Vector3()),foot=actor.model.bones.footL.getWorldPosition(new T.Vector3());assert(head.y<foot.y,'head is physically below feet');
-  const guardian=track.children.find(n=>n.userData.creatureRig); // The full guardian geometry remains below its ceiling too.
-  const rig=[];track.traverse(n=>{if(n.isSkinnedMesh)rig.push(n)});assert(rig.length>0);assert(new T.Box3().setFromObject(track.children.find(n=>n.name==='CelestialGuardian')||rig[0]).min.y<12);
-  const startX=state().player.x;key('d');tick(8);key('d',true);assert(state().player.x<startX,'screen right maps to negative local x under inverted gravity');
-  key(' ');tick(8);key(' ',true);assert(state().player.y>0);assert(actor.g.getWorldPosition(new T.Vector3()).y<12,'jump moves down away from ceiling');tick(70);assert.equal(state().player.y,0);
-  adapter.setPeers([{slot:2,state:{x:3,y:0,z:-1210,yaw:0,zone:'world'}}]);tick(10);const remote=scene.getObjectByName('PeerGravityFrame');assert.equal(remote.rotation.z,Math.PI);assert(remote.children[0].getWorldPosition(new T.Vector3()).y>11);
-  Object.assign(game.player,{x:0,y:0,z:-1468,vy:0});tick(10);button.click();assert.equal(state().sheet,'nest');w.document.querySelector('[data-steal="0"]').click();tick(2);assert.equal(state().carrying,23);assert(actor.carry.children.length>0);
-  Object.assign(game.player,{x:0,y:0,z:-1202,vy:0});tick(10);assert.equal(state().heaven,false);assert.equal(state().carrying,23);assert.equal(frameNode.rotation.z,0);assert.match(w.document.getElementById('eggTarget').textContent,/Curral/);assert.equal(remote.children[0].visible,false);
-  Object.assign(game.player,{x:-5,y:0,z:14,vy:0});tick(10);button.click();tick(1);assert.equal(state().carrying,null);assert.equal(state().eggs[0].world,23);assert.equal(actor.carry.children.length,0);
-  adapter.clearPeers();api.hide();
+  const button=w.document.getElementById('eggInteract');
+  assert(button.disabled);assert.equal(game.interact(),false);
+  const scene=adapter.scene();assert(!scene.getObjectByName('HeavenInvertedTrack'));assert(!scene.getObjectByName('SubsoilEntranceDoor'));
+  w.document.getElementById('eggRoute').click();
+  const body=w.document.getElementById('eggSheetBody');
+  assert.equal(body.querySelectorAll('.egg-track-card').length,25);
+  assert.doesNotMatch(body.textContent,/Porta do Céu|Porta do Subsolo/);assert.match(body.textContent,/Feliz 2027/);
+  w.document.getElementById('eggCloseSheet').click();
+  w.document.getElementById('eggSettings').click();w.document.querySelector('[data-egg-action="help"]').click();
+  assert.doesNotMatch(body.textContent,/Porta do Céu|Porta do Subsolo/);assert.match(body.textContent,/Pavão da Virada/);
+  w.document.getElementById('eggCloseSheet').click();
+  Object.assign(game.player,{x:-4,z:-5,y:0,vy:0});tick(10);
+  assert.match(button.textContent,/Feliz 2027/);button.click();tick(5);assert.equal(state().virada,true);
+  assert.equal(w.document.getElementById('eggWorldName').textContent,'Feliz 2027');
+  for(const star of [0,-2.8,1.8,3,-1.8,-3,0]){const p=game.viradaGoal();assert.equal(p.x,star);Object.assign(game.player,p);tick(2);}
+  Object.assign(game.player,game.viradaGoal());tick(10);assert.equal(state().viradaStars,7);
+  button.click();assert.equal(state().sheet,'nest');w.document.querySelector('[data-steal="0"]').click();tick(5);
+  assert.equal(state().carrying,26);assert.match(w.document.getElementById('eggTarget').textContent,/Arco de saída/);
+  key('w');tick(740);key('w',true);assert(!game.inVirada());assert.equal(game.carrying,26);
+  Object.assign(game.player,{x:-5,z:14});tick(10);button.click();assert.equal(game.save.eggs[0].world,26);
+  api.hide();
  }finally{dom.window.close();}
 });

@@ -12,7 +12,7 @@ export const heavenMethods={
   if(this.raceMode||this.mode!=='run'||this.falling||this.jetFlight||this.player.y>.2)return null;
   const p=this.player,near=q=>Math.hypot(p.x-q.x,p.z-q.z)<3;
   if(this.inHeaven()&&near(HEAVEN.exit))return{type:'heavenExit',label:this.carrying!==null?'Sair com o ovo':'Sair da fase bônus'};
-  if(!this.inHeaven()&&near(HEAVEN.gate))return this.carrying===null?{type:'heavenEnter',label:'Entrar na Porta do Céu'}:null;
+  // No public entry to this retired course.
   return null;
  },
  useHeavenDoor(){

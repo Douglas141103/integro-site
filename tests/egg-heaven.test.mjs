@@ -5,15 +5,15 @@ import {HEAVEN,inHeaven,heavenPosition,HEAVEN_OBSTACLES} from '../integro-box/eg
 const at=(g,p)=>Object.assign(g.player,{x:0,y:0,vy:0,...p});
 const walk=(g,target,done)=>{for(let i=0;i<5000&&!done();i++){const dx=target.x-g.player.x,dz=target.z-g.player.z,d=Math.hypot(dx,dz);g.update(Math.min(1/60,d/Math.max(1,g.speed())),{x:dx/d||0,z:dz/d||0});}assert(done(),'destination reached');};
 
-test('heaven is a six-track-length bonus behind an explicit grounded gate, isolated from ordinary movement and races',()=>{
- const g=new EggAdventure();assert.equal(WORLDS.length,26);assert.equal(HEAVEN.length,6*48);assert.equal(HEAVEN.start-HEAVEN.end,HEAVEN.length);
- assert.equal(g.useHeavenDoor(),false);at(g,HEAVEN.gate);assert.equal(g.interaction().type,'heavenEnter');
+test('the former heaven gate is closed; legacy coordinates remain isolated',()=>{
+ const g=new EggAdventure();assert.equal(WORLDS.length,27);assert.equal(HEAVEN.length,6*48);assert.equal(HEAVEN.start-HEAVEN.end,HEAVEN.length);
+ assert.equal(g.useHeavenDoor(),false);at(g,HEAVEN.gate);assert.equal(g.interaction().type,'walk');
  g.raceMode=true;assert.equal(g.useHeavenDoor(),false);g.raceMode=false;g.player.y=1;assert.equal(g.useHeavenDoor(),false);g.player.y=0;
- g.movePlayer(0,-100);assert(!g.inHeaven());at(g,HEAVEN.gate);assert.equal(g.interact(),'heavenEnter');assert(g.inHeaven());assert.equal(g.zone(),23);assert.equal(g.startJetFlight('flight'),false);
+ g.movePlayer(0,-100);assert(!g.inHeaven());at(g,HEAVEN.gate);assert(!g.interact());assert(!g.inHeaven());at(g,{x:0,z:HEAVEN.start-7});assert(g.inHeaven());assert.equal(g.zone(),23);assert.equal(g.startJetFlight('flight'),false);
  g.movePlayer(0,100);assert(g.inHeaven());assert.equal(g.interaction().type,'heavenExit');assert.equal(g.interact(),'heavenExit');assert(!g.inHeaven());assert.equal(g.carrying,null);
 });
 test('complete bonus run retains the exact egg through the exit, stops its guardian at the gate and deposits once in the corral',()=>{
- const g=new EggAdventure();g.save.training=250;at(g,HEAVEN.gate);g.interact();
+ const g=new EggAdventure();g.save.training=250;at(g,{x:0,z:HEAVEN.start-7});
  walk(g,NESTS[23],()=>g.interaction().type==='nest');assert.equal(g.interaction().world,23);assert(g.steal(0));const egg={...g.carriedEgg};
  walk(g,HEAVEN.exit,()=>!g.inHeaven());assert.deepEqual(g.carriedEgg,egg);assert.equal(g.carrying,23);assert.equal(g.save.eggs.length,0);
  for(let i=0;i<80;i++)g.update(.05);assert.equal(g.carrying,23);assert(inHeaven(g.guardians[23]));

@@ -8,6 +8,7 @@ import {EggExplorerSprite} from './egg-explorer-sprite.js';
 import {explorerArtVariant,alignExplorerArtEquipment,setExplorerArtEquipmentVisible,setExplorerEggTint,disposeExplorerEggTint} from './egg-explorer-equipment-art.js';
 import {sculptGeometry} from '../rush-src/art.js';
 import {LegIK,MotionSpring,gaitFoot,smooth} from '../rush-src/motion.js';
+import {VIRADA} from './egg-virada.js';
 import {ACCESSORIES} from './egg-rules.js';
 
 const clamp=T.MathUtils.clamp;
@@ -59,7 +60,7 @@ export class EggExplorer {
   const sprite=this.artwork,state=this.artworkState;
   const flying=options.flying??state.flying,carrying=options.carrying??state.carrying;
   const presentation=(flying===state.flying&&carrying===state.carrying)?state:{...state,flying,carrying};
-  const active=sprite.present(camera,explorerArtVariant(this,flying),presentation,options);
+  const active=sprite.present(camera,explorerArtVariant(this,flying),presentation,options.egg?.world===VIRADA.world?{...options,enabled:false}:options);
   // Updating the animation can set the rig visible again. Equipment and jet
   // presentation follow the chosen atlas every frame, including pauses.
   setExplorerArtEquipmentVisible(this,active);
@@ -90,6 +91,7 @@ export class EggExplorer {
 }
 
 const SPECIES={
+ peacock:{head:[1.34,-.19],hip:.42,leg:.37,foot:.058,r:.062,wing:true},
  mummy:{head:[1.4,-.04],hip:.45,leg:.39,foot:.07,r:.11,arms:true},
  chick:{head:[1,-.07],hip:.37,leg:.32,foot:.055,r:.055,wing:true},
  fox:{head:[.95,-.18],hip:.40,leg:.35,foot:.055,r:.075,quad:true},
@@ -141,7 +143,7 @@ export class EggCreatureRig {
    g.updateMatrixWorld(true);target.attach(part);
    if(target===chest)part.traverse(mesh=>{if(mesh.isMesh)torso.push(mesh);});
   }
-  const legColor=['panda','penguin'].includes(kind)?0x274e4b:['chick','griffin','phoenix','clockOwl'].includes(kind)?0xeab25e:color;
+  const legColor=['panda','penguin'].includes(kind)?0x274e4b:['peacock','chick','griffin','phoenix','clockOwl'].includes(kind)?0xeab25e:color;
   for(const sign of[-1,1])for(let row=0;row<(config.legPairs||(config.quad?2:1));row++){const rear=row>0;
    const name=(sign<0?'L':'R')+(config.legPairs?String(row):rear?'Back':'Front'),z=config.legPairs?-.3+row*.22:config.quad?(rear?.31:-.25):0,x=sign*(config.low?.34:.21),l1=config.leg*.52,l2=config.leg*.48;
    const thigh=bone('thigh'+name,hips,x,config.hip,z),knee=bone('knee'+name,thigh,0,-l1,0),foot=bone('foot'+name,knee,0,-l2,0);

@@ -72,7 +72,7 @@ export function createCorralWorld({pen,roof,penContent,penDecor,helpers}){
   for(const g of levels)g.visible=!inside||g.userData.floor<=active;
   if(cabin)cabin.position.y=game.elevatorRide?p.y:Math.max(0,Math.min(corralFloors(game.corralSave())-1,Math.round(p.y/FLOOR_HEIGHT)))*FLOOR_HEIGHT;
   for(const container of [penContent,penDecor])for(const child of container.children)child.visible=!inside||child.position.y<active*FLOOR_HEIGHT;
-  roof.visible=!inside||active>=corralFloors(game.corralSave());
+  roof.visible=!inside;
   if(crown)crown.visible=roof.visible;
  }
  return{sync,animate,upper,levels,get cabin(){return cabin;}};

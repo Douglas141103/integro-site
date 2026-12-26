@@ -8,7 +8,7 @@ const at=(g,p)=>Object.assign(g.player,{x:0,y:0,vy:0,...p});
 function walk(g,target,done=()=>Math.hypot(g.player.x-target.x,g.player.z-target.z)<.05){for(let i=0;i<10000&&!done();i++){const x=target.x-g.player.x,z=target.z-g.player.z,d=Math.hypot(x,z);g.update(Math.min(1/60,d/g.speed()),{x:x/d||0,z:z/d||0});}assert(done(),'destination reached');}
 test('Magma guardian protects three collectible eggs; a complete walk escapes and delivers the same egg once',()=>{
  const g=new EggAdventure();g.save.training=600;assert.equal(WORLDS[24].creature,'Guardião de Magma');assert.deepEqual(NESTS[24],SUBSOIL.nest);assert.equal(g.nestEggs[24].length,3);
- at(g,SUBSOIL.gate);g.interact();
+ at(g,SUBSOIL.entry);
  for(const h of SUBSOIL_LAVA.filter(h=>h.lake)){const x=-Math.sign(h.x)*7;walk(g,{x,z:h.z+9});walk(g,{x,z:h.z-9});assert(g.inSubsoil());}
  walk(g,SUBSOIL.nest);assert.equal(g.interaction().type,'nest');assert.equal(g.interaction().world,24);assert(g.steal(1));const egg={...g.carriedEgg};assert.equal(g.guardians[24].state,'sinking');advance(g,1.5);walk(g,{x:-7,z:-1823});walk(g,{x:-7,z:-1802});finishCountdown(g);const exit={...g.subsoilEscape.door};walk(g,{x:7,z:-1802});walk(g,{x:7,z:exit.z});
  walk(g,exit,()=>!g.inSubsoil());assert.equal(g.carrying,24);assert.deepEqual(g.carriedEgg,egg);assert(g.emerging);while(g.emerging)g.update(.05);

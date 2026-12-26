@@ -34,7 +34,8 @@ test('portal guardians use their own directional frames, gravity and gait, then 
  for(const [level,entry] of [[HEAVEN,'heavenEnter'],[SUBSOIL,'subsoilEnter'],[EGYPT,'egyptEnter']]){
   const game = new EggAdventure();
   Object.assign(game.player,level.gate);
-  assert.equal(game.interact(),entry);
+  if(level===EGYPT)assert.equal(game.interact(),entry);
+  else assert(!game.interact(),'no access through retired doors');
   const guardian = world.guardians[level.world], model = game.guardians[level.world];
   world.zoneGroups[level.world].visible=true;
   Object.assign(game.player,level.nest);
@@ -57,8 +58,8 @@ test('portal guardians use their own directional frames, gravity and gait, then 
   const {billboard,mesh} = guardian.artwork;
   const feet = ()=>billboard.getWorldPosition(new THREE.Vector3()).y;
   if(level===HEAVEN){
-   near(feet(),HEAVEN.ceiling);
-   assert(new THREE.Vector3(0,1,0).transformDirection(billboard.matrixWorld).y<-.7);
+   near(feet(),0);
+   assert(new THREE.Vector3(0,1,0).transformDirection(billboard.matrixWorld).y>.7);
   } else if(level===EGYPT){
    near(feet(),EGYPT.nest.y);
   }
@@ -143,7 +144,8 @@ test('the mounted game lazily binds the shipped atlas for each entered door',t=>
  assert.equal(loads.size,0);
  for(const [level,id,node] of [[HEAVEN,'sky','CelestialGuardian'],[SUBSOIL,'magma','MagmaGuardian'],[EGYPT,'mummy','MummyGuardian']]){
   Object.assign(game.player,level.gate,{y:0,vy:0});tick(10);
-  assert.equal(game.interaction().type,id==='sky'?'heavenEnter':id==='magma'?'subsoilEnter':'egyptEnter');
+  if(id!=='mummy'){assert.equal(game.interaction().type,'walk');assert.equal(loads.size,0);continue;}
+  assert.equal(game.interaction().type,'egyptEnter');
   w.document.querySelector('#eggInteract').click();tick(10);
   const url='/integro-box/assets/egg-guardians-v2/'+id+'.webp';
   const texture=loads.get(url),file=readFileSync(new URL(url.slice(1),repo));
@@ -156,5 +158,5 @@ test('the mounted game lazily binds the shipped atlas for each entered door',t=>
   assert(texture && mesh?.parent.visible,id+' artwork appears on portal entry');
   assert.equal(mesh.material.map,texture);
  }
- assert.equal(loads.size,3);mounted.hide();
+ assert.equal(loads.size,1);mounted.hide();
 });

@@ -28,7 +28,7 @@ test('open fissures catch even a fast runner, lose the carried egg and return to
  assert(g.falling>0);assert.equal(g.carrying,null);assert.equal(g.carriedEgg,null);assert.equal(g.droppedEgg,null);
  assert(Number.isFinite(g.nestEggs[21][0].availableAt));assert.equal(g.save.caught,1);
  assert.equal(g.jump(),false);for(let i=0;i<14;i++)g.update(.05);
- assert.deepEqual(g.player,{x:0,z:15,y:0,vy:0});assert(g.inBase());
+ assert.deepEqual(g.player,{x:0,z:8,y:0,vy:0});assert(g.inBase());
 });
 test('jumping clears a fissure; base, flight and races remain safe',()=>{
  for(const mode of ['jump','flight','race','base']){

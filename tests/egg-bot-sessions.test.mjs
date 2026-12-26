@@ -12,7 +12,7 @@ test('offline sessions freeze progress; a later login keeps earned save and rest
  assert.deepEqual(botSnapshot(offline),saved);
  const login=prepareBotSession(saved,71,{online:true,number:5,seconds:0},()=>2000000);
  assert.equal(login.game.save.coins,120);assert.equal(login.game.save.training,12);
- assert.equal(login.game.player.z,15);assert.equal(login.game.time,0);assert.equal(login.session,5);
+ assert.equal(login.game.player.z,8);assert.equal(login.game.time,0);assert.equal(login.session,5);
  advanceBot(login,10);const checkpoint=structuredClone(botSnapshot(login));
  const same=prepareBotSession(checkpoint,71,{online:true,number:5,seconds:15},()=>2015000);
  assert.equal(same.game.time,login.game.time);assert.deepEqual(same.game.player,login.game.player);

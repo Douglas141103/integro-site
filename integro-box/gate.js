@@ -33,6 +33,14 @@ try{
  if(cubeLink){for(const key of [sharkKey,lumeKey,crossKey,guessKey,engoleKey])sessionStorage.removeItem(key);sessionStorage.setItem(cubeKey,String(Date.now()))}
  else if(sharkLink||lumeLink||crossLink||guessLink||engoleLink)sessionStorage.removeItem(cubeKey);
 }catch{}
+const eggLink=new URLSearchParams(location.search).get('jogo')==='pegue-o-ovo';
+const eggKey='box-egg-request';
+try {
+ if(eggLink){
+  for(const key of [sharkKey,lumeKey,crossKey,guessKey,engoleKey,cubeKey])sessionStorage.removeItem(key);
+  sessionStorage.setItem(eggKey,String(Date.now()));
+ }else if(sharkLink||lumeLink||crossLink||guessLink||engoleLink||cubeLink)sessionStorage.removeItem(eggKey);
+}catch{}
 const message=document.getElementById('boxGateMessage');
 const gate=document.getElementById('boxGate');
 const meter=gate.querySelector('.ib-meter'),percent=gate.querySelector('.ib-percent');
@@ -117,14 +125,14 @@ try {
     async()=>{await script('./craft.js?v=20261105-craft-villages1');}
    ]],
    ['Montando as aventuras 3D…',[
-    async()=>{await script('./egg.js?v=20261118-ovo-guardioes16');},
+    async()=>{await script('./egg.js?v=20261226-virada27');},
     async()=>{await script('./fruit.js?v=20261016-fruit-compact1');},
     async()=>{await script('./worlds.js?v=20261204-i18n');}
    ]],
    ['Conectando amigos e salas…',[
     async()=>{await import('./multiplayer.js?v=20261103-original1');},
     async()=>{await import('./chat.js?v=20261016-intgem1');},
-    async()=>{await import('./egg-cloud.js?v=20261116-egypt-music1');},
+    async()=>{await import('./egg-cloud.js?v=20261226-virada27');},
     async()=>{const {mountEggHud}=await import('./egg-hud.mjs?v=20261114-hud1');if(!unloaded)window.BoxEggHud=mountEggHud();}
    ]],
    ['Carregando Integro Box',[
@@ -150,7 +158,7 @@ try {
     async()=>{await script('./acertei/loader.js?v=20261219-guess').catch(()=>console.warn('Acertei ou Chutei? indisponível'));}
    ]],
    ['Organizando seu catálogo…',[
-    async()=>{await script('./catalog.js?v=20261226-cubo1');}
+    async()=>{await script('./catalog.js?v=20261226-virada27');}
    ]],
   ];
   let completed=1; // Access, including the language preference.
@@ -185,7 +193,12 @@ try {
   try{openEngole ||= !sharkLink&&!lumeLink&&!crossLink&&!guessLink&&Date.now()-Number(sessionStorage.getItem(engoleKey))<900000;sessionStorage.removeItem(engoleKey)}catch{}
   let openCube=cubeLink;
   try{openCube ||= !sharkLink&&!lumeLink&&!crossLink&&!guessLink&&!engoleLink&&Date.now()-Number(sessionStorage.getItem(cubeKey))<900000;sessionStorage.removeItem(cubeKey)}catch{}
-  if(!unloaded&&openCube&&window.BoxCubo){
+  let openEgg=eggLink;
+  try{openEgg ||= Date.now()-Number(sessionStorage.getItem(eggKey))<900000;sessionStorage.removeItem(eggKey)}catch{}
+  if(!unloaded&&openEgg&&window.BoxEgg){
+   const url=new URL(location.href);url.searchParams.delete('jogo');history.replaceState(history.state,'',url);
+   document.getElementById('playEggGame')?.click();
+  }else if(!unloaded&&openCube&&window.BoxCubo){
    const url=new URL(location.href);url.searchParams.delete('jogo');history.replaceState(history.state,'',url);
    document.getElementById('playCubo')?.click();
   }else if(!unloaded&&openEngole&&window.BoxEngole){
