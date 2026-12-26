@@ -1,3 +1,4 @@
+import { paint } from './art.mjs?v=3';
 import { circle, fill, grad, frame, halo } from './brush.mjs?v=2';
 
 // For a 90° roll the centre follows an arc about the leading edge.
@@ -41,7 +42,7 @@ function casing(c, eyes, trim) {
   circle(c, 0.086, -0.03, 0.035, '#fff8');
   fill(c, 0.306, 0.25, 0.048, 0.13, 0.02, '#142559');
 }
-export function roller(c, x, y, size, tilt, t, skin, pose, shield = false) {
+export function roller(c, x, y, size, tilt, t, skin, pose, shield = false, id = 0) {
   if (size < 0.01) return;
   const [top, base, eyes, trim] = skin;
   const { right: r, down: d, normal: n, co, si, dx, dy } = pose;
@@ -63,6 +64,7 @@ export function roller(c, x, y, size, tilt, t, skin, pose, shield = false) {
   c.save();
   c.translate(x, y);
   c.scale(size, size);
+  c.imageSmoothingQuality = 'high';
   halo(c, 0, 0, 1, eyes, 0.37);
   c.lineJoin = 'round';
   for (const p of panels) {
@@ -74,7 +76,24 @@ export function roller(c, x, y, size, tilt, t, skin, pose, shield = false) {
     c.stroke();
     fill(c, -0.49, -0.49, 0.98, 0.98, 0.115, grad(c, -0.26, -0.5, 0.22, 0.52, top, top, base));
     fill(c, -0.345, -0.469, 0.69, 0.026, 0.012, '#ffffffa8');
-    if (p.screen > 0) {
+    if (paint(c, (p.screen > 0 ? 'face' : 'case') + id, 0, 0, 1.015, 1.015)) {
+      // Glancing light along the bevels varies with the projected face normal.
+      const gleam = Math.max(0, 1 - Math.abs(p.z[2] - 0.78) * 6);
+      if (gleam > 0) {
+        c.save();
+        c.globalAlpha *= gleam * 0.27;
+        fill(
+          c,
+          -0.48,
+          -0.48,
+          0.96,
+          0.96,
+          0.15,
+          grad(c, -0.38, -0.12, 0.12, 0.4, '#fff0', '#fff', '#fff0', '#fff0'),
+        );
+        c.restore();
+      }
+    } else if (p.screen > 0) {
       screen(c, t, eyes, Math.min(1, (p.screen - 0.67) * 4.7));
       fill(c, -0.16, 0.412, 0.32, 0.038, 0.018, eyes);
     } else casing(c, eyes, trim);
@@ -83,8 +102,11 @@ export function roller(c, x, y, size, tilt, t, skin, pose, shield = false) {
     c.restore();
   }
   if (shield) {
-    circle(c, 0, 0, 0.89, '#52eaff2e');
-    circle(c, 0, 0, 0.89, '#afffff', 0.028);
+    if (!paint(c, 'bubble', 0, 0, 1.95)) {
+      circle(c, 0, 0, 0.89, '#52eaff2e');
+      circle(c, 0, 0, 0.89, '#afffff', 0.028);
+    }
+    paint(c, 'shield', 0.52, 0.53, 0.59);
   }
   c.restore();
 }

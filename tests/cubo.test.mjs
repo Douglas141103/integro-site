@@ -334,3 +334,51 @@ test('Guard collisions, safe waiting and quake stun use the same clock as the ro
   assert.equal(q.beats[(q.quake + 1) % 6].danger[patrolCell(p, q.quake + 1)], 'guard');
   assert.equal(move(q, a.state, 4).state.faults, 0);
 });
+
+import { sprites, paint } from '../integro-box/cubo/art.mjs';
+import { skins } from '../integro-box/cubo/scene.mjs';
+import { icon } from '../integro-box/cubo/design.mjs';
+test('Each robot has a visor and casing. Each painted tile, prop and power stays inside its WebP sheet.', () => {
+  const sheets = new Map();
+  for (const [id, r] of sprites) {
+    if (!sheets.has(r.name)) {
+      const data = readFileSync(new URL('../integro-box/cubo/' + r.name + '.webp', import.meta.url));
+      assert.equal(data.toString('ascii', 8, 16), 'WEBPVP8X');
+      assert(data[20] & 16, 'Missing transparency on ' + r.name);
+      sheets.set(r.name, {
+        width: data.readUIntLE(24, 3) + 1,
+        height: data.readUIntLE(27, 3) + 1,
+        boxes: [],
+      });
+    }
+    const s = sheets.get(r.name);
+    assert(
+      r.w > 0 && r.h > 0 && r.x >= 0 && r.y >= 0 && r.x + r.w <= s.width && r.y + r.h <= s.height,
+      id,
+    );
+    for (const other of s.boxes)
+      assert(
+        r.x + r.w <= other.x ||
+          other.x + other.w <= r.x ||
+          r.y + r.h <= other.y ||
+          other.y + other.h <= r.y,
+        id + ' crosses into another sprite',
+      );
+    s.boxes.push(r);
+  }
+  assert.equal(sheets.size, 4);
+  for (const s of sheets.values()) assert.equal(s.boxes.length, 16);
+  for (let i = 0; i < skins.length; i++) {
+    assert(sprites.has('face' + i));
+    assert(sprites.has('case' + i));
+  }
+  for (let i = 0; i < 6; i++) assert(sprites.has('floor' + i));
+  for (const id of 'guard sentry cannon shot fire ember spikes water drain swirl jump warp gate key bonus shield bubble cool hot'.split(
+    ' ',
+  )) {
+    assert(sprites.has(id), id);
+    assert.equal(paint(null, id, 0, 0, 1), false);
+    assert(icon(id).includes('#art-' + id + '"'));
+  }
+  assert(!icon('arrow').includes('<use'));
+});

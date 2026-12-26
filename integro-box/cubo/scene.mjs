@@ -1,6 +1,7 @@
-import { rollPose, roller } from './roll.mjs?v=2';
-import { floorFX, overhead, marker } from './effects.mjs?v=2';
-import { fill, grad, poly, halo, circle, spark, frame } from './brush.mjs?v=2';
+import { paint, hasArt } from './art.mjs?v=3';
+import { rollPose, roller } from './roll.mjs?v=3';
+import { floorFX, overhead, marker } from './effects.mjs?v=3';
+import { fill, grad, poly, halo, circle, spark } from './brush.mjs?v=2';
 import { faces, mul, add, dot, tile, oriented } from './core.mjs?v=2';
 
 const TAU = 2 * Math.PI,
@@ -22,6 +23,7 @@ export const skins = [
   ['#ffd3a8', '#ff4f37', '#ff8e46', '#ffdb54'],
   ['#7894ec', '#241567', '#a1eaff', '#e665f6'],
   ['#efffff', '#85d3ef', '#ffffff', '#ffbd1a'],
+  ['#e2ffff', '#646beb', '#7bfaff', '#ffc7f9'],
 ];
 function surface(l, face) {
   const size = 128,
@@ -51,7 +53,15 @@ function surface(l, face) {
         fill(c, -52, -52, 2, 8, 1, accent + '88');
         c.restore();
       }
-      if (l.tiles[id] === 'wall') {
+      if (hasArt('wall')) {
+        const wall = l.tiles[id] === 'wall';
+        c.save();
+        c.globalAlpha = wall ? 1 : 0.79;
+        paint(c, wall ? 'wall' : 'floor' + (l.biome ?? l.theme), 64, 64, 122, 122);
+        c.restore();
+        if (!wall)
+          fill(c, 8, 8, 112, 112, 8, grad(c, 0, 0, 45, 111, trim + '2d', trim + '06', deep + '29'));
+      } else if (l.tiles[id] === 'wall') {
         fill(c, 7, 7, 114, 114, 10, '#04061b');
         fill(c, 14, 14, 100, 100, 8, '#161534');
         for (let j = 0; j < 4; j++) fill(c, 25, 26 + j * 22, 78, 13, 5, '#030518');
@@ -107,7 +117,42 @@ function surfaceSpace(c, cam, f, p) {
     o = cam.point(p);
   c.transform(a[0], a[1], b[0], b[1], o[0], o[1]);
 }
+const plates = new Set(['exit', 'warp', 'gate', 'spike', 'hot', 'cool', 'spring']);
+const plateColors = {
+  exit: '#e960ff',
+  warp: '#2bff8d',
+  spring: '#6dfcff',
+  hot: '#ff3621',
+  spike: '#ff2b4e',
+};
 function tileEffect(c, type, t, open) {
+  if (plates.has(type) && hasArt('floor0')) {
+    const key = type === 'exit' && !open ? 'closed' : type;
+    const color = plateColors[key];
+    if (color) halo(c, 0, 0, 0.69, color, 0.45 + 0.14 * Math.sin(t * 4));
+    paint(c, key, 0, 0, 0.95, 0.95);
+    if (key === 'exit' || key === 'warp') {
+      c.save();
+      c.beginPath();
+      c.arc(0, 0, 0.357, 0, TAU);
+      c.clip();
+      c.rotate(t * (key === 'exit' ? 1.6 : -1.45));
+      paint(c, key, 0, 0, 0.95, 0.95);
+      c.restore();
+      spark(c, 0.36 * Math.cos(t * 3), 0.36 * Math.sin(t * 3), 0.12, '#fff');
+    } else if (key === 'spring') {
+      const q = (t * 1.25) % 1;
+      c.save();
+      c.globalAlpha *= Math.sin(Math.PI * q);
+      circle(c, 0, 0, 0.21 + q * 0.25, '#c4ffff', 0.018);
+      c.restore();
+    } else if (key === 'hot' || key === 'cool') {
+      const col = key === 'cool' ? '#86ffff' : '#ff4120';
+      for (let j = 0; j < 4; j++)
+        circle(c, 0, 0, 0.403, col, 0.03, t + (j * TAU) / 4, t + (j * TAU) / 4 + 0.88);
+    }
+    return;
+  }
   if (type === 'exit' || type === 'warp') {
     const active = type === 'warp' || open,
       bright = type === 'warp' ? '#57ffac' : '#ff93ff',
@@ -150,15 +195,15 @@ function tileEffect(c, type, t, open) {
   } else if (type === 'spike' || type === 'hot' || type === 'cool') {
     const safe = type === 'cool',
       pulse = type !== 'spike',
-      color = safe ? '#ffa84f' : '#ff3258';
+      color = safe ? '#38f4ff' : '#ff3258';
     fill(c, -0.445, -0.445, 0.89, 0.89, 0.12, safe ? '#462958' : '#6d1036');
     halo(c, 0, 0, 0.61, color, 0.57 + 0.12 * Math.sin(5 * t));
     if (pulse) {
       for (let k = 0; k < 8; k++)
         circle(c, 0, 0, 0.356, color, 0.066, (k * TAU) / 8 + t, (k * TAU) / 8 + t + 0.53);
       if (safe) {
-        circle(c, 0, 0, 0.1, '#ffc977');
-        circle(c, 0, 0, 0.21, '#ffbc60', 0.026);
+        circle(c, 0, 0, 0.1, '#78eaff');
+        circle(c, 0, 0, 0.21, '#87f9ff', 0.026);
       }
     } else {
       for (let i = 0; i < 4; i++) {
@@ -181,6 +226,19 @@ function jewel(c, cam, cell, t, type) {
   const center = add(cell.p, mul(f.n, 0.235 + Math.sin(t * 3 + cell.id) * 0.054)),
     a = cam.point(add(center, mul(f.n, h))),
     b = cam.point(add(center, mul(f.n, -h)));
+  if (hasArt(type)) {
+    const pos = cam.point(center);
+    c.save();
+    c.translate(pos[0], pos[1]);
+    c.scale(u, u);
+    const gold = type === 'gem';
+    halo(c, 0, 0, 0.58, gold ? '#ff9f0b' : '#00dfff', 0.82);
+    paint(c, type, 0, 0, gold ? 0.76 : 0.7);
+    const blink = Math.max(0, Math.cos(t * 4.2 + cell.id));
+    if (blink > 0) spark(c, gold ? -0.088 : 0.128, -0.19, blink * 0.145, '#fff');
+    c.restore();
+    return;
+  }
   const ring = Array.from({ length: 5 }, (_, i) => {
     const phi = t * 1.85 + (i * TAU) / 5;
     return cam.point(add(center, add(mul(f.r, k * Math.cos(phi)), mul(f.d, k * Math.sin(phi)))));
@@ -217,6 +275,18 @@ function jewel(c, cam, cell, t, type) {
   spark(c, pos[0] - 0.15 * u, pos[1] - 0.16 * u, u * (0.11 + 0.05 * Math.sin(t * 4 + cell.id)), '#fff');
 }
 function spikes(c, cam, cell) {
+  if (hasArt('spikes')) {
+    const n = faces[cell.face].n;
+    const p = cam.point(add(cell.p, mul(n, 0.17)));
+    const [x, y, z] = cam.vector(n);
+    // At the rim, the cones point outward along the actual surface normal.
+    c.save();
+    c.translate(p[0], p[1]);
+    if (z < 0.75) c.rotate(Math.atan2(x, -y) * Math.min(1, (0.75 - z) / 0.34));
+    paint(c, 'spikes', 0, 0, cam.zoom * (0.54 + 0.22 * z));
+    c.restore();
+    return;
+  }
   const f = faces[cell.face],
     pt = (x, y, h) => cam.point(add(cell.p, add(mul(f.n, h), add(mul(f.r, x), mul(f.d, y)))));
   for (const [x, y] of [
@@ -238,80 +308,15 @@ function spikes(c, cam, cell) {
     p.forEach((v, i) => poly(c, v, ['#ac0c40', '#ff365e', '#ff7c70', '#ffded1'][i]));
   }
 }
-export function bot(c, x, y, size, t, skin = 0, bounce = 0, angle = 0) {
-  const [top, base, eyes, trim] = skins[skin],
-    a = 0.37 + Math.sin(t * 1.8) * 0.09 + angle * 0.8,
-    p = 0.33 - bounce * 0.13;
-  const r = [Math.cos(a), Math.sin(p) * Math.sin(a)],
-    d = [0, Math.cos(p)],
-    n = [-Math.sin(a), Math.sin(p) * Math.cos(a)];
-  const loc = (i, j, k) => [r[0] * i + d[0] * j + n[0] * k, r[1] * i + d[1] * j + n[1] * k];
-  c.save();
-  c.translate(x, y);
-  c.rotate(angle);
-  c.scale(size, size * (1 + bounce * 0.045));
-  halo(c, 0, 0, 1, eyes, 0.35);
-  const hull = [
-    loc(-0.5, -0.5, 0.5),
-    loc(0.5, -0.5, 0.5),
-    loc(0.5, -0.5, -0.5),
-    loc(0.5, 0.5, -0.5),
-    loc(0.5, 0.5, 0.5),
-    loc(-0.5, 0.5, 0.5),
-  ];
-  c.lineJoin = 'round';
-  poly(c, hull, base, top, 0.05);
-  c.save();
-  frame(c, r, n, loc(0, -0.49, 0));
-  fill(c, -0.49, -0.5, 0.98, 1, 0.09, grad(c, 0, -0.5, 0, 0.5, top, base, top));
-  fill(c, -0.31, -0.49, 0.09, 0.99, 0.02, eyes);
-  fill(c, 0.26, 0.16, 0.13, 0.33, 0.05, trim);
-  c.restore();
-  c.save();
-  frame(c, [-n[0], -n[1]], d, loc(0.49, 0, 0));
-  fill(c, -0.5, -0.5, 1, 1, 0.1, grad(c, 0, -0.5, 0, 0.5, top, base, base));
-  fill(c, -0.18, -0.47, 0.119, 0.96, 0.035, eyes);
-  circle(c, 0.196, -0.04, 0.164, '#29365c');
-  circle(c, 0.196, -0.04, 0.107, trim);
-  c.restore();
-  c.save();
-  frame(c, r, d, loc(0, 0, 0.5));
-  fill(c, -0.51, -0.51, 1.02, 1.02, 0.18, grad(c, 0, -0.5, 0.18, 0.5, top, top, base));
-  fill(
-    c,
-    -0.436,
-    -0.39,
-    0.872,
-    0.786,
-    0.185,
-    grad(c, 0, -0.43, 0, 0.41, '#202341', '#040426', '#030827'),
-  );
-  fill(
-    c,
-    -0.39,
-    -0.338,
-    0.78,
-    0.68,
-    0.156,
-    grad(c, 0, -0.34, 0, 0.144, '#374472', '#090b22', '#030617'),
-  );
-  const blink = t % 4.2 > 4.03;
-  for (let i of [-1, 1]) {
-    const ex = i * 0.169 + Math.sin(t) * 0.021;
-    halo(c, ex, 0, 0.199, eyes, 0.6);
-    const h = blink ? 0.044 : 0.314;
-    fill(c, ex - 0.065, -h / 2, 0.13, h, 0.064, eyes);
-    if (!blink) fill(c, ex - 0.036, -0.137, 0.061, 0.14, 0.03, '#ffffff9c');
-  }
-  fill(c, -0.16, 0.426, 0.32, 0.034, 0.016, eyes);
-  c.restore();
-  c.restore();
+export function bot(c, x, y, size, t, skin = 0, tilt = 0.37) {
+  roller(c, x, y, size, tilt, t, skins[skin], rollPose(4, 0), false, skin);
 }
 export function scene(canvas) {
   const c = canvas.getContext('2d'),
     reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let art = [],
     old = null,
+    textured = false,
     w = 0,
     h = 0,
     dpr = 1,
@@ -346,7 +351,8 @@ export function scene(canvas) {
   function draw(l, s, anim, current, skin, hint, trail) {
     if (!w || !h) resize();
     if (!w || !h) return;
-    if (old !== l) {
+    if (old !== l || textured !== hasArt('floor0')) {
+      textured = hasArt('floor0');
       art = faces.map((f) => surface(l, f.id));
       old = l;
       particles = [];
@@ -435,7 +441,8 @@ export function scene(canvas) {
         const o = l.cells[i],
           type = visibleTile(i);
         if (type === 'gem' || type === 'key') jewel(c, cam, o, t, type);
-        if (type === 'spike' || (type === 'hot' && i !== display.id)) spikes(c, cam, o);
+        if (type === 'spike' || (type === 'hot' && !hasArt('hot') && i !== display.id))
+          spikes(c, cam, o);
       }
       overhead(c, cam, l, face, t, motion, display.id);
       c.restore();
@@ -499,7 +506,19 @@ export function scene(canvas) {
         c.restore();
       }
     }
-    roller(c, o[0], o[1], size, tilt, t, skins[skin], pose, a?.wait);
+    roller(c, o[0], o[1], size, tilt, t, skins[skin], pose, a?.wait, skin);
+    if (rolling && a?.jump) {
+      c.save();
+      c.globalAlpha *= rise;
+      paint(c, 'jump', o[0], o[1] + size * 0.76, size * 0.58);
+      c.restore();
+    }
+    if (warp && anim) {
+      c.save();
+      c.globalAlpha *= rise;
+      paint(c, 'tunnel', o[0], o[1], zoom * 0.99);
+      c.restore();
+    }
     if (depth > 0.12 && rolling) {
       for (let i = 0; i < 9; i++) {
         const v = (progress + i / 9) % 1,
@@ -579,9 +598,12 @@ export function atlas(el, l, s, skin) {
       ctx.scale(cell, cell);
       const a = tile(l, o.id, s);
       fill(ctx, -0.49, -0.49, 0.98, 0.98, 0.06, a === 'wall' ? '#04041a' : '#1b2a5c');
+      if (a === 'wall') paint(ctx, 'wall', 0, 0, 0.97, 0.97);
       if (o.id !== s.id) marker(ctx, l, s, o.id);
       if (o.id === s.id) bot(ctx, 0, 0, 0.67, 1, skin);
-      else if (a === 'gem')
+      else if ((a === 'gem' || a === 'key' || a === 'spike' || a === 'hot') && hasArt(a)) {
+        paint(ctx, a === 'spike' ? 'spikes' : a, 0, 0, 0.84);
+      } else if (a === 'gem')
         poly(
           ctx,
           [

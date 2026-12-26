@@ -46,6 +46,7 @@ export function decorate(l) {
   }
   const { scene, shift, n, flip, colors } = worldFor(l);
   l.colors = colors;
+  l.biome = scene;
   b.style.setProperty('--accent', colors[0]);
   b.style.setProperty('--trim', colors[1]);
   sky.style.setProperty('--filter', 'hue-rotate(' + shift + 'deg) saturate(1.12)');

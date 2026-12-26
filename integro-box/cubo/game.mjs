@@ -1,4 +1,5 @@
-import { decorate, locations } from './worlds.mjs?v=2';
+import { loadArt } from './art.mjs?v=3';
+import { decorate, locations } from './worlds.mjs?v=3';
 import { phaseOf, travel, untilQuake } from './cycle.mjs?v=2';
 import { layouts } from './layouts.mjs?v=2';
 import {
@@ -18,8 +19,8 @@ import {
   chase,
   arrows,
 } from './core.mjs?v=2';
-import { scene, atlas, bot, skins } from './scene.mjs?v=2';
-import { icon, music } from './design.mjs?v=2';
+import { scene, atlas, bot, skins } from './scene.mjs?v=3';
+import { icon, music } from './design.mjs?v=3';
 
 let storage,
   lang = 'pt';
@@ -74,8 +75,8 @@ const chapter = [
   tr('Cofre de gelo', 'Ice vault', 'Eistresor'),
   tr('Singularidade', 'Singularity', 'Singularität'),
 ];
-const robots = ['Nova', 'Sol', 'Pixel', 'Íris', 'Magma', 'Eclipse', 'Supernova'],
-  prices = [0, 5, 15, 35, 60, 100, 150];
+const robots = ['Nova', 'Sol', 'Pixel', 'Íris', 'Magma', 'Eclipse', 'Supernova', 'Prisma'],
+  prices = [0, 5, 15, 35, 60, 100, 150, 180];
 const labels = {
   menu: tr('Menu inicial', 'Main menu', 'Hauptmenü'),
   close: tr('Fechar', 'Close', 'Schließen'),
@@ -89,6 +90,7 @@ const labels = {
   map: tr('Mapa do cubo', 'Cube map', 'Würfelkarte'),
   resume: tr('Continuar', 'Resume', 'Weiter'),
   help: tr('Como jogar', 'How to play', 'Spielregeln'),
+  powers: tr('Poderes', 'Powers', 'Kräfte'),
   skins: tr('Robôs', 'Robots', 'Roboter'),
   undo: tr('Desfazer', 'Undo', 'Zurück'),
   hint: tr('Dica', 'Hint', 'Tipp'),
@@ -117,6 +119,7 @@ let l,
   hint = null,
   raf = 0,
   message = '',
+  effect = '',
   expiry = 0,
   now = 0,
   press = null,
@@ -242,10 +245,202 @@ function home() {
     ['levels', 'levels'],
     ['help', 'help'],
     ['skins', 'bot'],
+    ['powers', 'powers'],
   ])
     act(k).innerHTML = icon(i) + labels[k];
   updateSound();
 }
+// The field guide uses the same sprites as the live board. Opening it from
+// pause keeps both the turn clock and the Pulse timer stopped.
+function book(tab) {
+  const sections = {
+    powers: [
+      labels.powers,
+      [
+        [
+          'jump',
+          tr('Salto de mola', 'Spring jump', 'Federsprung'),
+          tr(
+            'Pise nas setas azuis. No próximo movimento, salte duas casas e passe por cima de um obstáculo.',
+            'Land on blue arrows. Your next roll jumps two squares, clearing the first one.',
+            'Auf den blauen Pfeilen springst du beim nächsten Zug zwei Felder weit.',
+          ),
+        ],
+        [
+          'tunnel',
+          tr('Teletransporte', 'Teleport', 'Teleport'),
+          tr(
+            'Entre no anel verde para sair pelo outro, em outra face. Confira a saída no mapa.',
+            'Enter a green ring to exit through its twin. Find its partner on the map.',
+            'Im grünen Ring gelangst du zum zweiten Ring. Die Karte zeigt dir den Ausgang.',
+          ),
+        ],
+        [
+          'shield',
+          tr('Espera protegida', 'Safe wait', 'Sicher warten'),
+          tr(
+            'Toque no relógio central para ficar parado por um turno. Custa um passo e evita o ataque.',
+            'Tap the central clock to stay safe in place for one turn. It costs one move.',
+            'Die Uhr in der Mitte schützt dich beim Warten für einen Zug. Das kostet einen Schritt.',
+          ),
+        ],
+        [
+          'key',
+          tr('Chave azul', 'Blue key', 'Blauer Schlüssel'),
+          tr(
+            'Pegue uma única chave para abrir todas as grades azuis da fase.',
+            'One key opens every blue gate in the level.',
+            'Ein Schlüssel öffnet alle blauen Tore im Level.',
+          ),
+        ],
+        [
+          'bonus',
+          tr('Tempo extra', 'Extra time', 'Extrazeit'),
+          tr(
+            'No modo Pulso, cada cinco cristais acrescentam quatro segundos ao relógio.',
+            'In Pulse, every five crystals add four seconds to the clock.',
+            'Je fünf Kristalle bringen im Puls-Modus vier zusätzliche Sekunden.',
+          ),
+        ],
+      ],
+    ],
+    items: [
+      tr('Objetos', 'Items', 'Objekte'),
+      [
+        [
+          'gem',
+          labels.gems,
+          tr(
+            'Recolha todos os cristais dourados, inclusive os que estão nas outras faces.',
+            'Collect all gold crystals, including those on other faces.',
+            'Sammle alle goldenen Kristalle, auch auf den anderen Seiten.',
+          ),
+        ],
+        [
+          'portal',
+          tr('Portal de saída', 'Exit portal', 'Ausgang'),
+          tr(
+            'Quando o cadeado sumir, entre no portal roxo para concluir a fase.',
+            'Enter the purple portal once the padlock disappears.',
+            'Betritt das violette Portal, sobald das Schloss verschwindet.',
+          ),
+        ],
+        [
+          'star',
+          tr('Estrelas', 'Stars', 'Sterne'),
+          tr(
+            'Alcance a meta de passos para ganhar três estrelas. Com 180, você libera o robô Prisma.',
+            'Match the move goal for three stars. All 180 unlock Prisma.',
+            'Das Zugziel bringt drei Sterne. Alle 180 schalten Prisma frei.',
+          ),
+        ],
+        [
+          'map',
+          labels.map,
+          tr(
+            'Veja as seis faces de uma vez. A borda turquesa indica onde você está.',
+            'See all six faces. The turquoise border marks your face.',
+            'Sieh alle sechs Seiten auf einmal. Der türkise Rahmen markiert deine Seite.',
+          ),
+        ],
+        [
+          'hint',
+          labels.hint,
+          tr(
+            'A seta iluminada mostra o próximo passo da rota mais curta. Toque em Desfazer para voltar uma jogada.',
+            'The lit button shows the next move on the shortest path. Undo takes you back one move.',
+            'Die leuchtende Taste zeigt den kürzesten Weg. Zurück nimmt einen Zug zurück.',
+          ),
+        ],
+      ],
+    ],
+    risks: [
+      tr('Perigos', 'Hazards', 'Gefahren'),
+      [
+        [
+          'guard',
+          tr('Vigias', 'Sentries', 'Wächter'),
+          tr(
+            'Evite a casa do vigia e a que tem a marca de exclamação. Um ataque custa dois passos.',
+            'Avoid the sentry and the exclamation mark. A hit costs two moves.',
+            'Meide die Wache und das Ausrufezeichen. Ein Treffer kostet zwei Züge.',
+          ),
+        ],
+        [
+          'cannon',
+          tr('Canhões', 'Cannons', 'Kanonen'),
+          tr(
+            'Saia da mira vermelha. A bola de fogo deixa uma chama que encolhe e se apaga em dois turnos.',
+            'Dodge the red target. Fire shrinks and goes out after two turns.',
+            'Meide das rote Ziel. Nach zwei Zügen erlischt die Flamme.',
+          ),
+        ],
+        [
+          'swirl',
+          tr('Alagamento', 'Flood', 'Flut'),
+          tr(
+            'A água desacelera o robô e apaga o fogo. Espere que ela escoe pelo ralo para recuperar a velocidade.',
+            'Water slows your roll and puts fires out. Speed returns as the floor drains.',
+            'Wasser bremst dich und löscht Feuer. Nach dem Abfluss rollst du wieder schnell.',
+          ),
+        ],
+        [
+          'quake',
+          tr('Tremor', 'Quake', 'Beben'),
+          tr(
+            'O tremor interrompe a rolagem contínua. Aproveite o turno em que os vigias ficam atordoados.',
+            'Quakes stop auto-roll. Cross while the sentries are stunned for one turn.',
+            'Beben stoppen das Rollen. Nutze den Zug, in dem die Wächter betäubt sind.',
+          ),
+        ],
+        [
+          'spikes',
+          tr('Espinhos', 'Spikes', 'Spitzen'),
+          tr(
+            'Contorne os espinhos ou salte por cima com uma mola. Um choque custa dois passos ou dois segundos no Pulso.',
+            'Dodge spikes or jump over them. Hits cost two moves or two seconds in Pulse.',
+            'Weiche aus oder überspringe sie. Treffer kosten zwei Züge oder im Puls-Modus zwei Sekunden.',
+          ),
+        ],
+        [
+          'hot',
+          tr('Piso elétrico', 'Electric floor', 'Stromfeld'),
+          tr(
+            'Avance quando o raio estiver azul. Se estiver laranja, toque no relógio para esperar.',
+            'Cross on blue. When the bolt is orange, use the clock to wait.',
+            'Gehe bei Blau. Warte bei Orange mit der Uhr.',
+          ),
+        ],
+      ],
+    ],
+  };
+  const tabs = Object.entries(sections)
+    .map(
+      ([k, [title]]) =>
+        '<button data-do="' + k + '" aria-pressed="' + (tab === k) + '">' + title + '</button>',
+    )
+    .join('');
+  const rows = sections[tab][1]
+    .map(
+      ([art, title, detail]) =>
+        '<article>' + icon(art) + '<div><b>' + title + '</b><p>' + detail + '</p></div></article>',
+    )
+    .join('');
+  const changing = dialog.open && dialog.classList.contains('book');
+  openPanel(
+    tr('Guia do cubo', 'Cube guide', 'Würfelhandbuch'),
+    '<div class="guideTabs">' +
+      tabs +
+      '</div><div class="entries">' +
+      rows +
+      '</div>' +
+      btn('close', 'check', tr('Entendi', 'Got it', 'Verstanden'), 'big'),
+    true,
+    'book',
+  );
+  if (changing) dialog.querySelector('[aria-pressed="true"]').focus({ preventScroll: true });
+}
+
 function info() {
   openPanel(
     labels.help,
@@ -261,9 +456,9 @@ function info() {
 function legend(tier) {
   const lines = [
     tr(
-      'Grades bloqueiam. Espinhos vermelhos custam dois passos ou dois segundos.',
-      'Grates block the path. Red spikes cost two moves or seconds.',
-      'Gitter blockieren den Weg. Rote Spitzen kosten zwei Züge oder Sekunden.',
+      'Grades bloqueiam. Espinhos custam dois passos ou dois segundos.',
+      'Grates block the path. Spikes cost two moves or seconds.',
+      'Gitter blockieren den Weg. Spitzen kosten zwei Züge oder Sekunden.',
     ),
     tr(
       'Mola azul · seu próximo movimento pula uma casa.',
@@ -276,9 +471,9 @@ function legend(tier) {
       'Grüne Ringe · Teleport zwischen zwei Seiten.',
     ),
     tr(
-      'Pulso laranja · entre agora. Vermelho · espere no botão central ou aperte espaço.',
-      'Orange pulse · enter now. Red · wait with the middle button or space.',
-      'Orange · jetzt betreten. Rot · mit Mitte oder Leertaste warten.',
+      'Raio azul · avance. Raio laranja · espere no botão central ou aperte espaço.',
+      'Blue bolt · enter now. Orange bolt · wait with the middle button or space.',
+      'Blauer Blitz · jetzt betreten. Orange · mit Mitte oder Leertaste warten.',
     ),
     tr(
       'Chave azul · libera todas as grades azuis.',
@@ -290,11 +485,7 @@ function legend(tier) {
     .slice(0, tier + 1)
     .map(
       (v, i) =>
-        '<p class="legend"><i style="background:' +
-        ['#ff4567', '#4dfbff', '#38ff9c', '#ff932d', '#6cbaff'][i] +
-        '"></i>' +
-        v +
-        '</p>',
+        '<p class="legend rule">' + icon(['spikes', 'spring', 'warp', 'cool', 'key'][i]) + v + '</p>',
     )
     .join('');
 }
@@ -334,12 +525,37 @@ function levels(i) {
   act('prev').setAttribute('aria-label', tr('Anterior', 'Previous', 'Zurück'));
   act('next').setAttribute('aria-label', tr('Próximo', 'Next', 'Weiter'));
 }
+function paintGarage() {
+  document.querySelectorAll('.skins canvas').forEach((e, i) => {
+    const ctx = e.getContext('2d');
+    ctx.clearRect(0, 0, e.width, e.height);
+    bot(ctx, 75, 62, 84, 1, i);
+  });
+  const screen = $('#model');
+  if (!screen) return;
+  cancelAnimationFrame(raf);
+  let last = -1000;
+  function preview(time) {
+    if (!dialog.open || !screen.isConnected) return;
+    if (time - last >= 40) {
+      const c = screen.getContext('2d');
+      c.clearRect(0, 0, screen.width, screen.height);
+      const t = reduced ? 0 : time / 1000;
+      bot(c, 162, 144 + 5 * Math.sin(t * 2.1), 183, t, stats.skin, 0.34 + 0.24 * Math.sin(t * 1.7));
+      last = time;
+    }
+    if (!reduced) raf = requestAnimationFrame(preview);
+  }
+  preview(performance.now());
+}
 function wardrobe() {
   let inside = '';
   for (let i = 0; i < skins.length; i++) {
     const blocked = prices[i] > earned;
     inside +=
-      '<button class="' +
+      '<button aria-pressed="' +
+      (i === stats.skin) +
+      '" class="' +
       (i === stats.skin ? 'selected' : '') +
       '" data-skin="' +
       i +
@@ -357,7 +573,13 @@ function wardrobe() {
   }
   openPanel(
     labels.skins + ' · ' + earned + ' ★',
-    '<div class="skins">' +
+    '<div class="showroom" style="--glow:' +
+      skins[stats.skin][2] +
+      '"><canvas id="model" aria-hidden="true" width="324" height="296"></canvas><div><small>' +
+      tr('EM USO', 'EQUIPPED', 'AKTIV') +
+      '</small><b>' +
+      robots[stats.skin] +
+      '</b></div></div><div class="skins">' +
       inside +
       '</div><p>' +
       tr(
@@ -367,9 +589,10 @@ function wardrobe() {
       ) +
       '</p>',
   );
-  $$('.skins canvas').forEach((e, i) => bot(e.getContext('2d'), 75, 62, 84, 1, i));
+  paintGarage();
 }
-function status(msg, ms = 1750) {
+function status(msg, ms = 1750, art = '') {
+  effect = art;
   message = msg;
   expiry = performance.now() + ms;
 }
@@ -418,7 +641,10 @@ function hazards(level) {
   ];
   const lines = rows
     .filter(([, active]) => !level || active)
-    .map(([ic, , line]) => '<p class="legend rule">' + icon(ic) + line + '</p>');
+    .map(
+      ([ic, , line]) =>
+        '<p class="legend rule">' + icon(ic === 'fire' ? 'cannon' : ic, ic) + line + '</p>',
+    );
   if (!lines.length) return '';
   if (!level || level.canWait)
     lines.unshift(
@@ -529,6 +755,7 @@ function pause() {
       btn('home', 'home', labels.menu) +
       '<div class="row">' +
       btn('info', 'help', labels.help) +
+      btn('powers', 'powers', labels.powers) +
       btn('sound', 'sound', '', 'square') +
       '</div>',
     true,
@@ -592,7 +819,18 @@ function hud() {
   else if (trail === 4)
     line = tr('Toque no relógio para esperar', 'Tap the clock to wait', 'Tippe zum Warten auf die Uhr');
   if (performance.now() < expiry) line = message;
-  text('#status', line);
+  const visual =
+    performance.now() < expiry
+      ? effect
+      : here === 'spring' && line.startsWith(tr('Mola', 'Spring', 'Feder'))
+        ? 'jump'
+        : '';
+  const tag = $('#status');
+  if (tag.dataset.effect !== visual || tag.textContent !== line) {
+    tag.dataset.effect = visual;
+    tag.textContent = line;
+    if (visual) tag.insertAdjacentHTML('afterbegin', icon(visual));
+  }
 }
 function scoreBar() {
   const race = mode === 'race';
@@ -661,7 +899,7 @@ function start(type, n) {
   for (const [id, ic, label] of tools) act(id).innerHTML = icon(ic) + '<small>' + label + '</small>';
   if (mode === 'race') raceSound();
   $('[data-dir="4"]').disabled = !l.canWait;
-  $('[data-dir="4"]').innerHTML = icon(l.canWait ? 'wait' : 'bot');
+  $('[data-dir="4"]').innerHTML = icon(l.canWait ? 'wait' : 'face' + stats.skin, 'bot');
   scoreBar();
   guide();
   hud();
@@ -696,9 +934,9 @@ function start(type, n) {
         'Ein grüner Ring führt zum anderen.',
       ),
       tr(
-        'O piso muda a cada passo. Pise no laranja. Espere com o botão central para evitar o vermelho.',
-        'Tiles switch each move. Step on orange. Wait with the middle button to avoid red.',
-        'Felder wechseln. Betritt Orange. Warte mit der Mitte, um Rot zu meiden.',
+        'O piso muda a cada passo. Avance no raio azul. No laranja, toque no relógio para esperar.',
+        'Tiles switch each move. Step on blue bolts. Wait with the clock to avoid orange.',
+        'Felder wechseln. Betritt blaue Blitze. Warte mit der Uhr, um Orange zu meiden.',
       ),
       tr(
         'A chave azul abre atalhos pelas grades azuis.',
@@ -713,7 +951,12 @@ function start(type, n) {
     ];
     openPanel(
       chapter[l.theme],
-      '<p>' + intro[l.theme] + '</p>' + btn('close', 'play', tr('Vamos lá', 'Go', 'Los'), 'big'),
+      '<div class="powerIntro">' +
+        icon(['gem', 'jump', 'tunnel', 'cool', 'key', 'trophy'][l.theme]) +
+        '</div><p>' +
+        intro[l.theme] +
+        '</p>' +
+        btn('close', 'play', tr('Vamos lá', 'Go', 'Los'), 'big'),
     );
   }
 }
@@ -757,7 +1000,7 @@ function finish() {
         : tr('Fase concluída!', 'Level complete!', 'Level geschafft!');
   const score = race
     ? '<div class="record">' +
-      icon('gem') +
+      icon(record ? 'trophy' : 'gem') +
       count +
       '</div><p>' +
       labels.record +
@@ -790,6 +1033,7 @@ function finish() {
       improvement +
       (gained > 0
         ? '<p class="unlock">' +
+          icon('face' + gained, 'bot') +
           tr('Novo robô', 'New robot', 'Neuer Roboter') +
           ' · ' +
           robots[gained] +
@@ -841,29 +1085,29 @@ function attempt(d) {
     }
   } else if (action.wait) {
     fx('click');
-    status(tr('Você esperou um turno', 'Waited one turn', 'Einen Zug gewartet'), 700);
+    status(tr('Você esperou um turno', 'Waited one turn', 'Einen Zug gewartet'), 700, 'shield');
   } else {
     const cross = l.cells[from.id].face !== l.cells[action.land.id].face;
 
     if (action.warp) {
       fx('warp');
-      status(tr('Transporte', 'Warp', 'Teleport'), 850);
+      status(tr('Transporte', 'Warp', 'Teleport'), 850, 'tunnel');
     } else if (action.kind === 'gem' || action.kind === 'key')
       fx(action.kind, mode === 'race' ? count : collected(s));
     else if (cross || action.jump) fx('fold');
     else fx('step', d);
     if (action.kind === 'key')
-      status(tr('Grades azuis abertas!', 'Blue gates open!', 'Blaue Tore offen!'));
+      status(tr('Grades azuis abertas!', 'Blue gates open!', 'Blaue Tore offen!'), 1750, 'key');
     if (action.kind === 'exit' && !won(l, s))
       status(tr('Ainda faltam cristais', 'Crystals missing', 'Es fehlen Kristalle'));
     if (action.kind === 'gem' && mode !== 'race' && (s.bits & l.all) === l.all) {
-      status(tr('Portal aberto!', 'Portal open!', 'Portal offen!'), 880);
+      status(tr('Portal aberto!', 'Portal open!', 'Portal offen!'), 880, 'portal');
     }
     if (action.kind === 'gem' && mode === 'race') {
       count++;
       if (count % 5 === 0) {
         seconds += 4;
-        status(tr('Bônus de tempo! +4 s', 'Bonus time! +4s', 'Bonuszeit! +4 s'), 975);
+        status(tr('Bônus de tempo! +4 s', 'Bonus time! +4s', 'Bonuszeit! +4 s'), 975, 'bonus');
       }
       place(l, s, rng, count);
     }
@@ -979,6 +1223,11 @@ function trigger(a) {
       break;
     case 'sound':
       toggleSound();
+      break;
+    case 'powers':
+    case 'items':
+    case 'risks':
+      book(a);
       break;
     case 'info':
     case 'help':
@@ -1166,6 +1415,10 @@ field.setAttribute(
     'O Cubo · Wischen oder Pfeiltasten zum Bewegen',
   ),
 );
+loadArt((name) => {
+  if (!dialog.open) return;
+  if (name === 'robos' && $('#model')) paintGarage();
+  if ($('#atlas') && l) atlas($('#atlas'), l, s, stats.skin);
+});
 home();
-
 $('#connecting').remove();

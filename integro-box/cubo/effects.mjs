@@ -1,3 +1,4 @@
+import { paint, hasArt } from './art.mjs?v=3';
 import { TAU, fill, circle, halo, grad, poly, spark } from './brush.mjs?v=2';
 import { patrolCell, phaseOf, untilQuake } from './cycle.mjs?v=2';
 import { faces, mul, add } from './core.mjs?v=2';
@@ -12,6 +13,7 @@ function line(c, x1, y1, x2, y2, color, width) {
   c.stroke();
 }
 function grate(c, x, y) {
+  if (paint(c, 'drain', x, y, 0.78, 0.78)) return;
   circle(c, x, y, 0.31, '#00132e');
   circle(c, x, y, 0.287, '#86dbff', 0.047);
   circle(c, x, y, 0.221, '#274688', 0.036);
@@ -87,6 +89,11 @@ function basin(c, l, pool, o, t) {
   if (!draining) return;
   c.save();
   c.translate(dx, dy);
+  c.save();
+  c.rotate(t * 3);
+  c.globalAlpha *= Math.min(0.81, depth * 2);
+  paint(c, 'swirl', 0, 0, Math.min(0.99, depth * 1.5 + 0.16));
+  c.restore();
   for (let j = 0; j < 3; j++) {
     c.beginPath();
     c.rotate(TAU / 3);
@@ -180,24 +187,28 @@ function flame(c, x, y, u, t, size) {
   c.translate(x, y);
   c.scale(u * size, u * size);
   halo(c, 0, -0.17, 0.82, '#ff5415', 0.76);
-  circle(c, 0, 0.05, 0.283, '#ff390b');
-  for (let i = 0; i < 3; i++) {
-    const s = [1, 0.71, 0.47][i],
-      f = Math.sin(t * 10 + i) * 0.1;
-    c.save();
-    c.scale(s, s);
-    c.beginPath();
-    c.moveTo(-0.31, 0.02);
-    c.bezierCurveTo(-0.41, -0.21, -0.23, -0.34, -0.26, -0.49);
-    c.lineTo(-0.13, -0.35);
-    c.bezierCurveTo(-0.18, -0.57, 0.09 + f, -0.64, f, -0.87 + f);
-    c.bezierCurveTo(0.24 + f, -0.63, 0.12, -0.42, 0.2, -0.34);
-    c.lineTo(0.31, -0.48 + f);
-    c.bezierCurveTo(0.31, -0.29, 0.41, -0.03, 0.22, 0.1);
-    c.quadraticCurveTo(0, 0.25, -0.31, 0.02);
-    c.fillStyle = ['#ff3312', '#ffae12', '#fff49b'][i];
-    c.fill();
-    c.restore();
+  if (hasArt('fire')) {
+    paint(c, Math.sin(t * 12) > 0.4 ? 'ember' : 'fire', 0, -0.205, 0.92);
+  } else {
+    circle(c, 0, 0.05, 0.283, '#ff390b');
+    for (let i = 0; i < 3; i++) {
+      const s = [1, 0.71, 0.47][i],
+        f = Math.sin(t * 10 + i) * 0.1;
+      c.save();
+      c.scale(s, s);
+      c.beginPath();
+      c.moveTo(-0.31, 0.02);
+      c.bezierCurveTo(-0.41, -0.21, -0.23, -0.34, -0.26, -0.49);
+      c.lineTo(-0.13, -0.35);
+      c.bezierCurveTo(-0.18, -0.57, 0.09 + f, -0.64, f, -0.87 + f);
+      c.bezierCurveTo(0.24 + f, -0.63, 0.12, -0.42, 0.2, -0.34);
+      c.lineTo(0.31, -0.48 + f);
+      c.bezierCurveTo(0.31, -0.29, 0.41, -0.03, 0.22, 0.1);
+      c.quadraticCurveTo(0, 0.25, -0.31, 0.02);
+      c.fillStyle = ['#ff3312', '#ffae12', '#fff49b'][i];
+      c.fill();
+      c.restore();
+    }
   }
   for (let i = 0; i < 6; i++) {
     const z = (t * 1.45 + i * 0.36) % 1;
@@ -212,6 +223,20 @@ function barrel(c, root, tip, u, armed, recoil) {
   c.translate(...root.slice(0, 2));
   c.scale(u, u);
   halo(c, 0, 0, 0.54, '#ff7922', armed ? 0.8 : 0.25);
+  if (hasArt('cannon')) {
+    // Keep the base below the barrel for targets to the left.
+    const mirrored = Math.cos(a) < 0;
+    if (mirrored) c.scale(-1, 1);
+    c.rotate((mirrored ? Math.PI - a : a) + 0.175);
+    c.translate(-0.085 * recoil, 0);
+    paint(c, 'cannon', 0.046, 0.012, 0.87);
+    if (armed) {
+      halo(c, 0.36, -0.111, 0.35, '#ff5114', 0.94);
+      circle(c, 0.36, -0.109, 0.074, '#ffec7c');
+    }
+    c.restore();
+    return;
+  }
   circle(c, 0, 0, 0.316, '#140c2d');
   circle(c, 0, 0, 0.276, '#ff7041');
   circle(c, 0, 0, 0.227, '#482846');
@@ -247,60 +272,70 @@ function sentry(c, o, u, t, stun, variant) {
   const shell = variant ? '#da5dff' : '#ff4969',
     eye = stun ? '#b6eeff' : '#ff334d';
   halo(c, 0, 0, 0.64, eye, 0.5);
-  for (const d of [-1, 1]) {
+  if (hasArt('guard')) {
     c.save();
-    c.scale(d, 1);
-    poly(
-      c,
-      [
-        [0.19, -0.16],
-        [0.34, -0.4],
-        [0.39, -0.05],
-      ],
-      '#ffa954',
-      '#311335',
-      0.025,
-    );
-    c.rotate(0.14 * Math.sin(t * 6));
-    poly(
-      c,
-      [
-        [0.24, -0.07],
-        [0.525, -0.206],
-        [0.46, 0.085],
-        [0.257, 0.146],
-      ],
-      shell,
-      '#270e37',
-      0.038,
-    );
-    fill(c, 0.305, 0.008, 0.106, 0.047, 0.012, '#fff398');
-    c.restore();
-  }
-  fill(c, -0.335, -0.278, 0.67, 0.57, 0.2, grad(c, 0, -0.26, 0.1, 0.33, shell, '#542059', '#27133b'));
-  fill(c, -0.294, -0.156, 0.588, 0.344, 0.14, '#0c0826');
-  for (const d of [-1, 1]) {
-    c.save();
-    c.scale(d, 1);
-    halo(c, 0.132, 0, 0.19, eye, 0.62);
     if (stun) {
-      line(c, 0.07, -0.067, 0.194, 0.065, eye, 0.033);
-      line(c, 0.194, -0.067, 0.07, 0.065, eye, 0.033);
-    } else {
+      c.rotate(-0.51);
+      c.globalAlpha *= 0.58;
+    }
+    paint(c, variant ? 'sentry' : 'guard', 0, 0, 1.03);
+    c.restore();
+  } else {
+    for (const d of [-1, 1]) {
+      c.save();
+      c.scale(d, 1);
       poly(
         c,
         [
-          [0.037, 0.017],
-          [0.224, -0.079],
-          [0.19, 0.075],
-          [0.068, 0.084],
+          [0.19, -0.16],
+          [0.34, -0.4],
+          [0.39, -0.05],
         ],
-        '#ffded8',
-        eye,
-        0.023,
+        '#ffa954',
+        '#311335',
+        0.025,
       );
+      c.rotate(0.14 * Math.sin(t * 6));
+      poly(
+        c,
+        [
+          [0.24, -0.07],
+          [0.525, -0.206],
+          [0.46, 0.085],
+          [0.257, 0.146],
+        ],
+        shell,
+        '#270e37',
+        0.038,
+      );
+      fill(c, 0.305, 0.008, 0.106, 0.047, 0.012, '#fff398');
+      c.restore();
     }
-    c.restore();
+    fill(c, -0.335, -0.278, 0.67, 0.57, 0.2, grad(c, 0, -0.26, 0.1, 0.33, shell, '#542059', '#27133b'));
+    fill(c, -0.294, -0.156, 0.588, 0.344, 0.14, '#0c0826');
+    for (const d of [-1, 1]) {
+      c.save();
+      c.scale(d, 1);
+      halo(c, 0.132, 0, 0.19, eye, 0.62);
+      if (stun) {
+        line(c, 0.07, -0.067, 0.194, 0.065, eye, 0.033);
+        line(c, 0.194, -0.067, 0.07, 0.065, eye, 0.033);
+      } else {
+        poly(
+          c,
+          [
+            [0.037, 0.017],
+            [0.224, -0.079],
+            [0.19, 0.075],
+            [0.068, 0.084],
+          ],
+          '#ffded8',
+          eye,
+          0.023,
+        );
+      }
+      c.restore();
+    }
   }
   if (stun)
     for (let i = 0; i < 3; i++)
@@ -311,7 +346,7 @@ function sentry(c, o, u, t, stun, variant) {
         0.105,
         '#ffeb86',
       );
-  else circle(c, 0, -0.211, 0.042, '#ffcf5d');
+  else if (!hasArt('guard')) circle(c, 0, -0.211, 0.042, '#ffcf5d');
   c.restore();
 }
 
@@ -342,7 +377,22 @@ export function overhead(c, cam, l, face, t, o, occupied) {
         for (let j = 7; j >= 0; j--) {
           const v = Math.max(0, f - j * 0.027);
           const [x, y] = point(blend(source, b.p, v), 0.32 - 0.22 * v + Math.sin(v * Math.PI) * 0.59);
-          if (j === 0) halo(c, x, y, 0.41 * u, '#ff7315', 1);
+          if (j === 0) {
+            halo(c, x, y, 0.41 * u, '#ff7315', 1);
+            if (hasArt('shot')) {
+              const prev = Math.max(f - 0.034, 0);
+              const last = point(
+                blend(source, b.p, prev),
+                0.32 - 0.22 * prev + Math.sin(prev * Math.PI) * 0.59,
+              );
+              c.save();
+              c.translate(x, y);
+              c.rotate(Math.atan2(y - last[1], x - last[0]));
+              paint(c, 'shot', -u * 0.126, 0, u * 0.65);
+              c.restore();
+              continue;
+            }
+          }
           circle(c, x, y, (0.149 - 0.015 * j) * u, j === 0 ? '#fff5ad' : j < 3 ? '#ffb020' : '#ff4a12');
         }
       }
@@ -390,7 +440,9 @@ export function marker(c, l, s, id) {
   if (b.water[id]) fill(c, -0.46, -0.46, 0.92, 0.92, 0.06, '#00bbd8b0');
   if (l.pools.some((p) => p.id === id)) grate(c, 0, 0);
   if (l.guns.some((g) => g[0] === id)) barrel(c, [-0.1, 0], [0.32, -0.22], 1, true, 0);
-  if (danger === 'guard') sentry(c, [0, 0], 0.98, 0, false, 0);
+  const sentryHere = l.guards.find((p) => patrolCell(p, s.turn) === id);
+  if (sentryHere) sentry(c, [0, 0], 0.98, 0, b.quake, sentryHere[0] % 2);
+  else if (danger === 'guard') target(c, 0, 0, 0, '#ff4478');
   if (danger === 'aim') target(c, 0, 0, 0, '#ff6b32');
   if (b.fire[id]) flame(c, 0, 0.245, 0.88, 0, 1);
 }

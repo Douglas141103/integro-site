@@ -146,7 +146,7 @@ try {
     async()=>{await script('./turbo/v2/loader.js');},
     async()=>{await script('./lume/loader.js?v=20261218-60').catch(()=>console.warn('Lume Dash indisponível'));},
     async()=>{await script('./cruzagrama/loader.js?v=20261219-cross').catch(()=>console.warn('Cruzagrama indisponível'));},
-    async()=>{await script('./cubo/loader.js?v=20261226-cubo2').catch(()=>console.warn('O Cubo indisponível'));},
+    async()=>{await script('./cubo/loader.js?v=20261226-cubo3').catch(()=>console.warn('O Cubo indisponível'));},
     async()=>{await script('./acertei/loader.js?v=20261219-guess').catch(()=>console.warn('Acertei ou Chutei? indisponível'));}
    ]],
    ['Organizando seu catálogo…',[

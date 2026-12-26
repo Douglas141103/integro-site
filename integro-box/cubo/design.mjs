@@ -1,3 +1,4 @@
+import { artIcon } from './art.mjs?v=3';
 const paths = {
   quake: 'M2 12h3l3-7 4 15 4-17 3 9h3',
   water: 'M2 7q3-4 7 0t7 0q3-4 6 0M2 13q3-4 7 0t7 0q3-4 6 0M2 19q3-4 7 0t7 0q3-4 6 0',
@@ -28,15 +29,15 @@ const paths = {
   home: 'M2 11 12 2l10 9m-18-2v12h6v-7h4v7h6V9',
   check: 'M3 12l6 6L21 5',
 };
-export function icon(k) {
-  return (
-    '<svg viewBox="0 0 24 24" aria-hidden="true" class="i-' +
-    k +
-    '" width="24" height="24" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" fill="' +
-    (['star', 'bolt', 'play', 'pause'].includes(k) ? 'currentColor' : 'none') +
-    '"><path d="' +
-    paths[k] +
-    '"/></svg>'
+export function icon(k, fallback = k) {
+  const color = ['star', 'bolt', 'play', 'pause'].includes(k) ? 'currentColor' : 'none';
+  return artIcon(
+    k,
+    '<path stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" fill="' +
+      color +
+      '" d="' +
+      (paths[fallback] || paths.star) +
+      '"/>',
   );
 }
 export function music() {
