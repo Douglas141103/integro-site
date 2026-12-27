@@ -255,6 +255,7 @@ IMPORTANTE:
         },
         body: JSON.stringify({
           model: modelo,
+          reasoning: { effort: "none" },
           input: [
             {
               role: "system",
@@ -291,14 +292,15 @@ IMPORTANTE:
       };
     }
 
-    let modeloUsado = "gpt-5.4";
+    let modeloUsado = "gpt-6-luna";
     let resultado = await chamarOpenAI(modeloUsado);
 
     if (!resultado.ok) {
       const erro = JSON.stringify(resultado.data).toLowerCase();
 
-      if (erro.includes("model") || erro.includes("not found") || erro.includes("does not exist")) {
-        modeloUsado = "gpt-5.4-mini";
+      if (resultado.data?.error?.code === "model_not_found" ||
+          (resultado.status === 404 && erro.includes("model"))) {
+        modeloUsado = "gpt-6.1-terra";
         resultado = await chamarOpenAI(modeloUsado);
       }
     }
@@ -375,13 +377,19 @@ IMPORTANTE:
     let planoInterno = extrairEntre(textoGerado, "###PLANO_INTERNO###", "###PLANO_FAMILIA###");
     let planoFamilia = extrairEntre(textoGerado, "###PLANO_FAMILIA###");
 
-    if (!planoInterno && !planoFamilia) {
-      planoInterno = textoGerado;
-      planoFamilia = textoGerado;
-    }
-
-    if (!planoFamilia) {
-      planoFamilia = planoInterno;
+    // Missing or duplicated delimiters must never copy internal notes to the family.
+    const internalMarkers = textoGerado.split("###PLANO_INTERNO###").length - 1;
+    const familyMarkers = textoGerado.split("###PLANO_FAMILIA###").length - 1;
+    if (!planoInterno || !planoFamilia || internalMarkers !== 1 || familyMarkers !== 1 ||
+        textoGerado.indexOf("###PLANO_INTERNO###") > textoGerado.indexOf("###PLANO_FAMILIA###") ||
+        planoInterno === planoFamilia || data?.status === "incomplete") {
+      return new Response(
+        JSON.stringify({
+          sucesso: false,
+          error: "A IA não separou completamente o plano interno e a versão da família. Gere novamente e revise antes de salvar.",
+        }),
+        { status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
     }
 
     return new Response(

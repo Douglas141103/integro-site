@@ -242,6 +242,58 @@ Escreva uma versão curta, simples e acolhedora para a família acompanhar a evo
         },
         body: JSON.stringify({
           model: modelo,
+          reasoning: { effort: "none" },
+          text: {
+            "format": {
+              "type": "json_schema",
+              "name": "evolucao_pedagogica",
+              "strict": true,
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "summary": {
+                    "type": "string"
+                  },
+                  "strengths": {
+                    "type": "string"
+                  },
+                  "difficulties": {
+                    "type": "string"
+                  },
+                  "next_steps": {
+                    "type": "string"
+                  },
+                  "resultado_semana": {
+                    "type": "string"
+                  },
+                  "decisao_pedagogica": {
+                    "type": "string"
+                  },
+                  "impacto_proximo_plano": {
+                    "type": "string"
+                  },
+                  "recomendacao_proxima_semana": {
+                    "type": "string"
+                  },
+                  "resumo_familia": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "summary",
+                  "strengths",
+                  "difficulties",
+                  "next_steps",
+                  "resultado_semana",
+                  "decisao_pedagogica",
+                  "impacto_proximo_plano",
+                  "recomendacao_proxima_semana",
+                  "resumo_familia"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
           input: [
             {
               role: "system",
@@ -278,18 +330,15 @@ Escreva uma versão curta, simples e acolhedora para a família acompanhar a evo
       };
     }
 
-    let modeloUsado = "gpt-5.4-mini";
+    let modeloUsado = "gpt-6-luna";
     let resultado = await chamarOpenAI(modeloUsado);
 
     if (!resultado.ok) {
       const erro = JSON.stringify(resultado.data).toLowerCase();
 
-      if (
-        erro.includes("model") ||
-        erro.includes("not found") ||
-        erro.includes("does not exist")
-      ) {
-        modeloUsado = "gpt-5.4";
+      if (resultado.data?.error?.code === "model_not_found" ||
+          (resultado.status === 404 && erro.includes("model"))) {
+        modeloUsado = "gpt-6.1-terra";
         resultado = await chamarOpenAI(modeloUsado);
       }
     }

@@ -63,12 +63,12 @@ Deno.serve(async (req) => {
       );
     }
 
-    let modelo = "gpt-5.4-mini";
+    let modelo = "gpt-6-luna";
     let esforcoRaciocinio = "low";
     let limiteResposta = 2200;
 
     if (modo === "individualizado") {
-      modelo = "gpt-5.4";
+      modelo = "gpt-6-luna";
       esforcoRaciocinio = "medium";
       limiteResposta = 3000;
     }

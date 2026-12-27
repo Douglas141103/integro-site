@@ -186,6 +186,34 @@ Escreva para uso interno do INTEGRO e do professor.
         },
         body: JSON.stringify({
           model: modelo,
+          reasoning: { effort: "none" },
+          text: {
+            "format": {
+              "type": "json_schema",
+              "name": "perfil_pedagogico",
+              "strict": true,
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "perfil_geral": {
+                    "type": "string"
+                  },
+                  "prioridades_pedagogicas": {
+                    "type": "string"
+                  },
+                  "recomendacoes_gerais": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "perfil_geral",
+                  "prioridades_pedagogicas",
+                  "recomendacoes_gerais"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
           input: [
             {
               role: "system",
@@ -222,14 +250,15 @@ Escreva para uso interno do INTEGRO e do professor.
       };
     }
 
-    let modeloUsado = "gpt-5.4-mini";
+    let modeloUsado = "gpt-6-luna";
     let resultado = await chamarOpenAI(modeloUsado);
 
     if (!resultado.ok) {
       const erro = JSON.stringify(resultado.data).toLowerCase();
 
-      if (erro.includes("model") || erro.includes("not found") || erro.includes("does not exist")) {
-        modeloUsado = "gpt-5.4";
+      if (resultado.data?.error?.code === "model_not_found" ||
+          (resultado.status === 404 && erro.includes("model"))) {
+        modeloUsado = "gpt-6.1-terra";
         resultado = await chamarOpenAI(modeloUsado);
       }
     }
