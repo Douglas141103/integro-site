@@ -46,6 +46,15 @@ test('SDP exchange stays on server and is metered once',async()=>{
  assert.equal(JSON.parse(logs[4][1].body).p_ok,true);
  const response=await invoke({...body,kind:'text',lines:['Bom dia']});
  assert.deepEqual(await response.json(),{lines:['Guten Tag']});
+ const textRequest=JSON.parse(logs.findLast(x=>x[0]==='completions')[1].body);
+ assert.equal(textRequest.model,'gpt-6-luna');assert.equal(textRequest.reasoning_effort,'none');
+ assert.equal(textRequest.response_format.json_schema.strict,true);
+ const board=await invoke({...body,kind:'board',image:'data:image/jpeg;base64,/9j/AAAA'});
+ assert.deepEqual(await board.json(),{lines:['Guten Tag']});
+ const boardRequest=JSON.parse(logs.findLast(x=>x[0]==='completions')[1].body);
+ assert.equal(boardRequest.model,'gpt-6-luna');assert.equal(boardRequest.reasoning_effort,'none');
+ assert.equal(boardRequest.messages[1].content[0].type,'image_url');
+ assert.equal(JSON.parse(logs.find(x=>x[0]==='client_secrets')[1].body).session.model,'gpt-realtime-translate');
  assert.equal(JSON.parse(logs.at(-1)[1].body).p_input,77);
 });
 test('no provider access for inactive room or invalid requests',async()=>{

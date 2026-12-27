@@ -54,7 +54,7 @@ test('request contains a deterministic cropped monochrome PNG and strict structu
   assert.equal(url,'https://api.openai.com/v1/chat/completions');
   assert.equal(init.method,'POST');assert.equal(init.redirect,'error');assert.equal(init.headers.Authorization,'Bearer test');
   const body=JSON.parse(init.body);
-  assert.equal(body.model,'gpt-4.1-mini');assert.equal(body.store,false);
+  assert.equal(body.model,'gpt-6-luna');assert.equal(body.reasoning_effort,'none');assert.equal(body.store,false);
   assert.equal(body.response_format.type,'json_schema');assert.equal(body.response_format.json_schema.strict,true);
   assert.deepEqual(body.response_format.json_schema.schema.required,['kind','shape','barIndex']);
   assert.equal(body.messages.length,2);

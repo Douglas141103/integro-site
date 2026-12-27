@@ -32,7 +32,7 @@ export async function generateCard(input,{apiKey,signal,fetchImpl=fetch}){
   const response=await meterOpenAI(({equation: 'quadro_equacoes', summary: 'quadro_resumos', question: 'quadro_questoes'})[input.kind], fetchImpl, 'https://api.openai.com/v1/chat/completions',{
     method:'POST',redirect:'error',signal:AbortSignal.any([signal,AbortSignal.timeout(38000)]),
     headers:{Authorization:'Bearer '+apiKey,'Content-Type':'application/json'},
-    body:JSON.stringify({model:'gpt-4.1-mini',store:false,temperature:0.15,max_completion_tokens:1050,
+    body:JSON.stringify({model:'gpt-6-luna',reasoning_effort:'none',store:false,temperature:0.15,max_completion_tokens:1050,
       response_format:{type:'json_schema',json_schema:{name:'box_didatico',strict:true,schema:shape}},
       messages:[{role:'system',content:instruction},{role:'user',content}]})
   });

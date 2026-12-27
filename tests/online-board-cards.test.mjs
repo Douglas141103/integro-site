@@ -24,7 +24,7 @@ test('the three AI tasks send their own instructions, accept only supported imag
     const input=cardInput({kind,prompt:'Conteúdo',...(kind==='summary'?{}:{image:data})});
     assert.ok(input);
     const result=await generateCard(input,{apiKey:'test',signal:new AbortController().signal,fetchImpl:async(url,opts)=>{
-      const body=JSON.parse(opts.body);assert.equal(body.store,false);assert.equal(body.messages[1].content.length,kind==='summary'?1:2);
+      const body=JSON.parse(opts.body);assert.equal(body.model,'gpt-6-luna');assert.equal(body.reasoning_effort,'none');assert.equal(body.store,false);assert.equal(body.messages[1].content.length,kind==='summary'?1:2);
       const {kind:ignored,...content}=card;
       return Response.json({choices:[{finish_reason:'stop',message:{content:JSON.stringify(content)}}]});
     }});

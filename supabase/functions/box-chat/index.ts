@@ -32,7 +32,7 @@ Deno.serve(async request=>{
  if(ticket.error)return reply({error:ticket.error},429);
  if(ticket.duplicate)return reply({status:ticket.status});
  let state='error',reason='provider_error';
- try{const result=await moderate(ticket,{key,model:Deno.env.get('BOX_CHAT_MODEL')||'gpt-4.1-mini'});state=result.allow?'approved':'blocked';reason=result.reason;}catch{/* Never publish on timeout, refusal, malformed output or provider failure. */}
+ try{const result=await moderate(ticket,{key,model:Deno.env.get('BOX_CHAT_MODEL')});state=result.allow?'approved':'blocked';reason=result.reason;}catch{/* Never publish on timeout, refusal, malformed output or provider failure. */}
  const {data:finished,error:finishError}=await admin.rpc('box_chat_moderate',{...params,p_action:'finish',p_message:ticket.id,p_status:state,p_reason:reason});
  if(finishError||finished?.status==='error')return reply({error:'moderation_unavailable'},503);
  return reply({status:finished.status});

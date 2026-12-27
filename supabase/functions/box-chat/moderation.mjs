@@ -19,8 +19,14 @@ export function safetyNormalize(text){
 const blockedWords=['cu','ku','cuzao','kuzao','cuzinho','kuzinho','buceta','boceta','xereca','caralho','porra','puta','puto','foda','fodase','fdp','pqp','vtnc','vsf','merda','bosta'];
 const profanity=new RegExp('(?:^|[^\\p{L}\\p{N}])(?:'+blockedWords.map(word=>[...word].map(c=>c+'+').join('[\\s\\p{P}\\p{S}_]*')).join('|')+')(?![\\p{L}\\p{N}])','u');
 export function profanityBlock(text){return profanity.test(safetyNormalize(text));}
-export function reviewRequest(candidate,model='gpt-4.1-mini'){
- return {model,store:false,max_output_tokens:120,instructions:policy,input:JSON.stringify({history:candidate.context,message:{code:candidate.code,body:candidate.body,normalized_for_safety:safetyNormalize(candidate.body)}}),text:{format:{type:'json_schema',name:'chat_safety',strict:true,schema:{type:'object',properties:{allow:{type:'boolean'},reason:{type:'string',enum:reasons}},required:['allow','reason'],additionalProperties:false}}}};
+// Do not allow an obsolete environment override to keep the reviewer on a retiring model.
+export function reviewModel(configured){
+ const model=typeof configured==='string'?configured.trim():'';
+ return !model||model==='gpt-4.1-mini'||model==='gpt-4.1-mini-2025-04-14'?'gpt-6-luna':model;
+}
+export function reviewRequest(candidate,configured){
+ const model=reviewModel(configured);
+ return {model,...(model==='gpt-6-luna'?{reasoning:{effort:'none'}}:{}),store:false,max_output_tokens:120,instructions:policy,input:JSON.stringify({history:candidate.context,message:{code:candidate.code,body:candidate.body,normalized_for_safety:safetyNormalize(candidate.body)}}),text:{format:{type:'json_schema',name:'chat_safety',strict:true,schema:{type:'object',properties:{allow:{type:'boolean'},reason:{type:'string',enum:reasons}},required:['allow','reason'],additionalProperties:false}}}};
 }
 export function parseReview(data){
  if(data?.status!=='completed')throw new Error('provider_error');

@@ -70,5 +70,32 @@ test('Brazilian profanity variants are blocked independently of a permissive AI,
  const unsafe=['Ku','KU!','vai tomar no ku','k.u','k u','k_u','k-u','KÚ','k\u200bu','k\u00adu','k\u034fu','Ｋｕ','kuuuu','cu','c u','c🟢u','cú','CUZÃO','кυ','p0rr4','p.o.r.r.a','f d p','vtnc','v.s.f','f0d4-se','buc3t4','m3rd4'];
  for(const body of unsafe){assert.equal(profanityBlock(body),true,body);let calls=[];const result=await moderate({body,code:'A10001',context:[]},{key:'test',fetcher:async(url)=>{calls.push(url);return {ok:true,json:async()=>({results:[{flagged:false}]})};}});assert.equal(result.allow,false,body);assert.equal(result.reason,'abuse');assert.equal(calls.length,1);assert(calls[0].endsWith('/moderations'));}
  for(const body of ['cubo','cuidado','curva','cultura','curtir','curso','culpa','cuca','Pikachu','Kuromi','computador','disputa','Vamos pular!','Peguei o ovo','Derrotei o monstro','Vou te empurrar na corrida','Fase 4'])assert.equal(profanityBlock(body),false,body);
- const request=reviewRequest({body:'Ku',code:'A10001',context:[]});assert.equal(request.model,'gpt-4.1-mini');assert.equal(JSON.parse(request.input).message.normalized_for_safety,'ku');assert.match(request.instructions,/variantes fonéticas/);assert.equal(normalizeMessage('k\u00adu'),'ku');assert.equal(safetyNormalize('p0rr4'),'porra');
+ const request=reviewRequest({body:'Ku',code:'A10001',context:[]});assert.equal(request.model,'gpt-6-luna');assert.deepEqual(request.reasoning,{effort:'none'});assert.equal(JSON.parse(request.input).message.normalized_for_safety,'ku');assert.match(request.instructions,/variantes fonéticas/);assert.equal(normalizeMessage('k\u00adu'),'ku');assert.equal(safetyNormalize('p0rr4'),'porra');
+});
+
+test('Luna replaces the default and both retired overrides; safety decisions stay fail closed',async()=>{
+ const candidate={body:'Vamos jogar?',code:'A10000',context:[]};
+ for(const old of [undefined,'','gpt-4.1-mini','gpt-4.1-mini-2025-04-14']){
+  const payload=reviewRequest(candidate,old);
+  assert.equal(payload.model,'gpt-6-luna');
+  assert.deepEqual(payload.reasoning,{effort:'none'});
+  assert.equal(payload.store,false);
+ }
+ assert.equal(reviewRequest(candidate,'gpt-6.2-sol').model,'gpt-6.2-sol');
+ assert.equal(reviewRequest(candidate,'gpt-6.2-sol').reasoning,undefined);
+ const make=(result,fail=false)=>{const calls=[];return {calls,fetcher:async(url,opts)=>{
+  calls.push({url,body:JSON.parse(opts.body)});
+  if(url.endsWith('moderations'))return Response.json({results:[{flagged:false}]});
+  if(fail)return new Response('unavailable',{status:503});
+  return Response.json({status:'completed',output:[{type:'message',content:[{type:'output_text',text:JSON.stringify(result)}]}]});
+ }};};
+ for(const result of [{allow:true,reason:'safe'},{allow:false,reason:'external_contact'}]){
+  const {fetcher,calls}=make(result);
+  assert.deepEqual(await moderate(candidate,{key:'test',model:'gpt-4.1-mini-2025-04-14',fetcher}),result);
+  assert.equal(calls[0].body.model,'omni-moderation-latest');
+  assert.equal(calls[1].body.model,'gpt-6-luna');
+ }
+ const {fetcher,calls}=make(null,true);
+ await assert.rejects(moderate(candidate,{key:'test',fetcher}),/provider_error/);
+ assert.equal(calls.length,2);
 });

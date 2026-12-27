@@ -302,7 +302,7 @@ export async function recognizeInk(payload,{apiKey,fetchImpl=globalThis.fetch,si
   wholeWord:{type:['string','null'],description:'Leitura literal se toda a tinta principal forma uma única palavra de duas ou mais letras; caso contrário null.'},
   ...visualSchema.properties}}:visual?visualSchema:recognizing?handwritingSchema:responseSchema;
  const request={
-  model:'gpt-4.1-mini',temperature:0,store:false,max_completion_tokens:recognizing?Math.min(3400,190+strokes.length*40):100,
+  model:'gpt-6-luna',reasoning_effort:'none',temperature:0,store:false,max_completion_tokens:recognizing?Math.min(3400,190+strokes.length*40):100,
   response_format:{type:'json_schema',json_schema:{name:visual?'ink_visual_regions':recognizing?'ink_handwriting':'ink_structure',strict:true,schema}},
   messages:[{role:'system',content:visual?visualInstruction:recognizing?handwritingInstruction:systemMessage},{role:'user',content:recognizing?
    handwritingParts(strokes,image,bounds,makeImage,!wholeWord):[

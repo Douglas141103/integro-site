@@ -22,7 +22,7 @@ test('a fórmula conserva cada dígito em seus IDs, inclusive dígitos repetidos
  const ids=[0,1,3,6,8,11,12],symbols=['2','2','2','3','4','3','5'];
  const expected=ids.map((id,i)=>({text:symbols[i],strokeIndices:[id]}));
  const r=await run(expression,[...expected.map(g=>({...g,certainty:'clear'})),hint('t',4,5),hint('I',9),hint('I',10)],body=>{
-  assert.equal(body.store,false);assert.equal(body.response_format.json_schema.name,'ink_handwriting');
+  assert.equal(body.model,'gpt-6-luna');assert.equal(body.reasoning_effort,'none');assert.equal(body.store,false);assert.equal(body.response_format.json_schema.name,'ink_handwriting');
   assert(body.response_format.json_schema.strict);assert.match(body.messages[0].content,/Nunca resolva/);
   const parts=body.messages[1].content;
   const pictures=parts.filter(p=>p.type==='image_url');assert.equal(pictures.length,2);
