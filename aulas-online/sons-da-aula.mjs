@@ -192,10 +192,10 @@ export function sceneAudio(doc){
   clearTimeout(beatTimer);
   if(doc.hidden)return;
   const now=new Date();
-  for(const time of doc.querySelectorAll('.tx-scene[data-mode=wait] time,.tx-preview[open] time')){
+  for(const time of doc.querySelectorAll('[data-manaus-clock],.tx-scene[data-mode=wait] .tx-time time,.tx-preview[open] .tx-time time')){
    time.textContent=manaus.format(now);
   }
-  if(roomMode==='wait'||doc.querySelector('.tx-preview[open]'))beatTimer=win.setTimeout(updateTime,1010-now.getMilliseconds());
+  if(roomMode||doc.querySelector('#workspace:not([hidden]),#classroom:not([hidden]),.tx-preview[open]'))beatTimer=win.setTimeout(updateTime,1010-now.getMilliseconds());
  }
  function refresh(){
   updateTime();

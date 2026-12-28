@@ -2,8 +2,8 @@ import {mountNotebook} from './notebook-pages.mjs?v=20261209-pag1';
 import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.95.3/+esm';
 import {zipSync} from 'https://cdn.jsdelivr.net/npm/fflate@0.8.2/esm/browser.js';
 import {DirectRoom,directView} from './direct-room.mjs?v=20261223-papel1';
-import {mountBroadcast} from './transmissao.mjs?v=20261228-mmc1';
-import {sceneAudio} from './sons-da-aula.mjs?v=20261228-mmc1';
+import {mountBroadcast} from './transmissao.mjs?v=20261228-manaus1';
+import {sceneAudio} from './sons-da-aula.mjs?v=20261228-manaus1';
 import {mountInterpreter} from './interpreter.mjs?v=20261214-2';
 import {mountCollaboration} from './collaboration.mjs?v=20261223-traco1';
 import {requestBoardCard} from './board-card.mjs?v=20261209-box1';
@@ -13,7 +13,7 @@ import {mountPaperCamera} from './camera-quadro.mjs?v=20261223-papel1';
 import {mountLiveActivities} from './live-activities.mjs?v=20261209-aovivo1';
 import {prepareBoardDocument} from './board-document.mjs?v=20261221-print1';
 import {decorateRoom,mediaControls,mountParticipants} from './room-hud.mjs?v=20261223-papel1';
-import {renderAgenda,nextAgendaChange} from './agenda.mjs?v=20261228-mmc1';
+import {renderAgenda,nextAgendaChange} from './agenda.mjs?v=20261228-manaus1';
 
 const $=id=>document.getElementById(id);
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -210,7 +210,7 @@ $('classes').addEventListener('submit',event=>{
  savingForms.add(key);
  act(event.submitter,async()=>{const data=Object.fromEntries(new FormData(form));data.class_id=c.id;
   if(form.dataset.form==='lesson'){
-   const start=new Date(data.starts_at),end=new Date(data.ends_at);
+   const start=new Date(data.starts_at+'-04:00'),end=new Date(data.ends_at+'-04:00');
    if(end<=start||end-start>14400000)throw Error('O fim deve ser depois do início, com duração máxima de quatro horas.');
    data.starts_at=start.toISOString();data.ends_at=end.toISOString();
   }

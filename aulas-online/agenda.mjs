@@ -1,17 +1,17 @@
 import {hasFilm} from './fracao.mjs?v=20261228-mmc1';
-import {waitingArt} from './transmissao.mjs?v=20261228-mmc1';
-import {soundButton} from './sons-da-aula.mjs?v=20261228-mmc1';
+import {waitingArt} from './transmissao.mjs?v=20261228-manaus1';
+import {soundButton} from './sons-da-aula.mjs?v=20261228-manaus1';
 const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
-const fullDate=new Intl.DateTimeFormat('pt-BR',{weekday:'short',day:'numeric',month:'long',year:'numeric'});
-const compactDate=new Intl.DateTimeFormat('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric'});
-const shortMonth=new Intl.DateTimeFormat('pt-BR',{month:'short'});
-const clock=new Intl.DateTimeFormat('pt-BR',{hour:'2-digit',minute:'2-digit'});
+const fullDate=new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Manaus',weekday:'short',day:'numeric',month:'long',year:'numeric'});
+const compactDate=new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Manaus',day:'2-digit',month:'2-digit',year:'numeric'});
+const shortMonth=new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Manaus',month:'short'});
+const clock=new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Manaus',hourCycle:'h23',hour:'2-digit',minute:'2-digit'});
 const roomGrace=30*60*1000;
 const staffRoles=new Set(['integro_admin','professor']);
 
 function localInput(time){
- const date=new Date(time);
- return new Date(time-date.getTimezoneOffset()*60000).toISOString().slice(0,16);
+ // datetime-local is a wall time. Manaus observes UTC−04 year-round.
+ return new Date(time-4*3600000).toISOString().slice(0,16);
 }
 function studentOptions(students){
  return students.map(s=>`<option value="${escapeHtml(s.id)}">${escapeHtml(s.name)}</option>`).join('');
@@ -24,9 +24,7 @@ function classify(group,lesson,now){
  return lesson.status==='live'?'live':'scheduled';
 }
 export function nextAgendaChange(classes,now=Date.now()){
- const midnight=new Date(now);
- midnight.setHours(24,0,0,0);
- let next=midnight.getTime();
+ let next=Date.parse(localInput(now).slice(0,10)+'T00:00:00-04:00')+86400000;
  for(const group of classes){
   if(!group.active)continue;
   for(const lesson of group.lessons){
@@ -45,8 +43,8 @@ function pill(kind){
 }
 function dateText(lesson){
  const start=new Date(lesson.starts_at),end=new Date(lesson.ends_at);
- const ending=start.toDateString()===end.toDateString()?'às '+clock.format(end):'a '+compactDate.format(end)+' às '+clock.format(end);
- return `${fullDate.format(start)} · ${clock.format(start)} ${ending}`;
+ const ending=compactDate.format(start)===compactDate.format(end)?'às '+clock.format(end):'a '+compactDate.format(end)+' às '+clock.format(end);
+ return `${fullDate.format(start)} · ${clock.format(start)} ${ending} (Manaus)`;
 }
 function classText(group){
  const parts=[group.title,group.teacher_name&&'Prof. '+group.teacher_name];
@@ -94,7 +92,7 @@ function featured(entry,online,now){
 function lessonRow(entry,online){
  const {group,lesson,kind}=entry,start=new Date(lesson.starts_at);
  return `<article class="lesson agenda-row" data-class="${escapeHtml(group.id)}">
-  <div class="agenda-date" aria-hidden="true"><span class="agenda-day">${start.getDate()}</span><span class="agenda-month">${shortMonth.format(start).replace('.','')}</span></div>
+  <div class="agenda-date" aria-hidden="true"><span class="agenda-day">${Number(localInput(start.getTime()).slice(8,10))}</span><span class="agenda-month">${shortMonth.format(start).replace('.','')}</span></div>
   <div class="agenda-row-body">${pill(kind)}<h4>${escapeHtml(lesson.title)}</h4><p class="agenda-meta">${classText(group)}</p>
   <p class="agenda-meta"><time datetime="${escapeHtml(lesson.starts_at)}">${dateText(lesson)}</time></p></div>
   <div class="agenda-row-actions actions">${lessonActions(entry,online)}</div></article>`;
@@ -117,8 +115,8 @@ function classTools(group,options,now){
   <option value="">${full?'Turma completa':candidates.length?'Selecione o aluno':'Nenhum aluno disponível'}</option>${studentOptions(candidates)}</select></label>
   <button ${full||!candidates.length?'disabled':''}>Matricular na turma</button></form>
   <form class="form-grid" data-form="lesson"><label class="wide">Tema do encontro<input name="title" maxlength="160" required></label>
-  <label>Início<input name="starts_at" type="datetime-local" value="${localInput(now+600000)}" required></label>
-  <label>Fim<input name="ends_at" type="datetime-local" value="${localInput(now+600000+5400000)}" required></label><button>Agendar encontro</button></form>
+  <label>Início (Manaus)<input name="starts_at" type="datetime-local" value="${localInput(now+600000)}" required></label>
+  <label>Fim (Manaus)<input name="ends_at" type="datetime-local" value="${localInput(now+600000+5400000)}" required></label><button>Agendar encontro</button></form>
   <button type="button" class="secondary" data-action="archive">Arquivar turma</button></details>`;
 }
 function classCard(group,options,now){
@@ -158,7 +156,7 @@ export function renderAgenda({classes,options,role,online,view='agenda',now=Date
   if(!history.length)return empty('Nenhum encontro no histórico','Os encontros encerrados, cancelados ou com horário finalizado aparecerão aqui.');
   const months=new Map();
   for(const entry of history){
-   const label=new Date(entry.lesson.starts_at).toLocaleDateString('pt-BR',{month:'long',year:'numeric'});
+   const label=new Date(entry.lesson.starts_at).toLocaleDateString('pt-BR',{timeZone:'America/Manaus',month:'long',year:'numeric'});
    if(!months.has(label))months.set(label,[]);
    months.get(label).push(entry);
   }

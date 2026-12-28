@@ -98,3 +98,9 @@
 .mmc-active .mmc-play{bottom:50%;right:50%;transform:translate(50%,50%)}
 .mmc-active button[hidden]{display:none!important}
 @media(max-width:450px){.tx-lobby.mmc-active .tx-sound,.mmc-active .mmc-expand,.tx-scene.mmc-active .tx-sound{padding:4px 9px;font-size:12px;gap:4px}}
+
+.room-header .room-heading-line{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px}
+.manaus-clock{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;background:#e5f3e9;border:1px solid #c6dfd0;border-radius:9px;padding:5px 10px;color:#14523f;letter-spacing:normal;font-size:.875rem;font-weight:600;line-height:1.25}
+.manaus-clock time{font-size:1rem;font-variant-numeric:tabular-nums;font-weight:750;color:#063f31}
+.tx-lobby.mmc-active>.tx-time{display:inline-flex!important;position:static;transform:none;order:-1;height:36px;padding:0;background:none;border:0}
+@media(max-width:500px){.room-header .room-heading-line{gap:5px 8px}.manaus-clock{padding:4px 7px;gap:6px}.manaus-clock time{font-size:.9375rem}}

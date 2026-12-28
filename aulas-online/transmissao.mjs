@@ -1,7 +1,7 @@
 import {hasFilm} from './fracao.mjs?v=20261228-mmc1';
 // Only the current teacher coordinator may publish a scene. Media never travels
 // through this channel. Each browser draws the same scene using local assets.
-import {timeLabel,soundButton} from './sons-da-aula.mjs?v=20261228-mmc1';
+import {timeLabel,soundButton} from './sons-da-aula.mjs?v=20261228-manaus1';
 import {openCamera} from './camera-view.mjs?v=20261221-cam1';
 const kind='integro-scene-v1';
 const logo='<img src="/assets/integro-logo-oficial.png" width="277" height="116" alt="Instituto Integro">';

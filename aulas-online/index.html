@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="./live-activities.css?v=20261209-quadro1">
 <link rel="stylesheet" href="./board-studio.css?v=20261221-print1">
 <link rel="stylesheet" href="./interpreter.css?v=20261214-2">
-<link rel="stylesheet" href="./transmissao.css?v=20261228-mmc1">
+<link rel="stylesheet" href="./transmissao.css?v=20261228-manaus1">
 <link rel="stylesheet" href="./camera-quadro.css?v=20261223-papel1"></head>
 <body>
 <a class="skip-link" href="#main-content">Ir para o conteúdo</a>
@@ -25,7 +25,7 @@
 <section id="rejoin" hidden class="card rejoin-card"><div><h2>Voltar à chamada</h2><p id="rejoin-reason" class="muted"></p></div><button id="retry-room">Entrar novamente</button></section>
 <section id="workspace" hidden aria-labelledby="agenda-title">
  <div class="agenda-heading">
-  <div><h1 id="agenda-title">Agenda de aulas</h1><p id="agenda-subtitle"></p></div>
+  <div><h1 id="agenda-title">Agenda de aulas</h1><p id="agenda-subtitle"><span class="manaus-clock"><span>Manaus</span> <time aria-label="Horário de Manaus" data-manaus-clock>--:--:--</time></span></p></div>
   <button id="refresh" type="button" class="secondary"><svg class="agenda-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7v5h-5m-11 5v-5h5m10-1a7 7 0 0 0-12-5m-2 7a7 7 0 0 0 12 5"/></svg><span>Atualizar</span></button>
  </div>
  <div class="agenda-navigation">
@@ -45,7 +45,7 @@
  <details class="connection-guide"><summary>Como preparar a chamada</summary><p>A sala abre no navegador. Antes de entrar, conecte seus fones e confira as permissões de câmera e microfone. Se a conexão cair, tente outra rede e use o botão <strong>Entrar novamente</strong> quando ele aparecer.</p></details>
 </section>
 <section id="classroom" hidden class="card classroom">
- <div class="room-header"><div><p class="eyebrow"><span class="live-dot"></span> SALA AO VIVO</p><h2 id="room-title"></h2><p id="connection" class="muted" role="status"></p></div><button id="fullscreen" class="secondary icon-button" data-icon="expand" aria-label="Expandir sala">Expandir</button></div>
+ <div class="room-header"><div><p class="eyebrow room-heading-line"><span><span class="live-dot"></span> SALA AO VIVO</span><span class="manaus-clock"><span>Manaus</span> <time aria-label="Horário de Manaus" data-manaus-clock>--:--:--</time></span></p><h2 id="room-title"></h2><p id="connection" class="muted" role="status"></p></div><button id="fullscreen" class="secondary icon-button" data-icon="expand" aria-label="Expandir sala">Expandir</button></div>
  <div id="room-shortcuts" class="room-shortcuts" role="group" aria-label="Ferramentas da aula" hidden>
   <button type="button" data-icon="camera" data-room-panel="call" aria-controls="videos" aria-pressed="true">Chamada</button>
   <button type="button" data-icon="board" data-room-panel="board" aria-controls="board-panel" aria-pressed="false">Quadro</button>
@@ -152,4 +152,4 @@
 <details id="page-guide" class="notebook-reference" hidden><summary>Enunciados e critérios de correção</summary><label>Referência desta aula<textarea id="page-guide-text" maxlength="8000" rows="5" placeholder="Inclua as questões, o gabarito e os critérios que a IA deve considerar."></textarea></label><button type="button" id="page-guide-save">Salvar referência</button></details>
 <section class="notebook-results" aria-labelledby="page-results-title"><div class="section-title"><h3 id="page-results-title">Correções das páginas</h3><button id="page-refresh" type="button" class="secondary">Atualizar</button></div><p id="page-notice" role="status"></p><div id="page-results"></div></section>
 <details class="notebook-archive" id="notebook-archive"><summary>Arquivos e devolutivas do professor</summary><div id="submissions"></div></details></section>
-</main><footer>Instituto Integro · Acompanhamento próximo, mesmo a distância.</footer><script src="/portal/config.js"></script><script src="./config.js?v=20261022-layout4"></script><script type="module" src="./app.js?v=20261228-mmc1"></script></body></html>
+</main><footer>Instituto Integro · Acompanhamento próximo, mesmo a distância.</footer><script src="/portal/config.js"></script><script src="./config.js?v=20261022-layout4"></script><script type="module" src="./app.js?v=20261228-manaus1"></script></body></html>
