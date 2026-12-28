@@ -1,3 +1,4 @@
+import {filmPlayer} from './fracao.mjs?v=20261228-mmc1';
 // Original arrangements, rendered once per device. No downloads, microphones or media tracks.
 export const rate=24000;
 const tau=Math.PI*2;
@@ -117,6 +118,7 @@ export function soundButton(){
 export function sceneAudio(doc){
  const win=doc.defaultView;
  let context,active,roomMode=null,count=10,roomMuted=false,quiet=false,beatTimer;
+ const film=filmPlayer(doc,refresh,()=>{quiet=true;sync();});
  const loops=new Map();
  const Context=win.AudioContext||win.webkitAudioContext;
  function renderLoop(name){
@@ -166,6 +168,7 @@ export function sceneAudio(doc){
    button.setAttribute('aria-label',roomMuted?'Ative o áudio nas opções da sala':(enabled?'Silenciar as músicas e a contagem':'Ativar as músicas e a contagem'));
    button.title=roomMuted?'Ative o áudio nas opções da sala':(enabled?'Silenciar as músicas e a contagem':'Ativar as músicas e a contagem');
   }
+  if(film.update(roomMode,Boolean(enabled))){stop();return;}
   if(!enabled||!mode||mode==='live'||doc.hidden){stop();return;}
   const key=mode==='count'?'count'+count:mode;
   if(key===active?.key)return;
@@ -209,7 +212,7 @@ export function sceneAudio(doc){
  },true);
  doc.addEventListener('toggle',e=>{if(e.target.matches?.('.tx-preview'))refresh();},true);
  doc.addEventListener('visibilitychange',refresh);
- win.addEventListener('pagehide',()=>{stop();clearTimeout(beatTimer);});
+ win.addEventListener('pagehide',()=>{film.clear();stop();clearTimeout(beatTimer);});
  win.addEventListener('pageshow',refresh);
  return {
   refresh,

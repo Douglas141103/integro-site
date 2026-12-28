@@ -1,6 +1,7 @@
+import {hasFilm} from './fracao.mjs?v=20261228-mmc1';
 // Only the current teacher coordinator may publish a scene. Media never travels
 // through this channel. Each browser draws the same scene using local assets.
-import {timeLabel,soundButton} from './sons-da-aula.mjs?v=20261221-som1';
+import {timeLabel,soundButton} from './sons-da-aula.mjs?v=20261228-mmc1';
 import {openCamera} from './camera-view.mjs?v=20261221-cam1';
 const kind='integro-scene-v1';
 const logo='<img src="/assets/integro-logo-oficial.png" width="277" height="116" alt="Instituto Integro">';
@@ -35,6 +36,7 @@ export function mountBroadcast(root,room,animations){
  <button type="button" data-tx="pause" class="secondary">☕ Pausa</button>
  <button type="button" data-tx="live" class="secondary">Voltar sem vídeo</button></div>
  <div class="tx-help"><label><input type="checkbox"> Espera automática ao abrir a sala</label><span role="status"></span></div>`;
+ if(hasFilm(room.context?.lesson_id))banner.dataset.mmc='1';
  banner.className='tx-scene';banner.hidden=true;
  banner.innerHTML=`${waitingArt()}${soundButton()}<div class="tx-break">${coffee}<strong>Estamos em pausa.</strong><span>Voltamos em breve!</span></div>
  <div class="tx-count"><div class="tx-clock"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="54" pathLength="10"/></svg><b role="timer">10</b></div><strong>A aula vai começar!</strong></div>
