@@ -1,4 +1,5 @@
 // Supabase Edge Function • Integro Intelligence
+import {visualIntent,visualSize,artInstructions,findVisual} from './visualMemory.ts'
 import {atlasPlan,atlasCount,locations,noModern,drawAtlas,drawParts} from './atlas.ts'
 import {readAcademic,higherRules,academicDocument,points,unwrapUniversity,questionBlocks} from './academic.ts'
 import {euJPEG} from './euAsset.ts'
@@ -862,10 +863,26 @@ async function ask(p:Obj,b:Obj){
  let spec=b.worksheet
  if(b.file==='activity'&&(!validSheet(spec)||!validPaper(spec)))return {err:'input'}
  let worksheet:Obj|null=null
- let kind=edu&&!guided?'material':['docx','xlsx','pdf','activity'].includes(b.file)?b.file:(!b.image&&/\b(?:crie|faca|elabore|monte|gere|gere-me|prepare|quero|exporte|create|make|generate|write|crea|haz|genera|erstelle|schreibe|erzeuge)\b/.test(clean(q))?
+ const visual=visualIntent(q,b.image===true)
+ const inChat=!edu&&!['docx','xlsx','pdf','activity'].includes(b.file)
+ let reference:Obj={}
+ if(inChat&&!guest&&!b.photo&&visual.target!==null&&(visual.wants||visual.implicit)){
+  reference=await findVisual(p,visual,rpc)
+  if(reference.err&&reference.err!=='missing')return reference
+  if(!reference.photo&&!visual.implicit){
+   if(visual.batchIndex)return {err:'missing'}
+   const state=await rpc('status',p)
+   if(state.err)return state
+   return {...state,thread:p.thread||null,model:'Intelligence',answer:visual.target===-1?
+    'Escolha uma imagem de referência por vez e indique o número dela.':
+    'Não encontrei essa imagem nesta conversa. Confira o número na série mais recente ou anexe a imagem ao pedido.'}
+  }
+ }
+ const visualRequest=inChat&&(visual.wants||!!reference.photo||!!b.photo&&visual.implicit)
+ let kind=edu&&!guided?'material':['docx','xlsx','pdf','activity'].includes(b.file)?b.file:(!b.image&&!visualRequest&&/\b(?:crie|faca|elabore|monte|gere|gere-me|prepare|quero|exporte|create|make|generate|write|crea|haz|genera|erstelle|schreibe|erzeuge)\b/.test(clean(q))?
   /\bpdf\b/.test(clean(q))?'pdf':/\b(?:xlsx|excel|planilha|spreadsheet|hoja de calculo|tabelle|kalkulation)\b/.test(clean(q))?'xlsx':/\b(?:docx|word|documento|dokument|document)\b/.test(clean(q))?'docx':'':'')
  if(guest&&kind)return {err:'member'}
- const imageMode=!kind&&(b.image===true||wantsImage(q)||/^(?:genera|crea|dibuja|dibuja una|erstelle|zeichne|generiere|make|generate|create)\b.{0,38}\b(imagen|ilustracion|foto|bild|grafik|zeichnung|illustration|photo|portrait|logo|dibujo)\b/.test(clean(q))),photo=str(b.photo,1950000)
+ const imageMode=!kind&&(visualRequest||b.image===true||(!visual.explain&&wantsImage(q))||/^(?:genera|crea|dibuja|dibuja una|erstelle|zeichne|generiere|make|generate|create)\b.{0,38}\b(imagen|ilustracion|foto|bild|grafik|zeichnung|illustration|photo|portrait|logo|dibujo)\b/.test(clean(q))),photo=reference.photo||str(b.photo,1950000)
  if(guest&&(photo||imageMode))return {err:'member'}
  if(photo&&!/^data:image\/jpeg;base64,\/9j\/[a-zA-Z0-9+/=]+$/.test(photo))return {err:'photo'}
  const cap=imageMode?350000:guest?22000:500000
@@ -1265,13 +1282,16 @@ async function ask(p:Obj,b:Obj){
    answer='# '+worksheet.title+'\n\n'+worksheet.intro+'\n\n'+worksheet.items.map((it:Obj,i:number)=>'**'+(i+1)+'.** '+it.prompt+it.choices.map((c:string,j:number)=>'\n'+String.fromCharCode(65+j)+') '+c).join('')).join('\n\n')
    }
   }else if(imageMode){
-   const original=(q.length<250&&input.length?'Contexto anterior para referência, se pertinente: '+input.at(-1)?.content.slice(0,1000)+'\n':'')+q
+   const requestedSize=visualSize(visual)||reference.previousSize||''
+   const direction=artInstructions(visual,!!photo,requestedSize)
+   const original=(!photo&&q.length<250&&input.length?'Contexto anterior para referência, se pertinente: '+input.at(-1)?.content.slice(0,1000)+'\n':'')+q+(direction?'\n'+direction:'')
    const plan=await planImage(original,lang,!!photo)
    planCost=meter.record('artDirection',models.easy[0],plan.usage,.1,.5);planIn=plan.inc;planOut=plan.out
-   const prompt=original+(plan.extra?'\n\nDireção visual adicional, só se compatível com o pedido original: '+plan.extra:'')
+   const prompt=original+(plan.extra?'\n\nDireção visual adicional, só se compatível com o pedido original e a referência: '+plan.extra:'')
    for(const m of imageModels){
+    if(m==='gpt-image-1.5'&&requestedSize&&!['1024x1024','1536x1024','1024x1536'].includes(requestedSize))continue
     model=m
-    const opt={model,prompt,quality:'medium',size:'1024x1024',output_format:'jpeg'}
+    const opt={model,prompt,quality:'medium',size:requestedSize||'1024x1024',output_format:'jpeg'}
     let body:Obj|FormData=opt
     if(photo){
      body=new FormData()
@@ -1290,6 +1310,7 @@ async function ask(p:Obj,b:Obj){
     picture=d.data?.[0]?.b64_json
     if(!picture)throw Error('provider')
     answer=ready[lang]
+    if(lang==='pt-BR'&&requestedSize&&visual.a4)answer='Sua imagem em proporção A4 '+(requestedSize==='1584x1120'?'paisagem':'retrato')+' está pronta.'
     break
    }
   }else{
