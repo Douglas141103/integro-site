@@ -67,6 +67,18 @@ function newMeter(){
 }
 type Route=keyof typeof models
 const clean=(s:string)=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
+// Check explicit output restrictions before any image flag, history lookup or automatic file selection.
+function outputRestrictions(question:string){
+ const t=clean(question).replace(/\s+/g,' ').trim()
+ const textOnly=/\b(?:(?:responda|entregue|escreva|retorne|quero|mande|envie) (?:somente|so|apenas|exclusivamente) (?:em |o )?texto|(?:somente|so|apenas) (?:em )?texto (?:no chat|como resposta)|(?:resposta|retorno) (?:apenas |somente )?em texto|text only|only (?:in |as )?text|solo (?:en )?texto|nur (?:als )?text)\b/.test(t)||/^(?:somente|apenas|so) (?:em )?texto[.,!: ]*$/.test(t)
+ // An exclusion about the contents of a poster is not a refusal to generate the poster.
+ const art=t.replace(/\b((?:crie|gere|desenhe|faca|monte) (?:uma? )?(?:imagem|arte|banner|cartaz|poster|logotipo|desenho)\b[^.!?;]{0,120})\bsem (?:fotos?|figuras?|ilustracoes|desenhos?)\b/g,'$1')
+ const noImages=textOnly||
+  /\b(?:nao (?:quero (?:que (?:voce )?)?|precisa (?:de )?|deve |e para )?|sem )(?:gerar?|gere|criar?|crie|produzir|produza|fazer|faca|desenhar?|desenhe|renderizar?|renderize|enviar?|envie|incluir|inclua|inserir|insira|usar?|use|colocar?|coloque|anexar?|anexe)?\s*(?:(?:nenhuma?|uma?|novas?|qualquer|mais|outras?|de) ){0,3}(?:imagem|imagens|ilustracao|ilustracoes|desenhos?|figuras?|fotos?|artes? visuais|arquivos? de imagem)\b/.test(art)||
+  /\b(?:nao (?:desenhe|ilustre|gere nem crie imagens)|sem (?:geracao|criacao) de imagens?|(?:do not |don't |never )(?:generate|create|make|draw|include) (?:any |an? )?(?:images?|pictures?|illustrations?)|(?:without|no) (?:any )?(?:images?|pictures?)|(?:sin|no (?:generes|crees)) (?:una )?(?:imagen|imagenes|ilustraciones)|(?:ohne|keine) bilder)\b/.test(t)
+ const noFiles=textOnly||/\b(?:sem |nao (?:quero )?)(?:(?:gerar?|gere|criar?|crie|produza|produzir|enviar?|envie|anexe|exporte) )?(?:nenhum |um )?(?:arquivos?|anexos?|documentos?|pdf|docx|xlsx)\b/.test(t)
+ return {noImages,noFiles}
+}
 function wantsImage(s:string){
  const t=clean(s)
  return /^(?:desenhe|desenha|ilustre|draw|pinte)\s/.test(t)||!/(como (?:eu )?|ensine |prompt |codigo |para )(?:posso |faco para )?(gerar|criar|fazer|desenhar)/.test(t)&&/\b(cri[ae]|cri[ae]r|ger[ae]|gerar|faca|faz|fazer|produza|generate|create|monte|edite|transforme)\b.{0,50}\b(imagem|imagens|ilustracao|desenho|foto|retrato|logotipo|logo|logomarca|image|picture|cartaz|arte visual|avatar|poster|banner)\b/.test(t)
@@ -877,10 +889,13 @@ async function ask(p:Obj,b:Obj){
  let spec=b.worksheet
  if(b.file==='activity'&&(!validSheet(spec)||!validPaper(spec)))return {err:'input'}
  let worksheet:Obj|null=null
- const visual=visualIntent(q,b.image===true)
+ const {noImages,noFiles}=outputRestrictions(guided?q+' '+spec.topic:q)
+ const imageSelected=b.image===true&&!noImages
+ const visualPrompt=q.replace(/^n[aã]o (?:pesquise|busque|navegue)(?: na internet| na web)?[.,;!\s]+/i,'')
+ const visual=visualIntent(visualPrompt,imageSelected)
  const inChat=!edu&&!['docx','xlsx','pdf','activity'].includes(b.file)
  let reference:Obj={}
- if(inChat&&!guest&&!b.photo&&visual.target!==null&&(visual.wants||visual.implicit)){
+ if(!noImages&&inChat&&!guest&&!b.photo&&visual.target!==null&&(visual.wants||visual.implicit)){
   reference=await findVisual(p,visual,rpc)
   if(reference.err&&reference.err!=='missing')return reference
   if(!reference.photo&&!visual.implicit){
@@ -892,11 +907,11 @@ async function ask(p:Obj,b:Obj){
     'Não encontrei essa imagem nesta conversa. Confira o número na série mais recente ou anexe a imagem ao pedido.'}
   }
  }
- const visualRequest=inChat&&(visual.wants||!!reference.photo||!!b.photo&&visual.implicit)
- let kind=edu&&!guided?'material':['docx','xlsx','pdf','activity'].includes(b.file)?b.file:(!b.image&&!visualRequest&&/\b(?:crie|faca|elabore|monte|gere|gere-me|prepare|quero|exporte|create|make|generate|write|crea|haz|genera|erstelle|schreibe|erzeuge)\b/.test(clean(q))?
+ const visualRequest=!noImages&&inChat&&(visual.wants||!!reference.photo||!!b.photo&&visual.implicit)
+ let kind=edu&&!guided?'material':['docx','xlsx','pdf','activity'].includes(b.file)?b.file:(!noFiles&&!imageSelected&&!visualRequest&&/\b(?:crie|faca|elabore|monte|gere|gere-me|prepare|quero|exporte|create|make|generate|write|crea|haz|genera|erstelle|schreibe|erzeuge)\b/.test(clean(q))?
   /\bpdf\b/.test(clean(q))?'pdf':/\b(?:xlsx|excel|planilha|spreadsheet|hoja de calculo|tabelle|kalkulation)\b/.test(clean(q))?'xlsx':/\b(?:docx|word|documento|dokument|document)\b/.test(clean(q))?'docx':'':'')
  if(guest&&kind)return {err:'member'}
- const imageMode=!kind&&(visualRequest||b.image===true||(!visual.explain&&wantsImage(q))||/^(?:genera|crea|dibuja|dibuja una|erstelle|zeichne|generiere|make|generate|create)\b.{0,38}\b(imagen|ilustracion|foto|bild|grafik|zeichnung|illustration|photo|portrait|logo|dibujo)\b/.test(clean(q))),photo=reference.photo||str(b.photo,1950000)
+ const imageMode=!noImages&&!kind&&(visualRequest||imageSelected||(!visual.explain&&wantsImage(visualPrompt))||/^(?:genera|crea|dibuja|dibuja una|erstelle|zeichne|generiere|make|generate|create)\b.{0,38}\b(imagen|ilustracion|foto|bild|grafik|zeichnung|illustration|photo|portrait|logo|dibujo)\b/.test(clean(q))),photo=reference.photo||str(b.photo,1950000)
  if(guest&&(photo||imageMode))return {err:'member'}
  if(photo&&!/^data:image\/jpeg;base64,\/9j\/[a-zA-Z0-9+/=]+$/.test(photo))return {err:'photo'}
  const research=!imageMode&&needsSearch(q+(guided?' '+str(spec.topic,2000):''),!!photo)
@@ -1032,7 +1047,7 @@ async function ask(p:Obj,b:Obj){
     const active=opts.noTemplate?null:builtin||explicit||(which==='auto'?null:personal(which))
     if(guided&&spec.paper?.useSource===true&&!active?.data?.visual)throw Error('missing')
     const grade=guided?spec.grade:str(opts.grade,80)||active?.data.grade||''
-    const noArtwork=/\b(?:sem|nao (?:use|incluir|inclua|coloque)) (?:nenhum[a]? |usar )?(?:imagens|imagem|figuras?|ilustrac(?:ao|oes))\b|\b(?:without (?:any )?(?:images?|pictures?)|sin (?:imagenes|ilustraciones)|ohne bilder)\b/.test(clean([q,guided?spec.topic:''].join(' ')))
+    const noArtwork=noImages||/\b(?:sem|nao (?:use|incluir|inclua|coloque)) (?:nenhum[a]? |usar )?(?:imagens|imagem|figuras?|ilustrac(?:ao|oes))\b|\b(?:without (?:any )?(?:images?|pictures?)|sin (?:imagenes|ilustraciones)|ohne bilder)\b/.test(clean([q,guided?spec.topic:''].join(' ')))
     const quietAcademic=academic?.count&&opts.art==='auto'&&!/\b(?:imagens?|figuras?|graficos?|diagramas?|mapas?|ilustrac\w+|desenhos?|esquemas?|figures?|images?|charts?|graphs?|bilder|abbildungen|graficas?)\b/.test(clean(q))
     const style=noArtwork||quietAcademic?'no':opts.art==='panels'?'panels':opts.art==='yes'?'yes':opts.art==='no'?'no':'auto'
     const request=clean([q,guided?spec.topic:''].join(' '))

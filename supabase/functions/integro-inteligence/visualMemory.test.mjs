@@ -10,7 +10,7 @@ const series=(n,prefix='A')=>Array.from({length:n},(_,i)=>({id:prefix+(i+1),pict
 const photo=id=>Buffer.from([255,216,255,...Buffer.from(id),255,217]).toString('base64')
 async function run(question,{rows=series(10),payload={},denied=false,fail=false}={}){
  const calls=[],pics=[],meter=[],finished=[]
- let uploaded,gen,context
+ let uploaded,gen,context,reservation
  globalThis.fetch=async(url,opts)=>{
   if(url.includes('/rpc/')){
    const {cmd,p}=JSON.parse(opts.body)
@@ -23,7 +23,7 @@ async function run(question,{rows=series(10),payload={},denied=false,fail=false}
     assert.equal(p.thread,thread);assert.equal(p.token.length,64)
     pics.push(p.id);return Response.json({image:photo(p.id)})
    }
-   if(cmd==='reserve')return Response.json({ticket:'id',context:[{question:'x',answer:'NAO COPIAR'}]})
+   if(cmd==='reserve'){reservation=p;return Response.json({ticket:'id',context:[{question:'x',answer:'NAO COPIAR'}]})}
    if(cmd==='finish'){finished.push(p);meter.push(p.amount)}
    return Response.json({thread,turn:'r',usage:{balance:1},user:{name:'test'}})
   }
@@ -42,7 +42,7 @@ async function run(question,{rows=series(10),payload={},denied=false,fail=false}
   return Response.json({usage:{input_tokens:100,output_tokens:10},output:[{content:[{type:'output_text',text:'plan'}]}]})
  }
  const result=await (await serve(new Request('https://test.invalid/',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({op:'ask',lang:'pt-BR',token:'fake',thread,question,...payload})}))).json()
- return {result,calls,pics,gen,context,uploaded,meter,finished}
+ return {result,calls,pics,gen,context,uploaded,meter,finished,reservation}
 }
 test('original example, correct fifth JPEG in editor, not a generic previous answer',async()=>{
  const r=await run(example)
@@ -111,4 +111,39 @@ test('no image charge for a question about editing, or an unavailable picture ou
 test('an earlier unsuccessful A4 variant does not change image 5 in the original set',async()=>{
  const r=await run(example,{rows:[...series(10),{id:'wrong',picture:true,question:example}],payload:{image:true}})
  assert.equal(r.uploaded,photo('A5'));assert.equal(r.gen.size,'1120x1584')
+})
+test('negated image generation stays in chat, even when the client sets the image flag',async()=>{
+ const text='Elabore uma aula completa sobre equações do segundo grau para alunos do 9º ano.\n\nNão pesquise na internet, não gere imagens e não produza arquivos. Responda diretamente no chat.'
+ for(const image of [false,true]){
+  const r=await run(text,{payload:{image}})
+  assert.deepEqual(r.calls,['limit','reserve','responses','finish'])
+  assert.equal(r.result.model,'gpt-6-astra')
+  assert.equal(r.reservation.imageMode,false)
+  assert.deepEqual(r.finished[0].metering.map(x=>x.stage),['chat'])
+  assert.ok(!r.gen&&!r.result.kind&&!r.result.picture)
+ }
+})
+test('explicit text instructions override image history, formatting hints and image commands',async()=>{
+ for(const q of ['Explique a imagem 5 em A4. Não crie uma nova imagem.', 'Descreva esta imagem. Responda somente em texto.', 'Não quero que você gere nenhuma imagem. Explique como desenhar.', 'Gere um texto sobre imagens, sem criar ilustrações.', 'Não gere\nIMAGENS. Responda no chat.', 'Não gere PDF nem imagens. Responda apenas em texto.', 'Without images, explain the equation.', 'Do not generate images. Explain this diagram.']){
+  const r=await run(q,{payload:{image:true}})
+  assert.equal(r.reservation?.imageMode,false,q)
+  assert.ok(!r.gen&&!r.result.kind&&!r.calls.includes('turns'),q)
+ }
+})
+test('a reference photo can still be analyzed when the user refuses generation',async()=>{
+ const data='data:image/jpeg;base64,'+photo('input')
+ const r=await run('Analise a foto. Não gere imagens.',{payload:{photo:data,image:true}})
+ assert.equal(r.context.at(-1).content[1].image_url,data)
+ assert.ok(!r.gen&&!r.result.picture)
+})
+test('affirmative image creation with unrelated negative constraints still works',async()=>{
+ for(const q of ['Crie uma imagem de uma floresta sem texto','Não pesquise na internet. Gere uma imagem de Manaus.', 'Gere uma imagem sem logotipo.', 'Crie um cartaz sem fotos de pessoas.']){
+  const r=await run(q)
+  assert.ok(r.calls.includes('images/generations'),q)
+ }
+})
+test('guest can ask a textual question without accidentally hitting the image paywall',async()=>{
+ const r=await run('Explique as parábolas. Não gere imagens.',{payload:{token:'',visitor:thread}})
+ assert.equal(r.result.model,'gpt-6-astra')
+ assert.ok(!r.gen&&!r.result.err)
 })
