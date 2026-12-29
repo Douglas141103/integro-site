@@ -20,14 +20,14 @@ async function rpc(cmd:string,p:Obj,func='inteligence_app'){
  return await r.json()
 }
 const models={
- easy:['gpt-6-luna',0.1,0.5], normal:['gpt-6.1-terra',1,5], hard:['gpt-6.2-sol',2,10], expert:['gpt-6.3-astra',8,40],
+ easy:['gpt-6-luna',0.1,0.5], normal:['gpt-6.1-terra',1,5], hard:['gpt-6.2-sol',2,10], expert:['gpt-6-astra',10,50],
  mini:['gpt-5.4-mini',.75,4.5], strong:['gpt-5.4',2.5,15], lite:['gpt-5-mini',.25,2]
 } as const
 
 // Standard API rates in USD per 1M. Accumulate nanodollars, round once per request.
 // Model usage includes reasoning and cached input in the top-level totals.
 const cachedPrices:Record<string,number>={
- 'gpt-6-luna':.01,'gpt-6.1-terra':.05,'gpt-6.2-sol':.1,'gpt-6.3-astra':.4,
+ 'gpt-6-luna':.01,'gpt-6.1-terra':.05,'gpt-6.2-sol':.1,'gpt-6-astra':1,
  'gpt-5.4-mini':.075,'gpt-5.4':.25,'gpt-5-mini':.025
 }
 const imageModels=['gpt-image-2.6-flare','gpt-image-2.6-sunburst','gpt-image-2','gpt-image-1.5']
@@ -39,6 +39,8 @@ function newMeter(){
   const detail=usage?.input_tokens_details||{}
   const inc=count(usage?.input_tokens),out=count(usage?.output_tokens)
   const cached=Math.min(inc,count(detail.cached_tokens))
+  // Astra cache writes are included in input_tokens and cost 1.25x regular input.
+  const written=model===models.expert[0]?Math.min(inc-cached,count(detail.cache_write_tokens)):0
   let units=0
   if(imageModels.includes(model)){
    const visual=Math.min(inc,count(detail.image_tokens)),text=inc-visual
@@ -48,10 +50,10 @@ function newMeter(){
    const cachedText=cached-cachedVisual
    units=(text-cachedText)*5000+cachedText*1250+(visual-cachedVisual)*8000+cachedVisual*2000+out*(model==='gpt-image-1.5'?32000:30000)
   }else{
-   units=(inc-cached)*Math.round(ip*1000)+cached*Math.round(cachedPrices[model]*1000)+out*Math.round(op*1000)
+   units=(inc-cached-written)*Math.round(ip*1000)+written*Math.round(ip*1250)+cached*Math.round(cachedPrices[model]*1000)+out*Math.round(op*1000)
   }
   if(!usage)console.warn('usage unavailable',stage,model)
-  entries.push({stage,model,inc,out,cached,units,reported:!!usage})
+  entries.push({stage,model,inc,out,cached,...(written?{written}:{}),units,reported:!!usage})
   rawIn+=inc;rawOut+=out
   if(stage==='illustration')artNano+=units
   else nano+=units
