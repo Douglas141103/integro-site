@@ -43,6 +43,7 @@ function toast(text){
 }
 async function call(op,info={},seriesSignal){
  const auth=token
+ if(op==='ask'&&!info.image)info={...info,reasoningEffort:chosenEffort}
  let data
  try{
   const r=await fetch('https://kvdfnmwuxmpalsyuytwt.supabase.co/functions/v1/integro-inteligence',{method:'POST',headers:{'content-type':'application/json'},signal:seriesSignal,body:JSON.stringify({op,visitor,lang,token:auth,...info}),cache:'no-store'})
@@ -287,7 +288,7 @@ function planner(seed={}){
  '<div class="twoFields">'+fieldRow('subject','Componente curricular',seed.subject,'Matemática')+fieldRow('grade','Série ou etapa',seed.grade||prefs.grade||pick?.grade,'8º ano',80)+'</div>'+
  fieldRow('period','Período ou duração',seed.period??src?.period,'Ex. 2 aulas de 50 minutos')+
  fieldRow('school','Nome da escola ou instituição de ensino',seed.school??(pick?.header||readPaper('last')?.school),'',150)+
- '<small>O planejamento usa tokens do saldo.</small><button class="primary">'+icon('sparkles')+'Gerar planejamento</button></form>')
+ '<small>O planejamento usa a franquia.</small><button class="primary">'+icon('sparkles')+'Gerar planejamento</button></form>')
  modal.scrollTop=0
  const form=$('#planWizard')
  bindScope('plan',form,changed=>{
@@ -317,14 +318,41 @@ function pc(value){
 const shade=p=>p>40?'#03704d':p>15?'#865300':'#bd3439'
 function usageDial(){
  const pct=usage?percent(usage.balance,usage.limit):0
- const label=usage?(pct>0&&pct<1?'<1%':Math.floor(pct)+'%'):'—'
+ const label=usage?(pct>0&&pct<.1?'<'+(.1).toLocaleString(lang)+'%':pct<100&&pct>99.9?'>'+ (99.9).toLocaleString(lang)+'%':pct.toLocaleString(lang,{maximumFractionDigits:1})+'%'):'—'
  $('#count').textContent=label
  $('#arm').style.transform='rotate('+(-90+pct*1.8)+'deg)'
  $('#count').style.color=shade(pct)
  $('#meter').title=tr('Saldo disponível')+' · '+label
  $('#meter').setAttribute('aria-label',tr('Uso mensal')+' · '+tr('Saldo disponível')+' '+label)
 }
+const efforts=['low','medium','high','xhigh','max']
+const labels={
+ 'pt-BR':['Nível de raciocínio','Básico','Médio','Alto','Muito alto','Máximo'],
+ en:['Reasoning level','Basic','Medium','High','Very high','Maximum'],
+ es:['Nivel de razonamiento','Básico','Medio','Alto','Muy alto','Máximo'],
+ de:['Denkniveau','Einfach','Mittel','Hoch','Sehr hoch','Maximal']
+}
+const slider=$('#reasonLevel')
+const preference=()=>owner?'effort.user.'+owner:'effort.guest'
+let savedFor,chosenEffort
+function paintEffort(){
+ if(savedFor!==preference()){
+  savedFor=preference()
+  const saved=get(savedFor)
+  slider.value=String(efforts.indexOf(efforts.includes(saved)?saved:'high'))
+ }
+ const index=slider.valueAsNumber
+ chosenEffort=efforts[index]
+ const terms=labels[lang]||labels['pt-BR']
+ $('#reasonLabel').textContent=terms[0]
+ $('#reasonValue').textContent=terms[index+1]
+ slider.setAttribute('aria-valuetext',terms[index+1])
+ slider.style.setProperty('--filled',index*25+'%')
+ $('#reasonRow').hidden=image
+}
+slider.oninput=()=>{paintEffort();put(savedFor,chosenEffort)}
 function paintMode(){
+ paintEffort()
  app.classList.toggle('pedagogy',edu)
  $('#modeChat').setAttribute('aria-pressed',String(!edu))
  $('#modeEdu').setAttribute('aria-pressed',String(edu))
@@ -335,7 +363,7 @@ function paintMode(){
  $('#modelsLink').title=selected?.data.name||tr('Meus modelos')
  $('#typeLabel').textContent=tr(kinds[prefs.type]||kinds.auto)
  $('#eduGrade').textContent=prefs.grade||selected?.data.grade||''
- $('#eduCost').textContent=tr('Uso por tokens')+' · '+tr(prefs.art==='no'?'Sem imagem':prefs.art==='panels'?'Mapas, gráficos e esquemas':prefs.art==='yes'?'Incluir imagens':'Imagens se necessárias')
+ $('#eduCost').textContent=tr(prefs.art==='no'?'Sem imagem':prefs.art==='panels'?'Mapas, gráficos e esquemas':prefs.art==='yes'?'Incluir imagens':'Imagens se necessárias')
  $('#eduCost').title=tr('Cada figura gerada usa tokens. Baixar novamente é grátis.')
  $('#eduCost').closest('div').hidden=!edu
  if(edu&&!fileKind)field.placeholder='Descreva o material para sua turma…'
@@ -854,9 +882,9 @@ function meter(){
  '<div class="walletRows">'+row(user?'Franquia mensal gratuita':'Visitante',num(u.limit))+row('Franquia restante',num(u.freeTokens))+
  (user?row('Saldo comprado',num(u.paidTokens)):'')+row('Tokens Integro usados no mês',num(u.spentTokens))+'</div>'+
  (user?btn('shop','Recarregar','plus','primary')+'<small>Primeiro usamos a franquia gratuita. Ela renova no dia 1º, pelo horário de Manaus. Créditos comprados acumulam.</small>':btn('signup','Criar conta gratuita','','primary')+btn('login','Já tenho uma conta','','link'))+
- '<details class="rawDetails"><summary>Como o consumo é calculado</summary><small>Texto, imagens e documentos usam o mesmo saldo. O custo depende do modelo e dos tokens de entrada e saída.</small>'+
+ '<details class="rawDetails"><summary>Como o consumo é calculado</summary><small>Cada resposta comum desconta 0,1% da franquia, em qualquer nível. Pedidos complexos podem passar automaticamente ao processamento avançado, com desconto conforme o uso. Imagens têm custo separado.</small>'+
  row('Tokens de entrada',num(u.inputTokens))+row('Tokens de saída',num(u.outputTokens))+
- '<small>Contagem da API neste mês, a partir da atualização. Um milhão de tokens Integro equivale a US$ 1 de uso de IA.</small></details>'+
+ '<small>Os tokens da API mostram o volume processado. O desconto da franquia aparece no saldo acima.</small></details>'+
  (user?btn('orders','Histórico de recargas','history')+(user.contact&&!user.student?btn('verify','Verificar matrícula','graduation-cap'):''):''))
 }
 function account(){
@@ -1158,7 +1186,7 @@ function downloads(root,x,actions){
   const reuse=document.createElement('button')
   reuse.innerHTML=icon('pin')+'Salvar modelo'
   reuse.onclick=()=>editModel({data:{name:(x.worksheet?.title||x.answer.split('\n')[0].replace(/^#+\s*/, '')).slice(0,80),kind:x.teaching?.type||'activity',grade:x.teaching?.grade||x.worksheet?.spec?.grade,header:x.teaching?.header,footer:x.teaching?.footer,color:x.teaching?.color,visual:x.teaching?.visual,pattern:x.worksheet&&(x.teaching?.visual||x.teaching?.figureVersion===1)?'Usar o estilo da escola e criar uma atividade nova.':x.answer.replace(/\[\[FIG[1-4]\]\]/g,'').slice(0,9500)}})
-  actions.insertBefore(reuse,actions.lastChild)
+  actions.append(reuse)
  }
  if(Object.hasOwn(info,primary)){
   const [title,i]=info[primary]
@@ -1205,7 +1233,7 @@ function downloads(root,x,actions){
    use(row.firstElementChild,choices[i],false);use(row.lastElementChild,choices[i],true)
   })
  }
- actions.insertBefore(exp,actions.lastChild)
+ actions.append(exp)
 }
 function search(){
  panel('Pesquisar conversas','<input id="filter" placeholder="Buscar pelo título" aria-label="Buscar pelo título"><div class="list"></div>')
@@ -1249,6 +1277,7 @@ function setPhoto(s){
  if(s)$('#preview img').src=s;else $('#preview img').removeAttribute('src')
 }
 function setImage(on){
+ $('#reasonRow').hidden=!!on
  if(on){activityDraft=null;fileKind='';$('#fileMode').hidden=true}image=on;$('[data-act=image]').setAttribute('aria-pressed',String(on))
  field.placeholder=on?'Peça até 10 imagens por vez…':'Pergunte ao Intelligence…'
 }
@@ -1314,9 +1343,7 @@ function formatted(source,parent){
  }
  return prose
 }
-function modelName(model){
- return model.replace(/^gpt-/,'GPT ').replaceAll('-',' ').replace(/\b[a-z]/g,v=>v.toUpperCase())
-}
+
 
 function inlinePictures(x,root,prose){
  const meta=x.teaching
@@ -1378,7 +1405,7 @@ function render(x){
   if(!/^https?:\/\//i.test(a.getAttribute('href')||'')){a.removeAttribute('href');continue}
   a.target='_blank';a.rel='noreferrer noopener'
  }
- const act=el('actions',root,btn('copy','Copiar','copy','')+btn('again','Reutilizar','rotate-ccw','')+'<span>'+esc(modelName(x.model))+'</span>')
+ const act=el('actions',root,btn('copy','Copiar','copy','')+btn('again','Reutilizar','rotate-ccw',''))
  act.children[0].onclick=()=>copy(x.answer.replace(/\[\[(?:MATH|LINES|FIG[1-4])\]\]/g,''))
  act.children[1].onclick=()=>{if(!active){if(x.worksheet)return tutor({...x.worksheet.spec,art:x.teaching?.artMode});if(x.teaching){mode(true);prefs.type=x.teaching.type;paintMode();fieldOfChat(x.question);field.focus();return}fieldOfChat(x.question);setImage(!!x.picture);selectFile(x.kind==='activity'?'pdf':x.kind||'');field.focus()}}
  if(x.teaching?.figureVersion===1&&x.teaching.panels?.length)inlinePictures(x,root,prose)
@@ -1414,7 +1441,7 @@ async function showThread(id,before,pictureId){
  finally{stopLoading();if(epoch===gen)loaded=true}
 }
 function setActive(v){
- active=v;$('#send').disabled=v;field.readOnly=v;$$('.tools button').forEach(b=>b.disabled=v)
+ active=v;slider.disabled=v;$('#send').disabled=v;$$('.tools button').forEach(b=>b.disabled=v)
 }
 async function send(e,override=null,academicDraft=null){
  e.preventDefault()
@@ -1470,7 +1497,7 @@ async function send(e,override=null,academicDraft=null){
  setActive(true);start()
  field.blur();fieldOfChat('');setPhoto('')
  const box=question(q,pic)
- let phase=el('phase',log,'<canvas aria-hidden="true"></canvas><span role="status">'+(edu?'Planejando a atividade e as figuras…':make?'Planejando a imagem…':pic?'Analisando a foto…':'Selecionando o modelo…')+'</span>')
+ let phase=el('phase',log,'<canvas aria-hidden="true"></canvas><span role="status">'+(edu?'Planejando a atividade e as figuras…':make?'Planejando a imagem…':pic?'Analisando a foto…':'Preparando a resposta…')+'</span>')
  const stop=globe(phase.firstChild,'loop')
  scroll()
  const pictureTimer=edu&&(sheet?.art||(override||prefs).art)!=='no'?setTimeout(()=>phase.lastChild.textContent=tr('Preparando e conferindo os recursos visuais…'),14500):null
@@ -1497,12 +1524,13 @@ async function send(e,override=null,academicDraft=null){
   }
  }finally{stop();clearTimeout(timer);clearTimeout(pictureTimer);setActive(false)}
 }
+field.addEventListener('beforeinput',event=>{if(active)event.preventDefault()})
 field.oninput=size
 field.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&!matchMedia('(pointer:coarse)').matches){e.preventDefault();send(e)}}
 $('#compose').onsubmit=send
 if(!window.IntegroApp){
  const apk=document.createElement('a')
- apk.href='Integro-Intelligence-1.7.1.apk';apk.download='Integro-Intelligence-1.7.1.apk'
+ apk.href='Integro-Intelligence-1.7.2.apk';apk.download='Integro-Intelligence-1.7.2.apk'
  apk.innerHTML=icon('download')+'Baixar para Android'
  apk.onclick=e=>{if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();installer(apk)}
  $('.sidefoot').prepend(apk)
@@ -1559,7 +1587,6 @@ document.addEventListener('click',async e=>{
    case 'account':account();break
    case 'intro':modal.close();app.classList.remove('open');splash();break
    case 'meter':meter();break
-   case 'auto':panel('Seleção automática','<p>O Intelligence escolhe o modelo de acordo com a pergunta, o contexto e os anexos. O nome do modelo aparece abaixo da resposta.</p><p>Texto, imagens e documentos usam o mesmo saldo. O custo depende do modelo e dos tokens de entrada e saída.</p>'+btn('close','Entendi','','primary'));break
    case 'search':search();break
    case 'gallery':await gallery();break
    case 'open':await showThread(id,null,b.dataset.picture);break
@@ -1578,7 +1605,7 @@ window.addEventListener('storage',e=>{if(e.key==='ii.session'&&e.newValue!==toke
 let lastRefresh=Date.now()
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&modal.open&&$('#family')&&!active){enrollment(false).catch(e=>toast(e.message));return}if(!document.hidden&&!active&&!$('#qr')&&Date.now()-lastRefresh>15000){lastRefresh=Date.now();load()}})
 translateUI();paintMode()
-$('#language').onchange=e=>{language(e.target.value);setImage(image);paintMode();if(fileKind)selectFile(fileKind);size()}
+$('#language').onchange=e=>{language(e.target.value);setImage(image);paintMode();usageDial();if(fileKind)selectFile(fileKind);size()}
 if(proof)authForm(purpose==='verify'?'emailverify':'emailreset')
 else{
  const status=load()

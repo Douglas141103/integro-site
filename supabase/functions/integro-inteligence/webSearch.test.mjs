@@ -83,7 +83,8 @@ test('research DOCX, PDF and spreadsheet',async()=>{
  }
 })
 test('worksheet reuses one search for planning and composition',async()=>{
- const r=await run('Atividade',{payload:{file:'activity',worksheet:{topic:'Pesquise na internet sobre horas',grade:'5º ano',level:'regular',layout:'math',count:1}}})
+ const r=await run('Atividade',{payload:{reasoningEffort:'high',file:'activity',worksheet:{topic:'Pesquise na internet sobre horas',grade:'5º ano',level:'regular',layout:'math',count:1}}})
+ assert.deepEqual(r.requests.map(x=>x.reasoning.effort),['low','low','high'])
  assert.equal(r.requests.length,3);assert.equal(r.requests.filter(x=>x.tools).length,1)
  assert.ok(r.requests.every(x=>x.model==='gpt-6-astra'))
  assert.ok(r.requests.slice(1).every(x=>x.input.includes('www.gov.br')))
@@ -110,4 +111,9 @@ test('simple lookup never silently upgrades to a paid model',async()=>{
  const r=await run('Pesquise o edital da Seduc',{failFirst:true})
  assert.deepEqual(r.requests.map(x=>x.model),['gpt-6-astra'])
  assert.equal(r.finished,undefined)
+})
+
+test('web answers follow the selected reasoning level',async()=>{
+ const r=await run('Pesquise na internet sobre horas',{payload:{reasoningEffort:'xhigh'}})
+ assert.equal(r.requests[0].reasoning.effort,'xhigh')
 })

@@ -834,6 +834,12 @@ async function createSchoolFigure(panel:Obj,deadline:number,safety:string,high:b
  }
  return null
 }
+// Mirror the wallet rule only for art affordability. Reserve and report real costs separately.
+function questionDebit(meter:ReturnType<typeof newMeter>,res:Obj){
+ const {metering,amount}=meter.summary()
+ return res.basicDebit && metering.length && metering.every(x=>x.model===models.astra[0])
+  ? Number(res.basicDebit) : amount
+}
 // One reservation per material. Jobs run concurrently within the function's
 // wall-clock budget. An unsuccessful job keeps its index so later art cannot drift.
 async function schoolImages(p:Obj,res:Obj,panels:Obj[],meta:Obj,meter:ReturnType<typeof newMeter>,deadline:number){
@@ -843,7 +849,7 @@ async function schoolImages(p:Obj,res:Obj,panels:Obj[],meta:Obj,meter:ReturnType
  const staged=meta.workflow===2
  if(staged&&!panels.some(p=>p.kind==='scene')){meta.artStatus='ready';return}
  meta.artStatus='unavailable'
- const cost=meter.summary().amount
+ const cost=questionDebit(meter,res)
  const free=Number(res.available??Number.MAX_SAFE_INTEGER)-cost
  // Keep the batch inside the existing art reserve, even for older image models.
  let left=Math.min(free,350000)
@@ -874,6 +880,16 @@ async function schoolImages(p:Obj,res:Obj,panels:Obj[],meta:Obj,meter:ReturnType
  return JSON.stringify({v:1,images})
 }
 
+// Effort is a preference, never a model override. Older apps and new users start on high.
+const efforts=['low','medium','high','xhigh','max'] as const
+function responseEffort(value:unknown){
+ return efforts.find(e=>e===value)??'high'
+}
+function outputLimit(base:number,effort:typeof efforts[number],limited:boolean){
+ // Reasoning uses part of the output budget. Keep short/economy requests capped.
+ if(limited)return base
+ return Math.max(base,[0,4400,5300,6400,7200][efforts.indexOf(effort)])
+}
 async function ask(p:Obj,b:Obj){
  b=unwrapUniversity(b)
  const deadline=Date.now()+127000
@@ -936,7 +952,7 @@ async function ask(p:Obj,b:Obj){
   let verified=''
   if(research){
    const forLesson=edu||guided
-   const budget=Number(res.available??cap)
+   const budget=routes[0]==='astra'&&res.basicDebit?cap:Number(res.available??cap)
    const limit=Math.min(guest?1:res.economy||forLesson?2:3,Math.floor(budget/searchMicros))
    if(limit<1){await settle('fail',{thread:null});return {err:'quota'}}
    const lookup=async()=>{
@@ -956,7 +972,8 @@ async function ask(p:Obj,b:Obj){
       opts.instructions+=texPolicy
       if(kind)opts.instructions+=' A interface cria o arquivo a partir da resposta. Forneça apenas o conteúdo final, com # título e ## seções, sem link de download.'
      }
-     opts.reasoning={effort:route==='advanced'&&!forLesson?'medium':'low'}
+     opts.reasoning={effort:forLesson?'low':responseEffort(b.reasoningEffort)}
+     if(!forLesson)opts.max_output_tokens=outputLimit(opts.max_output_tokens,opts.reasoning.effort,guest||res.economy)
      const ms=Math.min(forLesson?31000:88000,deadline-Date.now()-(forLesson?82000:5000))
      if(ms<3000)break
      const d=await open('responses',opts,ms).catch(()=>null)
@@ -1001,7 +1018,8 @@ async function ask(p:Obj,b:Obj){
      const [id,ip,op]=models[key]
      const options:Obj={model:id,store:false,input:photo||!plan&&attachments.length?[{role:"user",content:[{type:"input_text",text:prompt},...(photo?[{type:"input_image",image_url:photo,detail:"auto"}]:[]),...(!plan?attachments:[])]}]:prompt,instructions:directions+instructions,max_output_tokens:plan?(schema?.properties.panels?4900:1250):(!guided?6500:Math.max(3200,550*spec.count))+(schema?.properties.panels?b.edu?.figures===1?2450:1400:0)+(schema?.properties.fills||schema?.properties.reading?1800:0)}
      if(!plan||schema)options.text={format:{type:'json_schema',name:plan?'plan':'material',schema:schema||worksheetSchema,strict:true}}
-     options.reasoning={effort:'low'}
+     options.reasoning={effort:plan?'low':responseEffort(b.reasoningEffort)}
+     if(!plan)options.max_output_tokens=outputLimit(options.max_output_tokens,options.reasoning.effort,guest||res.economy)
      const ms=Math.floor(Math.min(plan?(retried?18000:30000):staged?76000:70000,deadline-Date.now()-(plan?35000:2500)))
      if(ms<2500)throw Error('provider')
      let r
@@ -1348,7 +1366,7 @@ async function ask(p:Obj,b:Obj){
     if(artPrompt&&style!=='no'&&style!=='panels'&&!teaching.panels.length){
      teaching.artStatus='unavailable'
      try{
-      const check=await rpc('reserve_art',{...p,ticket:res.ticket,amount:meter.summary().amount})
+      const check=await rpc('reserve_art',{...p,ticket:res.ticket,amount:questionDebit(meter,res)})
       if(check.ok){
        const art=await illustration(artPrompt)
        if(art){picture=art.photo;meter.record('illustration',art.model,art.usage);teaching.caption=str(plan.caption,180);teaching.artStatus='ready'}
@@ -1418,7 +1436,8 @@ async function ask(p:Obj,b:Obj){
      opts.instructions+=' A interface converte sua resposta em '+kind+' e fornece o download. Gere apenas o conteúdo final, sem introduções, links de download, cercas de código ou comentários sobre arquivos. '
      opts.instructions+=kind==='docx'||kind==='pdf'?'Documento em Markdown, comece por # Título, seções com ##, parágrafos, listas e tabelas quando úteis. Evite inventar dados pessoais.':'Use apenas tabelas Markdown válidas com barras verticais e linha separadora, uma por aba. Comece cada aba com ## Nome curto. Linha 1 é o cabeçalho da tabela, dados começam na linha 2. Use números simples sem separador de milhar. Coloque as unidades monetárias no cabeçalho. Para totais e cálculos use fórmulas Excel reais começando por =, por exemplo =B2*C2 ou =SUM(D2:D6). Use somente operadores + - * /, referências locais e funções SUM, COUNT, ROUND, IFERROR, MAX, MIN, AVERAGE. Confira índices e intervalos. Sem referências externas.'
     }
-    opts.reasoning={effort:name==='advanced'?'medium':'low'}
+    opts.reasoning={effort:responseEffort(b.reasoningEffort)}
+    opts.max_output_tokens=outputLimit(opts.max_output_tokens,opts.reasoning.effort,guest||res.economy)
     pending=true
     const d=await open('responses',opts,85000)
     pending=false

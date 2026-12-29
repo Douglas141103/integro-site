@@ -732,3 +732,19 @@ header{gap:10px}
  #modal #universityForm :is(select,textarea,input:not([type=checkbox])){font-size:16px}
 }
 @media(max-width:440px){#universityForm .uniPair{flex-wrap:wrap}#universityForm .uniPair>*{flex:1 1 150px}}
+
+
+/* Discrete reasoning preference. Keep the full row touchable on narrow screens. */
+#reasonRow{display:flex;align-items:center;gap:12px;margin:-4px 6px 4px;color:var(--dark);font-size:13px;font-weight:550}
+#reasonRow[hidden]{display:none}
+#reasonLabel{white-space:nowrap;cursor:pointer}
+#reasonValue{min-width:5.6em;text-align:right;font-weight:650;color:#007550}
+#reasonLevel{appearance:none;-webkit-appearance:none;min-width:60px;flex:1;width:0;height:38px;cursor:pointer;margin:0;padding:0;border:0;border-radius:6px;touch-action:pan-y;background:linear-gradient(to right,#00845a var(--filled),#d6e8df var(--filled)) center/100% 5px no-repeat;accent-color:#00845a}
+#reasonLevel::-webkit-slider-thumb{-webkit-appearance:none;background:#00845a;border:2px solid white;width:19px;height:19px;border-radius:50%;box-shadow:0 0 0 1px #00845a69,0 2px 4px #00352526}
+#reasonLevel::-moz-range-thumb{background:#00845a;border:2px solid white;width:16px;height:16px;border-radius:50%;box-shadow:0 0 0 1px #00845a69}
+#reasonLevel:focus-visible{outline:2px solid #00845a;outline-offset:2px}
+#reasonLevel:disabled{opacity:.65;cursor:wait}
+@media(max-width:480px){#reasonRow{font-size:12px;gap:8px;margin:-6px 5px 1px}}
+@media(max-width:350px){#reasonRow{font-size:11px;gap:5px;margin-inline:2px}}
+@media(max-height:510px){#reasonLevel{height:30px}}
+@media(min-width:771px){.tools .fx{margin-left:auto}}

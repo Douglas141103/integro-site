@@ -4,8 +4,8 @@ let handler
 globalThis.Deno={env:{get:()=> 'stub'},serve:fn=>{handler=fn}}
 await import('./index.ts')
 
-async function ask(question,{unavailable=false,economy=false,guest=false,file='',details={},context=[]}={}){
- const sent=[],settled=[]
+async function ask(question,{unavailable=false,economy=false,guest=false,file='',reasoningEffort,details={},context=[]}={}){
+ const sent=[],settled=[],requests=[]
  globalThis.fetch=async(url,opts)=>{
   const body=JSON.parse(opts.body)
   if(url.includes('/rpc/')){
@@ -15,17 +15,17 @@ async function ask(question,{unavailable=false,economy=false,guest=false,file=''
   }
   assert.ok(!url.endsWith('/decisions'))
   assert.ok(url.endsWith('/responses'))
-  sent.push(body.model)
+  sent.push(body.model);requests.push(body)
   if(unavailable&&sent.length===1)return Response.json({error:{code:'model_not_found'}},{status:404})
   return Response.json({usage:{input_tokens:1000,output_tokens:100,input_tokens_details:details},output:[{type:'message',content:[{type:'output_text',text:'OK'}]}]})
  }
- const data={op:'ask',lang:'pt-BR',token:guest?'':'test',visitor:crypto.randomUUID(),question,file}
+ const data={op:'ask',lang:'pt-BR',token:guest?'':'test',visitor:crypto.randomUUID(),question,file,reasoningEffort}
  const reply=await (await handler(new Request('https://test.invalid/',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(data)}))).json()
  assert.equal(reply.answer,'OK')
  assert.equal(settled.length,1)
  assert.equal(settled[0].cmd,'finish')
  assert.equal(settled[0].p.model,reply.model)
- return {sent,charge:settled[0].p}
+ return {sent,requests,charge:settled[0].p}
 }
 const expert='Resolva equações diferenciais'
 test('local expert uses GPT-6 Astra and list rates',async()=>{
@@ -74,4 +74,28 @@ test('unavailable advanced model falls back only to Astra 6',async()=>{
  const {sent,charge}=await ask(complex,{unavailable:true})
  assert.deepEqual(sent,['gpt-6.3-astra','gpt-6-astra'])
  assert.equal(charge.amount,15000)
+})
+
+test('the five reasoning levels never trigger upgrades by themselves',async()=>{
+ for(const reasoningEffort of ['low','medium','high','xhigh','max']){
+  const {requests}=await ask('Explique frações',{reasoningEffort})
+  assert.deepEqual(requests.map(x=>[x.model,x.reasoning.effort]),[['gpt-6-astra',reasoningEffort]])
+  assert.ok(requests[0].max_output_tokens<=7200)
+ }
+})
+test('reasoning respects fallback, automatic escalation and token limits',async()=>{
+ const {requests}=await ask(complex,{unavailable:true,reasoningEffort:'high'})
+ assert.deepEqual(requests.map(x=>[x.model,x.reasoning.effort]),[['gpt-6.3-astra','high'],['gpt-6-astra','high']])
+ assert.equal((await ask(complex)).requests[0].reasoning.effort,'high')
+ for(const value of [undefined,'ultra','gpt-6.3-astra',{},['high']]){
+  assert.equal((await ask('Olá',{reasoningEffort:value})).requests[0].reasoning.effort,'high')
+ }
+ assert.equal((await ask('Olá',{guest:true,reasoningEffort:'max'})).requests[0].max_output_tokens,750)
+ assert.equal((await ask('Olá',{economy:true,reasoningEffort:'max'})).requests[0].max_output_tokens,1500)
+ assert.equal((await ask('Olá',{file:'pdf',reasoningEffort:'max'})).requests[0].reasoning.effort,'max')
+})
+test('all legacy and first-time users start high',async()=>{
+ for(const flags of [{guest:true},{economy:true},{}]){
+  assert.equal((await ask('Olá',flags)).requests[0].reasoning.effort,'high')
+ }
 })
