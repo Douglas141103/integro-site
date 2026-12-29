@@ -39,7 +39,7 @@ test('live search required, citations persisted, charge calls once plus normal t
  assert.equal(requests.length,1);const opt=requests[0]
  assert.equal(opt.store,false);assert.equal(opt.tool_choice,'required');assert.equal(opt.max_tool_calls,3)
  assert.deepEqual(opt.tools,[{type:'web_search',external_web_access:true}])
- assert.equal(finished.amount,20150);assert.equal(finished.metering[1].calls,2)
+ assert.equal(finished.amount,21500);assert.equal(finished.metering[1].calls,2)
  assert.equal(finished.rawIn,100);assert.equal(finished.rawOut,10)
  assert.equal(output.answer,finished.answer);assert.equal(output.answer.trim(),start+' [gov.br]('+url+')')
 })
@@ -58,14 +58,15 @@ test('no citation or no search never returns a made-up web answer or debits a us
 })
 test('guest and economy limits, depleted balance',async()=>{
  const guest=await run('Pesquise sobre o Amazonas',{payload:{token:'',visitor:crypto.randomUUID()},available:22500})
- assert.equal(guest.requests[0].model,'gpt-6-luna');assert.equal(guest.requests[0].max_tool_calls,1)
- assert.equal(guest.finished.amount,10015)
+ assert.equal(guest.requests[0].model,'gpt-6-astra');assert.equal(guest.requests[0].max_tool_calls,1)
+ assert.equal(guest.finished.amount,11500)
  assert.equal((await run('Pesquise sobre Manaus',{available:250000})).requests[0].max_tool_calls,2)
  const denied=await run('Pesquise sobre Manaus',{available:9000})
  assert.equal(denied.output.err,'quota');assert.equal(denied.requests.length,0)
 })
 test('retry a missing model with web search still required',async()=>{
- const r=await run('Pesquise na internet',{failFirst:true})
+ const r=await run('Pesquise na internet e compare estudos científicos sobre ensino',{failFirst:true})
+ assert.deepEqual(r.requests.map(x=>x.model),['gpt-6.3-astra','gpt-6-astra'])
  assert.equal(r.requests.length,2);assert.ok(r.requests.every(x=>x.tool_choice==='required'))
  assert.equal(r.finished.metering.length,2)
 })
@@ -84,6 +85,7 @@ test('research DOCX, PDF and spreadsheet',async()=>{
 test('worksheet reuses one search for planning and composition',async()=>{
  const r=await run('Atividade',{payload:{file:'activity',worksheet:{topic:'Pesquise na internet sobre horas',grade:'5º ano',level:'regular',layout:'math',count:1}}})
  assert.equal(r.requests.length,3);assert.equal(r.requests.filter(x=>x.tools).length,1)
+ assert.ok(r.requests.every(x=>x.model==='gpt-6-astra'))
  assert.ok(r.requests.slice(1).every(x=>x.input.includes('www.gov.br')))
  assert.match(r.output.answer,/Pesquisa e fontes/);assert.equal(r.output.worksheet.items.length,1)
 })
@@ -97,4 +99,15 @@ test('instructional question about the feature is answered without automatic sea
  const r=await run('Como pesquisar na internet?')
  assert.equal(r.requests.length,1)
  assert.ok(!r.requests[0].tools);assert.match(r.requests[0].instructions,/pesquise na internet/)
+})
+
+test('advanced worksheet automatically selects Astra 6.3 for final composition only',async()=>{
+ const r=await run('Atividade',{payload:{file:'activity',worksheet:{topic:'Demonstração formal de um teorema',grade:'Superior',level:'advanced',layout:'math',count:1}}})
+ assert.deepEqual(r.requests.map(x=>x.model),['gpt-6-astra','gpt-6.3-astra'])
+ assert.equal(r.finished.model,'gpt-6.3-astra')
+})
+test('simple lookup never silently upgrades to a paid model',async()=>{
+ const r=await run('Pesquise o edital da Seduc',{failFirst:true})
+ assert.deepEqual(r.requests.map(x=>x.model),['gpt-6-astra'])
+ assert.equal(r.finished,undefined)
 })

@@ -4,16 +4,16 @@ let handler
 globalThis.Deno={env:{get:()=> 'stub'},serve:fn=>{handler=fn}}
 await import('./index.ts')
 
-async function ask(question,{unavailable=false,economy=false,guest=false,file='',details={}}={}){
+async function ask(question,{unavailable=false,economy=false,guest=false,file='',details={},context=[]}={}){
  const sent=[],settled=[]
  globalThis.fetch=async(url,opts)=>{
   const body=JSON.parse(opts.body)
   if(url.includes('/rpc/')){
-   if(body.cmd==='reserve')return Response.json({ticket:'id',economy,context:[]})
+   if(body.cmd==='reserve')return Response.json({ticket:'id',economy,context})
    if(['fail','finish'].includes(body.cmd))settled.push(body)
    return Response.json({usage:{balance:1}})
   }
-  if(url.endsWith('/decisions'))return Response.json({answers:[{choice:'expert'}],usage:{input_tokens:10,output_tokens:2}})
+  assert.ok(!url.endsWith('/decisions'))
   assert.ok(url.endsWith('/responses'))
   sent.push(body.model)
   if(unavailable&&sent.length===1)return Response.json({error:{code:'model_not_found'}},{status:404})
@@ -39,19 +39,39 @@ test('Astra charges cache reads and writes exactly once',async()=>{
  assert.equal(charge.metering[0].written,200)
  assert.equal(charge.rawIn,1000)
 })
-test('classifier-selected expert document uses same Astra',async()=>{
- const {sent,charge}=await ask('Redija um documento comparando principais tipos de raciocínio lógico.',{file:'docx'})
- assert.deepEqual(sent,['gpt-6-astra'])
- assert.equal(charge.amount,15002)
- assert.equal(charge.kind,'docx')
-})
-test('other routes and lower-budget mode remain unchanged',async()=>{
- for(const [q,opts,id] of [['Olá',{},'gpt-6-luna'],['Explique frações',{},'gpt-6.1-terra'],['Resolva a integral',{},'gpt-6.2-sol'],[expert,{guest:true},'gpt-6-luna'],[expert,{economy:true},'gpt-6-luna']]){
-  assert.deepEqual((await ask(q,opts)).sent,[id])
+test('real classroom question and everyday prompts go directly to Astra 6',async()=>{
+ for(const q of ['Me explique integrais e calculo diferencial e suas diferenças','Explique frações','Olá','Resolva a integral','O que é uma revisão sistemática?','Qual a diferença entre 6 Astra e 6.3 Astra?','Como funciona um sistema distribuído?']){
+  const {sent,charge}=await ask(q)
+  assert.deepEqual(sent,['gpt-6-astra'],q)
+  assert.equal(charge.metering.length,1)
  }
 })
-test('unavailable Astra keeps the prior fallback and meters only the successful model',async()=>{
- const {sent,charge}=await ask(expert,{unavailable:true})
- assert.deepEqual(sent,['gpt-6-astra','gpt-5.4'])
- assert.equal(charge.amount,4000)
+const complex='Faça uma demonstração rigorosa do teorema fundamental do cálculo.'
+test('automatic escalation for complex math, code, research and multistep reasoning',async()=>{
+ for(const q of [complex,'Depure o deadlock em um sistema distribuído','Analise cenários e valide as hipóteses do modelo','Desenvolva um projeto de doutorado em educação','Resolva equações diferenciais parciais']){
+  const {sent,charge}=await ask(q)
+  assert.deepEqual(sent,['gpt-6.3-astra'],q)
+  assert.equal(charge.amount,12000)
+ }
+})
+test('advanced cache rates and file routing',async()=>{
+ const r=await ask(complex,{file:'docx',details:{cached_tokens:300,cache_write_tokens:200}})
+ assert.deepEqual(r.sent,['gpt-6.3-astra'])
+ assert.equal(r.charge.kind,'docx')
+ assert.equal(r.charge.amount,10120)
+})
+test('follow-up can inherit difficulty, new topic starts fresh',async()=>{
+ const context=[{question:complex,answer:'Etapa inicial'}]
+ assert.deepEqual((await ask('Continue.',{context})).sent,['gpt-6.3-astra'])
+ assert.deepEqual((await ask('Explique a derivada',{context})).sent,['gpt-6-astra'])
+})
+test('guest and low balances never use Terra',async()=>{
+ assert.deepEqual((await ask(complex,{guest:true})).sent,['gpt-6-astra'])
+ assert.deepEqual((await ask('Explique derivadas',{economy:true})).sent,['gpt-6-astra'])
+ assert.deepEqual((await ask(complex,{economy:true})).sent,['gpt-6.3-astra'])
+})
+test('unavailable advanced model falls back only to Astra 6',async()=>{
+ const {sent,charge}=await ask(complex,{unavailable:true})
+ assert.deepEqual(sent,['gpt-6.3-astra','gpt-6-astra'])
+ assert.equal(charge.amount,15000)
 })
