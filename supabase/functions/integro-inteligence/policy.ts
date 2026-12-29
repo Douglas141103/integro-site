@@ -1,0 +1,77 @@
+type Data=Record<string,any>
+type Rpc=(cmd:string,p:Data)=>Promise<Data>
+const mini='gpt-5.4-mini',astra='gpt-6-astra'
+export const approved=[mini,'gpt-5.4-nano','gpt-5.6-luna','gpt-5.6-terra','gpt-4.1-mini','gpt-4.1-nano',astra,'gpt-6-luna','gpt-6-sol','gpt-6.1-sol']
+export function choose(text:string,kind:string,critical:boolean,legacy=false){
+ const t=text.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
+ let model=mini,effort='low',priority='normal'
+ if(critical||/\b(artigo cientifico|dissertacao|tese de|revisao sistematica|demonstracao rigorosa|prove que)\b/.test(t)||['audit','article'].includes(kind)){
+  model=astra;effort='high';priority='critical'
+ }else if(/\b(integral|integrais|derivad[ao]s?|sistema de equacoes|calculo diferencial|otimizacao|regressao linear)\b/.test(t)){
+  model='gpt-6-sol';effort='high';priority='medium'
+ }else if(/\b(auditoria|analise multidisciplinar|revisao tecnica)\b/.test(t)){
+  model='gpt-6.1-sol';effort='high';priority='medium'
+ }else if(/\b(analise detalhada|avalie criticamente|compare em detalhes)\b/.test(t)){
+  model='gpt-6-luna';effort='medium'
+ }else if(['layout','sheet','xlsx','docx','pdf','research'].includes(kind)||t.length>1500){
+  model='gpt-5.6-terra';effort='medium'
+ }else if(['worksheet','pedagogy'].includes(kind)||/\b(exercicios|questoes|prova|aula|gabarito)\b/.test(t)){
+  model='gpt-5.6-luna';effort='medium'
+ }else if(t.length<480&&/^(extraia|separe|classifique|identifique)\b/.test(t))model='gpt-4.1-nano'
+ else if(t.length<650&&/^(corrija|revise a ortografia|traduza)\b/.test(t))model='gpt-4.1-mini'
+ else if(t.length<100&&/^(oi|ola|bom dia|boa tarde|boa noite|obrigad[ao]|defina)\b/.test(t))model='gpt-5.4-nano'
+ if(legacy)model=astra
+ return {model,effort,priority,legacy}
+}
+export function privateData(text:string){
+ return /\b(?:\d{3}\.?\d{3}\.?\d{3}-?\d{2}|[\w.+-]+@[\w.-]+\.[a-z]{2,})\b|\b(?:cpf|rg|nome do aluno|matr[ií]cula do aluno|laudo m[eé]dico|data de nascimento|telefone do respons[aá]vel)\s*[:=\t]\s*[^\s,;]+/i.test(text)
+}
+export const gateErrors=['quota','daily','paidOff','paused','private','busy','length']
+export function gateway(rpc:Rpc,actor:Data,ticket:string,product:string,choice:ReturnType<typeof choose>,api:string){
+ let last='',stopped='',fallbackUsed=false
+ async function send(body:Data,ms:number){
+  if(!api||body.tools?.length||body.tool_choice||!ticket)throw Error('paidOff')
+  if(stopped)throw Error(stopped)
+  const stop=(err:string):never=>{stopped=err;throw Error(err)}
+  const serialized=JSON.stringify(body.input)
+  const visible=serialized.replace(/data:image\/[^"]+/g,'')
+  if(privateData(visible)||privateData(String(body.instructions||'')))return stop('private')
+  const images=(serialized.match(/"type":"input_image"/g)||[]).length
+  const plan=body.text?.format?.name==='plan'
+  const preferred=plan&&!choice.legacy?mini:choice.model
+  const backup=preferred===mini?'gpt-4.1-mini':mini
+  const routes=choice.legacy||fallbackUsed?[preferred]:[preferred,backup]
+  for(const model of routes){
+   const opt={...body,model,store:false}
+   if(model.startsWith('gpt-4.1'))delete opt.reasoning
+   else opt.reasoning={effort:plan?'low':model===preferred?choice.effort:'medium'}
+   const output=Number(body.max_output_tokens)
+   if(!Number.isSafeInteger(output)||output<1||output>40000) return stop('length')
+   const bytes=new TextEncoder().encode(JSON.stringify(opt).replace(/data:image\/[^"]+/g,'')).length
+   const qty=bytes+2048+images*12000+output
+   const h=await rpc('hold',{...actor,ticket,model,qty,product,priority:choice.priority})
+   if(h.err==='daily'&&model===preferred&&preferred.startsWith('gpt-6')&&routes.length>1)continue
+   if(!h.call)return stop(h.err||'paused')
+   if(model!==preferred)fallbackUsed=true
+   let r:Response
+   try{r=await fetch('https://api.openai.com/v1/responses',{method:'POST',headers:{Authorization:'Bearer '+api,'Content-Type':'application/json'},body:JSON.stringify(opt),signal:AbortSignal.timeout(ms)})}
+   catch{return stop('provider')}
+   const d=await r.json().catch(()=>({}))
+   const rejected=[400,403,404,429].includes(r.status)&&!!d.error&&!d.usage
+   const inc=rejected?0:d.usage?.input_tokens,out=rejected?0:d.usage?.output_tokens
+   if(![inc,out].every(x=>Number.isSafeInteger(x)&&x>=0)||(!rejected&&inc+out===0))return stop('provider')
+   const ack=await rpc('record',{...actor,ticket,call:h.call,inc,out})
+   if(ack.err)return stop('paused')
+   if(!r.ok){
+    if(/policy|moderation|safety/i.test(d.error?.code||''))return stop('safety')
+    if(!rejected||model!==preferred||routes.length===1)return stop('provider')
+    continue
+   }
+   if(!d.model?.startsWith(model))return stop('provider')
+   last=model
+   return d
+  }
+  return stop('daily')
+ }
+ return {send,get model(){return last},get error(){return stopped}}
+}

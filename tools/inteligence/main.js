@@ -35,7 +35,7 @@ const visitor=get('id')||randomId()
 put('id',visitor)
 let token=get('session')||'',user=null,usage=null,thread=null,threads=[],context=[],active=false,image=false,photo='',toastTimer,gen=0,loaded=true
 let stopGlobe=globe($('#earth'))
-const errors={mapCoverage:'Faltam limites confiáveis para este mapa. A atividade não foi emitida. Tente outro recorte geográfico.',visualMismatch:'Não foi possível conferir uma figura da atividade. O pedido foi mantido para você tentar novamente.',missingArt:'A ilustração necessária não ficou disponível. Confira o saldo ou tente novamente.',modelLimit:'Você pode salvar até 35 modelos.',contact:'Confira o e-mail e a data de nascimento.',link:'O link expirou ou os dados não conferem.',mail:'Não foi possível enviar o link. Tente mais tarde ou use seu código.',pix:'Não foi possível consultar o Pix. Confira o histórico antes de tentar novamente.',pending:'Há um Pix em aberto. Aguarde a confirmação ou a expiração.',price:'O preço mudou. Abra a recarga novamente.',quota:'Seus tokens acabaram.',name:'Informe seu nome.',input:'Verifique os campos.',member:'Entre ou crie uma conta para usar este recurso.',fields:'Use de 3 a 32 caracteres no usuário e pelo menos 8 na senha (até 72 bytes).',login:'Usuário ou senha incorretos.',taken:'Este nome de usuário já está em uso.',code:'Verifique o usuário e o código de recuperação.',rate:'Muitas tentativas nesta rede. Tente mais tarde.',busy:'Há um pedido em andamento. Aguarde a conclusão.',session:'Sua sessão expirou. Entre novamente.',missing:'Conversa ou imagem indisponível.',length:'Sua mensagem ultrapassou o limite. Reduza o texto e tente outra vez.',photo:'Escolha uma imagem JPG, PNG ou WebP menor.',budget:'O limite compartilhado para este recurso foi atingido neste mês.',provider:'Não foi possível gerar a resposta. Tente de novo em instantes.',service:'O serviço está indisponível no momento. Tente novamente.',safety:'Esse pedido foi recusado. Tente outra descrição.',network:'Não foi possível conectar. Verifique sua internet e tente novamente.'}
+const errors={daily:'A capacidade diária do Instituto foi atingida. As funções locais continuam disponíveis. Renovação às 20h de Manaus.',paidOff:'Este recurso exige uma operação paga que está desativada. Tente um pedido em texto sem pesquisa web ou geração de imagem.',private:'Retire dados pessoais e identificadores antes de enviar à IA.',paused:'O processamento de IA está pausado. As funções locais continuam disponíveis.',mapCoverage:'Faltam limites confiáveis para este mapa. A atividade não foi emitida. Tente outro recorte geográfico.',visualMismatch:'Não foi possível conferir uma figura da atividade. O pedido foi mantido para você tentar novamente.',missingArt:'A ilustração necessária não ficou disponível. Confira o saldo ou tente novamente.',modelLimit:'Você pode salvar até 35 modelos.',contact:'Confira o e-mail e a data de nascimento.',link:'O link expirou ou os dados não conferem.',mail:'Não foi possível enviar o link. Tente mais tarde ou use seu código.',pix:'Não foi possível consultar o Pix. Confira o histórico antes de tentar novamente.',pending:'Há um Pix em aberto. Aguarde a confirmação ou a expiração.',price:'O preço mudou. Abra a recarga novamente.',quota:'Seus tokens acabaram.',name:'Informe seu nome.',input:'Verifique os campos.',member:'Entre ou crie uma conta para usar este recurso.',fields:'Use de 3 a 32 caracteres no usuário e pelo menos 8 na senha (até 72 bytes).',login:'Usuário ou senha incorretos.',taken:'Este nome de usuário já está em uso.',code:'Verifique o usuário e o código de recuperação.',rate:'Muitas tentativas nesta rede. Tente mais tarde.',busy:'Há um pedido em andamento. Aguarde a conclusão.',session:'Sua sessão expirou. Entre novamente.',missing:'Conversa ou imagem indisponível.',length:'Sua mensagem ultrapassou o limite. Reduza o texto e tente outra vez.',photo:'Escolha uma imagem JPG, PNG ou WebP menor.',budget:'O limite compartilhado para este recurso foi atingido neste mês.',provider:'Não foi possível gerar a resposta. Tente de novo em instantes.',service:'O serviço está indisponível no momento. Tente novamente.',safety:'Esse pedido foi recusado. Tente outra descrição.',network:'Não foi possível conectar. Verifique sua internet e tente novamente.'}
 function toast(text){
  const e=$('#toast');clearTimeout(toastTimer)
  if(modal.open){let a=$('#notice')||el('alert',modal);a.id='notice';a.role='alert';a.textContent=text;return}
@@ -43,7 +43,7 @@ function toast(text){
 }
 async function call(op,info={},seriesSignal){
  const auth=token
- if(op==='ask'&&!info.image)info={...info,reasoningEffort:chosenEffort}
+ if(op==='ask')info={...info,automaticV2:true}
  let data
  try{
   const r=await fetch('https://kvdfnmwuxmpalsyuytwt.supabase.co/functions/v1/integro-inteligence',{method:'POST',headers:{'content-type':'application/json'},signal:seriesSignal,body:JSON.stringify({op,visitor,lang,token:auth,...info}),cache:'no-store'})
@@ -317,7 +317,7 @@ function pc(value){
 }
 const shade=p=>p>40?'#03704d':p>15?'#865300':'#bd3439'
 function usageDial(){
- const pct=usage?percent(usage.balance,usage.limit):0
+ const pct=usage?percent(usage.freeTokens,usage.limit):0
  const label=usage?(pct>0&&pct<.1?'<'+(.1).toLocaleString(lang)+'%':pct<100&&pct>99.9?'>'+ (99.9).toLocaleString(lang)+'%':pct.toLocaleString(lang,{maximumFractionDigits:1})+'%'):'—'
  $('#count').textContent=label
  $('#arm').style.transform='rotate('+(-90+pct*1.8)+'deg)'
@@ -325,34 +325,29 @@ function usageDial(){
  $('#meter').title=tr('Saldo disponível')+' · '+label
  $('#meter').setAttribute('aria-label',tr('Uso mensal')+' · '+tr('Saldo disponível')+' '+label)
 }
-const efforts=['low','medium','high','xhigh','max']
-const labels={
- 'pt-BR':['Nível de raciocínio','Básico','Médio','Alto','Muito alto','Máximo'],
- en:['Reasoning level','Basic','Medium','High','Very high','Maximum'],
- es:['Nivel de razonamiento','Básico','Medio','Alto','Muy alto','Máximo'],
- de:['Denkniveau','Einfach','Mittel','Hoch','Sehr hoch','Maximal']
-}
-const slider=$('#reasonLevel')
-const preference=()=>owner?'effort.user.'+owner:'effort.guest'
-let savedFor,chosenEffort
-function paintEffort(){
- if(savedFor!==preference()){
-  savedFor=preference()
-  const saved=get(savedFor)
-  slider.value=String(efforts.indexOf(efforts.includes(saved)?saved:'high'))
+let canMonitor=false
+async function monitor(){
+ const d=await call('overview')
+ const stats=d.stats||[]
+ const total=(a,k)=>a.reduce((n,v)=>n+Number(v[k]),0)
+ const group=(k,name)=>{
+  const items=stats.filter(x=>x.pool===k),cap=+d[k],spent=total(items,'total')
+  const pct=cap?Math.ceil(100*spent/cap):100
+  return '<h3>'+name+' · '+pct+'%</h3><progress style="width:100%;accent-color:'+(pct>=93?'#bc3722':pct>=80?'#aa7500':'#077457')+'" max="'+Math.max(cap,1)+'" value="'+Math.min(cap,spent)+'"></progress><div class="walletRows">'+
+    row('Em uso e reservados',num(spent)) + row('Limite operacional',num(cap))+row('Restam',num(Math.max(0,cap-spent)))+'</div>'+
+    (pct>=80?'<p>Atenção à capacidade diária. Priorize as tarefas locais.</p>':'')
  }
- const index=slider.valueAsNumber
- chosenEffort=efforts[index]
- const terms=labels[lang]||labels['pt-BR']
- $('#reasonLabel').textContent=terms[0]
- $('#reasonValue').textContent=terms[index+1]
- slider.setAttribute('aria-valuetext',terms[index+1])
- slider.style.setProperty('--filled',index*25+'%')
- $('#reasonRow').hidden=image
+ const labels={chat:'Chat',pedagogy:'Pedagógico',sheets:'Sheets',write:'Write',layout:'Modelo',anterior:'Antes da atualização'}
+ const blocks=stats.map(s=>row(esc((labels[s.product]||s.product)+' · '+s.model),num(s.total))).join('')
+ panel('Gestão do Intelligence','<p>Uso interno do Instituto · '+esc(d.day)+' UTC. Renovação às 20h de Manaus.</p>'+
+ group('standard','Econômicos')+group('advanced','Avançados')+
+ '<small>Reservas pendentes ou sem confirmação · '+num(total(stats,'pending'))+' tokens. Consulta paga, imagens e modelos pagos bloqueados. Orçamento adicional de US$ 0,00. O faturamento oficial é apurado pela OpenAI.</small>'+
+ '<details class="rawDetails"><summary>Uso por aplicativo e modelo</summary><div class="walletRows">'+blocks+'</div></details>'+
+ '<details class="rawDetails"><summary>Consumo mensal da franquia por conta</summary><div class="walletRows">'+d.clients.map(c=>row(esc(c.handle),num(c.used))).join('')+'</div></details>'+
+ btn('monitor','Atualizar','refresh-cw')+btn(d.enabled?'pauseQuota':'resumeQuota',d.enabled?'Pausar IA para todos':'Retomar IA gratuita')+btn('meter','Voltar'))
 }
-slider.oninput=()=>{paintEffort();put(savedFor,chosenEffort)}
 function paintMode(){
- paintEffort()
+
  app.classList.toggle('pedagogy',edu)
  $('#modeChat').setAttribute('aria-pressed',String(!edu))
  $('#modeEdu').setAttribute('aria-pressed',String(edu))
@@ -712,7 +707,7 @@ function editModel(item={data:{}},scope='',reopen=null,source=null){
 let canMail=false
 function state(d){
  if('mailEnabled' in d)canMail=d.mailEnabled
- user=d.user;usage=d.usage;$('#shopLink').hidden=!user;$('#topup').hidden=!user
+ user=d.user;usage=d.usage;canMonitor=d.canMonitor===true;$('#shopLink').hidden=true;$('#topup').hidden=true
  usageDial();applyOwner()
  access.innerHTML=user?btn('account','<b>'+esc(user.name[0].toUpperCase())+'</b><span class="elide">'+esc(user.name)+'</span>'+icon('chevron-down'),'','user','aria-label="Minha conta"'):guestAccess
  field.maxLength=user?8000:1000
@@ -878,11 +873,11 @@ function dialCard(balance,base,from){
 function meter(){
  if(!usage){load();return toast('Consultando o uso mensal…')}
  const u=usage
- panel('Uso mensal',dialCard(u.balance,u.limit)+
+ panel('Uso mensal',dialCard(u.freeTokens,u.limit)+(canMonitor?btn('monitor','Gestão do Intelligence','activity'):'')+
  '<div class="walletRows">'+row(user?'Franquia mensal gratuita':'Visitante',num(u.limit))+row('Franquia restante',num(u.freeTokens))+
  (user?row('Saldo comprado',num(u.paidTokens)):'')+row('Tokens Integro usados no mês',num(u.spentTokens))+'</div>'+
- (user?btn('shop','Recarregar','plus','primary')+'<small>Primeiro usamos a franquia gratuita. Ela renova no dia 1º, pelo horário de Manaus. Créditos comprados acumulam.</small>':btn('signup','Criar conta gratuita','','primary')+btn('login','Já tenho uma conta','','link'))+
- '<details class="rawDetails"><summary>Como o consumo é calculado</summary><small>Cada resposta comum desconta 0,1% da franquia, em qualquer nível. Pedidos complexos podem passar automaticamente ao processamento avançado, com desconto conforme o uso. Imagens têm custo separado.</small>'+
+ (user?'<small>Primeiro usamos a franquia gratuita. Ela renova no dia 1º, pelo horário de Manaus. Créditos comprados acumulam.</small>':btn('signup','Criar conta gratuita','','primary')+btn('login','Já tenho uma conta','','link'))+
+ '<details class="rawDetails"><summary>Como o consumo é calculado</summary><small>A franquia é compartilhada pelo Chat, Write e Sheets. Somamos tokens de entrada e saída das respostas concluídas. Operações locais não descontam. Há um limite coletivo diário. Evite enviar dados privados. Imagens geradas e pesquisa paga estão suspensas.</small>'+
  row('Tokens de entrada',num(u.inputTokens))+row('Tokens de saída',num(u.outputTokens))+
  '<small>Os tokens da API mostram o volume processado. O desconto da franquia aparece no saldo acima.</small></details>'+
  (user?btn('orders','Histórico de recargas','history')+(user.contact&&!user.student?btn('verify','Verificar matrícula','graduation-cap'):''):''))
@@ -913,7 +908,7 @@ async function shop(mode='tokens'){
  if(data.usage){usage=data.usage;usageDial()}
  const states={creating:'Gerando Pix…',pending:'Aguardando pagamento',paid:'Pagamento confirmado',expired:'Expirado',failed:'Falhou'}
  if(mode==='orders'){
-  panel('Histórico de recargas',btn('shop','Recarregar','plus','primary')+(data.orders.length?'<div class="orderlist">'+data.orders.map(o=>'<button class="pack" type="button" data-act="view" data-order="'+esc(o.id)+'"><div><small>'+new Date(o.created).toLocaleString(lang)+'</small>'+(o.tokens?bundle(o.tokens):'<span>Recarga anterior</span>')+'<strong>'+tr(states[o.status])+'</strong></div><b>'+brl(o.amount)+'</b></button>').join('')+'</div>':'<p>Nenhuma recarga ainda.</p>'))
+  panel('Histórico de recargas',(data.orders.length?'<div class="orderlist">'+data.orders.map(o=>'<button class="pack" type="button" data-act="view" data-order="'+esc(o.id)+'"><div><small>'+new Date(o.created).toLocaleString(lang)+'</small>'+(o.tokens?bundle(o.tokens):'<span>Recarga anterior</span>')+'<strong>'+tr(states[o.status])+'</strong></div><b>'+brl(o.amount)+'</b></button>').join('')+'</div>':'<p>Nenhuma recarga ainda.</p>'))
   return
  }
  const t=data.tokenPricing
@@ -1277,7 +1272,7 @@ function setPhoto(s){
  if(s)$('#preview img').src=s;else $('#preview img').removeAttribute('src')
 }
 function setImage(on){
- $('#reasonRow').hidden=!!on
+
  if(on){activityDraft=null;fileKind='';$('#fileMode').hidden=true}image=on;$('[data-act=image]').setAttribute('aria-pressed',String(on))
  field.placeholder=on?'Peça até 10 imagens por vez…':'Pergunte ao Intelligence…'
 }
@@ -1441,7 +1436,7 @@ async function showThread(id,before,pictureId){
  finally{stopLoading();if(epoch===gen)loaded=true}
 }
 function setActive(v){
- active=v;slider.disabled=v;$('#send').disabled=v;$$('.tools button').forEach(b=>b.disabled=v)
+ active=v;$('#send').disabled=v;$$('.tools button').forEach(b=>b.disabled=v)
 }
 async function send(e,override=null,academicDraft=null){
  e.preventDefault()
@@ -1530,7 +1525,7 @@ field.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&!matchMedia
 $('#compose').onsubmit=send
 if(!window.IntegroApp){
  const apk=document.createElement('a')
- apk.href='Integro-Intelligence-1.7.2.apk';apk.download='Integro-Intelligence-1.7.2.apk'
+ apk.href='Integro-Intelligence-1.7.3.apk';apk.download='Integro-Intelligence-1.7.3.apk'
  apk.innerHTML=icon('download')+'Baixar para Android'
  apk.onclick=e=>{if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();installer(apk)}
  $('.sidefoot').prepend(apk)
@@ -1572,7 +1567,12 @@ document.addEventListener('click',async e=>{
    case 'files':filesMenu();break
    case 'activity':tutor(activityDraft||{topic:field.value.slice(0,600)});break
    case 'pdf':case 'docx':case 'xlsx':case 'plain':modal.close();selectFile(op==='plain'?'':op);field.focus();break
-   case 'shop':await shop();break
+   case 'monitor':await monitor();break
+   case 'pauseQuota':case 'resumeQuota':
+    if(confirm(op==='pauseQuota'?'Pausar a IA do Instituto para todas as contas?':'Retomar a IA com os limites gratuitos?')){
+     await call('pause',{pause:op==='pauseQuota'});await monitor()
+    }break
+   case 'shop':toast('Novas recargas estão temporariamente suspensas.');break
    case 'orders':await shop('orders');break
    case 'view':await pix(await call('view',{id:b.dataset.order}));break
    case 'verify':b.disabled=true;try{await family()}finally{b.disabled=false}break

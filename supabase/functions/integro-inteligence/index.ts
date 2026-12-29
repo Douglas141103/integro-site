@@ -1,3 +1,4 @@
+import {choose,gateway,gateErrors} from './policy.ts'
 // Supabase Edge Function • Integro Intelligence
 import {needsSearch,publicText,webOptions,researchRules,webCalls,webAnswer,searchMicros,unavailable} from './webSearch.ts'
 import {visualIntent,visualSize,artInstructions,findVisual} from './visualMemory.ts'
@@ -48,7 +49,7 @@ function newMeter(){
    const cachedText=cached-cachedVisual
    units=(text-cachedText)*5000+cachedText*1250+(visual-cachedVisual)*8000+cachedVisual*2000+out*(model==='gpt-image-1.5'?32000:30000)
   }else{
-   units=(inc-cached-written)*Math.round(ip*1000)+written*Math.round(ip*1250)+cached*Math.round(cachedPrices[model]*1000)+out*Math.round(op*1000)
+   units=(inc-cached-written)*Math.round(ip*1000)+written*Math.round(ip*1250)+cached*Math.round((ip?cachedPrices[model]||0:0)*1000)+out*Math.round(op*1000)
   }
   if(!usage)console.warn('usage unavailable',stage,model)
   entries.push({stage,model,inc,out,cached,...(written?{written}:{}),units,reported:!!usage})
@@ -83,13 +84,7 @@ function wantsImage(s:string){
  const t=clean(s)
  return /^(?:desenhe|desenha|ilustre|draw|pinte)\s/.test(t)||!/(como (?:eu )?|ensine |prompt |codigo |para )(?:posso |faco para )?(gerar|criar|fazer|desenhar)/.test(t)&&/\b(cri[ae]|cri[ae]r|ger[ae]|gerar|faca|faz|fazer|produza|generate|create|monte|edite|transforme)\b.{0,50}\b(imagem|imagens|ilustracao|desenho|foto|retrato|logotipo|logo|logomarca|image|picture|cartaz|arte visual|avatar|poster|banner)\b/.test(t)
 }
-async function open(path:string,body:Obj|FormData,ms:number){
- const form=body instanceof FormData
- const r=await fetch('https://api.openai.com/v1/'+path,{method:'POST',headers:{Authorization:'Bearer '+ai,...(form?{}:{'Content-Type':'application/json'})},body:form?body:JSON.stringify(body),signal:AbortSignal.timeout(ms)})
- const d=await r.json().catch(()=>({}))
- if(!r.ok){console.warn('provider',path,r.status,d.error?.code||'unknown',d.error?.param||'');return {error:d.error?.code||'provider',status:r.status}}
- return d
-}
+async function open(_path:string,_body:Obj|FormData,_ms:number):Promise<Obj>{throw Error('paidOff')}
 // No separate model call to classify the question. Only a substantive task can
 // escalate to 6.3. A short continuation may inherit the preceding user task.
 function advancedTask(s:string){
@@ -498,9 +493,10 @@ async function mapDocument(p:Obj,b:Obj){
  if(!ai||(word?typeof b.structure!=='string'||!b.structure.length||b.structure.length>55000:!validImages(pages)))return {err:'input'}
  const scan=!word&&scope==='activity'&&Array.isArray(b.rowCounts)
  if(scan&&(b.rowCounts.length!==pages.length||b.rowCounts.some((n:number)=>!Number.isInteger(n)||n<1||n>230)))return {err:'input'}
- const res=await rpc('reserve',{...p,mode:'pedagogy',amount:110000})
+ const res=await rpc('reserve',{policy:2,...p,mode:'pedagogy',amount:110000})
  if(res.err)return res
  const meter=newMeter()
+ const guard=gateway(rpc,p,res.ticket,'layout',choose('','layout',false),ai!)
  let model=''
  const settle=(cmd:string)=>rpc(cmd,{...p,ticket:res.ticket,...meter.summary(),layoutAnalysis:true,model})
  try{
@@ -508,17 +504,18 @@ async function mapDocument(p:Obj,b:Obj){
   const input=word?JSON.stringify({tipo:scope,estrutura:b.structure}):[{role:'user',content:[{type:'input_text',text:JSON.stringify(scan?{totalDeLinhasPorPagina:b.rowCounts}:{tipo:scope,paginas:pages.length,texto:str(b.pattern,9500),medidas:str(b.geometry,45000)})},...pages.map((data:string)=>({type:'input_image',image_url:'data:image/jpeg;base64,'+data,detail:'high'}))]}]
   const [id,ip,op]=models.astra
   model=id
-  const r=await open('responses',{model,store:false,input,instructions,max_output_tokens:9900,
+  const r=await guard.send({model,store:false,input,instructions,max_output_tokens:9900,
    reasoning:{effort:'low'},text:{format:{type:'json_schema',strict:true,name:'layout',schema:scan?scanSchema:word?wordSchema:mapSchema}}},85000)
   if(r.error)throw Error(/policy|safety|moderation/.test(r.error)?'safety':'provider')
-  meter.record('layout',model,r.usage,ip,op)
+  model=guard.model
+  meter.record('layout',model,r.usage,0,0)
   const result=JSON.parse(extract(r))
   if(scan?!validScan(result,b.rowCounts):word?!result.fields?.length||result.fields.length>120:result.pages.length!==pages.length||!result.pages.some((a:Obj)=>a.boxes.length)||result.pages.flatMap((a:Obj)=>a.boxes).length>120)throw Error('input')
   const state=await settle('finish')
   return {...state,layout:result}
  }catch(e){
   await settle('fail').catch(()=>{})
-  return {err:e instanceof Error&&e.message==='safety'?'safety':'provider'}
+  return {err:guard.error|| (e instanceof Error&&e.message==='safety'?'safety':'provider')}
  }
 }
 const analysisFormat=struct({type:{type:'string',enum:Object.keys(materials)},grade:txt,template:{type:'integer'},overview:txt,outline:txt,art:txt,caption:txt})
@@ -930,11 +927,15 @@ async function ask(p:Obj,b:Obj){
  const imageMode=!noImages&&!kind&&(visualRequest||imageSelected||(!visual.explain&&wantsImage(visualPrompt))||/^(?:genera|crea|dibuja|dibuja una|erstelle|zeichne|generiere|make|generate|create)\b.{0,38}\b(imagen|ilustracion|foto|bild|grafik|zeichnung|illustration|photo|portrait|logo|dibujo)\b/.test(clean(q))),photo=reference.photo||str(b.photo,1950000)
  if(guest&&(photo||imageMode))return {err:'member'}
  if(photo&&!/^data:image\/jpeg;base64,\/9j\/[a-zA-Z0-9+/=]+$/.test(photo))return {err:'photo'}
- const research=!imageMode&&needsSearch(q+(guided?' '+str(spec.topic,2000):''),!!photo)
+ const research=!imageMode&&needsSearch(q+(guided?' '+str(spec.topic,2000):''),!!photo)&&(!/\b(?:artigo|revisao bibliografica|referencial teorico)\b/.test(clean(q))||/\b(pesquise|busque|fontes|internet|web|atualizad\w*)\b/.test(clean(q)))
+ if(imageMode||research)return {err:'paidOff'}
  const cap=imageMode?350000:guest?22000:500000
- const res=await rpc('reserve',{...p,imageMode,amount:cap,mode:edu?'pedagogy':'chat'})
+ const res=await rpc('reserve',{policy:2,...p,imageMode,amount:cap,mode:edu?'pedagogy':'chat'})
  if(res.err)return res
  const meter=newMeter()
+ const prior=res.context?.[0]?.question||''
+ const choice=choose(q,edu?'pedagogy':kind,astraRoutes(q,prior,guest)[0]==='advanced',!!b.officeVersion&&!b.automaticV2&&b.officeVersion===290)
+ const guard=gateway(rpc,p,res.ticket,b.officeVersion===290?'write':b.officeVersion===291?'sheets':edu?'pedagogy':'chat',choice,ai!)
  let model='',pending=false,uncertainLesson=false,planCost=0,planIn=0,planOut=0
  const settle=(cmd:string,data:Obj={})=>rpc(cmd,{...p,ticket:res.ticket,...meter.summary(),...(cmd==='fail'&&(pending||uncertainLesson)?{amount:cap}:{}),model,planCost,planIn,planOut,...data})
  try{
@@ -948,7 +949,7 @@ async function ask(p:Obj,b:Obj){
    room-=u.length+a.length
    input.unshift({role:'user',content:u},{role:'assistant',content:a})
   }
-  const routes=astraRoutes(guided?spec.topic+' '+q:q,input.at(-2)?.content||'',guest)
+  const routes:Route[]=['astra']
   let verified=''
   if(research){
    const forLesson=edu||guided
@@ -972,11 +973,11 @@ async function ask(p:Obj,b:Obj){
       opts.instructions+=texPolicy
       if(kind)opts.instructions+=' A interface cria o arquivo a partir da resposta. Forneça apenas o conteúdo final, com # título e ## seções, sem link de download.'
      }
-     opts.reasoning={effort:forLesson?'low':responseEffort(b.reasoningEffort)}
+     opts.reasoning={effort:forLesson?'low':choice.effort as typeof efforts[number]}
      if(!forLesson)opts.max_output_tokens=outputLimit(opts.max_output_tokens,opts.reasoning.effort,guest||res.economy)
      const ms=Math.min(forLesson?31000:88000,deadline-Date.now()-(forLesson?82000:5000))
      if(ms<3000)break
-     const d=await open('responses',opts,ms).catch(()=>null)
+     const d=await guard.send(opts,ms).catch(()=>null)
      if(!d)break
      if(d.error){
       if(/moderation|policy|safety/.test(d.error))throw Error('safety')
@@ -1018,16 +1019,16 @@ async function ask(p:Obj,b:Obj){
      const [id,ip,op]=models[key]
      const options:Obj={model:id,store:false,input:photo||!plan&&attachments.length?[{role:"user",content:[{type:"input_text",text:prompt},...(photo?[{type:"input_image",image_url:photo,detail:"auto"}]:[]),...(!plan?attachments:[])]}]:prompt,instructions:directions+instructions,max_output_tokens:plan?(schema?.properties.panels?4900:1250):(!guided?6500:Math.max(3200,550*spec.count))+(schema?.properties.panels?b.edu?.figures===1?2450:1400:0)+(schema?.properties.fills||schema?.properties.reading?1800:0)}
      if(!plan||schema)options.text={format:{type:'json_schema',name:plan?'plan':'material',schema:schema||worksheetSchema,strict:true}}
-     options.reasoning={effort:plan?'low':responseEffort(b.reasoningEffort)}
+     options.reasoning={effort:plan?'low':choice.effort as typeof efforts[number]}
      if(!plan)options.max_output_tokens=outputLimit(options.max_output_tokens,options.reasoning.effort,guest||res.economy)
      const ms=Math.floor(Math.min(plan?(retried?18000:30000):staged?76000:70000,deadline-Date.now()-(plan?35000:2500)))
      if(ms<2500)throw Error('provider')
      let r
-     try{r=await open('responses',options,ms)}
+     try{r=await guard.send(options,ms)}
      catch(e){
       uncertainLesson=true
       console.warn('lesson_request_interrupted',plan?'plan':'document',id,ms,e instanceof Error?e.name:'error')
-      if(plan&&!retried&&deadline-Date.now()>43000){retried=true;continue}
+      if(!guard.error&&plan&&!retried&&deadline-Date.now()>43000){retried=true;continue}
       throw e
      }
      if(r.error){
@@ -1036,12 +1037,12 @@ async function ask(p:Obj,b:Obj){
       if(plan&&!retried&&(r.status===429||r.status>=500)){retried=true;continue}
       throw Error('provider')
      }
-     const inc=r.usage?.input_tokens||0,out=r.usage?.output_tokens||0,cost=meter.record(plan?'plan':'document',id,r.usage,ip,op)
-     if(plan){planCost+=cost;planIn+=inc;planOut+=out}else model=id
+     const inc=r.usage?.input_tokens||0,out=r.usage?.output_tokens||0,cost=meter.record(plan?'plan':'document',guard.model,r.usage,0,0)
+     if(plan){planCost+=cost;planIn+=inc;planOut+=out}else model=guard.model
      const raw=extract(r)
      if(!raw||r.status==='incomplete'){
       console.warn('lesson_incomplete',plan?'plan':'document',id,out)
-      if(plan&&!retried&&deadline-Date.now()>43000){retried=true;continue}
+      if(!guard.error&&plan&&!retried&&deadline-Date.now()>43000){retried=true;continue}
       throw Error('provider')
      }
      return raw
@@ -1436,16 +1437,18 @@ async function ask(p:Obj,b:Obj){
      opts.instructions+=' A interface converte sua resposta em '+kind+' e fornece o download. Gere apenas o conteúdo final, sem introduções, links de download, cercas de código ou comentários sobre arquivos. '
      opts.instructions+=kind==='docx'||kind==='pdf'?'Documento em Markdown, comece por # Título, seções com ##, parágrafos, listas e tabelas quando úteis. Evite inventar dados pessoais.':'Use apenas tabelas Markdown válidas com barras verticais e linha separadora, uma por aba. Comece cada aba com ## Nome curto. Linha 1 é o cabeçalho da tabela, dados começam na linha 2. Use números simples sem separador de milhar. Coloque as unidades monetárias no cabeçalho. Para totais e cálculos use fórmulas Excel reais começando por =, por exemplo =B2*C2 ou =SUM(D2:D6). Use somente operadores + - * /, referências locais e funções SUM, COUNT, ROUND, IFERROR, MAX, MIN, AVERAGE. Confira índices e intervalos. Sem referências externas.'
     }
-    opts.reasoning={effort:responseEffort(b.reasoningEffort)}
+    opts.instructions+=' Não há consulta web. Nunca invente fontes ou diga que pesquisou. Em tarefas complexas confira o resultado antes de entregar.'
+    opts.reasoning={effort:choice.effort as typeof efforts[number]}
     opts.max_output_tokens=outputLimit(opts.max_output_tokens,opts.reasoning.effort,guest||res.economy)
     pending=true
-    const d=await open('responses',opts,85000)
+    const d=await guard.send(opts,85000)
     pending=false
     if(d.error){
      if([400,403,404].includes(d.status)&&!(/moderation|policy|safety/.test(d.error)))continue
      throw Error(/moderation|policy|safety/.test(d.error)?'safety':'provider')
     }
-    meter.record(kind?'file':'chat',id,d.usage,priceIn,priceOut)
+    model=guard.model
+    meter.record(kind?'file':'chat',model,d.usage,0,0)
     answer=(d.output||[]).flatMap((o:Obj)=>o.content||[]).map((part:Obj)=>part.type==='output_text'?part.text:part.refusal||'').join('\n').trim()
     if(answer&&d.status==='incomplete')answer+='\n\n*'+endText[lang]+'*'
     break
@@ -1459,7 +1462,7 @@ async function ask(p:Obj,b:Obj){
   if(edu)console.warn('lesson_failed',academic?.kind||kind,academic?.count||spec?.count||0,e instanceof Error?e.name:'error',Date.now()-deadline+127000)
   await settle('fail',{thread:null}).catch(()=>{})
   if(e instanceof Error&&['mapCoverage','visualMismatch','missingArt'].includes(e.message))return {err:e.message}
-  return {err:e instanceof Error&&e.message==='safety'?'safety':'provider'}
+  return {err:guard.error|| (e instanceof Error&&e.message==='safety'?'safety':'provider')}
  }
 }
 Deno.serve(async req=>{
@@ -1503,13 +1506,17 @@ Deno.serve(async req=>{
   }
   if(op==='school')return json(p.token?await rpc('start',{token:p.token},'intelligence_school'):{err:'session'})
   if(op==='mail')return json(Deno.env.get('INTELLIGENCE_EMAIL_ENABLED')==='true'?await startMail(p,b):{err:'mail'})
+  if(op==='overview'||op==='pause'){
+   if(!p.token||op==='pause'&&typeof b.pause!=='boolean')return json({err:'session'})
+   return json(await rpc(op,{...p,pause:b.pause}))
+  }
   if(op==='status')return json({...await rpc('status',p),mailEnabled:Deno.env.get('INTELLIGENCE_EMAIL_ENABLED')==='true'})
   if(op==='contact'){
    if(!p.token||!contact(b).email||enc.encode(str(b.password,100)).length>72)return json({err:'contact'})
    return json(await rpc('contact',{...p,...contact(b),password:str(b.password,100)}))
   }
-  if(op==='shop')return json(await payments('list',{token:p.token}))
-  if(op==='buy')return json(await buy(p,b))
+  if(op==='shop'){const d=await payments('list',{token:p.token});return json({...d,...await rpc('status',p)})}
+  if(op==='buy')return json({err:'paidOff'})
   if(['check','view'].includes(op)){
    if(!uuid(b.id)||!p.token)return json({err:'input'})
    const info={id:b.id,token:p.token}
