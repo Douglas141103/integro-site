@@ -1,3 +1,4 @@
+import {imageSeriesIntent,generateImageSeries} from './imageSeries.mjs'
 import {universityForm,readUniversityActivity} from './university.mjs'
 import {restoreMap} from './legacyMaps.js'
 import {fromSource,styleModel,useFlow,profileOf} from './styleFlow.js'
@@ -40,11 +41,11 @@ function toast(text){
  if(modal.open){let a=$('#notice')||el('alert',modal);a.id='notice';a.role='alert';a.textContent=text;return}
  e.hidden=false;e.textContent=text;toastTimer=setTimeout(()=>e.hidden=true,4600)
 }
-async function call(op,info={}){
+async function call(op,info={},seriesSignal){
  const auth=token
  let data
  try{
-  const r=await fetch('https://kvdfnmwuxmpalsyuytwt.supabase.co/functions/v1/integro-inteligence',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({op,visitor,lang,token:auth,...info}),cache:'no-store'})
+  const r=await fetch('https://kvdfnmwuxmpalsyuytwt.supabase.co/functions/v1/integro-inteligence',{method:'POST',headers:{'content-type':'application/json'},signal:seriesSignal,body:JSON.stringify({op,visitor,lang,token:auth,...info}),cache:'no-store'})
   data=await r.json()
  }catch{throw Error(errors.network)}
  if(data.err){
@@ -983,7 +984,7 @@ function selectFile(kind=''){
  $('#fileMode').hidden=!kind
  $('#fileMode span').textContent=kind==='activity'?tr('Atividade em PDF'):kind==='pdf'?'PDF':kind==='docx'?'Word · DOCX':'Excel · XLSX'
  if(kind)setImage(false)
- field.placeholder=edu&&!kind?'Descreva o material para sua turma…':kind==='docx'||kind==='pdf'?'Descreva o documento…':kind==='xlsx'?'Descreva a planilha…':image?'Descreva a imagem que você quer criar…':'Pergunte ao Intelligence…'
+ field.placeholder=edu&&!kind?'Descreva o material para sua turma…':kind==='docx'||kind==='pdf'?'Descreva o documento…':kind==='xlsx'?'Descreva a planilha…':image?'Peça até 10 imagens por vez…':'Pergunte ao Intelligence…'
 }
 function filesMenu(){
  panel('Criar arquivo','<p>Gerar arquivos usa tokens. Salvar e compartilhar são gratuitos.</p>'+btn('pdf','Documento PDF','file-text')+btn('activity','Criar atividade','graduation-cap')+btn('docx','Documento do Word','file-text')+btn('xlsx','Planilha do Excel','layout-grid')+btn('plain','Somente texto','message-square'))
@@ -1249,7 +1250,7 @@ function setPhoto(s){
 }
 function setImage(on){
  if(on){activityDraft=null;fileKind='';$('#fileMode').hidden=true}image=on;$('[data-act=image]').setAttribute('aria-pressed',String(on))
- field.placeholder=on?'Descreva a imagem que você quer criar…':'Pergunte ao Intelligence…'
+ field.placeholder=on?'Peça até 10 imagens por vez…':'Pergunte ao Intelligence…'
 }
 $('#file').onchange=async e=>{
  const file=e.target.files[0];e.target.value='';if(!file)return
@@ -1422,6 +1423,42 @@ async function send(e,override=null,academicDraft=null){
  if(active||!loaded)return
  if(!user&&token)return toast('Aguarde a conexão com sua conta.')
  if(usage?.balance===0){setActive(true);try{const d=await call('status').catch(()=>null);if(d)state(d);if(!usage?.balance)return meter()}finally{setActive(false)}}
+
+ if(!override&&!edu&&!fileKind&&!activityDraft){
+  const totalImages=imageSeriesIntent(q,image)
+  if(totalImages>10){
+   const notice=document.getElementById('toast')
+   notice.style.pointerEvents='none'
+   return toast('Máximo de 10 imagens por pedido.')
+  }
+  if(totalImages>1){
+   if(!user)return authForm('signup',errors.member)
+   document.getElementById('toast').hidden=true
+   const batchEpoch=gen,reference=photo
+   const stillHere=()=>gen===batchEpoch
+   setActive(true);start();field.blur();fieldOfChat('');setPhoto('')
+   return generateImageSeries(totalImages,q,{
+    log:log,box:question(q,reference),scroll:scroll,errors:errors,current:stillHere,
+    call:(prompt,signal)=>call('ask',{question:prompt,thread:thread,mode:'chat',image:true,file:'',photo:reference},signal),
+    show(data,prompt,position,total){
+     
+     state(data);thread=data.thread
+     render({...data,question:prompt,id:data.turn,answer:'Imagem '+position+' de '+total})
+    },
+    restore(){setPhoto(reference);fieldOfChat(q)},
+    error(err){
+     toast(err.message===errors.network?'Conexão interrompida. Confira o histórico antes de reenviar.':err.message)
+     if(err.message===errors.quota)call('status').then(data=>{if(stillHere())state(data)}).catch(()=>{})
+    },
+    finish(done){
+     setActive(false)
+     if(!stillHere())return
+     if(done){setImage(false);selectFile()}
+     if(user)list()
+    }
+   })
+  }
+ }
  if(!override&&!image&&user&&readUniversityActivity(q,tr))return openUniversity(readUniversityActivity(q,tr))
  if(!override&&!fileKind&&!image&&edu&&(prefs.type==='plan'||prefs.type==='auto'&&/\b(?:planejamentos?|plano de aula|lesson plan|plan de clase|unterrichtsplan)\b/i.test(q))&&q.length<=1800)return planner({topic:q})
  if(!override&&!activityDraft&&!image&&edu&&['','pdf','docx'].includes(fileKind||'')&&current('activity')?.data.visual&&(prefs.type==='activity'||prefs.type==='auto'&&/\b(?:atividades?|lista de exerc[ií]cios|avaliaç(?:ão|ões)|prova|worksheet|actividad|arbeitsblatt)\b/i.test(q))&&q.length<=600)return tutor({topic:q})
@@ -1465,7 +1502,7 @@ field.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&!matchMedia
 $('#compose').onsubmit=send
 if(!window.IntegroApp){
  const apk=document.createElement('a')
- apk.href='Integro-Intelligence-1.6.2.apk';apk.download='Integro-Intelligence-1.6.2.apk'
+ apk.href='Integro-Intelligence-1.7.1.apk';apk.download='Integro-Intelligence-1.7.1.apk'
  apk.innerHTML=icon('download')+'Baixar para Android'
  apk.onclick=e=>{if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();installer(apk)}
  $('.sidefoot').prepend(apk)
