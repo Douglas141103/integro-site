@@ -175,7 +175,7 @@ export function glossary({chat,lang,query,busy}){
   if(!prose||x.picture||x.worksheet||prose.querySelector('.scard'))return
   for(const node of prose.querySelectorAll('strong')){
    const term=clean(node.textContent)
-   if(term.length<2||term.length>70||term.split(' ').length>7||!/^\p{L}[\p{L}\p{M}\d ’'-]+$/u.test(term))continue
+   if(term.length<2||term.length>70||term.split(' ').length>7||!/^(?=.*\p{L})[\p{L}\p{N}][\p{L}\p{M}\p{N} ’'()#+°ºª·⁺⁻\/-]+$/u.test(term))continue
    if(!node.closest('p,li,td,th,blockquote')||node.closest('a,summary,button,pre,code,h1,h2,h3,h4,h5,h6,.formula,.r-check,.r-test,.r-map,.r-recall,svg,strong strong,[contenteditable]')||node.querySelector('a,code,button,svg,math,.formula,br'))continue
    if(/^(?:exemplos?|ideia central|para pensar|conclusão|resposta|resumo|observação|confira|importante|atenção|dica|explicação|como usar|vantagens|desvantagens|passo \d+)$/i.test(term))continue
    node.classList.add('gTerm');node.setAttribute('role','button');node.tabIndex=0
