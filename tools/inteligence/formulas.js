@@ -4,7 +4,7 @@ const mathCode=/\\(?:d?frac|sqrt|int|lim|ce|pu|mathrm|begin|sum|Delta|alpha|beta
 const html=(s)=>s.replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&')
 export function separate(input,items=[]){
  const slot=(f,display=false)=>{
-  if(items.length>=160||f.length>3000)return f
+  if(f.length>3000)return f
   let raw=html(f.trim()).replace(/^\\(?:\[|\()|\\(?:\]|\))$/g,'').replace(/^\${1,2}|\${1,2}$/g,'').trim()
   if(!raw)return ''
   if(/^(?:[A-Z][a-z]?\d*|[0-9]|[ ()+\-=><→⇌])+$/u.test(raw)&&/->|→|⇌/.test(raw)&&/[A-Z]/.test(raw))raw='\\ce{'+raw.replace(/→/g,'->').replace(/⇌/g,'<=>')+'}'
@@ -55,12 +55,13 @@ export function svgFor(item){
  }
  return result
 }
-export function visual(item){
+export function visual(item,lazy=false){
  const span=document.createElement('span')
  span.className=item.display?'formula blockMath':'formula inlineMath'
  try{
   const {w,h,url}=svgFor(item)
   const image=new Image()
+  if(lazy){image.loading='lazy';image.decoding='async'}
   image.alt=item.raw;image.src=url
   image.style.width=(w*(item.display?.60:.54))+'em'
   image.style.height=(h*(item.display?.60:.54))+'em'

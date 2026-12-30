@@ -1329,7 +1329,7 @@ function formatted(source,parent){
    for(let s of node.data.split(/(⟬II\d+⟭)/)){
     const x=/^⟬II(\d+)⟭$/.exec(s),item=x&&formulas[Number(x[1])-1]
     if(!item){frag.append(s);continue}
-    const span=visual(item)
+    const span=visual(item,formulas.length>48&&Number(x[1])>24)
     span.tabIndex=0
     span.onclick=()=>formulaPanel(item.raw)
     span.onkeydown=e=>{if(e.key==='Enter')formulaPanel(item.raw)}
@@ -1527,7 +1527,7 @@ field.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&!matchMedia
 $('#compose').onsubmit=send
 if(!window.IntegroApp){
  const apk=document.createElement('a')
- apk.href='Integro-Intelligence-1.7.4.apk';apk.download='Integro-Intelligence-1.7.4.apk'
+ apk.href='Integro-Intelligence-1.7.5.apk';apk.download='Integro-Intelligence-1.7.5.apk'
  apk.innerHTML=icon('download')+'Baixar para Android'
  apk.onclick=e=>{if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();installer(apk)}
  $('.sidefoot').prepend(apk)

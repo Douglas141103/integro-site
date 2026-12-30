@@ -27,18 +27,19 @@ export function privateData(text:string){
  return /\b(?:\d{3}\.?\d{3}\.?\d{3}-?\d{2}|[\w.+-]+@[\w.-]+\.[a-z]{2,})\b|\b(?:cpf|rg|nome do aluno|matr[ií]cula do aluno|laudo m[eé]dico|data de nascimento|telefone do respons[aá]vel)\s*[:=\t]\s*[^\s,;]+/i.test(text)
 }
 export const gateErrors=['quota','daily','paidOff','paused','private','busy','length','budget','web','member']
-export function gateway(rpc:Rpc,actor:Data,ticket:string,product:string,choice:ReturnType<typeof choose>,api:string){
- let last='',stopped='',fallbackUsed=false
+export function gateway(rpc:Rpc,actor:Data,ticket:string,product:string,choice:ReturnType<typeof choose>,api:string,available=Number.MAX_SAFE_INTEGER){
+ let last='',stopped='',fallbackUsed=false,remaining=Number.isSafeInteger(available)?available:0
  async function send(body:Data,ms:number,functions:Data[]=[]){
   if(!api||body.tools?.length||body.tool_choice||!ticket)throw Error('paidOff')
   if(stopped)throw Error(stopped)
   const stop=(err:string):never=>{stopped=err;throw Error(err)}
+  const until=Date.now()+ms
   const serialized=JSON.stringify(body.input)
   const visible=serialized.replace(/data:image\/[^"]+/g,'')
   if(privateData(visible)||privateData(String(body.instructions||'')))return stop('private')
   const images=(serialized.match(/"type":"input_image"/g)||[]).length
   const plan=body.text?.format?.name==='plan'
-  const preferred=plan&&!choice.legacy?mini:choice.model
+  const preferred=fallbackUsed&&last?last:plan&&!choice.legacy?mini:choice.model
   const backup=preferred===mini?'gpt-4.1-mini':mini
   const routes=choice.legacy||fallbackUsed?[preferred]:[preferred,backup]
   for(const model of routes){
@@ -50,13 +51,21 @@ export function gateway(rpc:Rpc,actor:Data,ticket:string,product:string,choice:R
    const output=Number(body.max_output_tokens)
    if(!Number.isSafeInteger(output)||output<1||output>40000) return stop('length')
    const bytes=new TextEncoder().encode(JSON.stringify(opt).replace(/data:image\/[^"]+/g,'')).length
-   const qty=bytes+2048+images*12000+output
-   const h=await rpc('hold',{...actor,ticket,model,qty,product,priority:choice.priority})
+   const overhead=bytes+2048+images*12000
+   opt.max_output_tokens=Math.min(output,remaining-overhead)
+   if(opt.max_output_tokens<Math.min(output,512))return stop('quota')
+   // Reserve first. An unsuccessful hold creates no call and debits nothing.
+   const hold=()=>rpc('hold',{...actor,ticket,model,qty:overhead+opt.max_output_tokens,product,priority:choice.priority})
+   let h=await hold()
+   if((h.err==='quota'||h.err==='daily')&&opt.max_output_tokens>4096&&!(h.err==='daily'&&model.startsWith('gpt-6')&&routes.length>1)){
+    opt.max_output_tokens=4096
+    h=await hold()
+   }
    if(h.err==='daily'&&model===preferred&&preferred.startsWith('gpt-6')&&routes.length>1)continue
    if(!h.call)return stop(h.err||'paused')
    if(model!==preferred)fallbackUsed=true
    let r:Response
-   try{r=await fetch('https://api.openai.com/v1/responses',{method:'POST',headers:{Authorization:'Bearer '+api,'Content-Type':'application/json'},body:JSON.stringify(opt),signal:AbortSignal.timeout(ms)})}
+   try{r=await fetch('https://api.openai.com/v1/responses',{method:'POST',headers:{Authorization:'Bearer '+api,'Content-Type':'application/json'},body:JSON.stringify(opt),signal:AbortSignal.timeout(Math.max(1,Math.floor(until-Date.now())))})}
    catch{return stop('provider')}
    const d=await r.json().catch(()=>({}))
    const rejected=[400,403,404,429].includes(r.status)&&!!d.error&&!d.usage
@@ -64,6 +73,7 @@ export function gateway(rpc:Rpc,actor:Data,ticket:string,product:string,choice:R
    if(![inc,out].every(x=>Number.isSafeInteger(x)&&x>=0)||(!rejected&&inc+out===0))return stop('provider')
    const ack=await rpc('record',{...actor,ticket,call:h.call,inc,out})
    if(ack.err)return stop('paused')
+   remaining-=inc+out
    if(!r.ok){
     if(/policy|moderation|safety/i.test(d.error?.code||''))return stop('safety')
     if(!rejected||model!==preferred||routes.length===1)return stop('provider')
