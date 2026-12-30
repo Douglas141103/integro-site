@@ -3,6 +3,7 @@ import {schedule,place,formula,parse22} from './engine22.js'
 import {validatedRules,compareScores} from './invite23.js'
 import {fold} from './ui22.js'
 import {identify,colors,choices,mark} from './identity23.js'
+import {pages,profile,pendingTasks} from './nav23.js'
 import css from './apps23.css.txt'
 el(document.head,'style',css)
 let io
@@ -13,7 +14,7 @@ export const types={agenda:'Grade escolar',registros:'Registros',calculadora:'Ca
 export const blank=()=>({versao:'ferramenta22',tipo:'agenda',titulo:'Grade de horários',descricao:'Distribua as aulas da semana por professor e turma.',campos:[],linhas:[],resultado:'',expressao:'',alerta:''})
 function table(p,labels,rows,act){
  let search
- if(rows.length>3&&act){
+ if(rows.length&&act){
   search=field(p,'Pesquisar nos registros','','search')
   search.oninput=()=>{for(const [i,r] of [...body.rows].entries())r.hidden=!fold(rows[i].join(' ')).includes(fold(search.value.trim()))}
  }
@@ -76,7 +77,8 @@ async function printGrid(title,groups){
  const bytes=await pdf.save()
  return io.save(bytes,'pdf',title)
 }
-function planner(p,d,render,changed){
+function planner(view,d,render,changed){
+ const {entry:p,list,report,go}=view
  const controls=row(p)
  const choose=(t,n,first,last)=>select(controls,t,Array.from({length:last-first+1},(_,i)=>[first+i,String(first+i)]),n)
  const days=choose('Dias na semana',d.dias||5,1,7),periods=choose('Tempos por dia',d.tempos||5,1,10)
@@ -100,8 +102,10 @@ function planner(p,d,render,changed){
   if(copy.length>=300&&editing<0)throw Error('Limite de 300 cadastros.')
   copy[editing<0?copy.length:editing]=addition
   schedule(copy,+days.value,slots)
-  d.linhas=copy;delete d.pos;render()
+  d.linhas=copy;delete d.pos;render(2)
  },'xprimary')
+ const cancel=btn(panel,'Cancelar edição',()=>{editing=-1;a.value=b.value=c.value='';n.value='2';submit.textContent='Adicionar aulas';cancel.hidden=true},'nCancel')
+ cancel.hidden=true
  const many=el(panel,'details');el(many,'summary','Colar várias aulas')
  note(many,'Copie professor, turma, disciplina e quantidade semanal. Use uma linha por cadastro e separe os campos por tabulação ou ponto e vírgula.')
  const paste=field(many,'Linhas da planilha','','area',45000)
@@ -116,29 +120,29 @@ function planner(p,d,render,changed){
   })
   const items=d.linhas.concat(entries)
   schedule(items,+days.value,slots)
-  d.linhas=items;delete d.pos;render()
+  d.linhas=items;delete d.pos;render(3)
  })
  note(panel,'A grade evita duas aulas do mesmo professor ou turma no mesmo horário. Alterar a carga ou os cadastros refaz a distribuição. Use códigos para preservar a privacidade.')
  if(!d.linhas.length){
-  note(panel,'Após adicionar a primeira aula, a grade e o botão Baixar grade em PDF aparecerão aqui.')
+  note(panel,'A aba Grade mostra os horários e permite baixar o PDF.')
   return
  }
- table(panel,['Professor','Turma','Componente','Aulas'],d.linhas,(bar,i)=>{
-  btn(bar,'Editar',()=>{editing=i;[a.value,b.value,c.value,n.value]=d.linhas[i];submit.textContent='Atualizar aulas';a.focus()})
+ table(list,['Professor','Turma','Componente','Aulas'],d.linhas,(bar,i)=>{
+  btn(bar,'Editar',()=>{go(1);editing=i;[a.value,b.value,c.value,n.value]=d.linhas[i];submit.textContent='Atualizar aulas';cancel.hidden=false;a.focus()})
   btn(bar,'Remover',()=>{d.linhas.splice(i,1);delete d.pos;render()},'xdanger')
  })
  let grid
- try{grid=schedule(d.linhas,+days.value,slots)}catch(e){return notice(p,e.message)}
+ try{grid=schedule(d.linhas,+days.value,slots)}catch(e){return notice(report,e.message)}
  if(d.pos&&!place(grid,d.pos,capacity))delete d.pos
  const groups=[...grid.classes.values()],teachers=[...grid.people.values()]
  const format=(v,teacher)=>({group:(teacher?'Professor · ':'Turma · ')+v.title,labels,values:Array.from({length:slots},(_,i)=>[i+1+'º',...labels.slice(1).map((_,j)=>{
   const e=v.busy.get(j*slots+i)
   return e?e.subject+' / '+(teacher?e.b:e.a).title:'–'
  })])})
- const summary=row(p)
+ const summary=row(report)
  for(const [t,v] of [['Aulas',grid.items.length],['Professores',teachers.length],['Turmas',groups.length]])el(el(summary,'div',t,'xmetric'),'strong',v,'xkey')
  const options=[...groups,...teachers].map((v,i)=>[i,(i<groups.length?'Turma · ':'Professor · ')+v.title])
- const pick=select(p,'Visualizar grade',options,0),area=el(p)
+ const pick=select(report,'Visualizar grade',options,0),area=el(report)
  function paint(){
   area.replaceChildren()
   const v=[...groups,...teachers][+pick.value],g=format(v,+pick.value>=groups.length)
@@ -159,8 +163,9 @@ function planner(p,d,render,changed){
  }
  pick.onchange=paint;paint()
 }
-function reviewGrades(p,d,render){
- const rules=el(p,'details',null,'xbox')
+function reviewGrades(view,d,render){
+ const {entry:p,list:all,report,go}=view
+ const rules=el(report,'details',null,'xbox')
  el(rules,'summary','Limites de conferência')
  const thresholds=row(rules)
  const fields=[['Alta a partir de','alta'],['Baixa até','baixa'],['Diferença mínima','diferenca']].map(([label,k])=>{
@@ -186,40 +191,63 @@ function reviewGrades(p,d,render){
   if(!values[0]||values.slice(1).some(x=>!x||!Number.isFinite(+x)||+x<0||+x>10))throw Error('Informe o código e todas as notas de 0 a 10.')
   if(d.linhas.some((r,i)=>i!==editing&&fold(r[0])===fold(values[0])))throw Error('Código já cadastrado. Edite o registro existente.')
   if(editing<0&&d.linhas.length>=300)throw Error('Limite de 300 registros.')
-  d.linhas[editing<0?d.linhas.length:editing]=values;render()
+  d.linhas[editing<0?d.linhas.length:editing]=values;render(2)
  },'xprimary')
+ const cancel=btn(entry,'Cancelar edição',()=>{editing=-1;inputs.forEach(x=>x.value='');add.textContent='Adicionar aluno';cancel.hidden=true},'nCancel')
+ cancel.hidden=true
+ const batch=el(p,'details',null,'xbox')
+ el(batch,'summary','Colar notas da planilha')
+ note(batch,'Uma linha por aluno, com tabulações ou ponto e vírgula, nesta ordem: '+d.campos.map(c=>c.nome).join(' · ')+'.')
+ const paste=field(batch,'Linhas da planilha','','area',60000)
+ paste.placeholder=['EX-01',...d.campos.slice(1).map((_,i)=>i?'8':'4,5')].join('; ')
+ btn(batch,'Adicionar em lote',()=>{
+  const lines=paste.value.trim().split(/\r?\n/).filter(s=>s.trim())
+  if(!lines.length||lines.length+d.linhas.length>300)throw Error('Cole notas até o limite de 300 alunos.')
+  const ids=new Set(d.linhas.map(r=>fold(r[0])))
+  const rows=lines.map((s,i)=>{
+   const [id,...grades]=s.split(s.includes('\t')?'\t':';').map(s=>s.trim())
+   if(!id||id.length>60||ids.has(fold(id)))throw Error('Confira o código ausente, longo ou repetido na linha '+(i+1)+'.')
+   ids.add(fold(id))
+   if(grades.length!==d.campos.length-1||grades.some(x=>x.length>12||!/^\d+(?:[.,]\d+)?$/.test(x)||Number(x.replace(',','.'))>10))throw Error('Confira a quantidade de notas e os valores de 0 a 10 na linha '+(i+1)+'.')
+   return [id,...grades.map(x=>x.replace(',','.'))]
+  })
+  d.linhas.push(...rows);render(3)
+ })
+
  if(!d.linhas.length)return
  const rows=d.linhas.map(r=>[...r,compareScores(d,r)])
  const labels=[...d.campos.map(c=>c.nome),'Conferência']
  const review=rows.filter(r=>!r.at(-1).startsWith('Dentro'))
- const summary=row(p)
+ const summary=row(report)
  for(const [label,count] of [['Alunos',rows.length],['Para conferir',review.length]])el(el(summary,'div',label,'xmetric'),'strong',count,'xkey')
- const choose=select(p,'Exibir',[['todos','Todos os alunos'],['avisos','Somente para conferir']],'todos')
- const list=el(p)
- function paint(){
+ const choose=select(all,'Exibir',[['todos','Todos os alunos'],['avisos','Somente para conferir']],'todos')
+ const target=el(all)
+ function paint(list,filtered){
   list.replaceChildren()
-  const filtered=choose.value==='avisos'?review:rows
   if(!filtered.length){note(list,'Nenhum registro para conferir.');return}
   table(list,labels,filtered,(bar,j)=>{
    const i=rows.indexOf(filtered[j])
-   btn(bar,'Editar',()=>{editing=i;d.linhas[i].forEach((v,k)=>inputs[k].value=v);add.textContent='Atualizar aluno';inputs[0].focus()})
+   btn(bar,'Editar',()=>{go(1);editing=i;d.linhas[i].forEach((v,k)=>inputs[k].value=v);add.textContent='Atualizar aluno';cancel.hidden=false;inputs[0].focus()})
    btn(bar,'Remover',()=>{d.linhas.splice(i,1);render()},'xdanger')
   })
   btn(row(list),'Baixar PDF',()=>printGrid(d.titulo,[{group:'Conferência pedagógica • Escala de 0 a 10'.replace('•','-'),labels,values:filtered.map(r=>r.map(v=>v.replace(' • ',' - ')))}]))
  }
- choose.onchange=paint;paint()
+ choose.onchange=()=>paint(target,choose.value==='avisos'?review:rows);choose.onchange()
+ note(report,'Uma diferença indica apenas que vale a pena conferir o registro.')
+ paint(el(report),review)
 }
 
-function records(p,d,render,changed){
+function records(view,d,render,changed){
+ const {list:p,go,report,info}=view
  const quiz=d.tipo==='jogo',task=d.tipo==='tarefas',calc=d.tipo==='calculadora'
  const fields=quiz?[{nome:'Pergunta'},{nome:'Resposta'}]:d.campos
  const captions=fields.map(f=>f.nome),values=d.linhas,done=d.done??=[]
  if(quiz&&values.length){
-  const game=box(p)
+  const game=box(report)
   let remaining=values.slice(),hit=0
   function card(){
    game.replaceChildren()
-   if(!remaining.length){el(game,'h3','Revisão concluída');btn(game,'Recomeçar',render);return}
+   if(!remaining.length){el(game,'h3','Revisão concluída');btn(game,'Recomeçar',()=>{remaining=values.slice();hit=0;card()});return}
    el(game,'small',hit+' de '+values.length+' dominados','xeyebrow')
    el(game,'h3',remaining[0][0])
    btn(game,'Revelar resposta',b=>{
@@ -231,8 +259,16 @@ function records(p,d,render,changed){
   }
   card()
  }
- const entry=box(p),r=el(entry,'div',null,'xgrid'),inputs=fields.map(f=>field(r,f.nome,f.inicial||'',f.tipo==='numero'?'number':f.tipo==='data'?'date':'text',1200))
+ const entry=box(view.entry),r=el(entry,'div',null,'xgrid'),inputs=fields.map(f=>field(r,f.nome,f.inicial||'',f.tipo==='numero'?'number':f.tipo==='data'?'date':'text',1200))
  const result=el(entry,'output',null,'xkey')
+ if(!d.expressao)result.hidden=true
+ if(task)inputs.forEach((x,i)=>{if(fields[i].tipo==='data'&&!x.value){const now=new Date();x.value=new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,10)}})
+ if(quiz)inputs.forEach((x,i)=>x.placeholder=i?'Resposta para conferir':'O que você quer lembrar?')
+ if(info.balance&&info.products.size){
+  const items=select(entry,'Reutilizar produto',[['','Escolha um produto'],...[...info.products.values()].map(([name,a,b],i)=>[i,name+' · saldo '+fmt(a-b)])],'')
+  entry.prepend(items.parentElement)
+  items.onchange=()=>{inputs[info.item].value=items.value===''?'':[...info.products.values()][+items.value][0]}
+ }
  const all=()=>inputs.map(x=>x.value.trim())
  const compute=()=>{
   if(d.expressao)try{result.textContent=(d.resultado||'Resultado')+' · '+fmt(formula(d,all()))}catch(e){result.textContent=e.message}
@@ -251,12 +287,20 @@ function records(p,d,render,changed){
  inputs.forEach(x=>x.oninput=()=>{if(calc){fields.forEach((f,i)=>f.inicial=inputs[i].value);changed()}compute()});compute()
  const add=btn(entry,calc?'Guardar cenário':'Adicionar',()=>{
   const data=all()
+  if(info.balance||info.cash){
+   const {incoming:a,outgoing:b}=info
+   if(!data[a])data[a]='0'
+   if(!data[b])data[b]='0'
+   if(+data[a]<0||+data[b]<0||(+data[a]===0&&+data[b]===0))throw Error('Use valores positivos em pelo menos um dos dois campos.')
+  }
   if(data.some(x=>!x))throw Error('Preencha todos os campos.')
   if(d.expressao)formula(d,data)
   if(edit<0&&values.length>=300)throw Error('Limite de 300 registros.')
   if(edit<0&&task)done[values.length]=false
-  values[edit<0?values.length:edit]=data;render()
+  values[edit<0?values.length:edit]=data;render(2)
  },'xprimary')
+ const cancel=btn(entry,'Cancelar edição',()=>{edit=-1;inputs.forEach((x,k)=>x.value=fields[k].inicial||'');add.textContent=calc?'Guardar cenário':'Adicionar';cancel.hidden=true;compute()},'nCancel')
+ cancel.hidden=true
  if(!values.length)return
  const totals=[]
  const rows=values.map((r,i)=>{
@@ -268,12 +312,18 @@ function records(p,d,render,changed){
  if(d.expressao)captions.push(d.resultado||'Resultado')
  if(task){captions.unshift('Estado');el(p,'p',done.filter(Boolean).length+' de '+values.length+' concluídas','xresult')}
  if(totals.length&&!calc)note(p,'Soma de '+totals.length+' resultados válidos · '+fmt(totals.reduce((a,b)=>a+b,0)))
- table(p,captions,rows,(bar,i)=>{
+ function drawList(target,selected){
+ if(!selected.length){note(target,'Tudo em dia. Não há tarefas pendentes.');return}
+ table(target,captions,selected,(bar,j)=>{
+  const i=rows.indexOf(selected[j])
   if(task)btn(bar,done[i]?'Reabrir':'Concluir',()=>{done[i]=!done[i];render()})
-  btn(bar,'Editar',()=>{edit=i;inputs.forEach((x,k)=>x.value=values[i][k]);compute();add.textContent='Atualizar registro';inputs[0].focus()})
+  btn(bar,'Editar',()=>{go(1);edit=i;inputs.forEach((x,k)=>x.value=values[i][k]);compute();add.textContent='Atualizar registro';cancel.hidden=false;inputs[0].focus()})
   btn(bar,'Remover',()=>{values.splice(i,1);done.splice(i,1);render()},'xdanger')
  })
- btn(row(p),'Baixar PDF',()=>printGrid(d.titulo,[{group:types[d.tipo],labels:captions,values:rows}]))
+ btn(row(target),'Baixar PDF',()=>printGrid(d.titulo,[{group:target===report?'Tarefas pendentes':types[d.tipo],labels:captions,values:selected}]))
+ }
+ drawList(p,rows)
+ if(task)drawList(report,pendingTasks(d).map(r=>rows[values.indexOf(r)]))
 }
 
 const copy=x=>JSON.parse(JSON.stringify(x))
@@ -284,7 +334,9 @@ export function normalize(source,q='',include=true){
  if(d?.versao!=='ferramenta22')throw Error('Confira o formato ou reduza os registros do app.')
  const {titulo,descricao,tipo,expressao,alerta,resultado,versao}=d
  const campos=d.campos.map(({nome,tipo,inicial})=>({nome,tipo,inicial:include?inicial:''}))
- const out={cards:d.cards===true,titulo,descricao,tipo,expressao,alerta,resultado,versao,campos,linhas:include?copy(d.linhas):[],...identify(d,q)}
+ const out={cards:d.cards===true||d.cards==null&&!d.compact&&['tarefas','registros','jogo'].includes(tipo)&&window.innerWidth<600,titulo,descricao,tipo,expressao,alerta,resultado,versao,campos,linhas:include?copy(d.linhas):[],...identify(d,q)}
+ out.layoutKind=profile(out,d)
+ out.startPage=Number.isInteger(d.startPage)&&d.startPage>=0&&d.startPage<=3?d.startPage:0
  if(d.triagem){
   const rules=validatedRules(d)
   if(!rules||d.expressao)throw Error('Confira os limites da triagem e os campos de nota.')
@@ -317,12 +369,15 @@ export function editor(p,source,ctx){
  const {portable,home,persist,ask,quota}=ctx
  let d=normalize(source,ctx.prompt),previous=null,history=[]
  const body=el(p,'section',null,'aEditor')
- let drawerOpen='',saving=false
+ let drawerOpen='',saving=false,page=d.startPage
  function build(){
 
-  const top=p.scrollTop
+
   body.replaceChildren()
-  if(home)btn(body,'‹ Meus apps',home,'aBack')
+  if(home)btn(body,'‹ Meus apps',()=>{
+   if(!ctx.auto&&d.linhas.length&&history.length&&!confirm('Voltar à galeria sem salvar as alterações?'))return
+   home()
+  },'aBack')
   const title=el(body,'div',null,'aName'),icon=el(title),names=el(title)
   const name=el(names,'h2',d.titulo);note(names,d.descricao)
   function theme(){
@@ -350,9 +405,10 @@ export function editor(p,source,ctx){
   const detail=btn(bar,'Personalizar',()=>show('personal'))
   const download=btn(bar,'Baixar',()=>show('download'),portable||!persist?'xprimary':'')
   history.length?btn(bar,'Desfazer',()=>{
-   const {titulo,descricao,symbol,tint,compact,cards}=d;d={...history.pop(),titulo,descricao,symbol,tint,compact,cards};build();changed()
+   const {titulo,descricao,symbol,tint,compact,cards,startPage}=d;d={...history.pop(),titulo,descricao,symbol,tint,compact,cards,startPage};build();changed()
   }):null
-  function refresh(){
+  function refresh(next=page){
+   page=next
    history.push(previous)
    if(history.length>8)history.shift()
    drawerOpen='';build();changed()
@@ -363,6 +419,7 @@ export function editor(p,source,ctx){
    download.setAttribute('aria-expanded',String(drawerOpen==='download'))
    region.replaceChildren();region.hidden=!drawerOpen
    if(!drawerOpen)return
+   if(portable)window.scrollTo(0,0);else p.scrollTop=0
    if(drawerOpen==='personal'){
     const titleField=field(region,'Nome do app',d.titulo,'text',150)
     titleField.oninput=()=>{if(titleField.value.trim()){d.titulo=titleField.value.trim();name.textContent=d.titulo;changed()}}
@@ -378,6 +435,8 @@ export function editor(p,source,ctx){
     const options=row(region)
     const pict=select(options,'Ícone',choices,d.symbol)
     const density=select(options,'Layout',[['normal','Confortável'],['compact','Compacto'],['cards','Cartões']],d.cards?'cards':d.compact?'compact':'normal')
+    const landing=select(options,'Abrir o app em',[...body.querySelectorAll('.nNav button')].map((b,i)=>[i,b.textContent]),d.startPage)
+    landing.onchange=()=>{d.startPage=+landing.value;changed()}
     pict.onchange=()=>{d.symbol=pict.value;theme();changed()}
     density.onchange=()=>{d.compact=density.value==='compact';d.cards=density.value==='cards';theme();changed()}
     const more=el(region,'details');el(more,'summary','Descrição e campos')
@@ -437,7 +496,12 @@ export function editor(p,source,ctx){
   }
   if(quota&&!d.linhas.length)el(body,'p','O saldo de IA foi insuficiente. Seu pedido ficou no rascunho. Preencha esta grade em branco e baixe o PDF sem gastar tokens.','xresult xwarn')
   if(d.alerta)el(body,'p',d.alerta,'xresult xwarn')
-  const work=el(body,'div',null,'aWork')
+  const work=pages(body,d,page,(i,target)=>{
+   if(drawerOpen)show(drawerOpen)
+   page=i
+   if(portable)window.scrollTo(0,0);else p.scrollTop=0
+   target.focus({preventScroll:true})
+  },table,printGrid)
   if(d.tipo==='agenda')planner(work,d,refresh,changed)
   else if(d.triagem)reviewGrades(work,d,refresh)
   else records(work,d,refresh,changed)
@@ -445,7 +509,8 @@ export function editor(p,source,ctx){
   const foot=el(body,'div',null,'aFoot')
   if(ask)btn(foot,'Pedir ajuste no chat',()=>ask('ferramenta22','Ajuste o app “'+d.titulo+'” ('+types[d.tipo]+'). Preserve os campos '+d.campos.map(c=>c.nome).join(', ')+' e a fórmula '+(d.expressao||'se aplicável')+'. Não inclua registros. Altere o seguinte: '))
   note(foot,portable?'Os dados ficam neste dispositivo. Baixe o projeto em JSON para ter uma cópia.':persist?'Salve uma vez para ativar o salvamento automático neste aparelho.':'Entre na conta para manter o app na galeria. Você pode baixá-lo agora.')
-  p.scrollTop=top
+  p.scrollTop=0
+  if(portable)window.scrollTo(0,0)
  }
  build()
 }

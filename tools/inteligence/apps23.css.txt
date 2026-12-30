@@ -92,3 +92,94 @@ button:hover .aMark,button:focus-visible .aMark{animation:aLift .5s ease both}
 .aEditor[data-cards=true] .aRows td:last-child{flex-basis:100%;margin-top:auto}
 .aEditor[data-cards=true] .aRows td .xrow{flex-wrap:wrap}
 .aEditor[data-cards=true] .aRows td[data-title]:before{display:block;content:attr(data-title);font-size:11px;margin-bottom:2px;color:var(--accent)}
+
+.x22 .aEditor{--line:#dce6e3;color:#18392f;font-variant-numeric:tabular-nums}
+.x22 .aEditor .aName h2{font-size:clamp(20px,3vw,25px);font-weight:750;letter-spacing:-.035em}
+.x22 .aEditor .aName .xnote{max-width:65ch}
+.x22 .aEditor button:not(.xprimary,.xdanger,.nCover button){color:var(--accent);border-color:var(--line)}
+.x22 .aEditor button:hover:not(.xprimary,.xdanger,.aColors button,.nCover button){background:var(--light)}
+.x22 .aEditor .aBack{font-weight:620;margin-top:-6px}
+.x22 .aEditor .aBar{margin:0 0 10px;gap:5px}
+.x22 .aEditor .aBar button{min-height:36px;flex:0 1 auto}
+.x22 .aEditor>small[role=status]{display:block;font-size:12px;margin:3px 0 9px}
+.x22 .aEditor .nNav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;position:sticky;top:0;z-index:5;background:#fff;padding:5px;border:1px solid var(--line);box-shadow:0 3px 12px #15342509;border-radius:16px;margin:0 0 16px}
+.x22 .aEditor .nNav button{min-height:49px;font-size:13px;border:none;line-height:1.2;gap:7px;background:transparent;border-radius:11px;padding:6px 2px;transition:background .16s}
+.x22 .aEditor .nNav button[aria-pressed=true]{background:var(--light);color:var(--accent);font-weight:750}
+.nIcon{width:20px;height:20px;display:inline-grid;place-items:center;flex:none}
+.nIcon svg{width:100%;height:100%;display:block}
+.nPage{animation:enterPage .2s ease-out}
+@keyframes enterPage{from{opacity:.25;transform:translateY(2px)}to{opacity:1;transform:none}}
+.aEditor .nCover{position:relative;isolation:isolate;overflow:hidden;color:#fff;background:linear-gradient(110deg,#081e324d,transparent),var(--accent);border-radius:21px;padding:clamp(20px,4vw,31px);margin-bottom:12px}
+.nCover:after,.nCover:before{content:"";position:absolute;z-index:-2;right:-5%;top:-43%;height:166%;aspect-ratio:1;border:1px solid #ffffff29;border-radius:50%;box-shadow:0 0 0 18px #ffffff08,0 0 0 37px #ffffff08,0 0 0 58px #ffffff08}
+.nCover:before{top:18%;right:-14%;background:#ffffff0a;box-shadow:none}
+.nArt{position:absolute;right:8%;top:46%;width:18%;max-width:105px;aspect-ratio:1;display:grid;place-items:center;background:linear-gradient(155deg,#fffffff2,var(--light));border-radius:25%;transform:translateY(-50%) rotate(10deg);box-shadow:0 8px 23px #041d3022,-9px 8px 0 #ffffff48,-17px 16px 0 #ffffff1f;color:var(--accent);z-index:-1}
+.nArt .nIcon{width:63%;height:63%}
+.x22 .aEditor .nCover small{font-size:11px;letter-spacing:.09em;text-transform:uppercase;font-weight:720;color:#ffffffdf}
+.x22 .aEditor .nCover h3{font-size:clamp(23px,3vw,32px);font-weight:750;line-height:1.09;color:#fff;letter-spacing:-.035em;margin:6px 0 9px;max-width:69%}
+.x22 .aEditor .nCover p{color:#fffffff5;max-width:67%;font-size:14px;line-height:1.4;margin-bottom:20px}
+.x22 .aEditor .nCover button{background:#fff;color:var(--accent);border:none;min-height:43px;padding:11px 15px;border-radius:13px;box-shadow:0 2px 6px #02142415;font-weight:720;font-size:14px}
+.x22 .aEditor .nCover button:hover{background:var(--light)}
+.nStats,.nActions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.nStats>div,.x22 .aEditor .nActions button{border-radius:16px;padding:16px;background:#fff;border:1px solid var(--line)}
+.nStats strong,.nStats span{display:block}
+.nStats strong{font-size:23px;color:var(--accent);line-height:1.2;margin-bottom:4px}
+.nStats span{color:#536b64;font-size:13px}
+.x22 .aEditor .nActions button{text-align:left;justify-content:start;gap:13px;font-size:15px;min-height:68px}
+.nActions button>span:nth-child(2){display:grid;gap:3px;flex:1}
+.nActions button small{color:#526962;font-size:13px;font-weight:450}
+.nActions button>.nIcon:first-child{width:40px;height:40px;padding:9px;background:var(--light);border-radius:12px}
+.nActions button>.nIcon:last-child{width:17px}
+.nMeter{display:grid;grid-template-columns:1fr auto;gap:6px 16px;font-size:13px;margin:15px 0}
+.nMeter strong{color:var(--accent)}
+.nMeter>div{grid-column:1/-1;border-radius:12px;height:8px;background:var(--light)}
+.nMeter i{display:block;height:100%;border-radius:inherit;background:var(--accent)}
+.nHeading{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:12px 0}
+.x22 .aEditor .nHeading h3{margin:0}
+.x22 .aEditor .nHeading button{font-size:13px}
+.x22 .aEditor .xgrid label{margin:0}
+.x22 .aEditor .xgrid{margin:10px 0 15px}
+.x22 .aEditor output:not([hidden]){display:block;padding:15px;background:var(--light);border-radius:12px;margin:8px 0 14px;font-size:19px;font-weight:740}
+.x22 .aEditor .nPage .xbox>button.xprimary{width:100%;min-height:44px;font-size:14px}
+.x22 .aEditor .nPage :is(input,select,textarea){border-color:#cddcd6;min-height:42px}
+.x22 .aEditor .nPage :is(td,th){overflow-wrap:anywhere}
+.aEditor .nPage .xwrap{background:white}
+.x22 .aEditor .nPage button{scroll-margin-top:85px}
+.x22 .aEditor .nPage :is(input,select,textarea,summary){scroll-margin-top:95px}
+.x22 .aEditor .xmsg{flex-basis:100%}
+@media(max-width:620px){
+ .x22 .aEditor .nNav button{flex-direction:column;gap:4px;font-size:11.5px;letter-spacing:-.03em;min-height:52px}
+ .x22 .aEditor .nNav{gap:1px;padding:4px;margin-bottom:12px}
+ .nActions{grid-template-columns:1fr;gap:8px}
+ .nStats>div,.x22 .aEditor .nActions button{padding:12px}
+ .nStats strong{font-size:19px}
+ .nArt{right:7%;top:38%}
+ .x22 .aEditor .nCover{padding:19px}
+ .x22 .aEditor .nCover p{font-size:13px;max-width:70%;margin-bottom:15px}
+ .x22 .aEditor .nCover h3{font-size:23px}
+ .x22 .aEditor .nCover button{min-height:42px}
+ .x22 .aEditor .nPage :is(input,select,textarea){font-size:16px;padding:8px}
+ .x22 .aEditor .aBar button{padding:7px 8px}
+ .x22 .aEditor .xgrid>label:only-child{grid-column:1/-1}
+ .x22 .aEditor .aFoot{margin-top:10px}
+ .aEditor .nPage .xwrap{max-height:56dvh}
+}
+@media(max-width:380px){
+ .x22 .aEditor .nNav button{font-size:10.7px;padding-inline:0}
+ .x22 .aEditor .aBar button{font-size:11.5px;padding:7px;letter-spacing:-.03em}
+ .x22 .aEditor .nHeading button{font-size:12px;padding:8px}
+ .x22 .aEditor .nCover h3{font-size:22px}
+}
+@media(prefers-reduced-motion:reduce){.nPage{animation:none}}
+
+.x22 .aEditor .aName>div:first-child{flex:0 0 auto}
+.x22 .aEditor .aName>div:last-child{flex:1}
+.x22 .aEditor .nNav svg{color:inherit}
+.x22 .aEditor .nActions button>span:nth-child(2){display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.x22 .aEditor .nActions button :is(small,strong){display:block;margin:0;line-height:1.27}
+.x22 .aEditor .nActions button{min-height:71px}
+.x22 .aEditor .nNav button[aria-pressed=true]{box-shadow:inset 0 -2px var(--accent)}
+.x22 .aEditor .nPage .xrow button{min-height:36px}
+.x22 .aEditor .nPage .xwrap:focus-visible{outline:2px solid var(--accent)}
+.x22 .aEditor .nPage .xgrid input[type=date]{width:100%;min-width:0}
+.x22 .aEditor .nPage .nCancel{margin-top:9px;width:100%}
+@media(max-width:365px){.x22 .aEditor .nNav button{font-size:10.4px}.x22 .aEditor .aName .xnote{font-size:12px}}

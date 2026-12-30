@@ -18,7 +18,7 @@ function html(model,slot,icon){
  const json=JSON.stringify({model:{...model,edition:id()},slot}).replaceAll('<','\\u003c')
  return '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="'+colors[model.tint][1]+'">'+
  '<meta http-equiv="Content-Security-Policy" content="default-src \'none\';script-src \'unsafe-inline\';style-src \'unsafe-inline\';img-src data:;base-uri \'none\';form-action \'none\'">'+
- '<title>'+name+'</title><link rel="icon" href="'+icon+'"><style>body{margin:0;background:#f4f8f7;padding:clamp(10px,3vw,32px)}main{max-width:910px;margin:auto}button,input,select{font:inherit}</style></head><body><main class="x22" id="local"></main>'+
+ '<title>'+name+'</title><link rel="icon" href="'+icon+'"><style>body{margin:0;background:#f4f8f7;padding:clamp(12px,3vw,32px) clamp(12px,3vw,32px) max(24px,env(safe-area-inset-bottom))}main{max-width:850px;margin:auto}button,input,select{font:inherit}</style></head><body><main class="x22" id="local"></main>'+
  '<script type="application/json" id="modelo">'+json+'</script><script>'+runtime.replace(/<\/script/gi,'<\\/script')+'</script></body></html>'
 }
 const templates=[
