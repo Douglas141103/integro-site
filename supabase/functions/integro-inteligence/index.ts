@@ -1363,7 +1363,7 @@ async function ask(p:Obj,b:Obj,emit?:(s:string)=>void){
     opts.reasoning={effort:choice.effort}
     if(depth)opts.instructions+=' Para retomar uma resposta interrompida, consulte a tarefa original, preserve a numeração, ignore avisos técnicos de limite no histórico e comece pelo primeiro item incompleto. Respeite as restrições anteriores que continuam valendo.'
     pending=true
-    if(studio)studioPrompt(opts,feature,ctx,q)
+    if(studio)studioPrompt(opts,feature,ctx,q,b.studio.reading===1&&!kind&&!edu&&!b.imageModeSelected&&!depth&&lang==='pt-BR')
     let d=await guard.send(opts,Math.max(2000,deadline-Date.now()-6500),tools,interactive||editor||kind?undefined:emit)
     if(exhausted(d)&&(interactive||editor||hasAction(d)))d=await retryStructured(d,opts,guard.send,deadline,tools,x=>meter.record('draft',guard.model,x.usage))
     if(exhausted(d)&&(interactive||editor||hasAction(d)))throw Error('length')

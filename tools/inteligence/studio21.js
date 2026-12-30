@@ -37,7 +37,6 @@ const styles=`
 #studioState button{min-height:26px;border-radius:20px;font-size:12px;padding:6px 10px;margin-bottom:7px;flex:none;max-width:80%;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;display:block}
 #modeRow:has(#modelsLink:not([hidden])) #studioOpen{display:none}
 .ans .actions{flex-wrap:wrap}
-.stext{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7;margin:10px 0 24px}
 @media(max-width:420px){#studio21{padding:15px}.sgrid button{padding:11px}#modeRow #studioOpen{padding-inline:8px;font-size:12px}}
 `
 function input(p,title,initial='',max=1600,rows=4){
@@ -105,7 +104,7 @@ export function studio21(api){
  const dialog=node(document.body,'dialog');dialog.id='studio21';dialog.setAttribute('aria-label','Ferramentas do Intelligence')
  const row=document.querySelector('#modeRow'),strip=node(row.parentNode,'div');strip.id='studioState';row.after(strip)
  const modes={quiz:'Exercícios',tutor:'Professor particular',slides:'Integro Slides'}
- let owner='',project=null,projects=[],prefs={},feature='',files=[],preview,loading=false
+ let owner='',project=null,projects=[],prefs={},feature='',files=[],loading=false
  const active=()=>projects.find(s=>s.id===project)
  const command=(command,data={})=>api.call('studio',{command,data})
  function close(){dialog.close()}
@@ -126,7 +125,7 @@ export function studio21(api){
   if(files.length)button(strip,files.length+' anexo(s) · revisar',fileMenu,'sbadge')
  }
  function reset(){
-  project=null;feature='';files=[];preview?.remove();preview=null;close();badges()
+  project=null;feature='';files=[];close();badges()
  }
  function sync(d){
   prefs=d.prefs||{};projects=d.projects||[]
@@ -341,7 +340,7 @@ export function studio21(api){
  async function read(r){
   if(!r.headers?.get('content-type')?.includes('ndjson'))return r.json()
   const reader=r.body.getReader(),dec=new TextDecoder()
-  let pending='',content='',result
+  let pending='',result
   while(true){
    const {value,done}=await reader.read()
    pending+=dec.decode(value,{stream:!done})+(done?'\n':'')
@@ -349,14 +348,7 @@ export function studio21(api){
    for(const line of lines){
     if(!line.trim())continue
     const piece=JSON.parse(line)
-    if(piece.delta)content+=piece.delta
     if(piece.result)result=piece.result
-   }
-   if(preview&&content){
-    const c=document.querySelector('#conversation')
-    const stick=c.scrollHeight-c.scrollTop-c.clientHeight<130
-    preview.textContent=content
-    if(stick)c.scrollTop=c.scrollHeight
    }
    if(done)break
   }
@@ -368,11 +360,9 @@ export function studio21(api){
   const request=/^(?:por favor[ ,]*)?(?:crie|gere|monte|faca|produza|elabore|prepare|quero|preciso de)\b/.test(normalized)&&!(/\b(?:nao|sem|somente texto|so texto|exemplo de prompt|pesquise|busque|roteiro)\b/.test(normalized))
   const smart=request&&owner&&/\b(?:pptx|slides|powerpoint)\b/.test(normalized)?'slides':request&&/\b(?:quiz interativo|exercicios interativos)\b/.test(normalized)?'quiz':''
   const mode=plain?(feature||smart):''
-  preview=node(phase.parentElement,'div','','stext')
-  return {progress:plain&&!['slides','quiz'].includes(mode),studio:{v:21,project,mode,files:files.map(({name,text,partial})=>({name,text,partial}))}}
+  return {progress:plain&&!['slides','quiz'].includes(mode),studio:{v:21,reading:1,project,mode,files:files.map(({name,text,partial})=>({name,text,partial}))}}
  }
  function finish(d){
-  preview?.remove();preview=null
   if(d){
    d.attached=files.length>0;files=[]
    if(feature!=='tutor')feature=''

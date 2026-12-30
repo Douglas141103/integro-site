@@ -1,3 +1,4 @@
+import {decorateReading,revealAnswer} from './reading211.js'
 import {studio21} from './studio21.js'
 import {imageSeriesIntent,generateImageSeries} from './imageSeries.mjs'
 import {universityForm,readUniversityActivity} from './university.mjs'
@@ -1417,6 +1418,7 @@ function render(x){
   x.pictureData=call('picture',{id:x.id}).then(d=>{pending.remove();showImage(root,d.image,act);return d.image}).catch(e=>{pending.textContent=e.message;return null}).finally(stopImage)
  }
  if(!studio.enhance(x,root,prose,act)&&user&&(!x.picture||x.teaching))downloads(root,x,act)
+ decorateReading(x,prose,lang)
  return root
 }
 async function showThread(id,before,pictureId){
@@ -1512,7 +1514,7 @@ async function send(e,override=null,academicDraft=null){
   phase.remove()
   if(edu&&scope&&!override?.noTemplate)once[scope]=null
   if(sheet?.paper&&d.worksheet?.spec)d.worksheet.spec.paper=sheet.paper
-  render({...d,question:q,id:d.turn});setImage(false);selectFile()
+  revealAnswer(render({...d,question:q,id:d.turn}));setImage(false);selectFile()
   if(user)list()
   chat.scrollTop=Math.min(chat.scrollHeight-chat.clientHeight,box.getBoundingClientRect().top-chat.getBoundingClientRect().top+chat.scrollTop-18)
  }catch(err){
@@ -1532,7 +1534,7 @@ field.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&!matchMedia
 $('#compose').onsubmit=send
 if(!window.IntegroApp){
  const apk=document.createElement('a')
- apk.href='Integro-Intelligence-2.1.0.apk';apk.download='Integro-Intelligence-2.1.0.apk'
+ apk.href='Integro-Intelligence-2.1.1.apk';apk.download='Integro-Intelligence-2.1.1.apk'
  apk.innerHTML=icon('download')+'Baixar para Android'
  apk.onclick=e=>{if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();installer(apk)}
  $('.sidefoot').prepend(apk)
