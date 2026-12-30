@@ -110,8 +110,8 @@ button:hover .aMark,button:focus-visible .aMark{animation:aLift .5s ease both}
 .nPage{animation:enterPage .2s ease-out}
 @keyframes enterPage{from{opacity:.25;transform:translateY(2px)}to{opacity:1;transform:none}}
 .aEditor .nCover{position:relative;isolation:isolate;overflow:hidden;color:#fff;background:linear-gradient(110deg,#081e324d,transparent),var(--accent);border-radius:21px;padding:clamp(20px,4vw,31px);margin-bottom:12px}
-.nCover:after,.nCover:before{content:"";position:absolute;z-index:-2;right:-5%;top:-43%;height:166%;aspect-ratio:1;border:1px solid #ffffff29;border-radius:50%;box-shadow:0 0 0 18px #ffffff08,0 0 0 37px #ffffff08,0 0 0 58px #ffffff08}
-.nCover:before{top:18%;right:-14%;background:#ffffff0a;box-shadow:none}
+.aEditor .nCover{overflow:clip}
+.nCover:before{content:"";position:absolute;z-index:-2;inset:0;border-radius:inherit;background:radial-gradient(circle at 88% 45%,#ffffff0d 0 25%,#ffffff25 25% 25.3%,#ffffff07 25.3% 31%,#ffffff13 31% 31.3%,transparent 31.3%),radial-gradient(circle at 75% 125%,#ffffff0a 0 48%,#ffffff17 48% 48.3%,transparent 48.3%)}
 .nArt{position:absolute;right:8%;top:46%;width:18%;max-width:105px;aspect-ratio:1;display:grid;place-items:center;background:linear-gradient(155deg,#fffffff2,var(--light));border-radius:25%;transform:translateY(-50%) rotate(10deg);box-shadow:0 8px 23px #041d3022,-9px 8px 0 #ffffff48,-17px 16px 0 #ffffff1f;color:var(--accent);z-index:-1}
 .nArt .nIcon{width:63%;height:63%}
 .x22 .aEditor .nCover small{font-size:11px;letter-spacing:.09em;text-transform:uppercase;font-weight:720;color:#ffffffdf}
