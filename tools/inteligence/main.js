@@ -1,3 +1,4 @@
+import {frameAnswer} from './boxes213.js'
 import {moving,actionIcons} from './motion212.js'
 import {decorateReading,revealAnswer} from './reading211.js'
 import {studio21} from './studio21.js'
@@ -1403,7 +1404,10 @@ function render(x){
  x=restoreMap(x)
  const root=el('ans',log,'<div class="author"><img src="marca.svg" alt="">Intelligence</div>')
  root.dataset.turn=x.id||''
- const prose=formatted(x.answer.replace(/\[\[(?:MATH|LINES)\]\]/g,''),root)
+ const source=x.answer.replace(/\[\[(?:MATH|LINES)\]\]/g,'')
+ const framed=!x.picture&&!x.teaching&&!x.worksheet&&frameAnswer(source,root,formatted)
+ const prose=framed?.prose||formatted(source,root)
+ if(framed)x={...x,answer:framed.clean}
  for(let a of prose.querySelectorAll('a')){
   if(!/^https?:\/\//i.test(a.getAttribute('href')||'')){a.removeAttribute('href');continue}
   a.target='_blank';a.rel='noreferrer noopener'
@@ -1536,7 +1540,7 @@ field.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&!matchMedia
 $('#compose').onsubmit=send
 if(!window.IntegroApp){
  const apk=document.createElement('a')
- apk.href='Integro-Intelligence-2.1.2.apk';apk.download='Integro-Intelligence-2.1.2.apk'
+ apk.href='Integro-Intelligence-2.1.3.apk';apk.download='Integro-Intelligence-2.1.3.apk'
  apk.innerHTML=icon('download')+'Baixar para Android'
  apk.onclick=e=>{if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();installer(apk)}
  $('.sidefoot').prepend(apk)
