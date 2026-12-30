@@ -1,3 +1,4 @@
+import {moving} from './motion212.js'
 import {lab,analysis,node,button,select} from './labs21.js'
 import {extract,types,deck,library,download} from './files21.js'
 import {checks} from './math21.ts'
@@ -112,7 +113,7 @@ export function studio21(api){
   dialog.replaceChildren()
   const header=node(dialog,'div',null,'shead')
   if(!home)button(header,'‹',menu).ariaLabel='Voltar'
-  node(header,'h2',title);button(header,'×',close).ariaLabel='Fechar'
+  const h=node(header,'h2',title);if(home)moving(h,'gear');button(header,'×',close).ariaLabel='Fechar'
   if(!dialog.open)dialog.showModal()
   dialog.scrollTop=0
   return node(dialog,'div')
@@ -154,7 +155,7 @@ export function studio21(api){
   node(p,'p','Escolha o que deseja fazer no Chat.')
   const grid=node(p,'div',null,'sgrid')
   function tile(title,sub,fn,green=false){
-   const b=button(grid,title,async()=>{try{await fn()}catch(e){report(e)}},green?'smain':'sbtn');node(b,'small',sub)
+   const b=button(grid,title,async()=>{try{await fn()}catch(e){report(e)}},green?'smain':'sbtn');moving(b,grid.children.length-1);node(b,'small',sub)
   }
   tile('Anexar arquivos','PDF, Office, texto e áudio',fileMenu,true)
   tile('Analisar dados','Tabelas, estatísticas e gráficos',dataMenu)
@@ -168,8 +169,8 @@ export function studio21(api){
   tile('Personalizar','Memória, histórico e estilo',()=>settings())
   if(feature||files.length)button(p,'Limpar modo e anexos',()=>{feature='';files=[];badges();close()})
  }
- const open=button(row,'Ferramentas',menu);open.id='studioOpen'
- button(document.querySelector('.sidefoot'),'Ferramentas',()=>{document.querySelector('#app').classList.remove('open');menu()},'listbtn')
+ const open=button(row,'Ferramentas',menu);open.id='studioOpen';moving(open,'gear')
+ moving(button(document.querySelector('.sidefoot'),'Ferramentas',()=>{document.querySelector('#app').classList.remove('open');menu()},'listbtn'),'gear')
  async function settings(add=''){
   if(!member())return
   await refresh()
@@ -322,18 +323,18 @@ export function studio21(api){
    const b=button(root,'Explorar no gráfico',()=>experiment(kind));act.before(b)
   }
   if(api.owner()&&x.id){
-   button(act,'Mais',()=>{
+   moving(button(act,'Mais',()=>{
     if(api.busy())return
     const p=screen('Opções da resposta')
     node(p,'p','Editar e gerar novamente criam uma cópia até a pergunta escolhida. A original fica no histórico.')
     const bar=node(p,'div',null,'srow')
     button(bar,'Editar pergunta',()=>branch(x,'edit',d))
-    if(!x.picture&&!x.teaching&&!x.worksheet&&!x.attached)button(bar,'Gerar novamente',()=>branch(x,'regen',d))
+    if(!x.picture&&!x.teaching&&!x.worksheet&&!x.attached)moving(button(bar,'Gerar novamente',()=>branch(x,'regen',d)),'again')
     else node(p,'small','Para refazer com fotos, arquivos ou um modelo pedagógico, edite a pergunta e selecione os materiais novamente.')
     button(bar,'Ramificar conversa',()=>branch(x,'fork',d))
     button(bar,'Lembrar minha mensagem',()=>settings(x.question))
     button(bar,'Guardar resposta',async()=>{await save(new File([x.answer],'Resposta-'+new Date().toISOString().slice(0,10)+'.txt',{type:'text/plain'}));close();api.toast('Resposta salva na biblioteca.')})
-   },'')
+   },''),'more')
   }
   return !!d
  }

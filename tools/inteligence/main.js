@@ -1,3 +1,4 @@
+import {moving,actionIcons} from './motion212.js'
 import {decorateReading,revealAnswer} from './reading211.js'
 import {studio21} from './studio21.js'
 import {imageSeriesIntent,generateImageSeries} from './imageSeries.mjs'
@@ -1227,7 +1228,7 @@ function downloads(root,x,actions){
   root.insertBefore(box,x.worksheet||x.teaching?mainBody:actions)
  }
  const exp=document.createElement('button')
- exp.innerHTML=icon('download')+'Exportar'
+ exp.textContent='Exportar';moving(exp,'export')
  exp.onclick=()=>{
   const choices=x.worksheet||x.teaching?['pdf','docx']:['pdf','docx','xlsx']
   panel('Exportar',(native?'<small>O Word usa a cópia do modelo original. A versão PDF usa a diagramação do app.</small>':'')+choices.map(k=>'<div class="exportRow">'+btn('convert',info[k][0],'download')+small('share','share-2','Compartilhar')+'</div>').join(''))
@@ -1418,6 +1419,7 @@ function render(x){
   x.pictureData=call('picture',{id:x.id}).then(d=>{pending.remove();showImage(root,d.image,act);return d.image}).catch(e=>{pending.textContent=e.message;return null}).finally(stopImage)
  }
  if(!studio.enhance(x,root,prose,act)&&user&&(!x.picture||x.teaching))downloads(root,x,act)
+ actionIcons(act)
  decorateReading(x,prose,lang)
  return root
 }
@@ -1534,7 +1536,7 @@ field.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&!matchMedia
 $('#compose').onsubmit=send
 if(!window.IntegroApp){
  const apk=document.createElement('a')
- apk.href='Integro-Intelligence-2.1.1.apk';apk.download='Integro-Intelligence-2.1.1.apk'
+ apk.href='Integro-Intelligence-2.1.2.apk';apk.download='Integro-Intelligence-2.1.2.apk'
  apk.innerHTML=icon('download')+'Baixar para Android'
  apk.onclick=e=>{if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();installer(apk)}
  $('.sidefoot').prepend(apk)
