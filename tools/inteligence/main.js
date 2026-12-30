@@ -1,5 +1,6 @@
 import {frameAnswer} from './boxes213.js'
 import {moving,actionIcons} from './motion212.js'
+import {glossary} from './glossary25.js'
 import {decorateReading,revealAnswer} from './reading211.js'
 import {studio21} from './studio21.js'
 import {imageSeriesIntent,generateImageSeries} from './imageSeries.mjs'
@@ -46,6 +47,17 @@ function toast(text){
  e.hidden=false;e.textContent=text;toastTimer=setTimeout(()=>e.hidden=true,4600)
 }
 const studio=studio21({call,plain:()=>!field.value.trim()&&!edu&&!photo&&!image&&!fileKind&&!activityDraft,owner:()=>user?.handle||'',thread:()=>thread,busy:()=>active||!loaded,clear:()=>clearChat(),show:showThread,list,chat(){mode(false);setImage(false);selectFile()},fill:fieldOfChat,focus:()=>field.focus(),select:selectFile,toast,login:()=>authForm('login'),send:()=>send({preventDefault(){}})})
+const terms=glossary({chat,lang:()=>lang,busy:()=>active||!loaded,query:async(term,context,language)=>{
+ const auth=token,controller=new AbortController()
+ const timer=setTimeout(()=>controller.abort(),26000)
+ try{
+  const r=await fetch('https://kvdfnmwuxmpalsyuytwt.supabase.co/functions/v1/integro-glossario',{method:'POST',headers:{'content-type':'application/json'},signal:controller.signal,cache:'no-store',body:JSON.stringify({op:'define',visitor,lang:language,token:auth,term,context})})
+  const data=await r.json()
+  if(auth!==token||!r.ok)return {err:'service'}
+  if(data.usage&&!active){usage=data.usage;usageDial()}
+  return data
+ }finally{clearTimeout(timer)}
+}})
 async function call(op,info={},seriesSignal){
  const auth=token
  if(op==='ask')info={...info,automaticV2:true}
@@ -744,6 +756,7 @@ async function load(){
  catch(e){if(!user)list();toast(e.message)}
 }
 function resetAuth(){
+ terms.reset()
  studio.reset()
  forgetDownload()
  token='';put('session','');shopData=null;$('#shopLink').hidden=true;$('#topup').hidden=true;user=null;studio.account();usage=null;access.innerHTML=guestAccess
@@ -751,6 +764,7 @@ function resetAuth(){
  modal.close();clearChat();list()
 }
 function clearChat(){
+ terms.reset()
  studio.reset()
  latestMaterial=upcoming=null
  gen++;loaded=true;thread=null;context=[];log.replaceChildren();app.classList.remove('chat','open');setPhoto('');setImage(false);selectFile();field.value='';size()
@@ -1425,6 +1439,7 @@ function render(x){
  if(!studio.enhance(x,root,prose,act)&&user&&(!x.picture||x.teaching))downloads(root,x,act)
  actionIcons(act)
  decorateReading(x,prose,lang)
+ terms.decorate(prose,x)
  return root
 }
 async function showThread(id,before,pictureId){
@@ -1565,7 +1580,7 @@ field.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&!matchMedia
 $('#compose').onsubmit=send
 if(!window.IntegroApp){
  const apk=document.createElement('a')
- apk.href='Integro-Intelligence-2.4.1.apk';apk.download='Integro-Intelligence-2.4.1.apk'
+ apk.href='Integro-Intelligence-2.5.0.apk';apk.download='Integro-Intelligence-2.5.0.apk'
  apk.innerHTML=icon('download')+'Baixar para Android'
  apk.onclick=e=>{if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();installer(apk)}
  $('.sidefoot').prepend(apk)
@@ -1573,6 +1588,7 @@ if(!window.IntegroApp){
 $('#shade').onclick=()=>app.classList.remove('open')
 modal.onclick=e=>{if(e.target===modal&&e.clientX<modal.getBoundingClientRect().left)modal.close()}
 function back(){
+ if(terms.close(true))return true
  const layer=document.querySelector('#x22[open], #studio21[open]')
  if(layer){layer.close();return true}
  if(!$('#intro').hidden){$('#intro').click();return true}
@@ -1651,12 +1667,23 @@ $('#language').onchange=e=>{language(e.target.value);setImage(image);paintMode()
 if(proof)authForm(purpose==='verify'?'emailverify':'emailreset')
 else{
  const status=load()
- const destination=new URLSearchParams(location.search).get('abrir'),gradeLink=['horarios','apps','triagem'].includes(destination)
- const offerAccess=()=>gradeLink?status.then(()=>{if(!modal.open&&!active&&!field.value&&!app.classList.contains('chat'))destination==='apps'?studio.apps():destination==='triagem'?studio.triage():studio.grade()}):token?status.then(welcome):welcome()
+ const destination=new URLSearchParams(location.search).get('abrir'),gradeLink=['horarios','apps','triagem','leitura'].includes(destination)
+ const offerAccess=()=>gradeLink?status.then(()=>{if(!modal.open&&!active&&!field.value&&!app.classList.contains('chat'))destination==='leitura'?readingSample():destination==='apps'?studio.apps():destination==='triagem'?studio.triage():studio.grade()}):token?status.then(welcome):welcome()
  if(matchMedia('(prefers-reduced-motion:reduce)').matches)offerAccess()
  else splash(offerAccess)
 }
 
+function readingSample(){
+ start()
+ const root=el('ans',log,'<div class="author"><img src="marca.svg" alt="">Exemplo de leitura</div>')
+ const prose=formatted('## Religião no Egito antigo\n\nA religião dos antigos egípcios era **politeísta**. Cada divindade estava ligada a aspectos da natureza ou da vida em sociedade.\n\n- **Rá** era o deus do Sol.\n- **Ísis** era associada à maternidade e à magia.\n- **Osíris** estava ligado ao mundo dos mortos.\n- **Anúbis** era associado à **mumificação** e aos ritos funerários.',root)
+ const help=document.createElement('p')
+ help.textContent='Toque nos termos sublinhados para ver a definição. A consulta à IA usa a cota do chat.'
+ help.style.cssText='font-size:13px;color:#326357;background:#eff9f4;border-radius:12px;padding:10px 13px;margin:10px 0 16px'
+ prose.before(help)
+ decorateReading({},prose,lang);terms.decorate(prose,{})
+ chat.scrollTop=0
+}
 function formulaPanel(initial=''){
  const examples=[['Divisão','24 ÷ 6 = 4'],['Matemática',String.raw` x=\frac{-b\pm\sqrt{b^2-4ac}}{2a}`],['Física',String.raw` E_c=\frac{mv^2}{2}`],['Química',String.raw`\ce{2H2 + O2 -> 2H2O}`]]
  panel('Fórmula em LaTeX','<div class="grades">'+examples.map(([label],i)=>'<button type="button" data-sample="'+i+'">'+label+'</button>').join('')+'</div><textarea id="texInput" placeholder="Digite a fórmula…" maxlength="2900" rows="3" spellcheck="false"></textarea><div id="texView"></div><div class="bottom">'+btn('copyTex','Copiar LaTeX','copy','link')+btn('addTex','Inserir na mensagem','plus','primary')+'</div>')
