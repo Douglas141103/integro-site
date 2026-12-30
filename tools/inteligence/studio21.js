@@ -1,3 +1,4 @@
+import {experience22} from './experience22.js'
 import {moving} from './motion212.js'
 import {lab,analysis,node,button,select} from './labs21.js'
 import {extract,types,deck,library,download} from './files21.js'
@@ -104,7 +105,8 @@ export function studio21(api){
  node(document.head,'style',styles)
  const dialog=node(document.body,'dialog');dialog.id='studio21';dialog.setAttribute('aria-label','Ferramentas do Intelligence')
  const row=document.querySelector('#modeRow'),strip=node(row.parentNode,'div');strip.id='studioState';row.after(strip)
- const modes={quiz:'Exercícios',tutor:'Professor particular',slides:'Integro Slides'}
+ const xp=experience22(api,choose,close)
+ const modes={estudo22:'Estudo adaptativo',ferramenta22:'Criar ferramenta',quiz:'Exercícios',tutor:'Professor particular',slides:'Integro Slides'}
  let owner='',project=null,projects=[],prefs={},feature='',files=[],loading=false
  const active=()=>projects.find(s=>s.id===project)
  const command=(command,data={})=>api.call('studio',{command,data})
@@ -126,7 +128,7 @@ export function studio21(api){
   if(files.length)button(strip,files.length+' anexo(s) · revisar',fileMenu,'sbadge')
  }
  function reset(){
-  project=null;feature='';files=[];close();badges()
+  xp.dismiss();project=null;feature='';files=[];close();badges()
  }
  function sync(d){
   prefs=d.prefs||{};projects=d.projects||[]
@@ -153,6 +155,7 @@ export function studio21(api){
   if(api.busy())return api.toast('Aguarde a resposta.')
   const p=screen('Ferramentas',true)
   node(p,'p','Escolha o que deseja fazer no Chat.')
+  xp.menu(p)
   const grid=node(p,'div',null,'sgrid')
   function tile(title,sub,fn,green=false){
    const b=button(grid,title,async()=>{try{await fn()}catch(e){report(e)}},green?'smain':'sbtn');moving(b,grid.children.length-1);node(b,'small',sub)
@@ -300,7 +303,7 @@ export function studio21(api){
   if(api.thread()!==r.thread)return
   project=r.project;badges()
   if(kind==='fork'){api.toast('Cópia criada. A conversa original foi preservada.');return}
-  choose(structured?.slides?'slides':structured?.questoes?'quiz':'',x.question)
+  choose(structured?.versao|| (structured?.slides?'slides':structured?.questoes?'quiz':''),x.question)
   if(x.kind&&['pdf','docx','xlsx'].includes(x.kind))api.select(x.kind)
   if(kind==='regen')await api.send()
   else api.toast('Edite a pergunta na cópia e envie quando quiser.')
@@ -312,6 +315,7 @@ export function studio21(api){
    const card=node(prose,'section',null,'scard')
    if(d.slides)displayDeck(card,d);else displayQuiz(card,d,q=>choose('tutor',q))
   }
+  const custom=xp.enhance(x,root,prose,act,d)
   const values=checks(x.question||'')
   if(values.length){
    const t=node(root,'details',null,'snotice');act.before(t)
@@ -319,7 +323,7 @@ export function studio21(api){
   }
   const topic=(x.question||'').toLowerCase()
   const kind=/quadr[aá]tica|2[º°o]? grau|segundo grau|par[aá]bola/.test(topic)?'math':/lançamento (obl[ií]quo|de proj)|bal[ií]stica/.test(topic)?'motion':/\bph\b|diluiç/.test(topic)?'ph':''
-  if(kind&&!d){
+  if(kind&&!d&&!custom){
    const b=button(root,'Explorar no gráfico',()=>experiment(kind));act.before(b)
   }
   if(api.owner()&&x.id){
@@ -328,15 +332,15 @@ export function studio21(api){
     const p=screen('Opções da resposta')
     node(p,'p','Editar e gerar novamente criam uma cópia até a pergunta escolhida. A original fica no histórico.')
     const bar=node(p,'div',null,'srow')
-    button(bar,'Editar pergunta',()=>branch(x,'edit',d))
-    if(!x.picture&&!x.teaching&&!x.worksheet&&!x.attached)moving(button(bar,'Gerar novamente',()=>branch(x,'regen',d)),'again')
+    button(bar,'Editar pergunta',()=>branch(x,'edit',custom||d))
+    if(!x.picture&&!x.teaching&&!x.worksheet&&!x.attached)moving(button(bar,'Gerar novamente',()=>branch(x,'regen',custom||d)),'again')
     else node(p,'small','Para refazer com fotos, arquivos ou um modelo pedagógico, edite a pergunta e selecione os materiais novamente.')
     button(bar,'Ramificar conversa',()=>branch(x,'fork',d))
     button(bar,'Lembrar minha mensagem',()=>settings(x.question))
     button(bar,'Guardar resposta',async()=>{await save(new File([x.answer],'Resposta-'+new Date().toISOString().slice(0,10)+'.txt',{type:'text/plain'}));close();api.toast('Resposta salva na biblioteca.')})
    },''),'more')
   }
-  return !!d
+  return !!(custom||d)
  }
  async function read(r){
   if(!r.headers?.get('content-type')?.includes('ndjson'))return r.json()
@@ -360,8 +364,8 @@ export function studio21(api){
   const normalized=question.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
   const request=/^(?:por favor[ ,]*)?(?:crie|gere|monte|faca|produza|elabore|prepare|quero|preciso de)\b/.test(normalized)&&!(/\b(?:nao|sem|somente texto|so texto|exemplo de prompt|pesquise|busque|roteiro)\b/.test(normalized))
   const smart=request&&owner&&/\b(?:pptx|slides|powerpoint)\b/.test(normalized)?'slides':request&&/\b(?:quiz interativo|exercicios interativos)\b/.test(normalized)?'quiz':''
-  const mode=plain?(feature||smart):''
-  return {progress:plain&&!['slides','quiz'].includes(mode),studio:{v:21,reading:1,project,mode,files:files.map(({name,text,partial})=>({name,text,partial}))}}
+  const mode=plain?(feature||smart||xp.mode(question)):''
+  return {progress:plain&&!['slides','quiz','estudo22','ferramenta22'].includes(mode),studio:{v:21,reading:1,project,mode,estilo22:plain?xp.style():undefined,files:files.map(({name,text,partial})=>({name,text,partial}))}}
  }
  function finish(d){
   if(d){

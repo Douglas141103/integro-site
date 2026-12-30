@@ -1540,7 +1540,7 @@ field.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&!matchMedia
 $('#compose').onsubmit=send
 if(!window.IntegroApp){
  const apk=document.createElement('a')
- apk.href='Integro-Intelligence-2.1.4.apk';apk.download='Integro-Intelligence-2.1.4.apk'
+ apk.href='Integro-Intelligence-2.2.0.apk';apk.download='Integro-Intelligence-2.2.0.apk'
  apk.innerHTML=icon('download')+'Baixar para Android'
  apk.onclick=e=>{if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();installer(apk)}
  $('.sidefoot').prepend(apk)
@@ -1548,6 +1548,8 @@ if(!window.IntegroApp){
 $('#shade').onclick=()=>app.classList.remove('open')
 modal.onclick=e=>{if(e.target===modal&&e.clientX<modal.getBoundingClientRect().left)modal.close()}
 function back(){
+ const layer=document.querySelector('#x22[open], #studio21[open]')
+ if(layer){layer.close();return true}
  if(!$('#intro').hidden){$('#intro').click();return true}
  if(modal.open){const go=$('#backGallery')||$('#backToTask')||$('[data-act=goBackModel]');if(go){go.click();return true}const prev=$('#prevLesson');if(prev&&modal.querySelector('.stepIndex')&&!modal.querySelector('.stepIndex').textContent.includes('1 / 5'))prev.click();else modal.close();return true}
  if(app.classList.contains('open')){app.classList.remove('open');return true}

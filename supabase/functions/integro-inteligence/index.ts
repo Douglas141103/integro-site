@@ -887,8 +887,8 @@ async function ask(p:Obj,b:Obj,emit?:(s:string)=>void){
  if(guest&&(kind||photo))return {err:'member'}
  if(photo&&!/^data:image\/jpeg;base64,\/9j\/[a-zA-Z0-9+/=]+$/.test(photo))return {err:'photo'}
  const studio=!editor&&b.studio?.v===21
- const feature=studio&&!edu&&!kind&&!b.imageModeSelected&&['slides','quiz','tutor'].includes(b.studio.mode)?b.studio.mode:''
- const interactive=feature==='slides'||feature==='quiz'
+ const feature=studio&&!edu&&!kind&&!b.imageModeSelected&&['slides','quiz','tutor','ferramenta22','estudo22'].includes(b.studio.mode)?b.studio.mode:''
+ const interactive=feature==='slides'||feature==='quiz'||feature==='ferramenta22'||feature==='estudo22'
  if(guest&&(feature==='slides'||b.studio?.files?.length))return {err:'member'}
  const project=studio&&uuid(b.studio.project)?b.studio.project:null
  const ctx=studio&&!guest?await rpc('context',{token:p.token,thread:p.thread,project,q},'inteligence_studio'):{}
@@ -1363,7 +1363,7 @@ async function ask(p:Obj,b:Obj,emit?:(s:string)=>void){
     opts.reasoning={effort:choice.effort}
     if(depth)opts.instructions+=' Para retomar uma resposta interrompida, consulte a tarefa original, preserve a numeração, ignore avisos técnicos de limite no histórico e comece pelo primeiro item incompleto. Respeite as restrições anteriores que continuam valendo.'
     pending=true
-    if(studio)studioPrompt(opts,feature,ctx,q,b.studio.reading===1&&!kind&&!edu&&!b.imageModeSelected&&!depth&&lang==='pt-BR')
+    if(studio)studioPrompt(opts,feature,ctx,q,b.studio.reading===1&&!kind&&!edu&&!b.imageModeSelected&&!depth&&lang==='pt-BR',!kind&&!edu&&!b.imageModeSelected?b.studio.estilo22:undefined)
     let d=await guard.send(opts,Math.max(2000,deadline-Date.now()-6500),tools,interactive||editor||kind?undefined:emit)
     if(exhausted(d)&&(interactive||editor||hasAction(d)))d=await retryStructured(d,opts,guard.send,deadline,tools,x=>meter.record('draft',guard.model,x.usage))
     if(exhausted(d)&&(interactive||editor||hasAction(d)))throw Error('length')
