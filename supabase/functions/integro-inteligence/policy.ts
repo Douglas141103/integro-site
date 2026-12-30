@@ -26,10 +26,10 @@ export function choose(text:string,kind:string,critical:boolean,legacy=false){
 export function privateData(text:string){
  return /\b(?:\d{3}\.?\d{3}\.?\d{3}-?\d{2}|[\w.+-]+@[\w.-]+\.[a-z]{2,})\b|\b(?:cpf|rg|nome do aluno|matr[ií]cula do aluno|laudo m[eé]dico|data de nascimento|telefone do respons[aá]vel)\s*[:=\t]\s*[^\s,;]+/i.test(text)
 }
-export const gateErrors=['quota','daily','paidOff','paused','private','busy','length']
+export const gateErrors=['quota','daily','paidOff','paused','private','busy','length','budget','web','member']
 export function gateway(rpc:Rpc,actor:Data,ticket:string,product:string,choice:ReturnType<typeof choose>,api:string){
  let last='',stopped='',fallbackUsed=false
- async function send(body:Data,ms:number){
+ async function send(body:Data,ms:number,functions:Data[]=[]){
   if(!api||body.tools?.length||body.tool_choice||!ticket)throw Error('paidOff')
   if(stopped)throw Error(stopped)
   const stop=(err:string):never=>{stopped=err;throw Error(err)}
@@ -42,7 +42,9 @@ export function gateway(rpc:Rpc,actor:Data,ticket:string,product:string,choice:R
   const backup=preferred===mini?'gpt-4.1-mini':mini
   const routes=choice.legacy||fallbackUsed?[preferred]:[preferred,backup]
   for(const model of routes){
-   const opt={...body,model,store:false}
+   if(functions.some(f=>f.type!=='function'||!f.strict||!['criar_imagem','consultar_web','preparar_arquivo'].includes(f.name)))return stop('input')
+   const opt:Data={...body,model,store:false}
+   if(functions.length)Object.assign(opt,{tools:functions,tool_choice:'auto',parallel_tool_calls:false})
    if(model.startsWith('gpt-4.1'))delete opt.reasoning
    else opt.reasoning={effort:plan?'low':model===preferred?choice.effort:'medium'}
    const output=Number(body.max_output_tokens)
