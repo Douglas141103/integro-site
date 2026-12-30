@@ -364,7 +364,9 @@ export function studio21(api){
   const normalized=question.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
   const request=/^(?:por favor[ ,]*)?(?:crie|gere|monte|faca|produza|elabore|prepare|quero|preciso de)\b/.test(normalized)&&!(/\b(?:nao|sem|somente texto|so texto|exemplo de prompt|pesquise|busque|roteiro)\b/.test(normalized))
   const smart=request&&owner&&/\b(?:pptx|slides|powerpoint)\b/.test(normalized)?'slides':request&&/\b(?:quiz interativo|exercicios interativos)\b/.test(normalized)?'quiz':''
-  const mode=plain?(feature||smart||xp.mode(question)):''
+  const detected=plain?xp.mode(question):''
+  const explicitTool=detected==='ferramenta22'&&feature==='tutor'
+  const mode=plain?(explicitTool?detected:feature||smart||detected):''
   return {progress:plain&&!['slides','quiz','estudo22','ferramenta22'].includes(mode),studio:{v:21,reading:1,project,mode,estilo22:plain?xp.style():undefined,files:files.map(({name,text,partial})=>({name,text,partial}))}}
  }
  function finish(d){
@@ -375,5 +377,5 @@ export function studio21(api){
    badges()
   }
  }
- return {account,reset,read,enhance,payload,finish,opened(){if(owner)refresh().catch(()=>{})},special:()=>!!feature||!!files.length,project:()=>project}
+ return {account,reset,read,enhance,payload,finish,grade:xp.grade,opened(){if(owner)refresh().catch(()=>{})},special:()=>!!feature||!!files.length,project:()=>project}
 }

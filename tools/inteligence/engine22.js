@@ -108,12 +108,31 @@ export function flight(v,angle,g,drag,height){
  const points=Array.from({length:181},(_,i)=>xy(i*hi/180))
  return {points,range:xy(hi)[0],peak:xy(tmax)[1],duration:hi}
 }
-export function recognize(s){
- const t=same(s||'')
- if(/\b(?:nao|sem|so texto|apenas texto|somente texto|como (?:criar|fazer)|pesquise|busque|em (?:pdf|xlsx|word|excel|python|javascript|html)|codigo|roteiro)\b/.test(t))return ''
- if(/^(?:por favor[ ,]*)?(?:crie|gere|monte|faca|desenvolva|construa|prepare|quero|preciso de)\b/.test(t)){
-  if(/\b(?:ferramenta (?:interativa|para|de)|calculadora (?:interativa|para|de)|gerador de horarios|grade (?:de horarios|horaria)|horario escolar interativo|aplicativo interativo|jogo de (?:cartoes|perguntas)|checklist interativo|controle interativo)\b/.test(t))return 'ferramenta22'
-  if(/\b(?:estudo adaptativo|trilha adaptativa|pratica adaptativa)\b/.test(t))return 'estudo22'
- }
+// Recognize the requested product separately from its export options.
+// "crie a grade em PDF" asks for a document. "uma ferramenta ... exportar
+// em PDF" asks for a tool. Negative constraints like "sem conflitos" are
+// properties of that tool, not requests to suppress it.
+const school=t=>/\b(?:grade (?:de )?horaria|horarios? (?:escolares|escolar)|(?:grade|gerador|quadro|organizador|montador) (?:de |dos? )?horarios?|grade de aulas)\b/.test(t)||
+ (/\bhorarios?\b/.test(t)&&/\b(?:professores|professor|docentes?|turmas?|aulas?|escola|disciplinas?)\b/.test(t))
+function intent(s){
+ const t=same(s||'').replace(/^[\s"“‘'«*]+/,'').replace(/[”’»]/g,'')
+ const create=/^(?:(?:oi|ola|bom dia|boa tarde|boa noite|chat|intelligence|integro|por favor|pra mim|para mim|agora|voce|vc|pode|poderia|consegue|me|eu|que|gostaria de|favor)[,!: .]+)*(?:crie|cria|criar|gere|gera|gerar|monte|monta|montar|organize|organizar|faca|faz|fazer|elabore|elaborar|produza|desenvolva|desenvolver|construa|construir|prepare|quero|preciso|gostaria|abra|abrir|disponibilize)\b/.test(t)
+ if(!create)return ''
+ const schedule=school(t)
+ const app=/\b(?:ferramenta|aplicativo|app|sistema|gerador|organizador|montador|calculadora|simulador|interativ[ao])\b/.test(t)
+ const exporting=/\b(?:export\w*|baix\w*|download|salv\w*|imprim\w*|impressao|opcao (?:de|para)|botao (?:de|para)|permit\w*|possibilidade de|capaz de|com saida|com opcao|com suporte|que (?:gera|gere|crie|produza|faca|exiba|possa))\b[^.!?]{0,75}\b(?:pdf|xlsx|excel|word)\b/.test(t)
+ const clean=t.replace(/\b(?:sem (?:conflitos?|choques?|sobreposicoes|sobreposicao|colisao|erros?|duplicidades?|repeticoes|repetir|sobrepor|precisar|usar codigo|escrever codigo|codigo|pesquisar|imagens?|arquivos?)|(?:que )?nao (?:haja|tenha|permita|gere conflitos?|choque|coincida|repita|sobreponha|se sobreponham|se repitam|se choquem|quero codigo)|nao (?:precisa|preciso) de codigo)\b/g,' ')
+ if(/\b(?:nao|sem|so texto|apenas texto|somente texto|texto corrido|como (?:criar|fazer|desenvolver|montar)|pesquise|busque|roteiro|tutorial|passo a passo (?:de|para)|(?:um |o )?prompt|(?:em |usando |com )(?:python|javascript|typescript|html|java|react|php|vba)|codigo(?: fonte)? (?:da|do|de|em|para)|(?:o|um|esse) codigo|codigo fonte|(?:exemplo|proposta|descricao|explicacao|esboco|desenho|interface) (?:de|da|do)|explique)\b/.test(clean))return ''
+ const before=t.split(/\b(?:ferramenta|aplicativo|app|sistema|gerador|calculadora|grade (?:de horarios|horaria)|quadro de horarios)\b/)[0]
+ if(/\b(?:arquivos?|documentos?|planilhas?|pdf|relatorios?|manual|apresentacao|textos?|imagens|imagem|arte|aulas? sobre|atividades?|comunicado|mensagem|questoes|exercicios|saber|entender|aprend(?:a|er)|sugestoes|ideias|comparacao|pesquisa|dicas|cartaz|video|slides?|noticias|pesquisar)\b/.test(before))return ''
+ if(/\b(?:em|no|num|para) (?:um )?(?:pdf|xlsx|excel|word|docx)\b/.test(t)&&!(app&&exporting)&&!(schedule&&exporting))return ''
+ if(/\b(?:estudo adaptativo|trilha adaptativa|pratica adaptativa)\b/.test(t))return 'estudo22'
+ if(schedule)return 'agenda'
+ if(/\b(?:ferramenta (?:interativa|que|pra|para|de)|calculadora|aplicativo interativo|jogo de (?:cartoes|perguntas)|checklist interativo|controle interativo)\b/.test(t))return 'ferramenta22'
  return ''
+}
+export const agendaRequest=s=>intent(s)==='agenda'
+export function recognize(s){
+ const kind=intent(s)
+ return kind==='agenda'?'ferramenta22':kind
 }

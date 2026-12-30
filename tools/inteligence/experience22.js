@@ -1,9 +1,9 @@
 import {el,btn,row,note,notice,kv,fold,invalidate} from './ui22.js'
 import {learning,tree,style22} from './learn22.js'
-import {tools22} from './tools22.js'
+import {tools22,blank} from './tools22.js'
 import {area,labs22,whatIf} from './lab22.js'
 import {audit,layout,inspection,cinema,perspectives} from './review22.js'
-import {recognize,parse22} from './engine22.js'
+import {recognize,parse22,agendaRequest} from './engine22.js'
 const names={history:'Mapa e linha do tempo',motion:'Simular lançamento',math:'Explorar parábola',ph:'Laboratório de pH',cell:'Célula 3D',admin:'Simular custos',code:'Editar código',read:'Leitura em cenas',general:'Explorar'}
 const views={explore:['Explorar',labs22],cinema:['Leitura',cinema],what:['E se?',whatIf],study:['Estudar',learning],views:['Perspectivas',perspectives],audit:['Conferir',inspection],tree:['Minha árvore',tree],tools:['Ferramentas',tools22]}
 const confused=s=>/\b(nao (?:entendi|compreendi|consegui entender|sei como|ficou claro)|ainda (?:estou|to) (?:confuso|perdido)|explique (?:de novo|de outro jeito)|pode (?:simplificar|explicar novamente)|me perdi|fiquei (?:confuso|com duvida))\b/.test(fold(s))
@@ -55,14 +55,27 @@ export function experience22(api,choose,exit){
   if(!dialog.open)dialog.showModal()
   go(view)
  }
+ function grade(){open('tools',{data:blank()})}
  function menu(p){
   const links=row(p)
   links.classList.add('xentries')
-  for(const [title,key] of [['Minhas ferramentas','tools'],['Estudo adaptativo','study'],['Minha árvore','tree'],['Simuladores','explore']])btn(links,title,()=>open(key),key==='tools'?'xprimary':'')
+  const gradeLink=btn(links,'Grade de horários · montar e baixar PDF',grade,'xprimary')
+  gradeLink.style.gridColumn='1 / -1'
+  for(const [title,key] of [['Minhas ferramentas','tools'],['Estudo adaptativo','study'],['Minha árvore','tree'],['Simuladores','explore']])btn(links,title,()=>open(key),'')
  }
  function enhance(x,root,prose,act,already){
   if(already||x.picture||x.teaching||x.worksheet||!x.answer?.trim())return
   const data=parse22(x.answer)
+  // Attach a local shortcut when opening a historical answer or an
+  // unstructured reply. Keep all original text, copy, and export actions.
+  if(agendaRequest(x.question)&&data?.tipo!=='agenda'){
+   const wrap=el(root,'section',null,'x22');prose.before(wrap)
+   const card=el(wrap,'div',null,'xcard')
+   el(card,'small','Ferramenta interativa','xeyebrow')
+   el(card,'h3','Grade de horários')
+   note(card,'Abra uma grade em branco, cadastre as aulas e baixe o PDF por turma e professor. O texto original continua abaixo.')
+   btn(row(card),'Abrir grade de horários',grade,'xprimary')
+  }
   if(!data&&/^\s*\{[\s\S]{0,360}"versao"\s*:\s*"(estudo22|ferramenta22)"/.test(x.answer)){
    const info=el(root,'div',null,'x22');act.before(info)
    notice(info,'O formato recebido está incompleto. Confira os dados ou peça outra versão.')
@@ -100,8 +113,9 @@ export function experience22(api,choose,exit){
   })
  }
  function mode(q){
+  if(agendaRequest(q))return 'ferramenta22'
   if(confused(q)&&q.length<210&&!/pesquis|busque|gere |crie |imagem|arquivo/.test(fold(q)))return 'tutor'
   return recognize(q)
  }
- return {dismiss,menu,enhance,mode,style:()=>api.owner()?style22(current()):undefined}
+ return {dismiss,menu,enhance,mode,grade,style:()=>api.owner()?style22(current()):undefined}
 }

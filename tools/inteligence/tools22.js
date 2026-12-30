@@ -88,7 +88,10 @@ function planner(p,d,render){
   d.linhas=copy;delete d.pos;render()
  },'xprimary')
  note(panel,'A grade evita duas aulas do mesmo professor ou turma no mesmo horário. Alterar a carga ou os cadastros refaz a distribuição. Use códigos para preservar a privacidade.')
- if(!d.linhas.length)return
+ if(!d.linhas.length){
+  note(panel,'Após adicionar a primeira aula, a grade e o botão Baixar grade em PDF aparecerão aqui.')
+  return
+ }
  table(panel,['Professor','Turma','Componente','Aulas'],d.linhas,(bar,i)=>{
   btn(bar,'Editar',()=>{editing=i;[a.value,b.value,c.value,n.value]=d.linhas[i];submit.textContent='Atualizar aulas';a.focus()})
   btn(bar,'Remover',()=>{d.linhas.splice(i,1);delete d.pos;render()},'xdanger')
