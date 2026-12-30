@@ -1,3 +1,4 @@
+import {mark} from './identity23.js'
 import {agendaRequest} from './engine22.js'
 import {experience22} from './experience22.js'
 import {moving} from './motion212.js'
@@ -107,7 +108,7 @@ export function studio21(api){
  const dialog=node(document.body,'dialog');dialog.id='studio21';dialog.setAttribute('aria-label','Ferramentas do Intelligence')
  const row=document.querySelector('#modeRow'),strip=node(row.parentNode,'div');strip.id='studioState';row.after(strip)
  const xp=experience22(api,choose,close)
- const modes={estudo22:'Estudo adaptativo',ferramenta22:'Criar ferramenta',quiz:'Exercícios',tutor:'Professor particular',slides:'Integro Slides'}
+ const modes={estudo22:'Estudo adaptativo',ferramenta22:'Criar app',quiz:'Exercícios',tutor:'Professor particular',slides:'Integro Slides'}
  let owner='',project=null,projects=[],prefs={},feature='',files=[],loading=false
  const active=()=>projects.find(s=>s.id===project)
  const command=(command,data={})=>api.call('studio',{command,data})
@@ -173,7 +174,8 @@ export function studio21(api){
   tile('Personalizar','Memória, histórico e estilo',()=>settings())
   if(feature||files.length)button(p,'Limpar modo e anexos',()=>{feature='';files=[];badges();close()})
  }
- const open=button(row,'Ferramentas',menu);open.id='studioOpen';moving(open,'gear')
+ const apps=button(row,'Apps',xp.apps);apps.id='appsOpen';apps.prepend(mark(document.createDocumentFragment(),'apps',0,20))
+ const open=button(row,'Ferramentas',menu);open.id='studioOpen';open.setAttribute('aria-label','Ferramentas');moving(open,'gear')
  moving(button(document.querySelector('.sidefoot'),'Ferramentas',()=>{document.querySelector('#app').classList.remove('open');menu()},'listbtn'),'gear')
  async function settings(add=''){
   if(!member())return
@@ -378,7 +380,7 @@ export function studio21(api){
    badges()
   }
  }
- return {account,reset,read,enhance,payload,finish,grade:xp.grade,gradeFallback:xp.gradeFallback,
+ return {account,reset,read,enhance,payload,finish,apps:xp.apps,grade:xp.grade,gradeFallback:xp.gradeFallback,
   canOpenGrade:q=>!files.length&&['','tutor','ferramenta22'].includes(feature||'')&&agendaRequest(q),
   opened(){if(owner)refresh().catch(()=>{})},special:()=>!!feature||!!files.length,project:()=>project}
 }

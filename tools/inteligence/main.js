@@ -1558,7 +1558,7 @@ field.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&!matchMedia
 $('#compose').onsubmit=send
 if(!window.IntegroApp){
  const apk=document.createElement('a')
- apk.href='Integro-Intelligence-2.2.2.apk';apk.download='Integro-Intelligence-2.2.2.apk'
+ apk.href='Integro-Intelligence-2.3.0.apk';apk.download='Integro-Intelligence-2.3.0.apk'
  apk.innerHTML=icon('download')+'Baixar para Android'
  apk.onclick=e=>{if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();installer(apk)}
  $('.sidefoot').prepend(apk)
@@ -1644,8 +1644,8 @@ $('#language').onchange=e=>{language(e.target.value);setImage(image);paintMode()
 if(proof)authForm(purpose==='verify'?'emailverify':'emailreset')
 else{
  const status=load()
- const gradeLink=new URLSearchParams(location.search).get('abrir')==='horarios'
- const offerAccess=()=>gradeLink?status.then(()=>{if(!modal.open&&!active&&!field.value&&!app.classList.contains('chat'))studio.grade()}):token?status.then(welcome):welcome()
+ const destination=new URLSearchParams(location.search).get('abrir'),gradeLink=['horarios','apps'].includes(destination)
+ const offerAccess=()=>gradeLink?status.then(()=>{if(!modal.open&&!active&&!field.value&&!app.classList.contains('chat'))destination==='apps'?studio.apps():studio.grade()}):token?status.then(welcome):welcome()
  if(matchMedia('(prefers-reduced-motion:reduce)').matches)offerAccess()
  else splash(offerAccess)
 }

@@ -128,7 +128,7 @@ function intent(s){
  if(/\b(?:em|no|num|para) (?:um )?(?:pdf|xlsx|excel|word|docx)\b/.test(t)&&!(app&&exporting)&&!(schedule&&exporting))return ''
  if(/\b(?:estudo adaptativo|trilha adaptativa|pratica adaptativa)\b/.test(t))return 'estudo22'
  if(schedule)return 'agenda'
- if(/\b(?:ferramenta (?:interativa|que|pra|para|de)|calculadora|aplicativo interativo|jogo de (?:cartoes|perguntas)|checklist interativo|controle interativo)\b/.test(t))return 'ferramenta22'
+ if(/\b(?:ferramenta (?:interativa|que|pra|para|de)|calculadora|(?:app|aplicativo)(?: interativo)?|jogo de (?:cartoes|perguntas)|checklist interativo|controle interativo)\b/.test(t))return 'ferramenta22'
  return ''
 }
 export const agendaRequest=s=>intent(s)==='agenda'

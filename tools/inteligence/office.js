@@ -236,7 +236,7 @@ async function word(s,items,meta,image,sheet){
  const doc=new d.Document({creator:'Integro Intelligence',sections:[{properties:{page:{margin:{top:1160,bottom:1160,left:1260,right:1260}}},children:body}]})
  return new Uint8Array(await (await d.Packer.toBlob(doc)).arrayBuffer())
 }
-const types={pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+const types={html:'text/html',apk:'application/vnd.android.package-archive',json:'application/json',csv:'text/csv',pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation',
  pdf:'application/pdf',
  docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
  xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',

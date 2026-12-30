@@ -1,11 +1,12 @@
 import {el,btn,row,note,notice,kv,fold,invalidate} from './ui22.js'
 import {learning,tree,style22} from './learn22.js'
+import {mark,identify} from './identity23.js'
 import {tools22,blank} from './tools22.js'
 import {area,labs22,whatIf} from './lab22.js'
 import {audit,layout,inspection,cinema,perspectives} from './review22.js'
 import {recognize,parse22,agendaRequest} from './engine22.js'
 const names={history:'Mapa e linha do tempo',motion:'Simular lançamento',math:'Explorar parábola',ph:'Laboratório de pH',cell:'Célula 3D',admin:'Simular custos',code:'Editar código',read:'Leitura em cenas',general:'Explorar'}
-const views={explore:['Explorar',labs22],cinema:['Leitura',cinema],what:['E se?',whatIf],study:['Estudar',learning],views:['Perspectivas',perspectives],audit:['Conferir',inspection],tree:['Minha árvore',tree],tools:['Ferramentas',tools22]}
+const views={explore:['Explorar',labs22],cinema:['Leitura',cinema],what:['E se?',whatIf],study:['Estudar',learning],views:['Perspectivas',perspectives],audit:['Conferir',inspection],tree:['Minha árvore',tree],tools:['Apps',tools22]}
 const confused=s=>/\b(nao (?:entendi|compreendi|consegui entender|sei como|ficou claro)|ainda (?:estou|to) (?:confuso|perdido)|explique (?:de novo|de outro jeito)|pode (?:simplificar|explicar novamente)|me perdi|fiquei (?:confuso|com duvida))\b/.test(fold(s))
 export function experience22(api,choose,exit){
  const dialog=el(document.body,'dialog',null,'x22');dialog.id='x22'
@@ -49,11 +50,13 @@ export function experience22(api,choose,exit){
   if(api.busy())return api.toast('Aguarde a resposta atual.')
   exit()
   ctx={cache:{},owner:api.owner(),store:current(),go,ask,toast:api.toast,area:extra.x?area(extra.x):'motion',...extra}
+  dialog.classList.toggle('appsOnly',!!extra.hub)
   tabs.replaceChildren()
   const options=extra.data?(extra.data.questoes?['study','tree','tools']:['tools','study','tree']):extra.x?Object.keys(views):['tools','study','tree','explore']
   for(const k of options)btn(tabs,views[k][0],()=>go(k)).dataset.view=k
   if(!dialog.open)dialog.showModal()
   go(view)
+  if(extra.hub){heading.textContent='Apps';heading.prepend(mark(document.createDocumentFragment(),'apps',0,30))}
  }
  function grade(){open('tools',{data:blank()})}
  function menu(p){
@@ -61,7 +64,7 @@ export function experience22(api,choose,exit){
   links.classList.add('xentries')
   const gradeLink=btn(links,'Grade de horários · montar e baixar PDF',grade,'xprimary')
   gradeLink.style.gridColumn='1 / -1'
-  for(const [title,key] of [['Minhas ferramentas','tools'],['Estudo adaptativo','study'],['Minha árvore','tree'],['Simuladores','explore']])btn(links,title,()=>open(key),'')
+  for(const [title,key] of [['Meus apps','tools'],['Estudo adaptativo','study'],['Minha árvore','tree'],['Simuladores','explore']])btn(links,title,()=>open(key),'')
  }
  function enhance(x,root,prose,act,already){
   if(already||x.picture||x.teaching||x.worksheet||!x.answer?.trim())return
@@ -71,7 +74,7 @@ export function experience22(api,choose,exit){
   if(agendaRequest(x.question)&&data?.tipo!=='agenda'){
    const wrap=el(root,'section',null,'x22');prose.before(wrap)
    const card=el(wrap,'div',null,'xcard')
-   el(card,'small','Ferramenta interativa','xeyebrow')
+   el(card,'small','App interativo','xeyebrow')
    el(card,'h3','Grade de horários')
    note(card,'Abra uma grade em branco, cadastre as aulas e baixe o PDF por turma e professor. O texto original continua abaixo.')
    btn(row(card),'Abrir grade de horários',grade,'xprimary')
@@ -85,11 +88,15 @@ export function experience22(api,choose,exit){
    const learn=!!data.questoes
    prose.replaceChildren()
    const wrap=el(prose,'section',null,'scard x22')
-   el(wrap,'small',learn?'Estudo adaptativo':'Ferramenta interativa','xeyebrow')
+   el(wrap,'small',learn?'Estudo adaptativo':'App interativo','xeyebrow')
+   if(!learn){
+    const {symbol,tint}=identify(data,x.question)
+    mark(wrap,symbol,tint,42)
+   }
    el(wrap,'h3',data.titulo)
    note(wrap,learn?data.questoes.length+' desafios com pistas, analogias e correção.':data.descricao)
    if(!learn&&data.alerta)note(wrap,data.alerta)
-   btn(row(wrap),learn?'Começar estudo':'Abrir ferramenta',()=>open(learn?'study':'tools',{data,x}),'xprimary')
+   btn(row(wrap),learn?'Começar estudo':'Abrir app',()=>open(learn?'study':'tools',{data,x}),'xprimary')
    return data
   }
   const links=el(root,'nav',null,'xlinks')
@@ -117,6 +124,6 @@ export function experience22(api,choose,exit){
   if(confused(q)&&q.length<210&&!/pesquis|busque|gere |crie |imagem|arquivo/.test(fold(q)))return 'tutor'
   return recognize(q)
  }
- return {dismiss,menu,enhance,mode,grade,
+ return {dismiss,menu,enhance,mode,grade,apps:()=>open('tools',{hub:true}),
   gradeFallback:()=>open('tools',{data:blank(),quota:true}),style:()=>api.owner()?style22(current()):undefined}
 }

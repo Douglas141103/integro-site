@@ -1,0 +1,84 @@
+.aMark{width:var(--sz);height:var(--sz);flex:none;display:inline-grid;place-items:center;vertical-align:middle;background:linear-gradient(135deg,var(--b),var(--a));border-radius:30%;box-shadow:inset 0 0 0 1px #001d180e,0 3px 5px #0b393310}
+.aMark svg{display:block;width:63%;height:63%}
+.aDetail{transform-origin:center;transform-box:fill-box;animation:aPulse .8s cubic-bezier(.3,.1,.16,1) both}
+@keyframes aPulse{0%{opacity:.3;transform:scale(.6) translateY(2px)}55%{opacity:1;transform:scale(1.22) translateY(-.6px)}100%{transform:none}}
+@keyframes aLift{0%,100%{transform:none}40%{transform:translateY(-2px) rotate(-4deg)}}
+button:hover .aMark,button:focus-visible .aMark{animation:aLift .5s ease both}
+#modeRow #appsOpen{margin-left:auto;color:#006248;background:#e5f6eb;padding-inline:11px;display:flex;align-items:center;justify-content:center}
+#modeRow #appsOpen .aMark{background:none;box-shadow:none;width:18px;height:18px}
+#modeRow #appsOpen svg{width:18px;height:18px;stroke:currentColor}
+#appsOpen .aDetail{animation:aPulse .85s ease-in-out 2}
+#modeRow #appsOpen+#studioOpen{margin-left:0}
+#modeRow:has(#modelsLink:not([hidden])) #appsOpen{display:none}
+@media(max-width:500px){#modeRow{gap:4px}#modeRow #appsOpen,#modeRow #studioOpen{padding:7px 8px;font-size:12px;gap:4px}#modeRow .modeBar button{padding-inline:7px}#modeRow .modeBar svg{display:none}}
+@media(max-width:378px){#modeRow #appsOpen,#modeRow #studioOpen,#modeRow .modeBar button{padding-inline:5px;font-size:11.5px}}
+@media(max-width:343px){#modeRow #studioOpen{font-size:0;gap:0;width:34px;flex:none;justify-content:center}#modeRow #studioOpen svg{margin:0}}
+#x22.appsOnly .xtabs{display:none}
+#x22.appsOnly .xhead{background:#fff}
+#x22.appsOnly .xhead strong{display:flex;align-items:center;gap:10px}
+#x22.appsOnly .xpanel{padding-top:16px;background:#f6f9f8}
+.x22 .aHome,.x22 .aEditor{--accent:#00674e;--light:#e1f5eb}
+.x22 .aIntro{background:linear-gradient(118deg,#053f35,#00694f);border-radius:21px;position:relative;color:white;overflow:hidden;isolation:isolate;padding:21px}
+.aIntro:before,.aIntro:after{content:"";position:absolute;z-index:-1;right:-90px;top:-72px;width:225px;height:225px;border:1px solid #c1ffe955;border-radius:35%;transform:rotate(36deg);box-shadow:0 0 0 18px #bbffed12,0 0 0 36px #bbffed12,0 0 0 54px #bbffed12}
+.aIntro:after{width:66px;height:66px;right:24px;top:35px;border-color:#b6f7d955;box-shadow:none}
+.x22 .aIntro h2{color:white;font-size:25px;margin:0 0 4px}
+.x22 .aIntro p{max-width:74%;color:#d3f9ed;margin:5px 0 15px;font-size:13px}
+.x22 .aIntro button{color:#044936;background:#e4ffdb;border:none;padding-inline:17px;font-weight:730;min-height:40px}
+.aHome .aSection{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:20px 0 10px}
+.aHome .aSection h3{margin:0}.aSection small{color:#4b6a61}
+.aTiles{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,168px),1fr))}
+.x22 button.aTile,.x22 .aSaved{display:flex;position:relative;flex-direction:column;align-items:start;justify-content:start;gap:0;text-align:left;padding:15px;border-radius:17px;background:#fff;border:1px solid #dae8e1;box-shadow:0 2px 4px #052f2305}
+.x22 button.aTile:hover,.x22 .aSaved:hover{background:#f3fff9;border-color:#aed5c7}
+.aTile b,.aSaved b{font-size:15px;color:#103c34;letter-spacing:-.3px;margin:13px 0 3px;line-height:1.24}
+.x22 .aTile small,.aSaved small{color:#537168;line-height:1.45;font-weight:460;font-size:12px}
+.aTile:after{content:"↗";position:absolute;top:16px;right:15px;color:#66867d;font-size:16px}
+.x22 .aSaved .xrow{margin:auto 0 0;gap:6px;padding-top:12px}
+.x22 .aSaved button{min-height:34px;font-size:12px;padding:6px 10px}
+.x22 .aEditor .xprimary{background:var(--accent);border-color:var(--accent);color:white}
+.x22 .aEditor :is(h2,h3,summary,.xkey){color:var(--accent)}
+.x22 .aEditor :is(.xmetric,th,.xchip){color:var(--accent);background:var(--light)}
+.aEditor .aName{display:flex;align-items:center;gap:13px;margin:8px 0 13px}
+.aEditor .aName h2{margin:0 0 3px;line-height:1.18}
+.aEditor .aName p{font-size:13px;margin:0;line-height:1.4}
+.x22 .aEditor .aBar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 15px}
+.x22 .aBar button{font-size:13px;padding:8px 11px;min-height:39px;color:var(--accent)}
+.aBar button[aria-expanded=true]{background:var(--light);border-color:var(--accent)}
+.x22 .aBack{border:0;padding:0 6px 0 0;min-height:30px;background:transparent}
+.aDrawer{border:1px solid #dbe9e3;background:white;padding:15px;border-radius:16px;margin:6px 0 14px}
+.x22 .aDrawer h3{font-size:16px}.aHome [hidden],.aEditor [hidden]{display:none!important}
+.aEditor .aColors{display:flex;gap:9px;padding:6px 3px;flex-wrap:wrap}
+.x22 .aColors button{width:33px;height:33px;min-height:0;border-radius:50%;padding:0;border:3px solid #fff}
+.aColors button[aria-pressed=true]{outline:2px solid var(--accent)}
+.x22 .aDownloads{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:8px 0}
+.x22 .aDownloads button{flex-direction:column;align-items:start;color:var(--accent);padding:12px;background:var(--light);text-align:left;gap:2px;font-weight:750}
+.aDownloads small{font-weight:500;font-size:12px}
+.aEditor label.aCheck{display:flex;gap:9px;align-items:center;margin:9px 0 0}
+.x22 .aCheck input{width:18px;min-height:18px;height:18px;margin:0;accent-color:var(--accent)}
+.aEditor[data-dense=true] .xbox{padding:10px;border-radius:10px;margin-block:8px}
+.aEditor[data-dense=true] :is(td,th){font-size:12px;padding:5px;min-width:57px}
+.aEditor[data-dense=true] :is(input,select){min-height:32px;padding:6px}
+.aEditor[data-dense=true] .xrow{gap:5px;margin-block:6px}
+.aEditor[data-dense=true] .aName p{display:none}
+.aEditor .aFoot{border-top:1px solid #d1e5dc;margin-top:18px;padding-top:10px}
+.aEditor .aFoot p{font-size:12px}
+.aEditor td .xrow{margin:0;flex-wrap:nowrap}
+.aEditor td .xrow button{min-height:31px;padding:5px 9px}
+.aEditor .xwrap{border-radius:10px;border:1px solid #d8e5df}
+.aEditor input:focus,.aEditor select:focus{outline:2px solid var(--accent)}
+.x22 .aEditor button:focus-visible,.x22 .aHome button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media(max-width:600px){.aTiles{grid-template-columns:1fr 1fr}.x22 .aTile,.x22 .aSaved{padding:12px}.x22 .aBar button{font-size:12px;padding:8px 10px}#x22.appsOnly .xpanel{padding:13px}#x22.appsOnly{width:96vw;height:94dvh}.aEditor .xgrid{grid-template-columns:1fr 1fr}.x22 .aEditor .xrow label{flex-basis:105px}.x22 .aEditor .xbox{padding:12px}.x22 .aEditor .xmetric{flex-basis:68px}}
+@media(max-width:360px){.x22 button.aTile,.x22 .aSaved{padding:11px}.x22 .aBar button{padding:8px;font-size:11.5px}.aTile b,.aSaved b{font-size:14px}.x22 .aIntro{padding:17px}.aTiles{gap:7px}.x22 .aDrawer{padding:11px}}
+@media(prefers-reduced-motion:reduce){.aMark,.aDetail,.aMark *{animation:none!important;transition:none!important}}
+@media(max-width:350px){body #modeRow button#studioOpen{font-size:0!important;padding-inline:6px;gap:0!important;min-width:36px;justify-content:center}}
+.x22 .aHome [hidden]{display:none!important}
+.x22 .aIntro:after{border-radius:13px;right:27px;top:43px;width:43px;height:43px;background:#e3fff619;transform:rotate(16deg);box-shadow:-8px 9px 0 #99f4d520, -16px 18px 0 #b9f7cb1a}
+.aEditor[data-cards=true] .aRows{border:none;max-height:440px}
+.aEditor[data-cards=true] .aRows table{display:block}
+.aEditor[data-cards=true] .aRows thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.aEditor[data-cards=true] .aRows tbody{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,232px),1fr));gap:10px}
+.aEditor[data-cards=true] .aRows tr{display:flex;flex-wrap:wrap;gap:8px 12px;padding:14px;background:white;border:1px solid #d5e5df;border-top:3px solid var(--accent);border-radius:13px}
+.aEditor[data-cards=true] .aRows tr[hidden]{display:none}
+.aEditor[data-cards=true] .aRows td{display:block;flex:1 1 40%;border:0;padding:2px;font-size:14px;font-weight:590}
+.aEditor[data-cards=true] .aRows td:last-child{flex-basis:100%;margin-top:auto}
+.aEditor[data-cards=true] .aRows td .xrow{flex-wrap:wrap}
+.aEditor[data-cards=true] .aRows td[data-title]:before{display:block;content:attr(data-title);font-size:11px;margin-bottom:2px;color:var(--accent)}
