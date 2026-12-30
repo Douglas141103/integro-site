@@ -586,4 +586,5 @@ O planejamento usa a franquia.|La planificación usa tu cuota.|Die Planung nutzt
 O que vamos|¿Qué vamos a|Was wollen wir|What shall we
 descobrir|descubrir|heute|discover
 hoje?|hoy?|entdecken?|today?
-Alternar ilustração e globo|Alternar ilustración y globo|Bild oder Globus anzeigen|Switch between illustration and globe
+Animação do globo e dos neurônios|Animación del globo y las neuronas|Animation von Globus und Neuronen|Globe and neuron animation
+Toque para pausar ou retomar|Toca para pausar o reanudar|Zum Pausieren oder Fortsetzen tippen|Tap to pause or resume

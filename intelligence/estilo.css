@@ -769,10 +769,9 @@ aside .label{color:#506862;letter-spacing:.14em;text-transform:uppercase;font-si
 #app #welcome h1{font:400 clamp(43px,4.45vw,65px)/1.09 Leitura,Georgia,serif;letter-spacing:-.062em;color:#103e36;text-align:left;margin:0}
 #app #welcome h1 em{font-family:Leitura,Georgia,serif;font-weight:400;color:#00785b}
 #world30{flex:none;display:grid;place-items:center;width:39%;aspect-ratio:1.5;position:relative;background:none}
-#world30>*{width:100%;height:auto;display:block;transition:opacity .32s,transform .4s}
-#world30 #earth{position:absolute;inset:0;margin:0;width:100%;height:100%;max-height:none;max-width:none}
-#world30[aria-pressed=false] #earth,#world30[aria-pressed=true] img{opacity:0;transform:scale(.85)}
-#world30[aria-pressed=false]:hover img{transform:translateY(-3px)}
+#world30 img{width:100%;height:auto;display:block}
+#world30 #earth{position:absolute;inset:0;margin:0;width:100%;height:100%;max-height:none;max-width:none;pointer-events:none}
+#world30:active{transform:none}
 #app #compose{border:1px solid #ccdcd3;border-radius:23px;box-shadow:0 10px 30px #233d2c09,0 2px 4px #17362e07}
 #app #compose:focus-within{border-color:#398d76;box-shadow:0 0 0 3px #26917117,0 9px 32px #1047280b}
 #app:not(.chat) #question{min-height:64px;font-size:17px}
