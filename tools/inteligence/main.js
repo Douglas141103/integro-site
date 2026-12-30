@@ -1,3 +1,5 @@
+import {closeReading,enrich26,sendReading26,sample26} from './reading26.js'
+import {readingRoute} from './readingRoute26.ts'
 import {frameAnswer} from './boxes213.js'
 import {moving,actionIcons} from './motion212.js'
 import {glossary} from './glossary25.js'
@@ -58,13 +60,23 @@ const terms=glossary({chat,lang:()=>lang,busy:()=>active||!loaded,query:async(te
   return data
  }finally{clearTimeout(timer)}
 }})
-async function call(op,info={},seriesSignal){
+async function call(op,info={},seriesSignal,phase){
  const auth=token
  if(op==='ask')info={...info,automaticV2:true}
  let data
  try{
-  const r=await fetch('https://kvdfnmwuxmpalsyuytwt.supabase.co/functions/v1/integro-inteligence',{method:'POST',headers:{'content-type':'application/json'},signal:seriesSignal,body:JSON.stringify({op,visitor,lang,token:auth,...info}),cache:'no-store'})
-  data=await studio.read(r)
+  const payload={op,visitor,lang,token:auth,...info}
+  const normal=async(offline=false)=>{
+  if(auth!==token)throw Error('session')
+  const r=await fetch('https://kvdfnmwuxmpalsyuytwt.supabase.co/functions/v1/integro-inteligence',{method:'POST',headers:{'content-type':'application/json'},signal:seriesSignal,body:JSON.stringify({...payload,...(offline?{web:"off"}:{})}),cache:'no-store'})
+  const data=await studio.read(r)
+  return data
+  }
+  if(op==='ask'&&phase){
+   payload.continueReading=Array.from(log.querySelectorAll('.ans')).pop()?.dataset.reading==='true'
+   if(readingRoute(payload))phase.dataset.reading='true'
+   data=await sendReading26({...payload,context:payload.continueReading?payload.context?.slice(-1).map(v=>({question:v.question})):undefined},phase,seriesSignal,normal)
+  }else data=await normal()
  }catch{throw Error(errors.network)}
  if(data.err){
   if(data.err==='session'&&auth===token&&auth){resetAuth();load()}
@@ -756,7 +768,7 @@ async function load(){
  catch(e){if(!user)list();toast(e.message)}
 }
 function resetAuth(){
- terms.reset()
+ closeReading();terms.reset()
  studio.reset()
  forgetDownload()
  token='';put('session','');shopData=null;$('#shopLink').hidden=true;$('#topup').hidden=true;user=null;studio.account();usage=null;access.innerHTML=guestAccess
@@ -764,7 +776,7 @@ function resetAuth(){
  modal.close();clearChat();list()
 }
 function clearChat(){
- terms.reset()
+ closeReading();terms.reset()
  studio.reset()
  latestMaterial=upcoming=null
  gen++;loaded=true;thread=null;context=[];log.replaceChildren();app.classList.remove('chat','open');setPhoto('');setImage(false);selectFile();field.value='';size()
@@ -912,7 +924,7 @@ function account(){
  btn('meter','Uso mensal','message-circle')+btn('shop','Recarregar','plus')+btn('orders','Histórico de recargas','history')+btn('logout','Sair deste dispositivo','log-out')+btn('deleteAccount','Excluir conta','trash-2','listbtn danger'))
 }
 function about(){
- panel('Ajuda e privacidade','<p>O Intelligence escolhe o modelo e prepara uma descrição antes de criar a imagem. Toque no medidor para ver seu saldo.</p><p>Visitantes não têm histórico salvo. O Instituto guarda os dados da conta e as conversas de usuários cadastrados. Fotos anexadas não ficam no histórico. Os pagamentos são processados pelo Asaas.</p><p>Esses dados servem para recuperar o acesso e conferir a matrícula. As mensagens e fotos são processadas pela OpenAI.</p>'+btn('testFiles','Testar arquivos','file-text')+btn('intro','Rever abertura','rotate-ccw')+'<a class="listbtn" href="licencas.txt" target="_blank" rel="noopener">Créditos e licenças '+icon('external-link')+'</a>')
+ panel('Ajuda e privacidade','<p>O Intelligence escolhe o modelo e prepara uma descrição antes de criar a imagem. Toque no medidor para ver seu saldo.</p><p>Ao estudar assuntos públicos, o chat pode pesquisar fontes e procurar fotos de acervo. Com uma conta, pode também gerar mapas e ilustrações. Pesquisa e geração usam sua cota. Escreva “sem imagens” ou “sem pesquisar na internet” para limitar o pedido. Toque nas miniaturas para ampliar e nos números para consultar as fontes.</p><p>Visitantes não têm histórico salvo. O Instituto guarda os dados da conta e as conversas de usuários cadastrados. Fotos anexadas não ficam no histórico. Os pagamentos são processados pelo Asaas.</p><p>Esses dados servem para recuperar o acesso e conferir a matrícula. As mensagens e fotos são processadas pela OpenAI.</p>'+btn('testFiles','Testar arquivos','file-text')+btn('intro','Rever abertura','rotate-ccw')+'<a class="listbtn" href="licencas.txt" target="_blank" rel="noopener">Créditos e licenças '+icon('external-link')+'</a>')
 }
 const brl=n=>'R$ '+(n/100).toFixed(2).replace('.',',')
 function forecast(tokens,t){
@@ -1418,6 +1430,10 @@ function render(x){
  x=restoreMap(x)
  const root=el('ans',log,'<div class="author"><img src="marca.svg" alt="">Intelligence</div>')
  root.dataset.turn=x.id||''
+ const reading=['leitura26','estudo26'].includes(x.kind)
+ const readingKind=x.kind
+ const readingPicture=reading?x.picture:null
+ if(reading){root.dataset.reading='true';x={...x,kind:'',picture:null}}
  const source=x.answer.replace(/\[\[(?:MATH|LINES)\]\]/g,'')
  const framed=!x.picture&&!x.teaching&&!x.worksheet&&frameAnswer(source,root,formatted)
  const prose=framed?.prose||formatted(source,root)
@@ -1440,6 +1456,8 @@ function render(x){
  actionIcons(act)
  decorateReading(x,prose,lang)
  terms.decorate(prose,x)
+ if(reading)enrich26({...x,kind:readingKind},prose,readingPicture,call)
+ if(x.webUnavailable){const note=document.createElement('small');note.className='rdNote';note.textContent='Não foi possível verificar fontes na internet. Esta explicação foi preparada sem pesquisa externa.';prose.prepend(note)}
  return root
 }
 async function showThread(id,before,pictureId){
@@ -1545,9 +1563,9 @@ async function send(e,override=null,academicDraft=null){
  const stop=globe(phase.firstChild,'loop')
  scroll()
  const pictureTimer=edu&&(sheet?.art||(override||prefs).art)!=='no'?setTimeout(()=>phase.lastChild.textContent=tr('Preparando e conferindo os recursos visuais…'),14500):null
- const timer=setTimeout(()=>phase.lastChild.textContent=edu?'Preparando o material…':make?'Gerando sua imagem…':fileKind?'Preparando o arquivo…':'Preparando a resposta…',edu?4600:make?4000:1600)
+ const timer=setTimeout(()=>phase.dataset.reading?null:phase.lastChild.textContent=edu?'Preparando o material…':make?'Gerando sua imagem…':fileKind?'Preparando o arquivo…':'Preparando a resposta…',edu?4600:make?4000:1600)
  try{
-  let d=await call('ask',{...studio.payload(phase,!edu&&!make&&!fileKind,q),question:q,thread,mode:edu?'pedagogy':'chat',edu:edu?{...(override||prefs),type:scope,composition:2,figures:1,workflow:2,euAtlas:1,...(sheet?.art?{art:sheet.art}:{}),...(!override?.noTemplate&&['activity','plan'].includes(scope)?templateRequest(scope):{})}:undefined,image:make,imageModeSelected:make,file:fileKind,worksheet:sheet||undefined,photo:pic,context:user?undefined:context})
+  let d=await call('ask',{...studio.payload(phase,!edu&&!make&&!fileKind,q),question:q,thread,mode:edu?'pedagogy':'chat',edu:edu?{...(override||prefs),type:scope,composition:2,figures:1,workflow:2,euAtlas:1,...(sheet?.art?{art:sheet.art}:{}),...(!override?.noTemplate&&['activity','plan'].includes(scope)?templateRequest(scope):{})}:undefined,image:make,imageModeSelected:make,file:fileKind,worksheet:sheet||undefined,photo:pic,context:user?undefined:context},undefined,phase)
   if(epoch!==gen)return
   state(d);thread=d.thread||null;studio.finish(d)
   if(!user)context=[...context,{question:q,answer:d.answer}].slice(-3)
@@ -1580,7 +1598,7 @@ field.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&!matchMedia
 $('#compose').onsubmit=send
 if(!window.IntegroApp){
  const apk=document.createElement('a')
- apk.href='Integro-Intelligence-2.5.0.apk';apk.download='Integro-Intelligence-2.5.0.apk'
+ apk.href='Integro-Intelligence-2.6.0.apk';apk.download='Integro-Intelligence-2.6.0.apk'
  apk.innerHTML=icon('download')+'Baixar para Android'
  apk.onclick=e=>{if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();installer(apk)}
  $('.sidefoot').prepend(apk)
@@ -1588,6 +1606,7 @@ if(!window.IntegroApp){
 $('#shade').onclick=()=>app.classList.remove('open')
 modal.onclick=e=>{if(e.target===modal&&e.clientX<modal.getBoundingClientRect().left)modal.close()}
 function back(){
+ if(closeReading())return true
  if(terms.close(true))return true
  const layer=document.querySelector('#x22[open], #studio21[open]')
  if(layer){layer.close();return true}
@@ -1676,12 +1695,14 @@ else{
 function readingSample(){
  start()
  const root=el('ans',log,'<div class="author"><img src="marca.svg" alt="">Exemplo de leitura</div>')
- const prose=formatted('## Religião no Egito antigo\n\nA religião dos antigos egípcios era **politeísta**. Cada divindade estava ligada a aspectos da natureza ou da vida em sociedade.\n\n- **Rá** era o deus do Sol.\n- **Ísis** era associada à maternidade e à magia.\n- **Osíris** estava ligado ao mundo dos mortos.\n- **Anúbis** era associado à **mumificação** e aos ritos funerários.',root)
+ const prose=formatted('## Religião no Egito antigo\n\nA religião dos antigos egípcios era **politeísta**. Cada divindade estava ligada a aspectos da natureza ou da vida em sociedade.\n\n- **Rá** era o deus do Sol.\n- **Ísis** era associada à maternidade e à magia.\n- **Osíris** estava ligado ao mundo dos mortos.\n- **Anúbis** era associado à **mumificação** e aos ritos funerários.\n\n## Monumentos de Gizé\n\nA **Grande Esfinge de Gizé** combina um corpo de leão com uma cabeça humana. Observe como as patas dianteiras se estendem à frente da estátua. [Fonte · Ministério do Turismo e Antiguidades do Egito](https://egymonuments.gov.eg/en/monuments/the-great-sphinx/)',root)
  const help=document.createElement('p')
  help.textContent='Toque nos termos sublinhados para ver a definição. A consulta à IA usa a cota do chat.'
  help.style.cssText='font-size:13px;color:#326357;background:#eff9f4;border-radius:12px;padding:10px 13px;margin:10px 0 16px'
  prose.before(help)
  decorateReading({},prose,lang);terms.decorate(prose,{})
+ for(const a of prose.querySelectorAll("a")){a.target="_blank";a.rel="noopener noreferrer"}
+ sample26(prose)
  chat.scrollTop=0
 }
 function formulaPanel(initial=''){
