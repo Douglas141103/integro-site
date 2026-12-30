@@ -45,7 +45,7 @@ function toast(text){
  if(modal.open){let a=$('#notice')||el('alert',modal);a.id='notice';a.role='alert';a.textContent=text;return}
  e.hidden=false;e.textContent=text;toastTimer=setTimeout(()=>e.hidden=true,4600)
 }
-const studio=studio21({call,owner:()=>user?.handle||'',thread:()=>thread,busy:()=>active||!loaded,clear:()=>clearChat(),show:showThread,list,chat(){mode(false);setImage(false);selectFile()},fill:fieldOfChat,focus:()=>field.focus(),select:selectFile,toast,login:()=>authForm('login'),send:()=>send({preventDefault(){}})})
+const studio=studio21({call,plain:()=>!field.value.trim()&&!edu&&!photo&&!image&&!fileKind&&!activityDraft,owner:()=>user?.handle||'',thread:()=>thread,busy:()=>active||!loaded,clear:()=>clearChat(),show:showThread,list,chat(){mode(false);setImage(false);selectFile()},fill:fieldOfChat,focus:()=>field.focus(),select:selectFile,toast,login:()=>authForm('login'),send:()=>send({preventDefault(){}})})
 async function call(op,info={},seriesSignal){
  const auth=token
  if(op==='ask')info={...info,automaticV2:true}
@@ -1459,6 +1459,12 @@ async function send(e,override=null,academicDraft=null){
  if(!q){field.focus();return}
  if(active||!loaded)return
  if(!user&&token)return toast('Aguarde a conexão com sua conta.')
+ if(!override&&!academicDraft&&!activityDraft&&!edu&&!image&&!fileKind&&!photo&&studio.canInvite(q)){
+  start();field.blur();fieldOfChat('');question(q,'')
+  const answer=el('ans',log,'<div class="author"><img src="marca.svg" alt="">Intelligence</div>')
+  studio.localInvite(answer,q);scroll()
+  return
+ }
  // A denied request may still use the local planner available in Tools.
  // Preserve the draft. Never retry generation or write a synthetic turn.
  const localGrade=!override&&!academicDraft&&!activityDraft&&!edu&&!image&&!fileKind&&!photo&&studio.canOpenGrade(q)
@@ -1536,6 +1542,7 @@ async function send(e,override=null,academicDraft=null){
   revealAnswer(render({...d,question:q,id:d.turn}));setImage(false);selectFile()
   if(user)list()
   chat.scrollTop=Math.min(chat.scrollHeight-chat.clientHeight,box.getBoundingClientRect().top-chat.getBoundingClientRect().top+chat.scrollTop-18)
+  return d
  }catch(err){
   if(epoch===gen){
    studio.finish();phase.remove();box.remove();setPhoto(pic);fieldOfChat(q)
@@ -1558,7 +1565,7 @@ field.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&!matchMedia
 $('#compose').onsubmit=send
 if(!window.IntegroApp){
  const apk=document.createElement('a')
- apk.href='Integro-Intelligence-2.3.0.apk';apk.download='Integro-Intelligence-2.3.0.apk'
+ apk.href='Integro-Intelligence-2.3.1.apk';apk.download='Integro-Intelligence-2.3.1.apk'
  apk.innerHTML=icon('download')+'Baixar para Android'
  apk.onclick=e=>{if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();installer(apk)}
  $('.sidefoot').prepend(apk)
@@ -1644,8 +1651,8 @@ $('#language').onchange=e=>{language(e.target.value);setImage(image);paintMode()
 if(proof)authForm(purpose==='verify'?'emailverify':'emailreset')
 else{
  const status=load()
- const destination=new URLSearchParams(location.search).get('abrir'),gradeLink=['horarios','apps'].includes(destination)
- const offerAccess=()=>gradeLink?status.then(()=>{if(!modal.open&&!active&&!field.value&&!app.classList.contains('chat'))destination==='apps'?studio.apps():studio.grade()}):token?status.then(welcome):welcome()
+ const destination=new URLSearchParams(location.search).get('abrir'),gradeLink=['horarios','apps','triagem'].includes(destination)
+ const offerAccess=()=>gradeLink?status.then(()=>{if(!modal.open&&!active&&!field.value&&!app.classList.contains('chat'))destination==='apps'?studio.apps():destination==='triagem'?studio.triage():studio.grade()}):token?status.then(welcome):welcome()
  if(matchMedia('(prefers-reduced-motion:reduce)').matches)offerAccess()
  else splash(offerAccess)
 }

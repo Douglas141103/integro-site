@@ -1,3 +1,13 @@
+.ans .appInvitation{padding-top:3px;margin:0 0 15px}
+.ans .appInvitation .xcard{margin:4px 0;padding:16px;background:linear-gradient(125deg,#f4faf7,#e9f6f0);border:1px solid #c9e5d8}
+.ans .appInvitation .iTitle{display:flex;align-items:center;gap:11px}
+.ans .appInvitation .iTitle h3{font:720 17px/1.23 Inter,system-ui,sans-serif;letter-spacing:-.5px;color:#094c3a;margin:0}
+.ans .appInvitation p.xnote{font-size:13px;color:#365c50;margin:10px 0;line-height:1.45}
+.ans .appInvitation .xrow{margin:11px 0 0;gap:8px;align-items:stretch}
+.ans .appInvitation button{min-height:40px;font-size:13px;padding:9px 13px}
+.ans .appInvitation button.xprimary{flex:1;max-width:220px;background:#00674e;color:white}
+.ans .appInvitation button:not(.xprimary){background:transparent;border-color:transparent}
+@media(max-width:360px){.ans .appInvitation button{padding-inline:8px;font-size:12px}.ans .appInvitation .xcard{padding:12px}}
 .aMark{width:var(--sz);height:var(--sz);flex:none;display:inline-grid;place-items:center;vertical-align:middle;background:linear-gradient(135deg,var(--b),var(--a));border-radius:30%;box-shadow:inset 0 0 0 1px #001d180e,0 3px 5px #0b393310}
 .aMark svg{display:block;width:63%;height:63%}
 .aDetail{transform-origin:center;transform-box:fill-box;animation:aPulse .8s cubic-bezier(.3,.1,.16,1) both}

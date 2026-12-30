@@ -1,3 +1,4 @@
+import {directTriage} from './invite23.js'
 import {mark} from './identity23.js'
 import {agendaRequest} from './engine22.js'
 import {experience22} from './experience22.js'
@@ -107,7 +108,15 @@ export function studio21(api){
  node(document.head,'style',styles)
  const dialog=node(document.body,'dialog');dialog.id='studio21';dialog.setAttribute('aria-label','Ferramentas do Intelligence')
  const row=document.querySelector('#modeRow'),strip=node(row.parentNode,'div');strip.id='studioState';row.after(strip)
- const xp=experience22(api,choose,close)
+ const xp=experience22(api,choose,close,async q=>{
+  if(api.busy())return
+  if(!api.plain()||files.length||feature)throw Error('Há um rascunho, anexo ou modo ativo. Conclua ou limpe a composição antes de criar o app.')
+  const max=api.owner()?8000:1000
+  const prefix='Desenvolva um app editável para este pedido. Aproveite os requisitos e não inclua registros pessoais. Pedido original\n'
+  if(q.length>max)throw Error('O pedido excede o limite do chat. Resuma o pedido em Apps.')
+  choose('ferramenta22',prefix.length+q.length<=max?prefix+q:q)
+  return await api.send()
+ })
  const modes={estudo22:'Estudo adaptativo',ferramenta22:'Criar app',quiz:'Exercícios',tutor:'Professor particular',slides:'Integro Slides'}
  let owner='',project=null,projects=[],prefs={},feature='',files=[],loading=false
  const active=()=>projects.find(s=>s.id===project)
@@ -381,6 +390,9 @@ export function studio21(api){
   }
  }
  return {account,reset,read,enhance,payload,finish,apps:xp.apps,grade:xp.grade,gradeFallback:xp.gradeFallback,
+  triage:xp.triage,
+  localInvite:(p,q)=>{if(feature==='ferramenta22'){feature='';badges()}xp.invite(p,{question:q},'triagem')},
+  canInvite:q=>!files.length&&(!feature||feature==='ferramenta22')&&directTriage(q),
   canOpenGrade:q=>!files.length&&['','tutor','ferramenta22'].includes(feature||'')&&agendaRequest(q),
   opened(){if(owner)refresh().catch(()=>{})},special:()=>!!feature||!!files.length,project:()=>project}
 }

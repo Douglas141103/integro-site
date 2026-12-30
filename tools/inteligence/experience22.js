@@ -1,4 +1,5 @@
 import {el,btn,row,note,notice,kv,fold,invalidate} from './ui22.js'
+import {suggestion,triage} from './invite23.js'
 import {learning,tree,style22} from './learn22.js'
 import {mark,identify} from './identity23.js'
 import {tools22,blank} from './tools22.js'
@@ -8,7 +9,7 @@ import {recognize,parse22,agendaRequest} from './engine22.js'
 const names={history:'Mapa e linha do tempo',motion:'Simular lançamento',math:'Explorar parábola',ph:'Laboratório de pH',cell:'Célula 3D',admin:'Simular custos',code:'Editar código',read:'Leitura em cenas',general:'Explorar'}
 const views={explore:['Explorar',labs22],cinema:['Leitura',cinema],what:['E se?',whatIf],study:['Estudar',learning],views:['Perspectivas',perspectives],audit:['Conferir',inspection],tree:['Minha árvore',tree],tools:['Apps',tools22]}
 const confused=s=>/\b(nao (?:entendi|compreendi|consegui entender|sei como|ficou claro)|ainda (?:estou|to) (?:confuso|perdido)|explique (?:de novo|de outro jeito)|pode (?:simplificar|explicar novamente)|me perdi|fiquei (?:confuso|com duvida))\b/.test(fold(s))
-export function experience22(api,choose,exit){
+export function experience22(api,choose,exit,buildFrom){
  const dialog=el(document.body,'dialog',null,'x22');dialog.id='x22'
  dialog.setAttribute('aria-label','Explorar no Intelligence')
  const head=el(dialog,'header',null,'xhead')
@@ -66,6 +67,47 @@ export function experience22(api,choose,exit){
   gradeLink.style.gridColumn='1 / -1'
   for(const [title,key] of [['Meus apps','tools'],['Estudo adaptativo','study'],['Minha árvore','tree'],['Simuladores','explore']])btn(links,title,()=>open(key),'')
  }
+ function invite(parent,passport,kind,before){
+  const q=passport.question||''
+  const local=kind==='triagem',data=local?triage(q):null
+  const wrapper=el(parent,'section',null,'x22 appInvitation')
+  if(before)before.before(wrapper)
+  const card=el(wrapper,'div',null,'xcard'),top=el(card,'div',null,'iTitle')
+  const look=local?{symbol:'media',tint:2}:identify({tipo:'registros',titulo:'',descricao:''},q)
+  mark(top,look.symbol,look.tint,38)
+  el(top,'h3','Quer que eu desenvolva um app?')
+  const info=note(card,local?'Triagem de notas com limites ajustáveis e avisos por aluno. Funciona neste aparelho sem gastar tokens.':'Vou usar seu pedido para criar um app editável. A criação usa a cota de IA do chat.')
+  const actions=row(card)
+  let ready=data,pending=false
+  const yes=btn(actions,'Sim, criar app',async()=>{
+   if(pending||api.busy())return
+   if(!ready){
+    pending=true;yes.disabled=no.disabled=true;yes.textContent='Criando…'
+    try{
+     const reply=await buildFrom(q)
+     if(!wrapper.isConnected)return
+     const result=parse22(reply?.answer)
+     if(result?.versao==='ferramenta22')ready=result
+     else if(reply?.answer)info.textContent='O app não ficou pronto. Abra Apps para escolher um modelo ou refine o pedido.'
+    }finally{
+     pending=false;yes.disabled=no.disabled=false;yes.textContent='Sim, criar app'
+    }
+   }
+   if(!ready||!wrapper.isConnected)return
+   yes.textContent='Abrir app';no.remove()
+   info.textContent=ready.titulo+' • Personalize e baixe o app quando quiser.'
+   open('tools',{data:ready,x:passport,hub:true})
+  },'xprimary')
+  const no=btn(actions,'Agora não',()=>{
+   if(before)wrapper.remove()
+   else{
+    top.querySelector('h3').textContent='Triagem de notas'
+    info.textContent='Nenhum app foi criado. Você pode retomar o pedido quando quiser.'
+    no.remove();yes.textContent='Criar app'
+   }
+  })
+ }
+
  function enhance(x,root,prose,act,already){
   if(already||x.picture||x.teaching||x.worksheet||!x.answer?.trim())return
   const data=parse22(x.answer)
@@ -79,6 +121,8 @@ export function experience22(api,choose,exit){
    note(card,'Abra uma grade em branco, cadastre as aulas e baixe o PDF por turma e professor. O texto original continua abaixo.')
    btn(row(card),'Abrir grade de horários',grade,'xprimary')
   }
+  const kind=!data&&!agendaRequest(x.question)&&!x.kind&&!x.attached&&!/^\s*\{[\s\S]{0,360}"versao"/.test(x.answer)&&suggestion(x.question,x.answer)
+  if(kind)invite(root,x,kind,prose)
   if(!data&&/^\s*\{[\s\S]{0,360}"versao"\s*:\s*"(estudo22|ferramenta22)"/.test(x.answer)){
    const info=el(root,'div',null,'x22');act.before(info)
    notice(info,'O formato recebido está incompleto. Confira os dados ou peça outra versão.')
@@ -124,6 +168,6 @@ export function experience22(api,choose,exit){
   if(confused(q)&&q.length<210&&!/pesquis|busque|gere |crie |imagem|arquivo/.test(fold(q)))return 'tutor'
   return recognize(q)
  }
- return {dismiss,menu,enhance,mode,grade,apps:()=>open('tools',{hub:true}),
+ return {dismiss,menu,enhance,mode,grade,invite,triage:()=>open('tools',{data:triage(''),hub:true}),apps:()=>open('tools',{hub:true}),
   gradeFallback:()=>open('tools',{data:blank(),quota:true}),style:()=>api.owner()?style22(current()):undefined}
 }

@@ -1,6 +1,7 @@
 import {el,btn,row,note,notice,field,fold} from './ui22.js'
 import {transfer,loadLib} from './office.js'
 import {withDownload} from './downloads.js'
+import {triage} from './invite23.js'
 import {mark,identify,colors,iconData} from './identity23.js'
 import {editor,blank,types,normalize,prepareApps} from './core23.js'
 import {buildApk,deleteKey} from './apk23.js'
@@ -23,12 +24,14 @@ function html(model,slot,icon){
 const templates=[
  ['Grade de horários','Aulas por professor e turma','agenda','grade',[]],
  ['Notas e médias','Calcule a média de três notas','calculadora','media',['Nota 1','Nota 2','Nota 3'],'(v1+v2+v3)/3','Média'],
+ ['Triagem de notas','Diferenças por disciplina','triagem','media',[]],
  ['Estoque','Entradas, saídas e saldo','registros','estoque',['Produto','Entradas','Saídas'],'v2-v3','Saldo'],
  ['Minhas tarefas','Prazos e progresso','tarefas','lista',['Tarefa','Prazo']],
  ['Cartões de estudo','Perguntas e respostas','jogo','cards',[]],
  ['Fluxo de caixa','Receitas e despesas','registros','caixa',['Lançamento','Receitas','Despesas'],'v2-v3','Saldo']
 ]
 function template([titulo,descricao,tipo,symbol,names,expressao='',resultado='']){
+ if(tipo==='triagem')return triage('')
  const campos=names.map((nome,i)=>({nome,tipo:nome==='Prazo'?'data':(i===0&&tipo!=='calculadora'||tipo==='tarefas')?'texto':'numero',inicial:expressao?'0':''}))
  if(tipo==='registros')campos[0].inicial=''
  return {...blank(),titulo,descricao,tipo,symbol,campos,expressao,resultado}

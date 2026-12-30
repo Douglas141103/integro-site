@@ -1,5 +1,6 @@
 import {el,btn,field,select,row,box,note,notice,fmt} from './ui22.js'
 import {schedule,place,formula,parse22} from './engine22.js'
+import {validatedRules,compareScores} from './invite23.js'
 import {fold} from './ui22.js'
 import {identify,colors,choices,mark} from './identity23.js'
 import css from './apps23.css.txt'
@@ -158,6 +159,57 @@ function planner(p,d,render,changed){
  }
  pick.onchange=paint;paint()
 }
+function reviewGrades(p,d,render){
+ const rules=el(p,'details',null,'xbox')
+ el(rules,'summary','Limites de conferência')
+ const thresholds=row(rules)
+ const fields=[['Alta a partir de','alta'],['Baixa até','baixa'],['Diferença mínima','diferenca']].map(([label,k])=>{
+  const input=field(thresholds,label,d.triagem[k],'number');input.min=0;input.max=10;input.step=0.1
+  return [input,k]
+ })
+ note(rules,'Um aviso aparece se houver uma nota alta e uma baixa ou se a diferença entre a maior e a menor atingir o limite.')
+ btn(rules,'Aplicar limites',()=>{
+  const triagem=Object.fromEntries(fields.map(([f,k])=>[k,f.valueAsNumber]))
+  if(!validatedRules({...d,triagem}))throw Error('Use valores de 0 a 10, com limite alto acima do baixo e diferença maior que zero.')
+  d.triagem=triagem;render()
+ })
+ note(p,'Use códigos em vez de nomes. Os avisos servem para conferir registros e orientar o acompanhamento pedagógico.')
+ const entry=box(p),grid=el(entry,'div',null,'xgrid')
+ const inputs=d.campos.map(({nome,tipo},i)=>{
+  const f=field(grid,nome,'',tipo==='texto'?'text':'number',60)
+  if(i){f.min=0;f.max=10;f.step='any';f.placeholder='0 a 10'}
+  return f
+ })
+ let editing=-1
+ const add=btn(entry,'Adicionar aluno',()=>{
+  const values=inputs.map(x=>x.value.trim())
+  if(!values[0]||values.slice(1).some(x=>!x||!Number.isFinite(+x)||+x<0||+x>10))throw Error('Informe o código e todas as notas de 0 a 10.')
+  if(d.linhas.some((r,i)=>i!==editing&&fold(r[0])===fold(values[0])))throw Error('Código já cadastrado. Edite o registro existente.')
+  if(editing<0&&d.linhas.length>=300)throw Error('Limite de 300 registros.')
+  d.linhas[editing<0?d.linhas.length:editing]=values;render()
+ },'xprimary')
+ if(!d.linhas.length)return
+ const rows=d.linhas.map(r=>[...r,compareScores(d,r)])
+ const labels=[...d.campos.map(c=>c.nome),'Conferência']
+ const review=rows.filter(r=>!r.at(-1).startsWith('Dentro'))
+ const summary=row(p)
+ for(const [label,count] of [['Alunos',rows.length],['Para conferir',review.length]])el(el(summary,'div',label,'xmetric'),'strong',count,'xkey')
+ const choose=select(p,'Exibir',[['todos','Todos os alunos'],['avisos','Somente para conferir']],'todos')
+ const list=el(p)
+ function paint(){
+  list.replaceChildren()
+  const filtered=choose.value==='avisos'?review:rows
+  if(!filtered.length){note(list,'Nenhum registro para conferir.');return}
+  table(list,labels,filtered,(bar,j)=>{
+   const i=rows.indexOf(filtered[j])
+   btn(bar,'Editar',()=>{editing=i;d.linhas[i].forEach((v,k)=>inputs[k].value=v);add.textContent='Atualizar aluno';inputs[0].focus()})
+   btn(bar,'Remover',()=>{d.linhas.splice(i,1);render()},'xdanger')
+  })
+  btn(row(list),'Baixar PDF',()=>printGrid(d.titulo,[{group:'Conferência pedagógica • Escala de 0 a 10'.replace('•','-'),labels,values:filtered.map(r=>r.map(v=>v.replace(' • ',' - ')))}]))
+ }
+ choose.onchange=paint;paint()
+}
+
 function records(p,d,render,changed){
  const quiz=d.tipo==='jogo',task=d.tipo==='tarefas',calc=d.tipo==='calculadora'
  const fields=quiz?[{nome:'Pergunta'},{nome:'Resposta'}]:d.campos
@@ -233,6 +285,11 @@ export function normalize(source,q='',include=true){
  const {titulo,descricao,tipo,expressao,alerta,resultado,versao}=d
  const campos=d.campos.map(({nome,tipo,inicial})=>({nome,tipo,inicial:include?inicial:''}))
  const out={cards:d.cards===true,titulo,descricao,tipo,expressao,alerta,resultado,versao,campos,linhas:include?copy(d.linhas):[],...identify(d,q)}
+ if(d.triagem){
+  const rules=validatedRules(d)
+  if(!rules||d.expressao)throw Error('Confira os limites da triagem e os campos de nota.')
+  out.triagem=rules
+ }
  if(tipo==='agenda'){
   out.dias=d.dias??5;out.tempos=d.tempos??5
   if(!Number.isInteger(out.dias)||out.dias<1||out.dias>7||!Number.isInteger(out.tempos)||out.tempos<1||out.tempos>10)throw Error('Confira os dias e os tempos.')
@@ -243,10 +300,12 @@ export function normalize(source,q='',include=true){
 }
 function csv(d){
  const cols=d.tipo==='agenda'?['Professor','Turma','Disciplina','Aulas por semana']:d.tipo==='jogo'?['Pergunta','Resposta']:d.campos.map(v=>v.nome)
+ if(d.triagem)cols.push('Conferência')
  if(d.tipo==='tarefas')cols.unshift('Estado')
  if(d.expressao)cols.push(d.resultado||'Resultado')
  const rows=d.linhas.map((line,i)=>{
   const values=line.slice()
+  if(d.triagem)values.push(compareScores(d,line))
   if(d.tipo==='tarefas')values.unshift(d.done?.[i]?'Feita':'Pendente')
   if(d.expressao)try{values.push(fmt(formula(d,line)))}catch{values.push('Revisar')}
   return values
@@ -327,7 +386,7 @@ export function editor(p,source,ctx){
     if(d.campos.length){
      const grid=el(more,'div',null,'xgrid')
      const fields=d.campos.map((v,i)=>field(grid,'Campo '+(i+1),v.nome,'text',80))
-     const plus=d.campos.length<8&&['registros','tarefas'].includes(d.tipo)
+     const plus=!d.triagem&&d.campos.length<8&&['registros','tarefas'].includes(d.tipo)
      const extra=plus?field(more,'Novo campo opcional','','text',80):null
      const kind=plus?select(more,'Formato',[['texto','Texto'],['numero','Número'],['data','Data']],'texto'):null
      btn(more,'Aplicar campos',()=>{
@@ -380,6 +439,7 @@ export function editor(p,source,ctx){
   if(d.alerta)el(body,'p',d.alerta,'xresult xwarn')
   const work=el(body,'div',null,'aWork')
   if(d.tipo==='agenda')planner(work,d,refresh,changed)
+  else if(d.triagem)reviewGrades(work,d,refresh)
   else records(work,d,refresh,changed)
   previous=copy(d)
   const foot=el(body,'div',null,'aFoot')
