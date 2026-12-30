@@ -1,3 +1,4 @@
+import {parseVisual,drawVisual} from './visual214.js'
 // Parse single-column text frames before Markdown can split them into tables,
 // headings or rules. Leave source code, multi-column tables and math intact.
 const top=/^(?:[┌╭╔┏┍┎][─━═╌┄┈-]{2,}[┐╮╗┓┑┒]?|\+[-=]{3,}\+)$/
@@ -65,7 +66,11 @@ function convert(lines){
    const start=inside.findIndex(s=>s.trim())
    const group=j<lines.length&&start>=0&&/^(?:text|plaintext|txt|ascii|diagram|fluxograma)?$/i.test(f[2])&&readGroup(inside,start)
    if(group&&inside.slice(group.end).every(s=>!s.trim())){out.push(group);changed=true}
-   else out.push(lines.slice(i,j+1).join('\n'))
+   else{
+    const visual=j<lines.length&&parseVisual(inside,f[2],lines.slice(Math.max(0,i-7),i),lines.slice(j+1,j+14))
+    if(visual){out.push(visual);changed=true}
+    else out.push(lines.slice(i,j+1).join('\n'))
+   }
    i=j+1
    continue
   }
@@ -87,6 +92,7 @@ function heading(s){
  return m&&{badge:m[1],name:m[2]}
 }
 function draw(group,formatted,anchor){
+ if(group.layout)return drawVisual(group,anchor)
  const {boxes,connections}=group
  const figure=document.createElement('figure')
  figure.className='ii-board'
@@ -123,7 +129,7 @@ function draw(group,formatted,anchor){
 }
 // Only the local display copy changes. The server turn stays available unchanged.
 export function frameAnswer(text,root,formatted){
- if(!/[┌╭╔┏┍┎]|\+[-=]{3,}\+/.test(text))return null
+ if(!/[┌╭╔┏┍┎]|\+[-=]{3,}\+|\x60{3}|~{3}/.test(text))return null
  const parts=convert(text.replace(/\r\n?/g,'\n').split('\n'))
  if(!parts)return null
  let token='IIQUADRO'
@@ -137,7 +143,7 @@ export function frameAnswer(text,root,formatted){
   return null
  }
  slots.forEach((slot,i)=>draw(groups[i],formatted,slot))
- const clean=parts.map(p=>typeof p==='string'?p:'\n'+p.boxes.map((b,i)=>{
+ const clean=parts.map(p=>typeof p==='string'?p:p.layout?'\n'+p.clean+'\n':'\n'+p.boxes.map((b,i)=>{
   const title=/^\*\*[^*]+\*\*$/.test(b.title)?b.title:'**'+b.title+'**'
   return (i&&p.connections[i-1]?'↓\n\n':'')+title+(b.body.length?'\n\n'+b.body.join('\n'):'')
  }).join('\n\n')+'\n').join('\n')

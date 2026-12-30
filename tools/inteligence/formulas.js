@@ -14,9 +14,13 @@ export function separate(input,items=[]){
   return '⟬II'+items.length+'⟭'
  }
  let s=String(input||'').replace(/⟬II(\d+)⟭/g,'［$1］')
- s=s.replace(/\x60{3}(?:tex|latex|math|katex)\s*\n?([\s\S]*?)\x60{3}/gi,(_,f)=>'\n\n'+slot(f,true)+'\n\n')
- s=s.replace(/\\{2}([([])/g,'\\$1').replace(/\\{2}([\])])/g,'\\$1')
+ // Read the complete language tag. In particular, text is not TeX.
  const code=[]
+ s=s.replace(/^[ \t]*(\x60{3,}|~{3,})([^\r\n]*)\r?\n([\s\S]*?)^[ \t]*\1[ \t]*\r?$/gm,(all,fence,tag,body)=>{
+  if(/^(?:tex|latex|math|katex)$/i.test(tag.trim()))return '\n\n'+slot(body,true)+'\n\n'
+  return '⟪CODE'+code.push(all)+'⟫'
+ })
+ s=s.replace(/\\{2}([([])/g,'\\$1').replace(/\\{2}([\])])/g,'\\$1')
  s=s.replace(/\x60{3}[\s\S]*?\x60{3}|\x60[^\n\x60]*\x60|\\\[([\s\S]*?)\\\]|\\\(([\s\S]*?)\\\)|\$\$([\s\S]*?)\$\$|(?<![A-Za-z0-9\\])\$[ \t]*([^$\n]*?[^\s$])[ \t]*\$(?!\d)/g,(all,a,b,c,d)=>{
   if(all.startsWith('\x60')){
    const v=all.replace(/^\x60{1,3}|\x60{1,3}$/g,'').trim()
