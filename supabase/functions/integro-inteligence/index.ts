@@ -1,5 +1,6 @@
+import {progress,studioPrompt,studioContext} from './studio.ts'
 import {review,capacity,excerpt,completeText,retryStructured,hasAction,hasRefusal,exhausted} from './quality.ts'
-import {choose,gateway,gateErrors} from './policy.ts'
+import {choose,gateway,gateErrors,privateData} from './policy.ts'
 // Supabase Edge Function • Integro Intelligence
 import {searchMicros} from './webSearch.ts'
 import {action,available,currentRequest,exclusions,interpretation,selection} from './intent.ts'
@@ -859,7 +860,7 @@ async function schoolImages(open:ImageCall,p:Obj,res:Obj,panels:Obj[],meta:Obj,m
  return JSON.stringify({v:1,images})
 }
 
-async function ask(p:Obj,b:Obj){
+async function ask(p:Obj,b:Obj,emit?:(s:string)=>void){
  b=unwrapUniversity(b)
  const deadline=Date.now()+133000
  const lang=b.lang
@@ -885,6 +886,15 @@ async function ask(p:Obj,b:Obj){
  const photo=str(b.photo,1950000)
  if(guest&&(kind||photo))return {err:'member'}
  if(photo&&!/^data:image\/jpeg;base64,\/9j\/[a-zA-Z0-9+/=]+$/.test(photo))return {err:'photo'}
+ const studio=!editor&&b.studio?.v===21
+ const feature=studio&&!edu&&!kind&&!b.imageModeSelected&&['slides','quiz','tutor'].includes(b.studio.mode)?b.studio.mode:''
+ const interactive=feature==='slides'||feature==='quiz'
+ if(guest&&(feature==='slides'||b.studio?.files?.length))return {err:'member'}
+ const project=studio&&uuid(b.studio.project)?b.studio.project:null
+ const ctx=studio&&!guest?await rpc('context',{token:p.token,thread:p.thread,project,q},'inteligence_studio'):{}
+ if(ctx.err)return ctx
+ const extra=studio?studioContext(ctx,guest?[]:b.studio.files,(s:string)=>!privateData(s)):''
+ if(extra&&privateData(extra))return {err:'private'}
  const cap=guest?22000:500000
  const res=await rpc('reserve',{policy:2,...p,imageMode:false,amount:cap,mode:edu?'pedagogy':'chat'})
  if(res.err)return res
@@ -901,6 +911,10 @@ async function ask(p:Obj,b:Obj){
   }
  }
  const choice=choose(routing,edu?'pedagogy':kind,!guest&&advancedTask(routing),!!b.officeVersion&&!b.automaticV2&&b.officeVersion===290)
+ if(studio&&!guest&&choice.priority==='normal'){
+  if(ctx.prefs?.depth==='deep'){choice.model='gpt-6-sol';choice.priority='medium';choice.effort='high'}
+  else if((interactive||extra.length>5000)&&choice.effort==='low'){choice.model='gpt-5.6-terra';choice.effort='medium'}
+ }
  const product=b.officeVersion===290?'write':b.officeVersion===291?'sheets':edu?'pedagogy':'chat'
  const guard=gateway(rpc,p,res.ticket,product,choice,ai!,res.available)
  const paid=resources(rpc,p,res.ticket,product,ai!)
@@ -923,6 +937,7 @@ async function ask(p:Obj,b:Obj){
    room-=u.length+a.length
    input.unshift({role:'user',content:u},{role:'assistant',content:a})
   }
+  if(extra)input.push({role:'user',content:extra})
   const routes:Route[]=['astra']
   let evidence='',sources:string[]=[]
   const lookup=async(query:string,ms:number)=>{
@@ -939,6 +954,7 @@ async function ask(p:Obj,b:Obj){
    const staged=edu&&b.edu?.workflow===2&&b.edu?.figures===1
    let attachments:Obj[]=[]
    const callLesson=async(plan:boolean,instructions:string,prompt:string,schema?:Obj)=>{
+    if(extra)prompt=extra+'\n\nPedido atual:\n'+prompt
     let retried=false
     // Planning never needs an upgrade. Preserve the single retry for an interrupted plan.
     const chain:Route[]=plan?['astra','astra']:routes
@@ -1337,7 +1353,7 @@ async function ask(p:Obj,b:Obj){
      opts.instructions+=' A interface converte sua resposta em '+kind+' e fornece o download. Gere apenas o conteúdo final, sem introduções, links de download, cercas de código ou comentários sobre arquivos. '
      opts.instructions+=kind==='docx'||kind==='pdf'?'Documento em Markdown, comece por # Título, seções com ##, parágrafos, listas e tabelas quando úteis. Evite inventar dados pessoais.':'Use apenas tabelas Markdown válidas com barras verticais e linha separadora, uma por aba. Comece cada aba com ## Nome curto. Linha 1 é o cabeçalho da tabela, dados começam na linha 2. Use números simples sem separador de milhar. Coloque as unidades monetárias no cabeçalho. Para totais e cálculos use fórmulas Excel reais começando por =, por exemplo =B2*C2 ou =SUM(D2:D6). Use somente operadores + - * /, referências locais e funções SUM, COUNT, ROUND, IFERROR, MAX, MIN, AVERAGE. Confira índices e intervalos. Sem referências externas.'
     }
-    const tools=available(webOK,!guest&&!editor&&!kind&&!noImages,!guest&&!editor&&!kind&&!noFiles)
+    const tools=interactive?[]:available(webOK,!guest&&!editor&&!kind&&!noImages,!guest&&!editor&&!kind&&!noFiles)
     opts.instructions+=review+interpretation+selection+' Ao escolher consultar_web, preserve na consulta todas as exigências públicas de conteúdo, nível, número de itens, formato, extensão e fontes solicitadas. Nunca envie o pedido bruto nem histórico. Confira cálculos e gabaritos. Para criar uma imagem use criar_imagem. Para entregar um arquivo, use preparar_arquivo se disponível. Não acione ferramentas para transcrever ou explicar conteúdo. Se não houver ferramenta apropriada, ofereça o que puder em texto.'
     if(!webOK)opts.instructions+=' Não consulte a web. Use apenas os dados disponíveis.'
     if(noImages)opts.instructions+=' Não produza imagens.'
@@ -1347,9 +1363,10 @@ async function ask(p:Obj,b:Obj){
     opts.reasoning={effort:choice.effort}
     if(depth)opts.instructions+=' Para retomar uma resposta interrompida, consulte a tarefa original, preserve a numeração, ignore avisos técnicos de limite no histórico e comece pelo primeiro item incompleto. Respeite as restrições anteriores que continuam valendo.'
     pending=true
-    let d=await guard.send(opts,Math.max(2000,deadline-Date.now()-6500),tools)
-    if(exhausted(d)&&(editor||hasAction(d)))d=await retryStructured(d,opts,guard.send,deadline,tools,x=>meter.record('draft',guard.model,x.usage))
-    if(exhausted(d)&&(editor||hasAction(d)))throw Error('length')
+    if(studio)studioPrompt(opts,feature,ctx,q)
+    let d=await guard.send(opts,Math.max(2000,deadline-Date.now()-6500),tools,interactive||editor||kind?undefined:emit)
+    if(exhausted(d)&&(interactive||editor||hasAction(d)))d=await retryStructured(d,opts,guard.send,deadline,tools,x=>meter.record('draft',guard.model,x.usage))
+    if(exhausted(d)&&(interactive||editor||hasAction(d)))throw Error('length')
     pending=false
     if(d.error){
      if([400,403,404].includes(d.status)&&!(/moderation|policy|safety/.test(d.error)))continue
@@ -1422,6 +1439,10 @@ async function ask(p:Obj,b:Obj){
   if(!answer)throw Error('provider')
   const state=await settle('finish',{question:q,answer,picture,kind,worksheet,teaching})
   if(state.err)throw Error('db')
+  if(project&&!guest&&!p.thread&&state.thread){
+   const link=await rpc('link',{token:p.token,thread:state.thread,project},'inteligence_studio').catch(()=>({err:'db'}))
+   if(link?.err)state.projectWarning=true
+  }
   return {...state,answer,model,picture,kind,worksheet,teaching,...(partial?{partial:true}:{})}
  }catch(e){
   if(edu)console.warn('lesson_failed',academic?.kind||kind,academic?.count||spec?.count||0,e instanceof Error?e.name:'error',Date.now()-deadline+127000)
@@ -1492,6 +1513,14 @@ Deno.serve(async req=>{
    if(!uuid(b.thread))return json({err:'missing'})
    p.thread=b.thread
   }
+  if(op==='studio'){
+   if(!p.token)return json({err:'member'})
+   const x=b.data||{}
+   if(!['save','read','fork','link','project','delete'].includes(b.command)||JSON.stringify(x).length>8200||[x.thread,x.turn,x.project].some(id=>id&&!uuid(id)))return json({err:'input'})
+   if(b.command==='save'&&privateData(JSON.stringify(x.prefs||{}))||b.command==='project'&&privateData(x.instructions||''))return json({err:'private'})
+   return json(await rpc(b.command,{...x,token:p.token},'inteligence_studio'))
+  }
+  if(op==='ask'&&b.progress===true&&b.studio?.v===21&&!b.officeVersion)return progress(emit=>ask(p,b,emit),headers)
   if(op==='ask')return json(await ask(p,b))
   if(!['history','turns','gallery','picture','pin','rename','remove','logout','deleteAccount'].includes(op))return json({err:'input'})
   if(op==='picture'){

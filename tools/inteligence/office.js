@@ -17,7 +17,7 @@ const scripts={}
 export async function worksheetPictures(meta,sheet,blob){
  return (await preparePanels(meta,sheet,loadLib,blob)).drawings||[]
 }
-function loadLib(lib){
+export function loadLib(lib){
  if(!scripts[lib])scripts[lib]=new Promise((ok,fail)=>{
   const tag=document.createElement('script');tag.src=lib+'.js?v=162'
   tag.onerror=()=>{delete scripts[lib];tag.remove();fail(Error(lib))}
@@ -236,7 +236,7 @@ async function word(s,items,meta,image,sheet){
  const doc=new d.Document({creator:'Integro Intelligence',sections:[{properties:{page:{margin:{top:1160,bottom:1160,left:1260,right:1260}}},children:body}]})
  return new Uint8Array(await (await d.Packer.toBlob(doc)).arrayBuffer())
 }
-const types={
+const types={pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation',
  pdf:'application/pdf',
  docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
  xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
@@ -247,7 +247,8 @@ function fileName(s){
  const clean=String(s||'').normalize('NFC').replace(/[^\p{L}\p{N} _-]/gu,' ').replace(/\s+/g,' ').slice(0,76).trim()
  return clean&&!/^(con|prn|aux|nul|com\d|lpt\d)$/i.test(clean)?clean:'Integro-Intelligence-'+suffix()
 }
-async function transfer(bytes,type,base,share,base64,job){
+export async function transfer(bytes,type,base,share,base64,job){
+ if(bytes&&['pdf','docx','xlsx','pptx'].includes(type))document.dispatchEvent(new CustomEvent('studio-file',{detail:new File([bytes],base+'.'+type,{type:types[type]})}))
  if(window.IntegroApp){
   if(!base64){
    let raw='';for(let i=0;i<bytes.length;i+=16384)raw+=String.fromCharCode(...bytes.subarray(i,i+16384))

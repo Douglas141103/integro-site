@@ -1,3 +1,4 @@
+import {studio21} from './studio21.js'
 import {imageSeriesIntent,generateImageSeries} from './imageSeries.mjs'
 import {universityForm,readUniversityActivity} from './university.mjs'
 import {restoreMap} from './legacyMaps.js'
@@ -41,13 +42,14 @@ function toast(text){
  if(modal.open){let a=$('#notice')||el('alert',modal);a.id='notice';a.role='alert';a.textContent=text;return}
  e.hidden=false;e.textContent=text;toastTimer=setTimeout(()=>e.hidden=true,4600)
 }
+const studio=studio21({call,owner:()=>user?.handle||'',thread:()=>thread,busy:()=>active||!loaded,clear:()=>clearChat(),show:showThread,list,chat(){mode(false);setImage(false);selectFile()},fill:fieldOfChat,focus:()=>field.focus(),select:selectFile,toast,login:()=>authForm('login'),send:()=>send({preventDefault(){}})})
 async function call(op,info={},seriesSignal){
  const auth=token
  if(op==='ask')info={...info,automaticV2:true}
  let data
  try{
   const r=await fetch('https://kvdfnmwuxmpalsyuytwt.supabase.co/functions/v1/integro-inteligence',{method:'POST',headers:{'content-type':'application/json'},signal:seriesSignal,body:JSON.stringify({op,visitor,lang,token:auth,...info}),cache:'no-store'})
-  data=await r.json()
+  data=await studio.read(r)
  }catch{throw Error(errors.network)}
  if(data.err){
   if(data.err==='session'&&auth===token&&auth){resetAuth();load()}
@@ -709,7 +711,7 @@ function editModel(item={data:{}},scope='',reopen=null,source=null){
 let canMail=false
 function state(d){
  if('mailEnabled' in d)canMail=d.mailEnabled
- user=d.user;usage=d.usage;canMonitor=d.canMonitor===true;$('#shopLink').hidden=true;$('#topup').hidden=true
+ user=d.user;studio.account();usage=d.usage;canMonitor=d.canMonitor===true;$('#shopLink').hidden=true;$('#topup').hidden=true
  usageDial();applyOwner()
  access.innerHTML=user?btn('account','<b>'+esc(user.name[0].toUpperCase())+'</b><span class="elide">'+esc(user.name)+'</span>'+icon('chevron-down'),'','user','aria-label="Minha conta"'):guestAccess
  field.maxLength=user?8000:1000
@@ -739,12 +741,14 @@ async function load(){
  catch(e){if(!user)list();toast(e.message)}
 }
 function resetAuth(){
+ studio.reset()
  forgetDownload()
- token='';put('session','');shopData=null;$('#shopLink').hidden=true;$('#topup').hidden=true;user=null;usage=null;access.innerHTML=guestAccess
+ token='';put('session','');shopData=null;$('#shopLink').hidden=true;$('#topup').hidden=true;user=null;studio.account();usage=null;access.innerHTML=guestAccess
  history.replaceChildren();threads=[];usageDial();applyOwner()
  modal.close();clearChat();list()
 }
 function clearChat(){
+ studio.reset()
  latestMaterial=upcoming=null
  gen++;loaded=true;thread=null;context=[];log.replaceChildren();app.classList.remove('chat','open');setPhoto('');setImage(false);selectFile();field.value='';size()
  if(!stopGlobe)stopGlobe=globe($('#earth'))
@@ -1412,7 +1416,7 @@ function render(x){
   const stopImage=globe(pending.firstChild,'loop')
   x.pictureData=call('picture',{id:x.id}).then(d=>{pending.remove();showImage(root,d.image,act);return d.image}).catch(e=>{pending.textContent=e.message;return null}).finally(stopImage)
  }
- if(user&&(!x.picture||x.teaching))downloads(root,x,act)
+ if(!studio.enhance(x,root,prose,act)&&user&&(!x.picture||x.teaching))downloads(root,x,act)
  return root
 }
 async function showThread(id,before,pictureId){
@@ -1422,6 +1426,7 @@ async function showThread(id,before,pictureId){
  const stopLoading=globe(loading.firstChild,'loop')
  try{
   const data=await call('turns',{thread:id,before})
+  if(!before&&epoch===gen)studio.opened()
   if(epoch!==gen)return
   loading.remove()
   const old=Array.from(log.children),pos=chat.scrollHeight
@@ -1448,7 +1453,7 @@ async function send(e,override=null,academicDraft=null){
  if(!user&&token)return toast('Aguarde a conexão com sua conta.')
  if(usage?.balance===0){setActive(true);try{const d=await call('status').catch(()=>null);if(d)state(d);if(!usage?.balance)return meter()}finally{setActive(false)}}
 
- if(!override&&!edu&&!fileKind&&!activityDraft){
+ if(!studio.special()&&!override&&!edu&&!fileKind&&!activityDraft){
   const totalImages=/\b(?:somente|apenas|exclusivamente|s[oó]) (?:em )?texto\b|\bsem (?:gerar |criar )?imagens\b/i.test(q)?1:imageSeriesIntent(q,image)
   if(totalImages>10){
    const notice=document.getElementById('toast')
@@ -1500,9 +1505,9 @@ async function send(e,override=null,academicDraft=null){
  const pictureTimer=edu&&(sheet?.art||(override||prefs).art)!=='no'?setTimeout(()=>phase.lastChild.textContent=tr('Preparando e conferindo os recursos visuais…'),14500):null
  const timer=setTimeout(()=>phase.lastChild.textContent=edu?'Preparando o material…':make?'Gerando sua imagem…':fileKind?'Preparando o arquivo…':'Preparando a resposta…',edu?4600:make?4000:1600)
  try{
-  let d=await call('ask',{question:q,thread,mode:edu?'pedagogy':'chat',edu:edu?{...(override||prefs),type:scope,composition:2,figures:1,workflow:2,euAtlas:1,...(sheet?.art?{art:sheet.art}:{}),...(!override?.noTemplate&&['activity','plan'].includes(scope)?templateRequest(scope):{})}:undefined,image:make,imageModeSelected:make,file:fileKind,worksheet:sheet||undefined,photo:pic,context:user?undefined:context})
+  let d=await call('ask',{...studio.payload(phase,!edu&&!make&&!fileKind,q),question:q,thread,mode:edu?'pedagogy':'chat',edu:edu?{...(override||prefs),type:scope,composition:2,figures:1,workflow:2,euAtlas:1,...(sheet?.art?{art:sheet.art}:{}),...(!override?.noTemplate&&['activity','plan'].includes(scope)?templateRequest(scope):{})}:undefined,image:make,imageModeSelected:make,file:fileKind,worksheet:sheet||undefined,photo:pic,context:user?undefined:context})
   if(epoch!==gen)return
-  state(d);thread=d.thread||null
+  state(d);thread=d.thread||null;studio.finish(d)
   if(!user)context=[...context,{question:q,answer:d.answer}].slice(-3)
   phase.remove()
   if(edu&&scope&&!override?.noTemplate)once[scope]=null
@@ -1512,7 +1517,7 @@ async function send(e,override=null,academicDraft=null){
   chat.scrollTop=Math.min(chat.scrollHeight-chat.clientHeight,box.getBoundingClientRect().top-chat.getBoundingClientRect().top+chat.scrollTop-18)
  }catch(err){
   if(epoch===gen){
-   phase.remove();box.remove();setPhoto(pic);fieldOfChat(q)
+   studio.finish();phase.remove();box.remove();setPhoto(pic);fieldOfChat(q)
    if(academicDraft&&user&&err.message!==errors.quota&&err.message!==errors.member)openUniversity(academicDraft)
    if(!log.children.length){app.classList.remove('chat');stopGlobe=globe($('#earth'))}
    if(err.message===errors.member)authForm('signup',err.message)
@@ -1527,7 +1532,7 @@ field.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&!matchMedia
 $('#compose').onsubmit=send
 if(!window.IntegroApp){
  const apk=document.createElement('a')
- apk.href='Integro-Intelligence-1.7.5.apk';apk.download='Integro-Intelligence-1.7.5.apk'
+ apk.href='Integro-Intelligence-2.1.0.apk';apk.download='Integro-Intelligence-2.1.0.apk'
  apk.innerHTML=icon('download')+'Baixar para Android'
  apk.onclick=e=>{if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();installer(apk)}
  $('.sidefoot').prepend(apk)

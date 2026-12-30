@@ -1,3 +1,4 @@
+import {streamed} from './studio.ts'
 type Data=Record<string,any>
 type Rpc=(cmd:string,p:Data)=>Promise<Data>
 const mini='gpt-5.4-mini',astra='gpt-6-astra'
@@ -20,6 +21,11 @@ export function choose(text:string,kind:string,critical:boolean,legacy=false){
  }else if(t.length<480&&/^(extraia|separe|classifique|identifique)\b/.test(t))model='gpt-4.1-nano'
  else if(t.length<650&&/^(corrija|revise a ortografia|traduza)\b/.test(t))model='gpt-4.1-mini'
  else if(t.length<100&&/^(oi|ola|bom dia|boa tarde|boa noite|obrigad[ao]|defina)\b/.test(t))model='gpt-5.4-nano'
+ const load=(t.match(/\b(justifique|demonstre|compare|analise|deduza|estime|calcule|avalie|explique|comprove|resolva|verifique|corrija|confronte|critique)\b/g)||[]).length+Math.min(3,(t.match(/[?;\n]/g)||[]).length)+(t.length>1800?2:0)
+ if(!legacy&&priority==='normal'&&load>=3){
+  if(load>=6){model='gpt-6-sol';effort='high';priority='medium'}
+  else if(effort==='low'){model='gpt-5.6-terra';effort='medium'}
+ }
  if(legacy)model=astra
  return {model,effort,priority,legacy}
 }
@@ -29,7 +35,7 @@ export function privateData(text:string){
 export const gateErrors=['quota','daily','paidOff','paused','private','busy','length','budget','web','member']
 export function gateway(rpc:Rpc,actor:Data,ticket:string,product:string,choice:ReturnType<typeof choose>,api:string,available=Number.MAX_SAFE_INTEGER){
  let last='',stopped='',fallbackUsed=false,remaining=Number.isSafeInteger(available)?available:0
- async function send(body:Data,ms:number,functions:Data[]=[]){
+ async function send(body:Data,ms:number,functions:Data[]=[],emit?:(s:string)=>void){
   if(!api||body.tools?.length||body.tool_choice||!ticket)throw Error('paidOff')
   if(stopped)throw Error(stopped)
   const stop=(err:string):never=>{stopped=err;throw Error(err)}
@@ -45,6 +51,7 @@ export function gateway(rpc:Rpc,actor:Data,ticket:string,product:string,choice:R
   for(const model of routes){
    if(functions.some(f=>f.type!=='function'||!f.strict||!['criar_imagem','consultar_web','preparar_arquivo'].includes(f.name)))return stop('input')
    const opt:Data={...body,model,store:false}
+   if(emit)opt.stream=true
    if(functions.length)Object.assign(opt,{tools:functions,tool_choice:'auto',parallel_tool_calls:false})
    if(model.startsWith('gpt-4.1'))delete opt.reasoning
    else opt.reasoning={effort:plan?'low':model===preferred?choice.effort:'medium'}
@@ -67,7 +74,7 @@ export function gateway(rpc:Rpc,actor:Data,ticket:string,product:string,choice:R
    let r:Response
    try{r=await fetch('https://api.openai.com/v1/responses',{method:'POST',headers:{Authorization:'Bearer '+api,'Content-Type':'application/json'},body:JSON.stringify(opt),signal:AbortSignal.timeout(Math.max(1,Math.floor(until-Date.now())))})}
    catch{return stop('provider')}
-   const d=await r.json().catch(()=>({}))
+   const d=emit?await streamed(r,emit):await r.json().catch(()=>({}))
    const rejected=[400,403,404,429].includes(r.status)&&!!d.error&&!d.usage
    const inc=rejected?0:d.usage?.input_tokens,out=rejected?0:d.usage?.output_tokens
    if(![inc,out].every(x=>Number.isSafeInteger(x)&&x>=0)||(!rejected&&inc+out===0))return stop('provider')
