@@ -1342,7 +1342,7 @@ async function ask(p:Obj,b:Obj){
      opts.instructions+=kind==='docx'||kind==='pdf'?'Documento em Markdown, comece por # Título, seções com ##, parágrafos, listas e tabelas quando úteis. Evite inventar dados pessoais.':'Use apenas tabelas Markdown válidas com barras verticais e linha separadora, uma por aba. Comece cada aba com ## Nome curto. Linha 1 é o cabeçalho da tabela, dados começam na linha 2. Use números simples sem separador de milhar. Coloque as unidades monetárias no cabeçalho. Para totais e cálculos use fórmulas Excel reais começando por =, por exemplo =B2*C2 ou =SUM(D2:D6). Use somente operadores + - * /, referências locais e funções SUM, COUNT, ROUND, IFERROR, MAX, MIN, AVERAGE. Confira índices e intervalos. Sem referências externas.'
     }
     const tools=available(webOK,!guest&&!editor&&!kind&&!noImages,!guest&&!editor&&!kind&&!noFiles)
-    opts.instructions+=interpretation+selection+' Confira cálculos e gabaritos. Para criar uma imagem use criar_imagem. Para entregar um arquivo, use preparar_arquivo se disponível. Não acione ferramentas para transcrever ou explicar conteúdo. Se não houver ferramenta apropriada, ofereça o que puder em texto.'
+    opts.instructions+=interpretation+selection+' Ao escolher consultar_web, preserve na consulta todas as exigências públicas de conteúdo, nível, número de itens, formato, extensão e fontes solicitadas. Nunca envie o pedido bruto nem histórico. Confira cálculos e gabaritos. Para criar uma imagem use criar_imagem. Para entregar um arquivo, use preparar_arquivo se disponível. Não acione ferramentas para transcrever ou explicar conteúdo. Se não houver ferramenta apropriada, ofereça o que puder em texto.'
     if(!webOK)opts.instructions+=' Não consulte a web. Use apenas os dados disponíveis.'
     if(noImages)opts.instructions+=' Não produza imagens.'
     if(guest)opts.instructions+=' Imagens geradas e arquivos para baixar exigem uma conta. Se solicitado, explique e ajude em texto.'
@@ -1373,7 +1373,7 @@ async function ask(p:Obj,b:Obj){
       answer=extract(d)
      }else{
       if(!guest&&!noFiles&&!kind&&op.formato!=='texto')kind=op.formato
-      const web=await paid.search(op.consulta,lang,Math.max(2000,Math.min(deadline-Date.now(),84000)),kind)
+      const web=await paid.search(op.consulta,lang,Math.max(2000,Math.min(deadline-Date.now(),84000)),kind,false,kind?'':requestText)
       answer=web.text;model=web.model
      }
     }else if(op?.name==='criar_imagem'){

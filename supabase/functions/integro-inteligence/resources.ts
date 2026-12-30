@@ -1,5 +1,5 @@
 import {privateData} from './policy.ts'
-import {publicText,researchRules,webOptions,webAnswer,webCalls,sourceUrl,searchMicros} from './webSearch.ts'
+import {publicText,presentation,oneSentence,researchRules,webOptions,webAnswer,webCalls,sourceUrl,searchMicros} from './webSearch.ts'
 type Data=Record<string,any>
 type Rpc=(cmd:string,p:Data)=>Promise<Data>
 export const imageModels=['gpt-image-2.6-flare','gpt-image-2.6-sunburst']
@@ -35,12 +35,13 @@ export function resources(rpc:Rpc,actor:Data,ticket:string,product:string,api:st
   }
   return d
  }
- async function search(query:string,lang:string,ms:number,kind='',summary=false){
+ async function search(query:string,lang:string,ms:number,kind='',summary=false,request=''){
   const safe=publicText(query).trim()
   if(!safe||safe!==query.trim()||safe.length>1300||privateData(safe))throw Error('private')
   const date=new Date().toLocaleDateString('pt-BR',{timeZone:'America/Manaus'})
+  const style=presentation(request)
   const rules=summary?' Devolva somente síntese factual de até 320 palavras, com citações.':kind==='xlsx'?' Devolva tabelas Markdown com título ## por aba e citações nativas.':kind?' Entregue documento em Markdown com # título e ## seções.':' Use Markdown legível.'
-  const d=await run('web','responses',{model:mini,store:false,input:safe,instructions:'Data de referência '+date+'. Responda em '+lang+'.'+researchRules+rules,reasoning:{effort:'low'},...webOptions(actor.token?2:1),max_output_tokens:summary?1400:actor.token?4200:1000},ms)
+  const d=await run('web','responses',{model:mini,store:false,input:safe,instructions:'Data de referência '+date+'. Responda em '+lang+'.'+researchRules+rules+(request?style.instructions:''),reasoning:{effort:'low'},...webOptions(actor.token?2:1),max_output_tokens:summary?1400:actor.token?4200:1000},ms)
   if(!d.model?.startsWith(mini)||!webCalls(d).length||d.status!=='completed')throw Error('web')
   const text=webAnswer(d,lang,kind==='xlsx'),sources:string[]=[]
   for(const o of d.output||[])for(const part of o.content||[])for(const a of part.annotations||[]){
@@ -48,7 +49,7 @@ export function resources(rpc:Rpc,actor:Data,ticket:string,product:string,api:st
    if(url&&url.length<=990&&!sources.includes(url)&&sources.length<10)sources.push(url)
   }
   if(!text||!sources.length)throw Error('web')
-  return {text,sources,model:mini}
+  return {text:style.one&&!kind?oneSentence(text,lang):text,sources,model:mini}
  }
  return {search,image:((path,body,ms)=>run('image',path,body,ms)) as ImageCall,log}
 }

@@ -70,3 +70,25 @@ export function webAnswer(d:Obj,lang:string,spreadsheet=false){
 export function unavailable(lang:string){
  return ({en:'I could not verify this online. Please try again.',es:'No pude verificarlo en internet. Inténtalo de nuevo.',de:'Die Online-Recherche war nicht möglich. Bitte versuche es erneut.'} as Record<string,string>)[lang]||'Não consegui confirmar a informação na internet com fontes citáveis. Tente novamente ou indique um site público.'
 }
+
+// Only pass formatting signals to web search. Keep the message and history local.
+export function presentation(request:string){
+ const t=request.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
+ const one=/\b(?:uma (?:unica |so )?|1 |unica )frase\b|\b(?:one|a single) sentence\b|\buna (?:sola )?frase\b/.test(t)&&!/\b(?:nao|nem|sem)\b[^.,;?!]{0,26}\b(?:1|uma) (?:unica )?frase\b/.test(t)
+ const hints=[' Mantenha o idioma, o nível de detalhe, o formato, as fontes e a extensão solicitados. Sem oferecimentos finais.']
+ if(one)hints.push(' Responda em uma única frase curta, seguida da citação nativa. Não adicione título, introdução, outra frase, lista ou conclusão.')
+ else {
+  const n=t.match(/\b(\d{1,3}) (frases?|palavras|paragrafos?|linhas?|topicos?|itens|exemplos?)\b/)
+  if(n)hints.push(' Respeite a quantidade solicitada de '+n[1]+' '+n[2]+'.')
+  if(/\b(?:em (?:uma )?tabela|tabela comparativa)\b/.test(t))hints.push(' Entregue em tabela Markdown.')
+  if(/\b(?:resuma|sintetize|seja breve|bem curto)\b/.test(t))hints.push(' Seja breve.')
+ }
+ return {one,instructions:hints.join('')}
+}
+export function oneSentence(text:string,lang:string){
+ const links=text.match(/\[[^\]\n]+\]\(https?:\/\/[^)\s]+\)/g)||[]
+ const clean=text.replace(/\[[^\]\n]+\]\(https?:\/\/[^)\s]+\)/g,'').replace(/\*\*|__|^#+\s*/gm,'').trim()
+ const first=Array.from(new Intl.Segmenter(lang,{granularity:'sentence'}).segment(clean))[0]?.segment.trim()
+ if(!first||!links.length)return text
+ return first+' '+[...new Set(links)].slice(0,3).join(' ')
+}
