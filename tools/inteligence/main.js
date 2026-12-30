@@ -1459,7 +1459,20 @@ async function send(e,override=null,academicDraft=null){
  if(!q){field.focus();return}
  if(active||!loaded)return
  if(!user&&token)return toast('Aguarde a conexão com sua conta.')
- if(usage?.balance===0){setActive(true);try{const d=await call('status').catch(()=>null);if(d)state(d);if(!usage?.balance)return meter()}finally{setActive(false)}}
+ // A denied request may still use the local planner available in Tools.
+ // Preserve the draft. Never retry generation or write a synthetic turn.
+ const localGrade=!override&&!academicDraft&&!activityDraft&&!edu&&!image&&!fileKind&&!photo&&studio.canOpenGrade(q)
+ if(usage?.balance===0){
+  const checked=gen
+  setActive(true)
+  try{
+   const d=await call('status').catch(()=>null)
+   if(checked!==gen||field.value.trim()!==q)return
+   if(d)state(d)
+  }finally{setActive(false)}
+  if(!usage?.balance)return localGrade?studio.gradeFallback():meter()
+ }
+ let showGrade=false
 
  if(!studio.special()&&!override&&!edu&&!fileKind&&!activityDraft){
   const totalImages=/\b(?:somente|apenas|exclusivamente|s[oó]) (?:em )?texto\b|\bsem (?:gerar |criar )?imagens\b/i.test(q)?1:imageSeriesIntent(q,image)
@@ -1528,11 +1541,16 @@ async function send(e,override=null,academicDraft=null){
    studio.finish();phase.remove();box.remove();setPhoto(pic);fieldOfChat(q)
    if(academicDraft&&user&&err.message!==errors.quota&&err.message!==errors.member)openUniversity(academicDraft)
    if(!log.children.length){app.classList.remove('chat');stopGlobe=globe($('#earth'))}
+   if(localGrade&&err.message===errors.quota){
+    showGrade=true
+    call('status').then(d=>{if(gen===epoch)state(d)}).catch(()=>{})
+    return
+   }
    if(err.message===errors.member)authForm('signup',err.message)
    else toast(err.message)
    if(err.message===errors.quota){call('status').then(d=>{state(d);meter()}).catch(()=>meter())}
   }
- }finally{stop();clearTimeout(timer);clearTimeout(pictureTimer);setActive(false)}
+ }finally{stop();clearTimeout(timer);clearTimeout(pictureTimer);setActive(false);if(showGrade)studio.gradeFallback()}
 }
 field.addEventListener('beforeinput',event=>{if(active)event.preventDefault()})
 field.oninput=size
@@ -1540,7 +1558,7 @@ field.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&!matchMedia
 $('#compose').onsubmit=send
 if(!window.IntegroApp){
  const apk=document.createElement('a')
- apk.href='Integro-Intelligence-2.2.1.apk';apk.download='Integro-Intelligence-2.2.1.apk'
+ apk.href='Integro-Intelligence-2.2.2.apk';apk.download='Integro-Intelligence-2.2.2.apk'
  apk.innerHTML=icon('download')+'Baixar para Android'
  apk.onclick=e=>{if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();installer(apk)}
  $('.sidefoot').prepend(apk)

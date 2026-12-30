@@ -1,3 +1,4 @@
+import {agendaRequest} from './engine22.js'
 import {experience22} from './experience22.js'
 import {moving} from './motion212.js'
 import {lab,analysis,node,button,select} from './labs21.js'
@@ -377,5 +378,7 @@ export function studio21(api){
    badges()
   }
  }
- return {account,reset,read,enhance,payload,finish,grade:xp.grade,opened(){if(owner)refresh().catch(()=>{})},special:()=>!!feature||!!files.length,project:()=>project}
+ return {account,reset,read,enhance,payload,finish,grade:xp.grade,gradeFallback:xp.gradeFallback,
+  canOpenGrade:q=>!files.length&&['','tutor','ferramenta22'].includes(feature||'')&&agendaRequest(q),
+  opened(){if(owner)refresh().catch(()=>{})},special:()=>!!feature||!!files.length,project:()=>project}
 }

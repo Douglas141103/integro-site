@@ -117,5 +117,6 @@ export function experience22(api,choose,exit){
   if(confused(q)&&q.length<210&&!/pesquis|busque|gere |crie |imagem|arquivo/.test(fold(q)))return 'tutor'
   return recognize(q)
  }
- return {dismiss,menu,enhance,mode,grade,style:()=>api.owner()?style22(current()):undefined}
+ return {dismiss,menu,enhance,mode,grade,
+  gradeFallback:()=>open('tools',{data:blank(),quota:true}),style:()=>api.owner()?style22(current()):undefined}
 }

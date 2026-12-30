@@ -206,6 +206,8 @@ export function tools22(p,ctx,start){
    btn(h,'‹ Ferramentas',()=>home())
    el(h,'span',types[d.tipo],'xchip')
    el(body,'h2',d.titulo);note(body,d.descricao)
+   if(ctx.quota&&original===start&&!d.linhas.length)
+    el(body,'p','O saldo de IA foi insuficiente. Seu pedido ficou no rascunho. Preencha esta grade em branco e baixe o PDF sem gastar tokens.','xresult xwarn')
    if(d.alerta)el(body,'p',d.alerta,'xresult xwarn')
    if(d.tipo==='agenda')planner(body,d,render)
    else records(body,d,render)
