@@ -3,36 +3,36 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-<meta name="theme-color" content="#f6fbf8">
+<meta name="theme-color" content="#fbfaf5">
 <meta name="description" content="Crie atividades escolares, provas com gabarito e planos de aula com IA. Estude pelo chat sem cadastro ou use o modo Pedagógico com uma conta gratuita.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; frame-src 'none'; script-src 'self'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://kvdfnmwuxmpalsyuytwt.supabase.co; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="referrer" content="no-referrer">
-<title>Integro Intelligence | IA para professores e estudantes</title>
+<title>Integro Intelligence 3.0 | IA para professores e estudantes</title>
 <link rel="canonical" href="https://www.institutointegro.com.br/intelligence/">
 <meta property="og:locale" content="pt_BR">
 <meta property="og:site_name" content="Instituto Integro">
-<meta property="og:title" content="Integro Intelligence | IA para professores e estudantes">
+<meta property="og:title" content="Integro Intelligence 3.0 | IA para professores e estudantes">
 <meta property="og:description" content="Crie atividades escolares, provas com gabarito e planos de aula com IA. Estude pelo chat sem cadastro ou use o modo Pedagógico com uma conta gratuita.">
 <meta property="og:url" content="https://www.institutointegro.com.br/intelligence/">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://www.institutointegro.com.br/assets/integro-logo-oficial.png">
 <meta name="twitter:card" content="summary">
-<link rel="icon" href="marca.svg" type="image/svg+xml">
+<link rel="icon" href="marca.svg?v=300" type="image/svg+xml">
 <link rel="preload" href="manrope.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="inter.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="estilo.css?v=270">
+<link rel="stylesheet" href="estilo.css?v=300">
 <link rel="stylesheet" href="math.css">
 <script defer src="FormulaSVG.js?v=162"></script>
 <script defer src="temml.js"></script>
-<script defer src="intelligence.js?v=270"></script>
+<script defer src="intelligence.js?v=300"></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Integro Intelligence","applicationCategory":"EducationalApplication","operatingSystem":"Web","inLanguage":"pt-BR","url":"https://www.institutointegro.com.br/intelligence/","description":"Crie atividades escolares, provas com gabarito e planos de aula com IA. Estude pelo chat sem cadastro ou use o modo Pedagógico com uma conta gratuita.","publisher":{"@type":"Organization","name":"Instituto Integro","url":"https://www.institutointegro.com.br/"}}</script>
 </head>
 <body>
-<div id="intro" hidden><canvas></canvas><div class="sequence"><img src="marca.svg" alt=""><span>Integro</span>Intelligence</div><button>Pular abertura <i data-i="chevron-right"></i></button></div>
+<div id="intro" hidden><canvas></canvas><div class="sequence"><img src="marca.svg?v=300" alt=""><span>Integro</span>Intelligence</div><button>Pular abertura <i data-i="chevron-right"></i></button></div>
 <div id="app">
 <button id="shade" aria-label="Fechar menu"></button>
 <aside>
-<div class="sidehead"><button class="brand" data-act="new"><img src="marca.svg" alt="Integro">Intelligence</button><button class="icon" aria-label="Recolher menu" data-act="menu"><i data-i="panel-left"></i></button></div>
+<div class="sidehead"><button class="brand" data-act="new"><img src="marca.svg?v=300" alt="Integro">Intelligence</button><button class="icon" aria-label="Recolher menu" data-act="menu"><i data-i="panel-left"></i></button></div>
 <button class="primary" data-act="new"><i data-i="plus"></i>Nova conversa</button>
 <nav>
 <button data-act="search"><i data-i="search"></i>Pesquisar conversas</button>
@@ -48,7 +48,7 @@
 </aside>
 <main>
 <header>
-<div class="leading"><button data-act="menu" class="icon" aria-label="Abrir menu"><i data-i="menu"></i></button><button class="brand" data-act="new"><img src="marca.svg" alt="Integro"><span>Intelligence</span></button></div>
+<div class="leading"><button data-act="menu" class="icon" aria-label="Abrir menu"><i data-i="menu"></i></button><button class="brand" data-act="new"><img src="marca.svg?v=300" alt="Integro"><span>Intelligence</span></button></div>
 <button id="meter" data-act="meter" aria-label="Uso mensal">
 <svg class="dial" viewBox="0 0 80 49" aria-hidden="true">
 <g transform="translate(80 0) scale(-1 1)"><path d="M6 41 A34 34 0 0 1 50.5 8.66" stroke="#18a66a"/>
@@ -60,8 +60,9 @@
 <div class="endTools"><button hidden id="topup" class="icon" data-act="shop" aria-label="Recarregar" title="Recarregar"><i data-i="plus"></i></button><div class="locale"><i data-i="globe"></i><select id="language" aria-label="Idioma"><option value="pt-BR">PT-BR</option><option value="es">ES</option><option value="de">DE</option><option value="en">EN</option></select></div><div id="access"><button data-act="login" class="login">Entrar</button><button data-act="signup" class="primary">Criar conta</button></div>
 </div></header>
 <div id="body">
-<section id="welcome"><canvas aria-hidden="true" id="earth"></canvas>
-<h1>Como posso ajudar hoje?</h1></section>
+<section id="welcome"><div class="opening"><div class="edition raw"><span></span>Integro Intelligence <b>3.0</b></div>
+<h1><span>O que vamos</span><br><em>descobrir</em> hoje?</h1></div>
+<button id="world30" type="button" title="Alternar ilustração e globo" aria-label="Alternar ilustração e globo" aria-pressed="false"><img src="livro.svg" alt=""><canvas aria-hidden="true" id="earth"></canvas></button></section>
 <section id="conversation" aria-label="Conversa" tabindex="-1"><div id="turns"></div></section>
 <div id="dock">
 <div id="modeRow"><div class="modeBar">

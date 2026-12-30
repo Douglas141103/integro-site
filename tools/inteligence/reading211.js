@@ -75,6 +75,10 @@ function add(parent,tag,cls,text){
  return el
 }
 const cues=new Map([
+ ...['main idea','idea central','kerngedanke'].map(s=>[s,'idea']),
+ ...['example','ejemplo','beispiel'].map(s=>[s,'example']),
+ ...['attention','caution','atención','achtung'].map(s=>[s,'warning']),
+ ...['think about it','para reflexionar','zum nachdenken'].map(s=>[s,'practice']),
  ['ideia central','idea'],['ideia principal','idea'],['em resumo','idea'],['síntese','idea'],
  ['exemplo','example'],['exemplo prático','example'],['na prática','example'],
  ['atenção','warning'],['erro comum','warning'],['cuidado','warning'],
@@ -96,8 +100,9 @@ function trimLabel(p){
  if(next?.nodeName==='BR')next.remove()
 }
 export function decorateReading(x,prose,lang){
- if(!prose||x.picture||prose.querySelector('.scard')||lang!=='pt-BR')return
- const hasDiagrams=diagrams(prose)
+ if(!prose||x.picture||prose.querySelector('.scard'))return
+ const hasDiagrams=diagrams(prose,lang)
+ if(lang!=='pt-BR'&&hasDiagrams)prose.classList.add('reading')
  const heads=[...prose.querySelectorAll(':scope > :is(h1,h2,h3,h4)')]
  const paragraphs=[...prose.querySelectorAll(':scope > p')]
  if(!hasDiagrams&&!heads.length&&!paragraphs.some(p=>label(p)||p.textContent.includes(' → '))&&!(prose.textContent.length>230&&prose.querySelector('strong')))return
@@ -123,6 +128,7 @@ export function decorateReading(x,prose,lang){
    }
   }
  }
+ if(lang!=='pt-BR')return
  // Optional retrieval practice taken directly from a sentence, never a guessed answer.
  if(!x.teaching&&!x.worksheet&&!prose.querySelector('.r-check,.r-tools,pre')&&
     /\b(explique|ensine|aprender|entender|estudar|estudo|como funciona|ciclo|o que [eé]|entenda|aula sobre)/i.test(x.question||'')&&

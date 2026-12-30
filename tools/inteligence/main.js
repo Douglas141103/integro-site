@@ -41,6 +41,8 @@ const randomId=()=>(crypto.randomUUID?.()||'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx
 const visitor=get('id')||randomId()
 put('id',visitor)
 let token=get('session')||'',user=null,usage=null,thread=null,threads=[],context=[],active=false,image=false,photo='',toastTimer,gen=0,loaded=true
+const world30=$('#world30')
+world30.onclick=()=>world30.setAttribute('aria-pressed',String(world30.getAttribute('aria-pressed')!=='true'))
 let stopGlobe=globe($('#earth'))
 const errors={daily:'A capacidade diária do Instituto foi atingida. As funções locais continuam disponíveis. Renovação às 20h de Manaus.',web:'Não foi possível confirmar a informação nas fontes. Tente uma pesquisa mais específica.',paidOff:'Esse modelo não está disponível. Tente novamente com a seleção automática.',private:'Retire dados pessoais e identificadores antes de enviar à IA.',paused:'O processamento de IA está pausado. As funções locais continuam disponíveis.',mapCoverage:'Faltam limites confiáveis para este mapa. A atividade não foi emitida. Tente outro recorte geográfico.',visualMismatch:'Não foi possível conferir uma figura da atividade. O pedido foi mantido para você tentar novamente.',missingArt:'A ilustração necessária não ficou disponível. Confira o saldo ou tente novamente.',modelLimit:'Você pode salvar até 35 modelos.',contact:'Confira o e-mail e a data de nascimento.',link:'O link expirou ou os dados não conferem.',mail:'Não foi possível enviar o link. Tente mais tarde ou use seu código.',pix:'Não foi possível consultar o Pix. Confira o histórico antes de tentar novamente.',pending:'Há um Pix em aberto. Aguarde a confirmação ou a expiração.',price:'O preço mudou. Abra a recarga novamente.',quota:'Seus tokens acabaram.',name:'Informe seu nome.',input:'Verifique os campos.',member:'Entre ou crie uma conta para usar este recurso.',fields:'Use de 3 a 32 caracteres no usuário e pelo menos 8 na senha (até 72 bytes).',login:'Usuário ou senha incorretos.',taken:'Este nome de usuário já está em uso.',code:'Verifique o usuário e o código de recuperação.',rate:'Muitas tentativas nesta rede. Tente mais tarde.',busy:'Há um pedido em andamento. Aguarde a conclusão.',session:'Sua sessão expirou. Entre novamente.',missing:'Conversa ou imagem indisponível.',length:'Sua mensagem ultrapassou o limite. Reduza o texto e tente outra vez.',photo:'Escolha uma imagem JPG, PNG ou WebP menor.',budget:'O saldo mensal compartilhado para pesquisa e imagens não cobre este pedido. Você pode continuar em texto com os dados disponíveis.',provider:'Não foi possível gerar a resposta. Tente de novo em instantes.',service:'O serviço está indisponível no momento. Tente novamente.',safety:'Esse pedido foi recusado. Tente outra descrição.',network:'Não foi possível conectar. Verifique sua internet e tente novamente.'}
 function toast(text){
@@ -1428,7 +1430,7 @@ function inlinePictures(x,root,prose){
 
 function render(x){
  x=restoreMap(x)
- const root=el('ans',log,'<div class="author"><img src="marca.svg" alt="">Intelligence</div>')
+ const root=el('ans',log,'<div class="author"><img src="marca.svg?v=300" alt="">Intelligence</div>')
  root.dataset.turn=x.id||''
  const reading=['leitura26','estudo26'].includes(x.kind)
  const readingKind=x.kind
@@ -1494,7 +1496,7 @@ async function send(e,override=null,academicDraft=null){
  if(!user&&token)return toast('Aguarde a conexão com sua conta.')
  if(!override&&!academicDraft&&!activityDraft&&!edu&&!image&&!fileKind&&!photo&&studio.canInvite(q)){
   start();field.blur();fieldOfChat('');question(q,'')
-  const answer=el('ans',log,'<div class="author"><img src="marca.svg" alt="">Intelligence</div>')
+  const answer=el('ans',log,'<div class="author"><img src="marca.svg?v=300" alt="">Intelligence</div>')
   studio.localInvite(answer,q);scroll()
   return
  }
@@ -1598,7 +1600,7 @@ field.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&!matchMedia
 $('#compose').onsubmit=send
 if(!window.IntegroApp){
  const apk=document.createElement('a')
- apk.href='Integro-Intelligence-2.7.0.apk';apk.download='Integro-Intelligence-2.7.0.apk'
+ apk.href='Integro-Intelligence-3.0.0.apk';apk.download='Integro-Intelligence-3.0.0.apk'
  apk.innerHTML=icon('download')+'Baixar para Android'
  apk.onclick=e=>{if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();installer(apk)}
  $('.sidefoot').prepend(apk)
@@ -1694,7 +1696,7 @@ else{
 
 function readingSample(){
  start()
- const root=el('ans',log,'<div class="author"><img src="marca.svg" alt="">Exemplo de leitura</div>')
+ const root=el('ans',log,'<div class="author"><img src="marca.svg?v=300" alt="">Exemplo de leitura</div>')
  const prose=formatted('## Religião no Egito antigo\n\nA religião dos antigos egípcios era **politeísta**. Cada divindade estava ligada a aspectos da natureza ou da vida em sociedade.\n\n- **Rá** era o deus do Sol.\n- **Ísis** era associada à maternidade e à magia.\n- **Osíris** estava ligado ao mundo dos mortos.\n- **Anúbis** era associado à **mumificação** e aos ritos funerários.\n\n## Monumentos de Gizé\n\nA **Grande Esfinge de Gizé** combina um corpo de leão com uma cabeça humana. Observe como as patas dianteiras se estendem à frente da estátua. [Fonte · Ministério do Turismo e Antiguidades do Egito](https://egymonuments.gov.eg/en/monuments/the-great-sphinx/)',root)
  const help=document.createElement('p')
  help.textContent='Toque nos termos sublinhados para ver a definição. A consulta à IA usa a cota do chat.'

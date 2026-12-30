@@ -66,17 +66,18 @@ function parse(e,context){
  if(parts.length===2&&!context&&!dated&&parts.join('').length>145)return
  return {parts,timeline:dated>=2||context&&parts.every(t=>/^(?:1\d{3}|20\d{2})\b/.test(t))}
 }
-function render(block,{parts,timeline}){
+function render(block,{parts,timeline},lang){
+ const labels=({en:['Timeline','Visual sequence',' events',' steps','Practice sequence','Show all steps','Reveal step '],es:['Línea de tiempo','Esquema visual',' hitos',' etapas','Practicar secuencia','Mostrar todas las etapas','Revelar etapa '],de:['Zeitleiste','Ablauf',' Ereignisse',' Schritte','Ablauf üben','Alle Schritte zeigen','Schritt anzeigen ']})[lang]||['Linha do tempo','Esquema visual',' marcos',' etapas','Praticar sequência','Mostrar todas as etapas','Revelar etapa ']
  const figure=document.createElement('figure')
  figure.className='r-frame'+(timeline?' r-timeline':'')
  const caption=make(figure,'figcaption','r-caption')
- const title=make(caption,'span','r-diagram-name',timeline?'Linha do tempo':'Esquema visual')
+ const title=make(caption,'span','r-diagram-name',timeline?labels[0]:labels[1])
  const glyph=document.createElementNS('http://www.w3.org/2000/svg','svg')
  glyph.setAttribute('viewBox','0 0 24 24');glyph.setAttribute('aria-hidden','true')
  const path=document.createElementNS(glyph.namespaceURI,'path')
  path.setAttribute('d',timeline?'M5 2v20 M5 5h6m-6 7h6M5 19h6 M14 5h7m-7 7h4m-4 7h7':'M8 2h8v6H8z M12 8v4 M5 16v-4h14v4 M2 16h6v6H2z M16 16h6v6h-6z')
  glyph.append(path);title.prepend(glyph)
- make(caption,'span','r-total',parts.length+(timeline?' marcos':' etapas'))
+ make(caption,'span','r-total',parts.length+(timeline?labels[2]:labels[3]))
  const flow=make(figure,'div','r-flow')
  flow.setAttribute('role','list')
  const rows=parts.map((part,i)=>{
@@ -103,21 +104,21 @@ function render(block,{parts,timeline}){
  block.replaceWith(figure)
  if(parts.length<3)return
  const tools=make(figure,'div','r-tools')
- const toggle=make(tools,'button','r-toggle','Praticar sequência')
+ const toggle=make(tools,'button','r-toggle',labels[4])
  toggle.type='button'
  function reset(){
-  toggle.textContent='Praticar sequência'
+  toggle.textContent=labels[4]
   toggle.setAttribute('aria-pressed','false')
   for(const {step,nodes} of rows)step.replaceChildren(...nodes)
  }
  toggle.setAttribute('aria-pressed','false')
  toggle.onclick=()=>{
   if(toggle.getAttribute('aria-pressed')==='true')return reset()
-  toggle.textContent='Mostrar todas as etapas'
+  toggle.textContent=labels[5]
   toggle.setAttribute('aria-pressed','true')
   for(const [i,{step,nodes}] of rows.entries()){
    step.replaceChildren()
-   const b=make(step,'button','r-recall','Revelar etapa '+(i+1))
+   const b=make(step,'button','r-recall',labels[6]+(i+1))
    b.type='button'
    b.onclick=()=>{
     step.replaceChildren(...nodes);step.tabIndex=-1;step.focus({preventScroll:true})
@@ -127,14 +128,14 @@ function render(block,{parts,timeline}){
   flow.scrollIntoView({block:'nearest'})
  }
 }
-export function diagrams(prose){
+export function diagrams(prose,lang='pt-BR'){
  let context=false,found=false
  const blocks=[...prose.children]
  for(let i=0;i<blocks.length;i++){
   const el=blocks[i]
   if(!el.isConnected)continue
   if(el.matches('h1,h2,h3,h4,h5,h6,hr')){context=flowTitle.test(el.textContent);continue}
-  if(el.matches('blockquote')&&diagrams(el)){found=true;continue}
+  if(el.matches('blockquote')&&diagrams(el,lang)){found=true;continue}
   if(!el.matches('p,pre,ol,ul'))continue
   if(el.matches('p')&&el.textContent.length<90&&el.firstElementChild?.matches('strong')&&el.children.length===1&&flowTitle.test(el.textContent)&&!arrow.test(el.textContent)){context=true;continue}
   // Some answers separate vertical arrows with blank lines.
@@ -151,12 +152,12 @@ export function diagrams(prose){
     if(texts.every(Boolean)){
      combined.textContent=texts.join(' ')
      const multi=parse(combined,context)
-     if(multi){render(el,multi);run.slice(1).forEach(x=>x.remove());i+=run.length-1;found=true;continue}
+     if(multi){render(el,multi,lang);run.slice(1).forEach(x=>x.remove());i+=run.length-1;found=true;continue}
     }
    }
   }
   const result=parse(el,context)
-  if(result){render(el,result);found=true}
+  if(result){render(el,result,lang);found=true}
  }
  return found
 }

@@ -83,20 +83,26 @@ function insert(prose,data){
  if(!prose.isConnected||data?.v!==26||!Array.isArray(data.items)||!Array.isArray(data.images))return
  const blocks=[...prose.querySelectorAll(':scope > p,:scope > ul,:scope > ol,:scope > blockquote,:scope > .scard')].filter(n=>!n.matches('.r-tools,.r-check')&&n.textContent.trim())
  const used=new Map()
- data.items.slice(0,2).forEach((item,i)=>{
+ const contexts=new Map()
+ let heading=''
+ for(const block of prose.children){
+  if(block.matches('h1,h2,h3,h4,h5,h6'))heading=block.textContent
+  if(blocks.includes(block)){contexts.set(block,fold(heading+' '+block.textContent));heading=''}
+ }
+ data.items.forEach((item,i)=>{
   const raw=data.images[i]
   if(!item||!Object.prototype.hasOwnProperty.call(types,item.type)||typeof raw!=='string'||raw.length>3500000||!/^\/9j\/[A-Za-z0-9+/]+=*$/.test(raw)||!item.title)return
   if(item.type==='photo'&&!/^https:\/\/commons\.wikimedia\.org\/wiki\/File:/.test(item.link))return
   const phrase=fold(item.anchor),words=slugs(item.anchor)
   let node=blocks[Math.min(i,blocks.length-1)],best=0
   for(const n of blocks){
-   const text=fold((n.previousElementSibling?.matches('h1,h2,h3,h4')?n.previousElementSibling.textContent+' ':'')+n.textContent)
+   const text=contexts.get(n)||''
    const score=(phrase&&text.includes(phrase)?8:0)+words.filter(w=>text.includes(w)).length-(used.has(n)?2:0)
    if(score>best){best=score;node=n}
   }
   const figure=document.createElement('figure');figure.className='rdFigure raw'
   const b=el(figure,'button','rdThumb '+item.type);b.type='button';b.setAttribute('aria-label','Ampliar imagem · '+item.title)
-  const img=el(b,'img');img.alt=item.title;img.decoding='async'
+  const img=el(b,'img');img.loading='lazy';img.alt=item.title;img.decoding='async'
   img.onerror=()=>figure.remove()
   const src='data:image/jpeg;base64,'+raw;img.src=src
   el(b,'span','rdZoom').innerHTML='<svg aria-hidden="true" viewBox="0 0 20 20" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"><path d="M3 8V3h5M12 3h5v5M17 12v5h-5M8 17H3v-5"/></svg>'
@@ -128,7 +134,7 @@ export function enrich26(x,prose,picture,call){
   for(const href of urls)try{const u=new URL(href);const name=decodeURIComponent(u.pathname.split('/').filter(Boolean).pop()||'').replace(/[-_]+/g,' ').replace(/\.html?$/i,'').slice(0,85)
    link(d,href,(++i)+'. '+u.hostname.replace(/^www\./,'')+(name?' · '+name:''))}catch{}
  }
- if(x.missingVisual)el(prose,'small','rdNote','O recurso visual não ficou disponível. A leitura e as fontes estão completas.')
+ if(x.missingVisual)el(prose,'small','rdNote','Parte dos recursos visuais ficou indisponível. O texto e as fontes continuam disponíveis.')
  if(!picture)return
  const draw=v=>{try{insert(prose,JSON.parse(v))}catch{}}
  if(typeof picture==='string')draw(picture)
