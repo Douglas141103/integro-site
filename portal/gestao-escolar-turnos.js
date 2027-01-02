@@ -398,6 +398,7 @@
               <div style="display:flex; gap:8px; flex-wrap:wrap;">
                 ${enrollmentStatus === "pre_matricula" ? `<button class="btn-small" type="button" data-enroll-student="${safe(student.id)}" style="background:#dcfce7;color:#166534;">Matricular</button>` : ""}
                 <button class="btn-small" type="button" data-edit-student="${safe(student.id)}">Editar</button>
+                <button class="btn-small" type="button" data-photo-student="${safe(student.id)}">Foto 3 × 4</button>
                 <button class="btn-small" type="button" data-print-student="${safe(student.id)}" style="background:#e8f4ee;color:#114a3b;">Imprimir ficha</button>
                 <button class="btn-small" type="button" data-delete-student="${safe(student.id)}" style="background:#fee2e2;color:#991b1b;">Excluir</button>
               </div>

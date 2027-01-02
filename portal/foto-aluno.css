@@ -1,0 +1,60 @@
+#studentEditModal { z-index: 150; }
+.portrait, #photoStudio {
+  font-family: Familia, system-ui, sans-serif;
+  color: #142f30;
+}
+.portrait [hidden], #photoStudio [hidden] { display: none !important; }
+.portrait {
+  display: flex; align-items: center; gap: 18px;
+  margin: 0 0 20px; padding: 16px;
+  border: 1px solid #d1e6de; border-radius: 18px;
+  background: linear-gradient(115deg,#effaf5,#fff);
+}
+.portrait-thumb {
+  position: relative; flex: none; width: 90px; aspect-ratio: 3/4;
+  display: grid; place-items: center; color: #4c8275;
+  background: #e0f2ea; border-radius: 10px; overflow: hidden;
+}
+.portrait-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.portrait strong { display: flex; gap: 4px 12px; align-items: center; flex-wrap: wrap; font-size: 19px; font-weight: 950; }
+.portrait strong span, #photoStudio small { color: #006453; font-weight: 900; font-size: 13px; }
+.portrait p, #photoHint { font-size: 14px; line-height: 1.4; color: #45605a; margin: 5px 0 12px; }
+.portrait p.portrait-error, #photoHint.portrait-error { color: #a12727; }
+.portrait-tools { display: flex; flex-wrap: wrap; gap: 8px; }
+.portrait button, #photoStudio button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  width: auto; min-height: 42px; border: 1px solid #bdd7cd; border-radius: 12px;
+  font-size: 14px; font-weight: 850; padding: 9px 14px; color:#005445; background:#fff; cursor: pointer;
+}
+.portrait button.portrait-cta, #photoStudio button.portrait-cta { background:#006550; color:#fff; border-color:transparent; }
+.portrait button[data-photo=remove] { color: #a12727; }
+.portrait button:not(:disabled):hover, #photoStudio button:not(:disabled):hover { filter: brightness(.93); }
+.portrait button:disabled, #photoStudio button:disabled { opacity:.55; cursor:wait; }
+#photoStudio {
+  width: min(480px, calc(100vw - 24px)); max-height: 94dvh; overflow: auto;
+  margin:auto; padding:22px; border:0; border-radius:22px; overscroll-behavior:contain;
+}
+#photoStudio::backdrop { background: rgba(3,32,28,.72); }
+.portrait-top { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+#photoStudio h2 { margin:2px 0; line-height:1.18; font-size:21px; overflow-wrap:anywhere; }
+#photoStudio small { letter-spacing:.08em; font-size:11px; }
+#photoStudio button[data-photo=close] { flex:none; width:42px; font-size:25px; line-height:1; padding:0; }
+.portrait-frame {
+  margin:12px auto 16px; width:min(100%, 36dvh, 330px); aspect-ratio:3/4;
+  background:#11342e; border-radius:12px; overflow:hidden;
+}
+.portrait-frame :is(video,canvas) { display:block; width:100%; height:100%; object-fit:cover; }
+.portrait-frame canvas { cursor:move; touch-action:none; }
+.portrait-frame canvas:focus-visible { outline:3px solid #ffdf70; outline-offset:-4px; }
+#photoStudio label { display:flex; align-items:center; gap:14px; margin:0 0 16px; font-size:15px; }
+#photoStudio input[type=range] { min-width:0; padding:0; height:30px; accent-color:#007963; cursor:pointer; }
+#photoStudio .portrait-tools { justify-content:center; }
+#photoStudio .portrait-tools button { flex:auto; }
+@media (max-width:540px) {
+  .portrait { align-items:flex-start; gap:12px; padding:12px; }
+  .portrait-thumb { width:68px; }
+  .portrait button { width:100%; font-size:13px; padding:8px 5px; }
+  #photoStudio { padding:16px; }
+  #photoStudio .portrait-tools button { padding:8px 10px; }
+}
+@media print { .portrait, #photoStudio { display:none !important; } }

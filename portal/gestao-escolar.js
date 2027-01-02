@@ -107,6 +107,7 @@
   }
 
   function hideModal(id) {
+    if (id === 'studentEditModal') photos?.clearEdit();
     const el = $(id);
     if (el) {
       el.classList.remove('show');
@@ -136,6 +137,7 @@
   let teachers = [];
   let students = [];
   let financePackages = [];
+  let photos;
 
   async function loadSession() {
     text('userBadge', 'Carregando...');
@@ -386,6 +388,7 @@
                 }
 
                 <button class="btn-small" type="button" data-edit-student="${safe(s.id)}">Editar</button>
+                <button class="btn-small" type="button" data-photo-student="${safe(s.id)}">Foto 3 × 4</button>
                 <button class="btn-small" type="button" data-print-student="${safe(s.id)}" style="background:#e8f4ee;color:#114a3b;">Imprimir ficha</button>
                 <button class="btn-small" type="button" data-delete-student="${safe(s.id)}" style="background:#fee2e2;color:#991b1b;">Excluir</button>
               </div>
@@ -579,6 +582,10 @@
 
   async function handleStudent(e) {
     e.preventDefault();
+    const submit = $('studentForm').querySelector('button[type=submit]');
+    if (submit.disabled) return;
+    submit.disabled = true;
+    photos?.lockDraft(true);
     clearStatus('studentStatus');
 
     try {
@@ -654,6 +661,7 @@
         throw new Error('Aluno foi salvo, mas o ID não retornou. Atualize a página e confira a lista.');
       }
 
+      const photoError = await photos?.attachDraft(createdStudent.id);
       await createFamilyUser({
         full_name: payload.guardian_1_name,
         email: payload.guardian_1_email,
@@ -669,7 +677,11 @@
         ? 'Aluno cadastrado como pré-matrícula/reserva. Ele não entrou no total de alunos matriculados.'
         : 'Aluno cadastrado, login do responsável criado e Portal da Família vinculado com sucesso.';
 
-      status('studentStatus', 'ok', msg);
+      if (photoError) {
+        status('studentStatus', 'warn', msg + ' A foto não foi salva. Abra Foto 3 × 4 na lista de alunos para tentar novamente.');
+      } else {
+        status('studentStatus', 'ok', msg);
+      }
 
       $('studentForm').reset();
 
@@ -678,6 +690,9 @@
       console.error(err);
       status('studentStatus', 'error', err.message || 'Erro ao cadastrar aluno e responsável.');
       await refreshAll();
+    } finally {
+      submit.disabled = false;
+      photos?.lockDraft(false);
     }
   }
 
@@ -735,6 +750,8 @@
     value('editStudentNotes', s.notes);
 
     showModal('studentEditModal');
+    $('studentEditModal').querySelector('.modal').scrollTop = 0;
+    photos?.edit(s);
   }
 
   async function handleStudentEdit(e) {
@@ -828,7 +845,9 @@
 
       await refreshAll();
 
-      setTimeout(() => hideModal('studentEditModal'), 700);
+      setTimeout(() => {
+        if ($('editStudentId').value === id && !$('photoStudio').open) hideModal('studentEditModal');
+      }, 700);
     } catch (err) {
       console.error(err);
       status('studentEditStatus', 'error', err.message || 'Erro ao atualizar aluno.');
@@ -1384,6 +1403,10 @@
 
       if (!okProfile) return;
 
+      if (profile.active && profile.school_id && window.mountStudentPhotos) {
+        photos = window.mountStudentPhotos(client);
+      }
+
       await loadSchool();
       await refreshAll();
     } catch (err) {
@@ -1420,6 +1443,7 @@
 
     document.addEventListener('click', function (ev) {
       const studentBtn = ev.target.closest('[data-edit-student]');
+      const photoBtn = ev.target.closest('[data-photo-student]');
       const teacherBtn = ev.target.closest('[data-edit-teacher]');
       const printStudentBtn = ev.target.closest('[data-print-student]');
       const deleteStudentBtn = ev.target.closest('[data-delete-student]');
@@ -1428,6 +1452,10 @@
 
       if (studentBtn) {
         openStudentEdit(studentBtn.getAttribute('data-edit-student'));
+      }
+      if (photoBtn) {
+        openStudentEdit(photoBtn.dataset.photoStudent);
+        if (!photos) status('studentEditStatus', 'warn', 'Fotos indisponíveis. Confira o acesso e recarregue a página.');
       }
 
       if (teacherBtn) {
